@@ -62,7 +62,7 @@ function Editor({edit,today,close:onClose}: {edit: Edit; today:string; close:(sa
           {row && <Evidence row={row}/>}
         </>}
         {row && <label>เหตุผลที่{operations[op]}<input className={input} required name="reason" maxLength={240}/></label>}
-        <label className="flex items-start gap-2"><input className="mt-1" type="checkbox" name="confirmed" value="yes" required/>ยืนยันการ{operations[op]}รายการลงสมุดเงินสด</label>
+        <label className="flex items-start gap-2"><input className="mt-1" type="checkbox" name="confirmed" value="yes" required/>ยืนยันการ{operations[op]}รายการลงสมุดรับ–จ่ายเงินชมรม</label>
       </fieldset>
       {error && <p role="alert" className="text-red-800">{error}</p>}
       <button className="min-h-11 rounded bg-[#061426] px-4 font-bold text-amber-200" disabled={busy}>{busy ? "กำลังบันทึก…" : "ยืนยัน"}</button>
@@ -88,10 +88,10 @@ export function Cashbook({history,today}: {history:CashRow[]; today:string}) {
       <label>ช่วงเวลา<select className={input} value={period} onChange={e=>{setPeriod(e.target.value);setCategory("");}}>
         <option value="">ทุกช่วงเวลา</option><optgroup label="ปี">{years.map(y=><option key={y}>{y}</option>)}</optgroup>
         <optgroup label="เดือน">{months.map(m=><option key={m}>{m}</option>)}</optgroup></select></label>
-      <div className="flex flex-wrap gap-2"><button className={button} onClick={()=>open("opening",statement.seed)}>{statement.seed?"ตรวจสอบยอดตั้งต้น":"ตั้งยอดเริ่มต้น"}</button>
-        <button className={button} disabled={!statement.seed} onClick={()=>open("income")}><Plus size={16}/>รายรับ</button><button className={button} disabled={!statement.seed} onClick={()=>open("expense")}><Plus size={16}/>รายจ่าย</button></div>
+      <div className="flex flex-wrap gap-2"><button className={statement.seed ? button : "min-h-11 rounded bg-[#061426] px-4 font-bold text-amber-200"} onClick={()=>open("opening",statement.seed)}>{statement.seed?"ตรวจสอบยอดตั้งต้น":"ตั้งยอดเริ่มต้น"}</button>
+        {(["income","expense"] as const).map(kind=><button key={kind} className={button+" disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"} disabled={!statement.seed} aria-describedby={!statement.seed?"opening-help":undefined} onClick={()=>open(kind)}><Plus aria-hidden size={16}/>{labels[kind]}</button>)}</div>
     </div>
-    {!statement.initialized && <p>{statement.seed ? "ยังไม่เปิดสมุดเงินสดในช่วงเวลานี้" : "ตั้งยอดเริ่มต้นก่อนบันทึกรายรับหรือรายจ่าย (ระบุ 0 บาทได้)"}</p>}
+    {!statement.initialized && <p id="opening-help" className="border-l-2 border-amber-500 px-3 py-1">{statement.seed ? "ยังไม่เปิดสมุดรับ–จ่ายเงินชมรมในช่วงเวลานี้" : "ตั้งยอดเริ่มต้นก่อนบันทึกรายการ (ระบุ 0 บาทได้) เมื่อบันทึกแล้ว ปุ่มรายรับและรายจ่ายจะเปิดใช้งาน"}</p>}
     <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">{[
       ["ยอดยกมา",statement.opening],["รายรับ",statement.income],["รายจ่าย",statement.expense],["ยอดคงเหลือ",statement.closing],
     ].map(([label,value])=><div key={String(label)} className="min-w-0 rounded border border-slate-200 bg-white p-3">
