@@ -29,6 +29,13 @@ change or missing evidence makes its result relevant.
 
 ## Review and release
 
+For Tiers A and B, release only within the authority recorded for the task.
+For Tier C, development approval covers development only. Record separate,
+explicit owner authorization before a production release, including application
+changes affecting authentication, security or schema-dependent behavior.
+When a released feature also needs operational activation, record separate
+owner approval before enabling it.
+
 Report each stage separately with its evidence: local checks and candidate SHA;
 review and merge commit; deployment READY and its source SHA; production smoke
 on the intended target; owner UAT and acceptance of the observed behavior.
