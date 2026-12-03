@@ -34,14 +34,42 @@ create unique index club_cashbook_single_opening on public.club_cashbook(kind)
 
 create function public.club_cashbook_check_revision() returns trigger
 language plpgsql set search_path = '' as $$
-declare previous public.club_cashbook;
+declare
+  previous public.club_cashbook;
+  opened_on date;
 begin
+  -- One club book. Serialize writers until commit; each query after waiting
+  -- must see the winning transaction rather than a fixed transaction snapshot.
+  if current_setting('transaction_isolation') not in ('read committed','read uncommitted') then
+    raise exception 'Cashbook writes require read committed isolation' using errcode = '25000';
+  end if;
+  perform pg_advisory_xact_lock('public.club_cashbook'::regclass::oid::bigint);
+  -- Let the unique constraint and the action's content comparison handle retries.
+  if exists (select from public.club_cashbook where request_id = new.request_id) then
+    return new;
+  end if;
   if new.revision > 1 then
     select * into previous from public.club_cashbook
       where entry_id = new.entry_id and revision = new.revision - 1;
     if not found or previous.operation = 'cancel'
         or ((previous.kind = 'opening') <> (new.kind = 'opening')) then
       raise exception 'Invalid cashbook revision' using errcode = '23514';
+    end if;
+  end if;
+  if new.kind = 'opening' then
+    if exists (select from (
+      select distinct on (entry_id) operation, business_date from public.club_cashbook
+      where kind <> 'opening' order by entry_id, revision desc
+    ) effective where operation <> 'cancel' and business_date < new.business_date) then
+      raise exception 'Opening follows an effective entry' using errcode = 'KC003';
+    end if;
+  else
+    select business_date into opened_on from public.club_cashbook
+      where kind = 'opening' order by revision desc limit 1;
+    if not found then
+      raise exception 'Opening required' using errcode = 'KC001';
+    elsif new.operation <> 'cancel' and new.business_date < opened_on then
+      raise exception 'Entry precedes opening' using errcode = 'KC002';
     end if;
   end if;
   return new;

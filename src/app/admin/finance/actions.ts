@@ -66,6 +66,9 @@ export async function postCashRevision(form: FormData): Promise<{ok: boolean; me
   }
   const {error} = await db.from("club_cashbook").insert(payload);
   if (error) {
+    if (error.code === "KC001") return {ok:false,message:"ตั้งยอดเริ่มต้นก่อนบันทึกรายรับหรือรายจ่าย (ระบุ 0 บาทได้)"};
+    if (error.code === "KC002") return {ok:false,message:"วันที่รายการต้องไม่ก่อนวันที่ยอดตั้งต้นมีผล"};
+    if (error.code === "KC003") return {ok:false,message:"วันที่ยอดตั้งต้นต้องไม่อยู่หลังรายการที่ยังมีผลในสมุดเงินสด"};
     if (error.code !== "23505") return {ok:false,message:"บันทึกรายการไม่ได้ กรุณาลองอีกครั้ง"};
     // A lost response can be retried. A reused key with different content must
     // report a conflict rather than claim the new edit was saved.

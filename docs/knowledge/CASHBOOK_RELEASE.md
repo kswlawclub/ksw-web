@@ -8,8 +8,12 @@ Track the candidate, independent review and production observations on
 One immutable row records each accepted revision. The latest effective revision
 contributes its amount to the statement. Cancellation removes that entry's
 effect while preserving earlier versions. The opening amount initializes the
-book once; its date records initialization. Keep this amount distinct from
-income. Period opening includes all earlier effective income and expenses.
+book on its effective date, before any same-day movements. Earlier periods
+are uninitialized (zero); in and after inception the seed is included once,
+never as income. Period opening includes all earlier effective movements.
+An explicit seed (including zero) is required before posting. The insert
+trigger serializes writes to the single book and checks effective revisions,
+so neither a backdated entry nor a concurrent seed correction can cross inception.
 The date and stable entry ID determine the order within the statement.
 Filters affect the visible list, not the book's running or period balances.
 

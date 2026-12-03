@@ -37,9 +37,10 @@ export function cashStatement(history: CashRow[], period: string) {
     .sort((a,b) => a.business_date.localeCompare(b.business_date) || a.entry_id.localeCompare(b.entry_id));
   let opening = BigInt(0), income = BigInt(0), expense = BigInt(0);
   const rows: { entry: CashRow; balance: bigint }[] = [];
-  // Opening is the balance at inception. Its date records the initialization.
   const seed = entries.find(e => e.kind === "opening");
-  if (seed) opening = BigInt(seed.amount_satang);
+  const initialized = !!seed && seed.business_date.slice(0,period.length) <= period;
+  if (!initialized) return {opening, income, expense, closing: opening, rows, seed, initialized};
+  opening = BigInt(seed.amount_satang);
   for (const entry of entries) {
     if (entry.kind === "opening") continue;
     const amount = BigInt(entry.amount_satang);
@@ -51,5 +52,5 @@ export function cashStatement(history: CashRow[], period: string) {
       rows.push({ entry, balance: opening + income - expense });
     }
   }
-  return {opening, income, expense, closing: opening + income - expense, rows, seed};
+  return {opening, income, expense, closing: opening + income - expense, rows, seed, initialized};
 }

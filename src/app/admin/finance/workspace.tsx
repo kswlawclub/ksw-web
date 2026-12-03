@@ -84,8 +84,9 @@ export function Cashbook({history,today}: {history:CashRow[]; today:string}) {
         <option value="">ทุกช่วงเวลา</option><optgroup label="ปี">{years.map(y=><option key={y}>{y}</option>)}</optgroup>
         <optgroup label="เดือน">{months.map(m=><option key={m}>{m}</option>)}</optgroup></select></label>
       <div className="flex flex-wrap gap-2"><button className={button} onClick={()=>open("opening",statement.seed)}>{statement.seed?"ตรวจสอบยอดตั้งต้น":"ตั้งยอดเริ่มต้น"}</button>
-        <button className={button} onClick={()=>open("income")}><Plus size={16}/>รายรับ</button><button className={button} onClick={()=>open("expense")}><Plus size={16}/>รายจ่าย</button></div>
+        <button className={button} disabled={!statement.seed} onClick={()=>open("income")}><Plus size={16}/>รายรับ</button><button className={button} disabled={!statement.seed} onClick={()=>open("expense")}><Plus size={16}/>รายจ่าย</button></div>
     </div>
+    {!statement.initialized && <p>{statement.seed ? "ยังไม่เปิดสมุดเงินสดในช่วงเวลานี้" : "ตั้งยอดเริ่มต้นก่อนบันทึกรายรับหรือรายจ่าย (ระบุ 0 บาทได้)"}</p>}
     <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">{[
       ["ยอดยกมา",statement.opening],["รายรับ",statement.income],["รายจ่าย",statement.expense],["ยอดคงเหลือ",statement.closing],
     ].map(([label,value])=><div key={String(label)} className="min-w-0 rounded border border-slate-200 bg-white p-3">

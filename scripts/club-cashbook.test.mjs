@@ -26,10 +26,30 @@ test("month/year/all time reflect revisions, cancellations, backdating and stabl
   assert.equal(cash.cashStatement(rows,"").closing,1711n);
 });
 
-function harness(authorized=true) {
+test("opening is effective once, including zero, before same-day movements and never in earlier periods",()=>{
+  const seed={entry_id:"z",revision:1,operation:"post",kind:"opening",business_date:"2027-03-15",amount_satang:900};
+  const income={...seed,entry_id:"a",kind:"income",amount_satang:100};
+  for (const amount of [0,900]) {
+    const rows=[income,{...seed,amount_satang:amount}];
+    for(const period of ["2026","2027-02"]) {
+      const s=cash.cashStatement(rows,period);
+      assert.deepEqual([s.initialized,s.opening,s.income,s.expense,s.closing,s.rows],[false,0n,0n,0n,0n,[]]);
+    }
+    for(const period of ["2027-03","2027",""]) {
+      const s=cash.cashStatement(rows,period);
+      assert.deepEqual([s.initialized,s.opening,s.income,s.rows[0].balance],[true,BigInt(amount),100n,BigInt(amount)+100n]);
+    }
+    assert.equal(cash.cashStatement(rows,"2027-04").opening,BigInt(amount)+100n);
+  }
+  const correction={...seed,operation:"correct",revision:2,business_date:"2027-02-01",amount_satang:200};
+  assert.equal(cash.cashStatement([correction,income,seed],"2027-02").closing,200n);
+});
+
+function harness(authorized=true,dbCode) {
   const writes=[];
   const db={from:()=>({
     insert:async row=>{
+      if(dbCode)return {error:{code:dbCode}};
       if(writes.some(r=>r.request_id===row.request_id || (r.entry_id===row.entry_id && r.revision===row.revision)))
         return {error:{code:"23505"}};
       writes.push({...row});return {error:null};
@@ -92,4 +112,11 @@ test("post acknowledgement retry, conflicting payload, correction and cancellati
   f.set("operation","correct");f.set("request",crypto.randomUUID());f.set("revision","4");
   assert.equal((await h.save(f)).ok,false);
   assert.equal(h.writes.length,3);
+});
+
+test("action explains opening-date rejections without exposing database errors",async()=>{
+  for (const [code,text] of [["KC001","ตั้งยอดเริ่มต้นก่อน"],["KC002","วันที่รายการต้องไม่ก่อน"],["KC003","วันที่ยอดตั้งต้นต้องไม่อยู่หลัง"]]) {
+    const r=await harness(true,code).save(form());
+    assert.equal(r.ok,false);assert.ok(r.message.startsWith(text));
+  }
 });

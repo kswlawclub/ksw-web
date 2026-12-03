@@ -30,10 +30,12 @@ test("built routes: anonymous denial, Admin statement, private evidence, reload 
     calls++;res.setHeader("Content-Type","application/json");
     if(req.headers.apikey!=="fixture-only"){res.writeHead(403);res.end("{}");return;}
     if(fail){res.writeHead(400);res.end('{"message":"synthetic error"}');return;}
-    if(req.url==="/rest/v1/rpc/club_cashbook_history")res.end(JSON.stringify(empty?[]:[row]));
+    if(req.url==="/rest/v1/rpc/club_cashbook_history")res.end(JSON.stringify(empty?[]:[
+      {...row,entry_id:seed,request_id:seed,kind:"opening",amount_satang:0,evidence_revision:null},row]));
     else if(req.url?.startsWith("/rest/v1/club_cashbook?"))res.end(JSON.stringify([{evidence_webp:"\\x52494646"}]));
     else {res.writeHead(404);res.end("{}");}
   });
+  const seed=randomUUID();
   let server,app;
   try{
     db.listen(49517,"127.0.0.1");await once(db,"listening");
