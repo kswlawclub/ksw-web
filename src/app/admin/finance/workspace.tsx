@@ -17,7 +17,7 @@ function Evidence({row}: {row: CashRow}) {
     target="_blank" rel="noopener noreferrer"><FileImage aria-hidden size={16}/>หลักฐาน</a>;
 }
 
-function Editor({edit,today,close}: {edit: Edit; today:string; close:(saved:boolean)=>void}) {
+function Editor({edit,today,close:onClose}: {edit: Edit; today:string; close:(saved:boolean)=>void}) {
   const ref = useRef<HTMLDialogElement>(null);
   const lock = useRef(false);
   const [busy,setBusy] = useState(false);
@@ -25,6 +25,11 @@ function Editor({edit,today,close}: {edit: Edit; today:string; close:(saved:bool
   const row = edit.row;
   const [op,setOp] = useState<CashRow["operation"]>(row ? "correct":"post");
   useEffect(() => { const d=ref.current; d?.showModal(); return ()=>d?.close(); },[]);
+  function close(saved:boolean) {
+    // Let the native dialog restore keyboard focus before React removes it.
+    ref.current?.close();
+    onClose(saved);
+  }
   return <dialog ref={ref} aria-labelledby="finance-editor-title" onCancel={e=>{e.preventDefault();if(!lock.current)close(false);}}
     className="fixed inset-0 m-auto max-h-[90dvh] w-[min(34rem,94vw)] overflow-y-auto rounded-lg border border-slate-300 bg-white p-5 shadow-lg backdrop:bg-black/50">
     <div className="flex items-center justify-between gap-2"><h2 id="finance-editor-title" className="text-xl font-bold">{row ? "จัดการรายการ" : labels[edit.kind]}</h2>
