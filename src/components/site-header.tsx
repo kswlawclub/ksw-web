@@ -20,7 +20,7 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [adminAuthenticated, setAdminAuthenticated] = useState(false);
   const visibleNavItems = useMemo(
-    () => (adminAuthenticated ? [...navItems, ["Admin", "/admin"]] : navItems),
+    () => (adminAuthenticated ? [...navItems, ["Club Finance", "/club-finance"], ["Admin", "/admin"]] : navItems),
     [adminAuthenticated],
   );
 
@@ -77,6 +77,7 @@ export function SiteHeader() {
                   : "text-slate-200 hover:bg-white/10 hover:text-white"
               }`}
               href={href}
+              prefetch={href === "/club-finance" ? false : undefined}
               key={href}
             >
               {label}
@@ -110,6 +111,7 @@ export function SiteHeader() {
                     : "text-slate-200 hover:bg-white/10 hover:text-white"
                 }`}
                 href={href}
+                prefetch={href === "/club-finance" ? false : undefined}
                 key={href}
                 onClick={() => setOpen(false)}
               >

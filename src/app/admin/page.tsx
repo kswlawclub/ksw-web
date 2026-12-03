@@ -10,7 +10,7 @@ const modules = [
   },
   { title: "Manage Teams", href: "/admin/teams", status: "Open module" },
   { title: "Manage Members", href: "/admin/members", status: "Open module" },
-  { title: "Club Finance", href: "/admin/finance", status: "เปิดสมุดเงินสด" },
+  { title: "Club Finance", href: "/admin/finance", status: "สมุดรับ–จ่ายเงินชมรม" },
   { title: "Manage Gallery", href: "/admin/gallery", status: "Open module" },
   { title: "Manage Sponsors", href: "/admin/sponsors", status: "Open module" },
   { title: "Website Analytics", href: "/admin/analytics", status: "Open dashboard", description: "Anonymous traffic, competition interest, and sponsor-click summaries." },
