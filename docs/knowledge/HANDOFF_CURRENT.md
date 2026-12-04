@@ -12,4 +12,11 @@
 
 V1.0 was accepted and closed on [issue #4](https://github.com/kswlawclub/ksw-web/issues/4). Member access, operational activation and [issue #3](https://github.com/kswlawclub/ksw-web/issues/3) remain outside scope. If app rollback is needed, preserve the append-only table and evidence.
 
-**Next review:** [Draft PR #11](https://github.com/kswlawclub/ksw-web/pull/11) incorporates the approved [V1.1 handoff (#9)](https://github.com/kswlawclub/ksw-web/pull/9). Its [V1.2 presentation review (#10)](https://github.com/kswlawclub/ksw-web/issues/10) is separate from #7 Owner UAT. The local ledger/History geometry checks and refreshed synthetic captures are on #11. Await independent review and release authorization; no member activation.
+**Current release: Club Finance V1.2 is live; combined V1.1/V1.2 Owner UAT is pending.**
+
+| Stage | Evidence |
+| --- | --- |
+| Release | [Independent PASS](https://github.com/kswlawclub/ksw-web/pull/11#issuecomment-7408851915) and [separate Owner authorization](https://github.com/kswlawclub/ksw-web/pull/11#issuecomment-7408879864) for candidate `55b9c2b3e0abc78ea64cfc0e0c63368851fc98f9` against `8a379ec72e944fda3c8c16bf86d42220b0362cd3`. Canonical Production READY at main merge `35b7fb12c9d404bcfe85458e14e9a7fd5609485d`; its Git tree and the candidate's are both `32019401864bdf9d1850ef3047bdd6d2b1145f17`. |
+| Handoff | [#9](https://github.com/kswlawclub/ksw-web/pull/9) is closed: its approved commit and both documents reached main via #11, with no separate merge. |
+| Production smoke | Anonymous preview GET and RSC prefetch redirected to Admin login (307, private/no-store, noindex); anonymous Admin GET also redirected to login (307). In the designated profile, the preview rendered the Admin-only notice, period and closing summary without ledger management or History controls. Admin rendered its period selector, ledger, management control and History. No forms opened or entries posted. This smoke did not compare balances or constitute Owner acceptance. |
+| Next: Owner | Using the two Production links above, compare the same period, confirm the preview has no private notes/evidence/editing, then check that Admin History clears the last row or empty state when collapsed and expanded. View only: do not initialize or post. Record one combined PASS or discrepancy referencing [#7](https://github.com/kswlawclub/ksw-web/issues/7) and [#10](https://github.com/kswlawclub/ksw-web/issues/10), without financial data. Both issues remain open pending acceptance. |
