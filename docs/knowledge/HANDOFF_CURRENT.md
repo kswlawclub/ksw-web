@@ -12,3 +12,5 @@
 | Next action | [V1.1 (#7)](https://github.com/kswlawclub/ksw-web/issues/7): review the Admin-only statement preview and initial balance UX in its draft PR. Separate exact-candidate PASS and production authorization are required. |
 
 Operational activation and real financial entries are separate from release. Member Access, Member Finance and [issue #3](https://github.com/kswlawclub/ksw-web/issues/3) remain outside scope. If app rollback is needed, preserve the append-only table and evidence.
+
+**Design review:** [V1.2 (#10)](https://github.com/kswlawclub/ksw-web/issues/10) changes presentation only on the Admin cashbook and Admin-only statement preview. The linked draft PR contains synthetic desktop/mobile captures. V1.1 production/UAT evidence remains on #7; this UI candidate is not a release or activation.

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileImage, Pencil, Plus, X } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, BookOpen, CheckCircle2, ChevronDown, FileImage, History, Info, ListFilter, Pencil, X } from "lucide-react";
+import { FinanceEmpty, FinanceMetric } from "@/components/finance-presentation";
 import { cashStatement, money, type CashKind, type CashRow } from "@/lib/club-cashbook";
 import { postCashRevision } from "./actions";
 
@@ -83,34 +84,32 @@ export function Cashbook({history,today}: {history:CashRow[]; today:string}) {
   const visible=statement.rows.filter(({entry:e})=>(!type||e.kind===type)&&(!category||e.category===category));
   const categories=[...new Set(statement.rows.map(({entry})=>entry.category))].sort();
   function open(kind:CashKind,row?:CashRow){setEdit({request:crypto.randomUUID(),kind,row});setNotice("");}
-  return <section className="mx-auto grid max-w-6xl gap-5 px-4 py-6">
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <label>ช่วงเวลา<select className={input} value={period} onChange={e=>{setPeriod(e.target.value);setCategory("");}}>
+  return <section className="mx-auto grid max-w-6xl gap-4 px-4 py-5 sm:gap-5 sm:px-8">
+    <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-300 pb-4">
+      <label className="text-sm font-semibold">ช่วงเวลา<select className={input} value={period} onChange={e=>{setPeriod(e.target.value);setCategory("");}}>
         <option value="">ทุกช่วงเวลา</option><optgroup label="ปี">{years.map(y=><option key={y}>{y}</option>)}</optgroup>
         <optgroup label="เดือน">{months.map(m=><option key={m}>{m}</option>)}</optgroup></select></label>
-      <div className="flex flex-wrap gap-2"><button className={statement.seed ? button : "min-h-11 rounded bg-[#061426] px-4 font-bold text-amber-200"} onClick={()=>open("opening",statement.seed)}>{statement.seed?"ตรวจสอบยอดตั้งต้น":"ตั้งยอดเริ่มต้น"}</button>
-        {(["income","expense"] as const).map(kind=><button key={kind} className={button+" disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"} disabled={!statement.seed} aria-describedby={!statement.seed?"opening-help":undefined} onClick={()=>open(kind)}><Plus aria-hidden size={16}/>{labels[kind]}</button>)}</div>
+      <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto"><button className={"col-span-2 justify-center "+(statement.seed ? button : "inline-flex min-h-11 items-center gap-2 rounded border border-[#c09a42] bg-[#f4d58a] px-3 text-sm font-bold text-[#102c46] hover:bg-[#efc66b]")} onClick={()=>open("opening",statement.seed)}><BookOpen aria-hidden size={16}/>{statement.seed?"ตรวจสอบยอดตั้งต้น":"ตั้งยอดเริ่มต้น"}</button>
+        {(["income","expense"] as const).map(kind=><button key={kind} className={button+" enabled:hover:border-slate-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-500"} disabled={!statement.seed} aria-describedby={!statement.seed?"opening-help":undefined} onClick={()=>open(kind)}>{kind==="income"?<ArrowDownLeft aria-hidden size={16}/>:<ArrowUpRight aria-hidden size={16}/>}{labels[kind]}</button>)}</div>
     </div>
-    {!statement.initialized && <p id="opening-help" className="border-l-2 border-amber-500 px-3 py-1">{statement.seed ? "ยังไม่เปิดสมุดรับ–จ่ายเงินชมรมในช่วงเวลานี้" : "ตั้งยอดเริ่มต้นก่อนบันทึกรายการ (ระบุ 0 บาทได้) เมื่อบันทึกแล้ว ปุ่มรายรับและรายจ่ายจะเปิดใช้งาน"}</p>}
-    <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">{[
-      ["ยอดยกมา",statement.opening],["รายรับ",statement.income],["รายจ่าย",statement.expense],["ยอดคงเหลือ",statement.closing],
-    ].map(([label,value])=><div key={String(label)} className="min-w-0 rounded border border-slate-200 bg-white p-3">
-      <dt className="text-sm text-slate-600">{String(label)}</dt><dd className="break-all font-bold tabular-nums">฿{money(value as bigint)}</dd></div>)}</dl>
-    {notice && <p role="status">{notice}</p>}
-    <div className="flex flex-wrap gap-3"><label>ประเภท<select className={input} value={type} onChange={e=>setType(e.target.value)}>
+    {!statement.initialized && <p id="opening-help" className="flex items-start gap-3 border-l-2 border-[#bc8e27] bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-950"><Info aria-hidden size={17} className="mt-0.5 shrink-0"/>{statement.seed ? "ยังไม่เปิดสมุดรับ–จ่ายเงินชมรมในช่วงเวลานี้" : "ตั้งยอดเริ่มต้นก่อนบันทึกรายการ (ระบุ 0 บาทได้) เมื่อบันทึกแล้ว ปุ่มรายรับและรายจ่ายจะเปิดใช้งาน"}</p>}
+    <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">{(["opening","income","expense","closing"] as const).map(kind=>
+      <FinanceMetric key={kind} kind={kind} value={money(statement[kind])}/>)}</dl>
+    {notice && <p role="status" className="flex items-center gap-2 text-emerald-800"><CheckCircle2 aria-hidden size={17}/>{notice}</p>}
+    <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:gap-3"><div className="col-span-2 mr-auto flex items-center gap-2 text-sm font-bold sm:min-h-11"><ListFilter size={17} aria-hidden/>ตัวกรองรายการ</div><label className="min-w-0 text-sm font-semibold">ประเภท<select className={input} value={type} onChange={e=>setType(e.target.value)}>
       <option value="">ทุกประเภท</option><option value="income">รายรับ</option><option value="expense">รายจ่าย</option></select></label>
-      <label>หมวดหมู่<select className={input} value={category} onChange={e=>setCategory(e.target.value)}><option value="">ทุกหมวด</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label></div>
-    <div className="min-w-0 overflow-x-auto rounded border border-slate-200 bg-white"><table className="w-full text-left text-sm"><caption className="p-3 text-left font-bold">รายการและยอดคงเหลือ (บาท)</caption>
-      <thead className="bg-slate-100"><tr>{["วันที่","รายการ","จำนวน","คงเหลือ","จัดการ"].map(t=><th key={t} className="p-2">{t}</th>)}</tr></thead>
-      <tbody>{visible.map(({entry:e,balance})=><tr className="border-t border-slate-200" key={e.entry_id}><td className="p-2">{e.business_date}</td><td className="max-w-72 break-words p-2">
-        <strong>{e.description}</strong><div>{labels[e.kind]} · {e.category}</div><Evidence row={e}/></td><td className="p-2 tabular-nums">{e.kind==="expense"?"−":"+"}{money(e.amount_satang)}</td>
-        <td className="p-2 tabular-nums">{money(balance)}</td><td><button className={button} aria-label={"จัดการ "+e.description} onClick={()=>open(e.kind,e)}><Pencil size={16}/></button></td></tr>)}</tbody></table>
-      {!visible.length && <p className="p-4 text-slate-600">ยังไม่มีรายการในช่วงเวลาและตัวกรองนี้</p>}</div>
-    <details><summary className="cursor-pointer py-2 font-bold">ประวัติการบันทึก ({history.length})</summary>
+      <label className="text-sm font-semibold">หมวดหมู่<select className={input} value={category} onChange={e=>setCategory(e.target.value)}><option value="">ทุกหมวด</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label></div>
+    <div className="min-w-0 border-t-2 border-[#102c46] bg-white"><table className="w-full text-left text-sm max-sm:block"><caption className="px-3 py-3 text-left text-base font-bold max-sm:block">รายการและยอดคงเหลือ (บาท)</caption>
+      <thead className="bg-[#ecf0f3] text-slate-700 max-sm:sr-only"><tr>{["วันที่","รายการ","จำนวน","คงเหลือ","จัดการ"].map((t,i)=><th scope="col" key={t} className={"px-3 py-2 "+(i===2||i===3?"text-right":"")}>{t}</th>)}</tr></thead>
+      <tbody className="max-sm:block">{visible.map(({entry:e,balance})=><tr className="border-t border-slate-200 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] max-sm:gap-2 max-sm:p-3" key={e.entry_id}><td className="col-span-2 text-xs tabular-nums text-slate-600 sm:p-3">{e.business_date}</td><td className="col-span-2 row-start-2 min-w-0 break-words sm:max-w-72 sm:p-3">
+        <strong>{e.description}</strong><div className="text-xs text-slate-600">{labels[e.kind]} · {e.category}</div><Evidence row={e}/></td><td className={"row-start-3 break-all font-semibold tabular-nums sm:px-3 sm:py-2 sm:text-right "+(e.kind==="expense"?"text-rose-800":"text-emerald-800")}><span aria-hidden className="block text-xs font-normal text-slate-600 sm:hidden">จำนวน</span>{e.kind==="expense"?"−":"+"}{money(e.amount_satang)}</td>
+        <td className="row-start-3 break-all font-semibold tabular-nums sm:px-3 sm:py-2 sm:text-right"><span aria-hidden className="block text-xs font-normal text-slate-600 sm:hidden">คงเหลือ</span>{money(balance)}</td><td className="col-start-3 row-span-2 row-start-1"><button className={button} aria-label={"จัดการ "+e.description} onClick={()=>open(e.kind,e)}><Pencil size={16}/></button></td></tr>)}</tbody></table>
+      {!visible.length && <FinanceEmpty>ยังไม่มีรายการในช่วงเวลาและตัวกรองนี้</FinanceEmpty>}</div>
+    <details className="group border-y border-slate-300"><summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 py-2 font-bold hover:text-[#365875]"><History size={18} aria-hidden/>ประวัติการบันทึก ({history.length})<ChevronDown className="ml-auto group-open:rotate-180" size={16} aria-hidden/></summary>
       <ol className="divide-y divide-slate-200">{[...history].reverse().map(r=><li key={r.request_id} className="break-words py-3">
-        <strong>{operations[r.operation]} · {r.description}</strong> · {labels[r.kind]} · ฿{money(r.amount_satang)}
-        <p>{r.business_date} · {r.category} · รุ่น {r.revision} · ผู้ดูแล (บัญชีร่วม)</p>
-        <time dateTime={r.recorded_at}>{new Intl.DateTimeFormat("th-TH",{dateStyle:"short",timeStyle:"medium",timeZone:"Asia/Bangkok"}).format(new Date(r.recorded_at))}</time>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3"><strong>{operations[r.operation]} · {r.description}</strong><span className="font-semibold tabular-nums">{labels[r.kind]} · ฿{money(r.amount_satang)}</span></div>
+        <p className="mt-1 text-sm text-slate-600">{r.business_date} · {r.category} · รุ่น {r.revision} · ผู้ดูแล (บัญชีร่วม)</p>
+        <time className="text-xs tabular-nums text-slate-600" dateTime={r.recorded_at}>{new Intl.DateTimeFormat("th-TH",{dateStyle:"short",timeStyle:"medium",timeZone:"Asia/Bangkok"}).format(new Date(r.recorded_at))}</time>
         {r.reason && <p>เหตุผล: {r.reason}</p>}{r.private_note && <p>{r.private_note}</p>}<Evidence row={r}/>
       </li>)}</ol></details>
     {edit && <Editor edit={edit} today={today} close={saved=>{setEdit(null);if(saved){setNotice("บันทึกรายการแล้ว");router.refresh();}}}/>}

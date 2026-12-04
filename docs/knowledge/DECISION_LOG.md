@@ -8,6 +8,8 @@
 
 For [V1.1 (#7)](https://github.com/kswlawclub/ksw-web/issues/7), the member-view layout is an Admin-only preview, not a member entitlement. The existing session gate precedes a server-only statement projection. Development authorization does not release or activate this feature.
 
+[V1.2 (#10)](https://github.com/kswlawclub/ksw-web/issues/10) shares presentation of financial metrics and empty states only. No new access policy, financial rules or release decision.
+
 At task completion add the decision, its authority, scope and review link. If
 the task introduced no policy decision, record that outcome with the task link.
 Supersede an earlier decision explicitly so readers can trace its replacement.
