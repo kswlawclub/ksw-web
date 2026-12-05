@@ -72,10 +72,14 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     }
     const location=r=>new URL(r.headers.get("location"),base);
     const manage="/admin/members/access";
+    const reservation=address=>JSON.parse(sql(`select json_build_object('id',id,'revision',revision)
+      from club_access_grants where email='${address}'`));
     for(const [target,address,finance] of [[member,email,"on"],["viewer",viewer,""]]){
       const r=await submit(manage,{target,email:address,finance},admin);assert.equal(location(r).search,"?status=saved");
     }
     assert.equal(location(await submit(manage,{target:"viewer",email,finance:"on"},admin)).search,"?status=failed");
+    assert.equal(location(await submit(manage,{target:member,email:"unused@example.invalid"},admin)).search,"?status=failed");
+    assert.equal(sql("select count(*) from auth.users"),"2","duplicate member does not create an Auth account");
     assert.equal(sql("select count(*) from club_access_grants"),"2");
     const unknown=await submit("/member",{email:"absent@example.invalid",operation:"send"});
     const getCode=async(address)=>{
@@ -127,7 +131,9 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     }
     const uid=sql("select user_id from club_access_grants where member_id is not null");
     const guestId=sql("select user_id from club_access_grants where member_id is null");
-    assert.equal(location(await submit(manage,{user:guestId,mode:"finance"},admin,1)).search,"?status=saved");
+    const previous=reservation(viewer);
+    assert.equal(location(await submit(manage,{...previous,mode:"finance"},admin,1)).search,"?status=saved");
+    assert.equal(location(await submit(manage,{...previous,mode:"login"},admin,1)).search,"?status=failed");
     await deny(b); // permission change invalidated prior login
     await delay(1150);
     const viewerSession=await authLogin(viewer);
@@ -142,12 +148,16 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     const expiredOtp=await submit("/member?step=code",{email:viewer,operation:"verify",code:expiring});
     assert.equal(location(expiredOtp).search,"?step=retry");
     assert.equal(sql(`select public.club_access_attempt('${viewer}','send')`),"f","send budget exhausted");
-    sql(`update auth.users set email='changed@example.invalid' where id='${guestId}'`);
+    sql(`set role auth_owner; update auth.users set email='changed@example.invalid' where id='${guestId}'`);
     assert.equal(sql(`select login_enabled or finance_read from club_access_grants where user_id='${guestId}'`),"f");
+    assert.match(await text(manage,admin),/ยืนยันบัญชีเดิมไม่ได้/);
+    assert.equal(location(await submit(manage,{...reservation(viewer),mode:"finance"},admin,1)).search,"?status=failed");
     sql(`update ksw_access.sessions set expires_at=now()-interval '1 minute' where user_id='${uid}'`);await deny(a);
     await delay(1150);
     const fresh=await authLogin(email);
     sql(`update public.club_members set is_active=false,updated_at=now() where id='${member}'`);await deny(fresh);
+    assert.match(await text(manage,admin),/สมาชิกไม่ใช้งาน/);
+    assert.equal(location(await submit(manage,{...reservation(email),mode:"finance"},admin,1)).search,"?status=failed");
     sql(`update public.club_members set is_active=true,updated_at=now() where id='${member}'`);await deny(fresh);
     await delay(1150);
     // This third login uses only the final two verification attempts left in the ten-minute window.
@@ -155,13 +165,49 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     const lastLogin=await submit("/member?step=code",{email,operation:"verify",code:lastCode});
     const live=lastLogin.headers.getSetCookie().find(c=>c.startsWith("ksw-member-session=")).split(";")[0];
     assert.equal((await nav(live)).finance,true);
-    assert.equal(location(await submit(manage,{user:uid,mode:"revoke"},admin,1)).search,"?status=saved");
+    assert.equal(location(await submit(manage,{...reservation(email),mode:"revoke"},admin,1)).search,"?status=saved");
     await deny(live);
     assert.equal(sql("select count(*) from auth.users"),"2");
     assert.equal(await nav(admin).then(n=>n.authenticated),true);
-    assert.equal(sql("select count(*) from ksw_access.grant_history"),"5");
-    sql(`delete from auth.users where id='${guestId}'`);
-    assert.equal(sql(`select count(*) from club_access_grants where user_id='${guestId}'`),"0");
+    assert.equal(sql("select count(*) from ksw_access.grant_history where actor='auth_email_change'"),"1");
+    assert.equal(location(await submit(manage,{...reservation(email),mode:"finance"},admin,2)).search,"?status=saved");
+    // Begin a separate deletion scenario with a fresh budget in this disposable DB.
+    sql(`delete from ksw_access.attempts where user_id='${uid}'`);
+    await delay(1150);
+    const atDeletion=await authLogin(email);
+    assert.equal((await nav(atDeletion)).finance,true);
+    const original=reservation(email);
+    sql(`set role auth_owner; delete from auth.users where id='${uid}'`);
+    const tomb=reservation(email);
+    assert.equal(original.id,tomb.id);assert.notEqual(original.revision,tomb.revision);
+    const rights=()=>sql(`select login_enabled or finance_read from club_access_grants where id='${tomb.id}'`);
+    assert.equal(rights(),"f");
+    assert.equal(sql(`select member_id from club_access_grants where id='${tomb.id}' and user_id is null`),member);
+    assert.equal(sql(`select count(*) from ksw_access.sessions where user_id='${uid}'`),"0");
+    await deny(atDeletion);
+    const recreated=await fetch(fixture+"/auth/v1/admin/users",{method:"POST",
+      headers:{authorization:"Bearer "+token("service_role"),"content-type":"application/json"},body:JSON.stringify({email,email_confirm:true})});
+    assert.ok(recreated.ok);const replacement=(await recreated.json()).id;assert.notEqual(replacement,uid);
+    assert.equal(location(await submit(manage,{target:"viewer",email,finance:"on"},admin)).search,"?status=failed");
+    assert.equal(sql(`select count(*) from ksw_access.eligible where user_id='${replacement}'`),"0");
+    // Sorted guest is first; only the member form offers recovery.
+    const recovery={...tomb,email,verified:"on"};
+    assert.equal(location(await submit(manage,{...recovery,verified:""},admin,2)).search,"?status=failed");
+    assert.equal(location(await submit(manage,{...recovery,email:viewer},admin,2)).search,"?status=failed");
+    assert.equal(location(await submit(manage,recovery,admin,2)).search,"?status=saved");
+    assert.equal(sql(`select member_id from club_access_grants where user_id='${replacement}'`),member);
+    assert.equal(rights(),"f","manual recovery does not grant access");
+    assert.equal(location(await submit(manage,{...reservation(email),mode:"login"},admin,2)).search,"?status=saved");
+    assert.equal(sql(`select finance_read from ksw_access.eligible where user_id='${replacement}'`),"f");
+    await delay(1150);
+    const recoveredSession=await authLogin(email);
+    assert.equal((await nav(recoveredSession)).member,true);
+    await deny(recoveredSession);await deny(atDeletion);
+    const race=randomUUID();
+    sql(`insert into club_members values('${race}','Concurrency fixture',true,now())`);
+    const concurrent=await Promise.all(["one","two"].map(prefix=>submit(manage,{target:race,email:prefix+"@example.invalid"},admin)));
+    assert.deepEqual(concurrent.map(r=>location(r).search).sort(),["?status=failed","?status=saved"]);
+    assert.equal(sql("select count(*) from auth.users where email in ('one@example.invalid','two@example.invalid')"),"1");
   }finally{
     try{if(server?.listening){server.closeAllConnections();await new Promise(ok=>server.close(ok));}await app?.close();}
     finally{globalThis.fetch=nativeFetch;docker(["down","--volumes","--remove-orphans"]);}

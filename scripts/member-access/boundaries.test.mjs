@@ -20,7 +20,7 @@ test("registry mutation requires independent Admin authorization before database
     "@/lib/supabase-admin":{getSupabaseAdmin:assert.fail},
     "next/cache":{revalidatePath:assert.fail},"next/navigation":{redirect:assert.fail},
   });
-  for(const action of [actions.provisionAccess,actions.changeAccess])
+  for(const action of [actions.provisionAccess,actions.recoverAccess,actions.changeAccess])
     await assert.rejects(action(new FormData()),/Admin required/);
 });
 

@@ -28,6 +28,8 @@ The [#23 release authority](https://github.com/kswlawclub/ksw-web/pull/23#issuec
 
 **[Member Access V1 (#13)](https://github.com/kswlawclub/ksw-web/issues/13): development resumed, not release authority.** Use explicit per-person login and Finance-read grants, verified provider OTP, and a short server-side session independent of Admin. A viewer has no invented member identity. Keep the Finance projection and writes unchanged. [Controls and activation sequence](MEMBER_ACCESS.md); no enrollment, SMTP changes or Production deployment authorized by this decision.
 
+[PR #26 lifecycle review](https://github.com/kswlawclub/ksw-web/pull/26): the durable identity is the private reservation, not the deletable Auth account. Preserve the member/email reservation after deletion, clear entitlements and require separate recovery and authorization. This supersedes the original candidate's cascading grant deletion.
+
 At task completion add the decision, its authority, scope and review link. If
 the task introduced no policy decision, record that outcome with the task link.
 Supersede an earlier decision explicitly so readers can trace its replacement.
