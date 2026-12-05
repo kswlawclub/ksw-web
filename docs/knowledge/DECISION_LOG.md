@@ -14,6 +14,8 @@ For [V1.1 (#7)](https://github.com/kswlawclub/ksw-web/issues/7), the member-view
 
 [V1.3 (#16)](https://github.com/kswlawclub/ksw-web/issues/16) defines current funds as the ledger closing balance through today's Bangkok business date, not the selected period's closing balance or a bank reconciliation. Resolve revisions and cancellations before applying the cutoff; show uninitialized when no opening is effective. This read-only definition does not change Admin statements, posting or access.
 
+[PR #17 release authority](https://github.com/kswlawclub/ksw-web/pull/17#issuecomment-7433675401) authorized the exact V1.3 candidate after independent PASS. The application release and read-only Production smoke are complete; Owner UAT on #16 remains separate. No member entitlement, ledger writes or change to #14 acceptance was authorized.
+
 At task completion add the decision, its authority, scope and review link. If
 the task introduced no policy decision, record that outcome with the task link.
 Supersede an earlier decision explicitly so readers can trace its replacement.
