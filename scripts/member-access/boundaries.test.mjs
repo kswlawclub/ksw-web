@@ -1,7 +1,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import * as crypto from "node:crypto";
 import {memberNavigation} from "../../src/lib/member-navigation.ts";
 import {loadRatingModule as load} from "../lib/football-rating-test-support.mjs";
+
+test("only a fresh verified provider response and a live database deadline can issue a cookie",async()=>{
+  const user=crypto.randomUUID(),sid=crypto.randomUUID(),email="test@example.invalid";
+  const now=Math.floor(Date.now()/1000), token=(exp,sub=user)=>"x."+Buffer.from(JSON.stringify({sub,session_id:sid,exp})).toString("base64url")+".x";
+  let writes=0,issued=0,result;
+  const {issueMemberSession}=load("src/lib/member-access.ts",{"server-only":{},"node:crypto":crypto,
+    "next/headers":{cookies:async()=>({set:()=>issued++})},
+    "@/lib/supabase-admin":{getSupabaseAdmin:()=>({rpc:(name,args)=>{
+      assert.equal(name,"club_access_start_persistent");
+      assert.deepEqual(Object.keys(args).sort(),["p_digest","p_email","p_session","p_user"]);
+      assert.equal(args.p_session,sid);writes++;return result;
+    }})}});
+  for(const [jwt,expiry] of [[token(now-1),now+60],[token(now+60),now-1],[token(now+60,"other"),now+60]])
+    assert.equal(await issueMemberSession(user,email,jwt,expiry),false);
+  assert.equal(writes,0);
+  for(result of [null,{error:true},{data:null},{data:"invalid"},{data:new Date((now-1)*1000).toISOString()}])
+    assert.equal(await issueMemberSession(user,email,token(now+60),now+60),false);
+  assert.equal(issued,0);
+});
 
 test("desktop/mobile menu model separates sign-in, member, Finance and Admin",()=>{
   const links=(admin,member,finance,enabled=true)=>memberNavigation({admin,member,finance,enabled}).map(([,url])=>url);
