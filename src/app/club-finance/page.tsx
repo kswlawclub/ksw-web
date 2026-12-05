@@ -1,6 +1,7 @@
 import { ArrowDownLeft, ArrowUpRight, BookOpen, Landmark, LockKeyhole, Wallet } from "lucide-react";
 import { PeriodReport } from "./period-report";
 import { readPreview } from "./statement";
+import { getAdminSession } from "@/lib/admin-server-auth";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Club Finance | KSW L.C.", robots: { index: false, follow: false } };
@@ -27,9 +28,9 @@ export default async function ClubFinance({searchParams}: {
 }) {
   const view = await readPreview((await searchParams).period);
   return <main lang="th" className="min-w-0 flex-1 bg-[#f4f6f8] text-[#102c46]">
-    <aside className="border-b border-amber-200 bg-[#fff8e5] text-xs font-medium text-amber-950">
+    {await getAdminSession() && <aside className="border-b border-amber-200 bg-[#fff8e5] text-xs font-medium text-amber-950">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 sm:px-8"><LockKeyhole size={14} aria-hidden/>ตัวอย่างมุมมองสมาชิก · เฉพาะผู้ดูแล</div>
-    </aside>
+    </aside>}
     <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-8 sm:py-8">
       <header className="grid items-center gap-4 md:grid-cols-[minmax(0,4fr)_minmax(0,5fr)] md:gap-8">
         <div><p className="flex items-center gap-2 text-xs font-bold text-slate-600"><span aria-hidden className="h-0.5 w-6 bg-[#b38a35]"/>KSW L.C. / CLUB FINANCE</p>

@@ -1,5 +1,7 @@
 # Decision log
 
+[PR #26](https://github.com/kswlawclub/ksw-web/pull/26): Hostinger SMTP supersedes Resend for Member Access V1. The [authorized external pilot](https://github.com/kswlawclub/ksw-web/pull/26#issuecomment-7436246076) passed with one OTP; no Production grant was created. The [disposable-browser exception](https://github.com/kswlawclub/ksw-web/pull/26#issuecomment-7435555646) remains loopback/synthetic only. See [evidence and release gates](MEMBER_ACCESS.md#delivery-evidence). Pilot PASS does not authorize Production changes or activation.
+
 | Record | Decision | Status and scope |
 | --- | --- | --- |
 | [Issue #1](https://github.com/kswlawclub/ksw-web/issues/1) | Use an owner-authorized GitHub issue for the task order, a linked PR for candidate evidence and these documents for continuity. | Authorized scope for the documentation foundation. Candidate review and acceptance are tracked on GitHub. |
@@ -25,6 +27,10 @@ The [V1.3.1 release authorization](https://github.com/kswlawclub/ksw-web/pull/20
 The [#23 release authority](https://github.com/kswlawclub/ksw-web/pull/23#issuecomment-7434639634) covered only the reviewed V1.3.2 ordering change. Deployment and read-only comparison are complete, not Owner acceptance or bank reconciliation. No writes, access changes or member activation were authorized.
 
 **5 Dec 2026: Finance UAT closed.** The Owner's combined acceptance recorded on [#14](https://github.com/kswlawclub/ksw-web/issues/14#issuecomment-7434846844), [#16](https://github.com/kswlawclub/ksw-web/issues/16#issuecomment-7434847953), [#19](https://github.com/kswlawclub/ksw-web/issues/19#issuecomment-7434848967) and [#22](https://github.com/kswlawclub/ksw-web/issues/22#issuecomment-7434850111) supersedes the pending UAT status for those four releases. All are closed. The [approved documentation handoff](https://github.com/kswlawclub/ksw-web/pull/24#issuecomment-7434796121) reached main and canonical Production READY. This closes the released scope only; no financial writes, bank reconciliation or access activation are claimed. Work on #13 is not part of this closeout.
+
+**[Member Access V1 (#13)](https://github.com/kswlawclub/ksw-web/issues/13): development resumed, not release authority.** Use explicit per-person login and Finance-read grants, verified provider OTP, and a short server-side session independent of Admin. A viewer has no invented member identity. Keep the Finance projection and writes unchanged. [Controls and activation sequence](MEMBER_ACCESS.md); no enrollment, SMTP changes or Production deployment authorized by this decision.
+
+[PR #26 lifecycle review](https://github.com/kswlawclub/ksw-web/pull/26): the durable identity is the private reservation, not the deletable Auth account. Preserve the member/email reservation after deletion, clear entitlements and require separate recovery and authorization. This supersedes the original candidate's cascading grant deletion.
 
 At task completion add the decision, its authority, scope and review link. If
 the task introduced no policy decision, record that outcome with the task link.

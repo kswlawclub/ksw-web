@@ -1,0 +1,56 @@
+# Test-only stack. No project configuration, production URLs or external SMTP.
+networks:
+  loopback_bridge: {}
+  default:
+    internal: true
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: fixture-only
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/01-fixture.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -h 127.0.0.1"]
+      interval: 2s
+      timeout: 2s
+      retries: 40
+  mail:
+    image: axllent/mailpit:v1.27
+  auth:
+    image: supabase/gotrue:v2.186.0
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: http://127.0.0.1:49517/auth/v1
+      GOTRUE_SITE_URL: http://127.0.0.1:49517
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://auth_owner:fixture-only@db:5432/postgres?search_path=auth
+      GOTRUE_JWT_SECRET: ${FIXTURE_JWT_SECRET:?}
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://gateway/token.html
+      GOTRUE_SMTP_HOST: mail
+      GOTRUE_SMTP_PORT: 1025
+      GOTRUE_SMTP_ADMIN_EMAIL: login@example.invalid
+      GOTRUE_SMTP_MAX_FREQUENCY: 1s
+  rest:
+    image: postgrest/postgrest:v13.0.7
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      PGRST_DB_URI: postgres://authenticator:fixture-only@db:5432/postgres
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${FIXTURE_JWT_SECRET:?}
+  gateway:
+    image: nginx:stable-alpine
+    networks: [default, loopback_bridge]
+    ports: ["127.0.0.1:49517:80"]
+    depends_on: [rest, auth, mail]
+    volumes:
+      - ./gateway.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./token.html:/usr/share/nginx/html/token.html:ro

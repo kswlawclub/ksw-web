@@ -1,16 +1,19 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-server-auth";
+import { currentMemberAccess, memberAccessEnabled } from "@/lib/member-access";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const authenticated = await getAdminSession();
+  const member = await currentMemberAccess();
 
   return NextResponse.json(
-    { authenticated },
+    { authenticated, member: !!member, finance: authenticated || member?.finance === true, memberAccessEnabled:memberAccessEnabled() },
     {
       headers: {
-        "Cache-Control": "no-store",
+        "Cache-Control": "private, no-store",
+        "X-Robots-Tag": "noindex, nofollow",
       },
     },
   );

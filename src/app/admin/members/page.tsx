@@ -561,6 +561,7 @@ export default function AdminMembersPage() {
             >
               Member Registration
             </Link>
+            <Link href="/admin/members/access" prefetch={false} className="ml-3 inline-block py-3 text-sm font-bold text-[#f4d58a] underline">สิทธิ์เข้าใช้งานสมาชิก</Link>
           </div>
         </div>
       </section>

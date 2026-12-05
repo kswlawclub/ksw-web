@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { FacebookIcon } from "@/components/facebook-icon";
+import { memberNavigation } from "@/lib/member-navigation";
 
 const navItems = [
   ["Home", "/"],
@@ -18,16 +19,18 @@ const facebookUrl = "https://web.facebook.com/KlongSamWaLawyers";
 export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [adminAuthenticated, setAdminAuthenticated] = useState(false);
+  const [access, setAccess] = useState({admin:false, member:false, finance:false, enabled:false});
   const visibleNavItems = useMemo(
-    () => (adminAuthenticated ? [...navItems, ["Club Finance", "/club-finance"], ["Admin", "/admin"]] : navItems),
-    [adminAuthenticated],
+    () => [...navItems, ...memberNavigation(access)],
+    [access],
   );
 
   useEffect(() => {
     let active = true;
+    let generation = 0;
 
     async function checkAdminSession() {
+      const run = ++generation;
       try {
         const response = await fetch("/api/admin/session", {
           cache: "no-store",
@@ -37,22 +40,28 @@ export function SiteHeader() {
           throw new Error("Admin session check failed.");
         }
 
-        const data = (await response.json()) as { authenticated?: boolean };
+        const data = (await response.json()) as { authenticated?: boolean; member?: boolean; finance?: boolean; memberAccessEnabled?:boolean };
 
-        if (active) {
-          setAdminAuthenticated(data.authenticated === true);
+        if (active && run === generation) {
+          setAccess({admin:data.authenticated === true, member:data.member === true, finance:data.finance === true, enabled:data.memberAccessEnabled === true});
         }
       } catch {
-        if (active) {
-          setAdminAuthenticated(false);
+        if (active && run === generation) {
+          setAccess({admin:false, member:false, finance:false, enabled:false});
         }
       }
     }
 
     void checkAdminSession();
+    window.addEventListener("focus", checkAdminSession);
+    window.addEventListener("pageshow", checkAdminSession);
+    window.addEventListener("ksw-access-change", checkAdminSession);
 
     return () => {
       active = false;
+      window.removeEventListener("focus", checkAdminSession);
+      window.removeEventListener("pageshow", checkAdminSession);
+      window.removeEventListener("ksw-access-change", checkAdminSession);
     };
   }, [pathname]);
 
@@ -68,7 +77,7 @@ export function SiteHeader() {
           <span className="text-sm font-black tracking-wide text-[#f4d58a]">KSW L.C.</span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className="hidden items-center gap-1 xl:flex">
           {visibleNavItems.map(([label, href]) => (
             <Link
               className={`rounded-md px-3 py-2 text-sm font-bold transition-colors ${
@@ -77,7 +86,7 @@ export function SiteHeader() {
                   : "text-slate-200 hover:bg-white/10 hover:text-white"
               }`}
               href={href}
-              prefetch={href === "/club-finance" ? false : undefined}
+              prefetch={["/club-finance","/member","/admin"].includes(href) ? false : undefined}
               key={href}
             >
               {label}
@@ -88,7 +97,7 @@ export function SiteHeader() {
         <button
           aria-expanded={open}
           aria-label="Toggle navigation"
-          className="inline-flex size-10 items-center justify-center rounded-md border border-[#d8ad45]/35 text-[#f4d58a] md:hidden"
+          className="inline-flex size-10 items-center justify-center rounded-md border border-[#d8ad45]/35 text-[#f4d58a] xl:hidden"
           onClick={() => setOpen((value) => !value)}
           type="button"
         >
@@ -101,7 +110,7 @@ export function SiteHeader() {
       </div>
 
       {open ? (
-        <nav className="border-t border-[#d8ad45]/15 px-4 pb-4 md:hidden">
+        <nav className="border-t border-[#d8ad45]/15 px-4 pb-4 xl:hidden">
           <div className="mx-auto grid w-full max-w-7xl gap-2 pt-3">
             {visibleNavItems.map(([label, href]) => (
               <Link
@@ -111,7 +120,7 @@ export function SiteHeader() {
                     : "text-slate-200 hover:bg-white/10 hover:text-white"
                 }`}
                 href={href}
-                prefetch={href === "/club-finance" ? false : undefined}
+                prefetch={["/club-finance","/member","/admin"].includes(href) ? false : undefined}
                 key={href}
                 onClick={() => setOpen(false)}
               >
