@@ -16,6 +16,8 @@ For [V1.1 (#7)](https://github.com/kswlawclub/ksw-web/issues/7), the member-view
 
 [PR #17 release authority](https://github.com/kswlawclub/ksw-web/pull/17#issuecomment-7433675401) authorized the exact V1.3 candidate after independent PASS. The application release and read-only Production smoke are complete; Owner UAT on #16 remains separate. No member entitlement, ledger writes or change to #14 acceptance was authorized.
 
+[Issue #19](https://github.com/kswlawclub/ksw-web/issues/19) changes only preview period navigation and labels. The selected URL still determines the server-rendered report; zero formatting changes presentation only. No change to ledger, permissions or operational acceptance.
+
 At task completion add the decision, its authority, scope and review link. If
 the task introduced no policy decision, record that outcome with the task link.
 Supersede an earlier decision explicitly so readers can trace its replacement.
