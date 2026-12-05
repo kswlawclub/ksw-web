@@ -12,6 +12,8 @@ For [V1.1 (#7)](https://github.com/kswlawclub/ksw-web/issues/7), the member-view
 
 [Issue #14](https://github.com/kswlawclub/ksw-web/issues/14) authorizes editor-only presets, not a database taxonomy. General support and sponsorship are separate; preserve legacy text on correction and filter by saved values. The Owner authorized release after targeted Tier B checks. The prior read-only presentation acceptance is not authorization to initialize the cashbook or test writes in Production.
 
+[V1.3 (#16)](https://github.com/kswlawclub/ksw-web/issues/16) defines current funds as the ledger closing balance through today's Bangkok business date, not the selected period's closing balance or a bank reconciliation. Resolve revisions and cancellations before applying the cutoff; show uninitialized when no opening is effective. This read-only definition does not change Admin statements, posting or access.
+
 At task completion add the decision, its authority, scope and review link. If
 the task introduced no policy decision, record that outcome with the task link.
 Supersede an earlier decision explicitly so readers can trace its replacement.

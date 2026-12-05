@@ -97,7 +97,7 @@ test("built routes: anonymous denial, Admin statement, private evidence, reload 
     fail=true;const r=await fetch(base+"/admin/finance",{headers});
     assert.match(await r.text(),/โหลดสมุดรับ–จ่ายเงินชมรมไม่ได้/);
     const previewError=await (await fetch(preview,{headers})).text();
-    assert.match(previewError,/โหลดข้อมูลการเงินไม่ได้/);assert.doesNotMatch(previewError,/ยอดคงเหลือ ณ สิ้นงวด|0\.00/);
+    assert.match(previewError,/โหลดข้อมูลการเงินไม่ได้/);assert.doesNotMatch(previewError,/เงินกองกลางคงเหลือปัจจุบัน|ยอดคงเหลือ ณ สิ้นงวด|0\.00/);
   }finally{
     for(const s of [server,db])if(s?.listening){s.closeAllConnections();await new Promise(resolve=>s.close(resolve));}
     await app?.close();globalThis.fetch=nativeFetch;
