@@ -59,6 +59,11 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     app=next({dev:false,hostname:"127.0.0.1"});await app.prepare();
     server=createServer(app.getRequestHandler());server.listen(0,"127.0.0.1");await once(server,"listening");
     base="http://127.0.0.1:"+server.address().port;
+    if (process.env.KSW_MEMBER_BROWSER_ONLY==="1") {
+      const { verifyBrowser } = await import("./browser.mjs");
+      await verifyBrowser({base,fixture,admin,sql,until});
+      return;
+    }
     const get=(path,cookie="",extra={})=>fetch(base+path,{headers:{cookie,...extra},redirect:"manual"});
     const text=async(path,cookie)=> (await get(path,cookie)).text();
     const nav=async(cookie)=> (await get("/api/admin/session",cookie)).json();

@@ -1,5 +1,7 @@
 # Decision log
 
+[PR #26 follow-up](https://github.com/kswlawclub/ksw-web/pull/26#issuecomment-7435555646): the Owner authorized a disposable headless browser for loopback synthetic testing only and selected Resend for OTP preparation. This does not authorize live browser UAT outside the designated profile, DNS/SMTP changes, real email, deployment or enrollment. Local Mailpit delivery is not evidence of external deliverability.
+
 | Record | Decision | Status and scope |
 | --- | --- | --- |
 | [Issue #1](https://github.com/kswlawclub/ksw-web/issues/1) | Use an owner-authorized GitHub issue for the task order, a linked PR for candidate evidence and these documents for continuity. | Authorized scope for the documentation foundation. Candidate review and acceptance are tracked on GitHub. |

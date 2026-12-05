@@ -33,7 +33,7 @@ export default async function AccessPage({searchParams}:{searchParams:Promise<{s
       </form>
       <h2 className="font-bold">ทะเบียนสิทธิ์รายบุคคล</h2>
       {!rows.length && <p>ยังไม่มีผู้ได้รับสิทธิ์</p>}
-      {rows.map(g=><form key={g.revision} action={g.status==="unbound"?recoverAccess:changeAccess} className="flex flex-wrap items-center gap-3 border-b pb-4">
+      {rows.map(g=><form key={g.revision} action={g.status==="unbound"?recoverAccess:changeAccess} className="grid min-w-0 gap-3 border-b pb-4 sm:flex sm:flex-wrap sm:items-center">
         <div className="min-w-0 flex-1"><strong className="break-all">{g.email}</strong><p>{g.member_id ?
           members.data.find(m=>m.id===g.member_id)?.nickname : "ผู้ชมภายนอก"}</p></div>
         <input type="hidden" name="id" value={g.id}/><input type="hidden" name="revision" value={g.revision}/>
