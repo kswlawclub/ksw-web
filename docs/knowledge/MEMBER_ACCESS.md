@@ -1,8 +1,14 @@
 # Member Access V1: review and release
 
-[Issue #13](https://github.com/kswlawclub/ksw-web/issues/13) remains open for controlled activation after the flag-off releases. No real accounts or grants are seeded. Member Access is **off** unless the server setting `KSW_MEMBER_ACCESS_ENABLED` is exactly `true`.
+[Issue #13](https://github.com/kswlawclub/ksw-web/issues/13) remains open for final Owner acceptance. No real accounts or grants are seeded. Member Access is **off** unless the server setting `KSW_MEMBER_ACCESS_ENABLED` is exactly `true`.
 
-## V1.3 Admin workflow (review candidate)
+## V1.3.1 sign-in feedback (released)
+
+The member page shows progress while requesting an OTP, verifying it or logging out. A request leads to neutral inbox/Spam/Junk guidance; it does not confirm eligibility or delivery. The six-digit code is valid for 10 minutes; that is distinct from the unchanged 180-day maximum for an authenticated member session.
+
+[Production evidence](https://github.com/kswlawclub/ksw-web/pull/35#issuecomment-7441665541) covers the canonical deployment and four signed-out, GET-only states. The [reviewed browser evidence](https://github.com/kswlawclub/ksw-web/pull/35#issuecomment-7441596440) covers pending feedback, suppression of repeat submissions, retry and logout on desktop/mobile. No database, backup or provider operation is part of this release. If application rollback is required, the preceding V1.3 application is the rollback target; do not revert grants or member sessions.
+
+## V1.3 Admin workflow (released)
 
 Open the selected person's access editor, check their name and current address, enter the correct email once, and select **no access**, **member login**, or **member login with Finance read**. For a new or changed binding, independently verify the person and the mailbox and attest once. Save once. A disabled enrollment is not permission to carry over the old rights. Disabling access retains the registration and invalidates sessions; canceling an erroneous unused registration is distinct and does not delete the member or provider account.
 
