@@ -14,10 +14,14 @@ export async function readPreview(requested: string | string[] | undefined) {
       /^\d{4}(-(0[1-9]|1[0-2]))?$/.test(requested) ? requested : today.slice(0,7);
     const all = cashStatement(history, "");
     const statement = period ? cashStatement(history, period) : all;
+    // A full business-date period carries earlier effective entries forward and
+    // includes today's movements, after cashStatement has resolved revisions.
+    const current = cashStatement(history, today);
     // Only effective dates go into the picker, never superseded or cancelled history.
     const dates = [today, ...(all.seed ? [all.seed.business_date] : []), ...all.rows.map(r=>r.entry.business_date)];
     const choices = (length: number) => [...new Set([...dates,period].filter(d=>d.length>=length).map(d=>d.slice(0,length)))].sort().reverse();
     return {
+      current: { date: today, balance: current.initialized ? money(current.closing) : null },
       period: period || "all", years: choices(4), months: choices(7),
       initialized: statement.initialized, hasOpening: !!all.seed,
       closing: money(statement.closing), opening: money(statement.opening),

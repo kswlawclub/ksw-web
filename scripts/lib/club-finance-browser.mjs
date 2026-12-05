@@ -38,9 +38,8 @@ export async function verifyPreview({base,cookie,setEmpty,setFail}) {
       await showMenu();await nav.waitFor();
       await nav.focus();await p.keyboard.press("Enter");await p.waitForURL("**/club-finance");assert(await fit());
       const period=p.getByLabel("ช่วงเวลา");await period.selectOption("all");await p.getByRole("button",{name:"แสดงงวด"}).focus();await p.keyboard.press("Enter");
-      await p.waitForURL("**/club-finance?period=all");await p.getByText("฿53.75",{exact:true}).waitFor();
-      assert.deepEqual(await p.locator("main dl dd").allTextContents(),totals.slice(0,3));
-      assert.equal(await p.locator("main header p").last().innerText(),totals[3]);
+      await p.waitForURL("**/club-finance?period=all");
+      assert.deepEqual(await p.locator("main dl dd").allTextContents(),[totals[0],"+"+totals[1],"−"+totals[2],totals[3]]);
       assert.equal(await p.locator("main button").count(),1);assert(await fit());await snap("statement");
       setFail(true);await p.reload();await p.getByRole("alert").filter({hasText:"โหลดข้อมูลการเงินไม่ได้"}).waitFor();setFail(false);
       await ctx.clearCookies();await p.reload();await p.waitForURL("**/admin/login");await showMenu();assert.equal(await nav.count(),0);
