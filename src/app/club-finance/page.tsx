@@ -1,4 +1,5 @@
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Landmark, LockKeyhole, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, BookOpen, Landmark, LockKeyhole, Wallet } from "lucide-react";
+import { PeriodReport } from "./period-report";
 import { readPreview } from "./statement";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,6 @@ function periodName(period: string) {
   return period.length === 4 ? year.format(new Date(period+"-01-01T00:00:00Z"))
     : month.format(new Date(period+"-01T00:00:00Z"));
 }
-const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#102c46]";
 const metrics = [
   {key:"opening", label:"ยอดยกมา", icon:Landmark, tone:"text-slate-700", sign:""},
   {key:"income", label:"รายรับ", icon:ArrowDownLeft, tone:"text-[#047857]", sign:"+"},
@@ -41,28 +41,19 @@ export default async function ClubFinance({searchParams}: {
           <p className="mt-2 text-xs text-slate-200">ยอดตามทะเบียน ณ <time dateTime={view.current.date}>{day.format(new Date(view.current.date+"T00:00:00Z"))}</time></p>
         </section>}
       </header>
-      {!view ? <p role="alert" className="border-l-2 border-rose-700 bg-white p-4 text-rose-900">โหลดข้อมูลการเงินไม่ได้ กรุณาลองใหม่</p> : <>
-        <section aria-labelledby="period-summary">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div><h2 id="period-summary" className="text-xl font-bold">สรุปประจำงวด</h2><p className="text-sm text-slate-600">{periodName(view.period)}</p></div>
-            <form action="/club-finance" method="get" className="flex max-w-full flex-wrap items-end gap-2">
-              <label className="grid min-w-0 gap-1 text-xs font-semibold">ช่วงเวลา
-                <span className="flex items-center gap-2 rounded-lg border border-slate-400 bg-white px-3"><CalendarDays size={16} aria-hidden/>
-                  <select name="period" defaultValue={view.period} className={"min-h-11 min-w-0 bg-transparent text-sm "+focus}>
-                    <option value="all">ทุกช่วงเวลา</option>
-                    <optgroup label="ปี">{view.years.map(y=><option key={y} value={y}>{periodName(y)}</option>)}</optgroup>
-                    <optgroup label="เดือน">{view.months.map(m=><option key={m} value={m}>{periodName(m)}</option>)}</optgroup>
-                  </select></span></label>
-              <button className={"inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#102c46] px-3 text-sm font-semibold text-white hover:bg-[#214867] "+focus}>แสดงงวด<ArrowRight size={15} aria-hidden/></button>
-            </form>
-          </div>
+      {!view ? <p role="alert" className="border-l-2 border-rose-700 bg-white p-4 text-rose-900">โหลดข้อมูลการเงินไม่ได้ กรุณาลองใหม่</p> :
+        <PeriodReport period={view.period} label={periodName(view.period)} options={<>
+          <option value="all">ทุกช่วงเวลา</option>
+          <optgroup label="ปี">{view.years.map(y=><option key={y} value={y}>{periodName(y)}</option>)}</optgroup>
+          <optgroup label="เดือน">{view.months.map(m=><option key={m} value={m}>{periodName(m)}</option>)}</optgroup>
+        </>} metrics={
           <dl className={"mt-4 grid gap-2 sm:gap-4 lg:grid-cols-4 "+(metrics.some(m=>view[m.key].length>11)?"grid-cols-1 sm:grid-cols-2":"grid-cols-2")}>
             {metrics.map(({key,label,icon:Icon,tone,sign})=><div key={key} className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
               <dt className={"mb-2 flex items-start gap-2 text-sm font-semibold "+tone}><Icon size={16} aria-hidden className="mt-0.5 shrink-0"/>{key==="closing"&&view.period==="all"?"ยอดคงเหลือตามรายการทั้งหมด":label}</dt>
-              <dd className={"mt-auto break-all text-xl font-bold tabular-nums "+tone}>{view.initialized ? sign+"฿"+view[key] : "—"}</dd>
+              <dd className={"mt-auto break-all text-xl font-bold tabular-nums "+tone}>{view.initialized ? (view[key]==="0.00"?"":sign)+"฿"+view[key] : "—"}</dd>
             </div>)}
           </dl>
-        </section>
+        }>
         <section aria-labelledby="statement-rows" className="min-w-0 rounded-xl border border-slate-200 bg-white px-4 shadow-sm sm:px-6">
           <h2 id="statement-rows" className="border-b border-slate-200 py-4 text-lg font-bold">รายการรับ–จ่าย</h2>
           {!view.initialized || !view.rows.length ? <p className="flex items-center gap-3 py-6 text-sm text-slate-600">
@@ -75,7 +66,7 @@ export default async function ClubFinance({searchParams}: {
                 <p className="break-all font-bold tabular-nums">{row.income?"+":"−"}฿{row.amount}</p></div>
             </li>)}</ol>}
         </section>
-      </>}
+        </PeriodReport>}
     </div>
   </main>;
 }

@@ -72,10 +72,18 @@ test("built routes: anonymous denial, Admin statement, private evidence, reload 
       assert.match(r.headers.get("x-robots-tag"),/noindex/);
       if(extra.RSC)assert.match(r.headers.get("content-type"),/text\/x-component/);
       const body=await r.text();
+      if(!extra.RSC){assert.ok(body.includes("สรุปรายรับ–รายจ่าย"));assert.ok(!body.includes("แสดงงวด"));}
       for(const sentinel of [id,seed,corrected,expense,"PRIVATE_","SUPERSEDED_DESCRIPTION","shared_admin","evidence_revision","/admin/finance/evidence","ประวัติการบันทึก"])assert.ok(!body.includes(sentinel),sentinel);
       for(const safe of ["53.75","75.00","21.25","Synthetic cashbook fixture","Synthetic equipment"])assert.ok(body.includes(safe),safe);
     }
     await checkDenied(); // No shared cache after an authorized response.
+    async function figures(period){
+      const html=await (await fetch(preview+"?period="+period,{headers})).text();
+      return [...html.matchAll(/<dd\b[^>]*>([^<]*)<\/dd>/g)].map(m=>m[1]);
+    }
+    assert.deepEqual(await figures("2026-11"),Array(4).fill("฿0.00"));
+    assert.deepEqual(await figures("all"),["฿0.00","+฿75.00","−฿21.25","฿53.75"]);
+    assert.deepEqual(await figures("2025"),Array(4).fill("—"));
     for(const [period,expected,absent] of [["2026","75.00","Synthetic equipment"],["2027-01","53.75","Synthetic cashbook fixture"],["2025","ช่วงเวลานี้อยู่ก่อนวันเปิดสมุด","Synthetic cashbook fixture"],["2026-11","ไม่มีรายการในช่วงเวลานี้","Synthetic cashbook fixture"]]){
       const body=await (await fetch(preview+"?period="+period,{headers})).text();assert.ok(body.includes(expected));assert.ok(!body.includes(absent));
     }
