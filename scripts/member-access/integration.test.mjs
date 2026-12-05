@@ -4,13 +4,20 @@ import {execFileSync} from "node:child_process";
 import {createHash,createHmac,randomBytes,randomUUID} from "node:crypto";
 import {createServer} from "node:http";
 import {once} from "node:events";
-import {readFileSync} from "node:fs";
+import {existsSync,readFileSync} from "node:fs";
 import {setTimeout as delay} from "node:timers/promises";
 import test from "node:test";
 import next from "next";
 import {encodeReply} from "next/dist/compiled/react-server-dom-turbopack/client.node.js";
 
 test("real GoTrue OTP, private registry and built Next forms / Finance access",async()=>{
+  const otpBrowserOnly=process.env.KSW_MEMBER_OTP_BROWSER_ONLY==="1";
+  if(otpBrowserOnly){
+    assert.ok(!["KSW_MEMBER_UPGRADE_ONLY","KSW_MEMBER_BROWSER_ONLY","KSW_MEMBER_BROWSER_REENABLED"]
+      .some(key=>process.env[key]==="1"),"select only the focused OTP browser mode");
+    assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)),
+      "use the disposable loopback build without hosted environment files");
+  }
   const fixture="http://127.0.0.1:49517", project="ksw13-"+randomUUID().slice(0,8);
   const jwt=randomBytes(48).toString("hex"), adminSecret=randomUUID();
   const token=(role)=>{
@@ -60,7 +67,7 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
       assert.equal(sql(`select last_sign_in_at is null from auth.users where id='${id}'`),"t");
     }
     sql(migration);
-    if(process.env.KSW_MEMBER_BROWSER_ONLY!=="1" && process.env.KSW_MEMBER_UPGRADE_ONLY!=="1")
+    if(!otpBrowserOnly && process.env.KSW_MEMBER_BROWSER_ONLY!=="1" && process.env.KSW_MEMBER_UPGRADE_ONLY!=="1")
       sql(readFileSync("scripts/member-access/enrollment-revision.test.sql","utf8"));
     sql(`insert into public.club_members values('${member}','Synthetic member',true,now());
     create table history_calls(t int);
@@ -116,6 +123,14 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
       const outcome=chunks.find(v=>typeof v?.ok==="boolean" && typeof v.message==="string");
       assert.ok(outcome,"Admin action produced structured feedback: "+name);
       return outcome;
+    }
+    if(otpBrowserOnly){
+      for(const [target,address,level] of [[member,email,"finance"],["viewer",viewer,"member"]]){
+        assert.equal((await manageAccess({target,email:address,level,verified:"on"})).ok,true,"synthetic enrollment");
+      }
+      const {verifyOtpBrowser}=await import("./otp-browser.mjs");
+      await verifyOtpBrowser({base,fixture,until,email,viewer});
+      return;
     }
     const reservation=address=>JSON.parse(sql(`select json_build_object('id',id,'revision',revision,'email',email)
       from club_access_grants where email='${address}'`));
