@@ -20,6 +20,64 @@ function preview(history, date=today) {
   return async period=>{authorized=false;const before=calls;const result=await read(period);assert.equal(calls,before+1);return result};
 }
 
+test("original post instants order effective movements and running balances, not period totals",async()=>{
+  const id=n=>"00000000-0000-4000-8000-"+String(n).padStart(12,"0");
+  const row=(n,kind,date,amount,time,rev=1,op="post")=>({
+    ...entry(id(n),kind,date,amount,rev,op),description:"Synthetic "+n,recorded_at:time,
+  });
+  const tie="2026-12-05T01:02:03.123451Z";
+  const history=[
+    row(10,"expense",today,20,"2026-12-20T01:00:00Z"),
+    row(30,"expense",today,50,"2026-12-25T00:00:00Z",2,"correct"),
+    row(90,"income",today,650,"2026-12-24T00:00:00Z",2,"correct"),
+    row(40,"expense",today,130,tie),
+    row(80,"opening","2026-11-30",1000,"2026-11-30T01:00:00Z"),
+    row(90,"income",today,500,"2026-12-05T08:02:03.12345+07:00"),
+    row(99,"income",today,400,tie,2,"cancel"),
+    row(50,"income","2026-12-04",120,"2026-12-20T10:00:00Z"),
+    row(30,"expense","2026-12-07",99,"2026-12-04T20:02:03.123451-05:00"),
+    row(99,"income",today,400,tie),
+    row(20,"income","2027-01-02",50,"2026-12-07T01:00:00Z"),
+  ];
+  const order=[50,90,30,40,10,20],balances=[1120n,1770n,1720n,1590n,1570n,1620n];
+  for(const rows of [history,history.toReversed()]){
+    const read=preview(rows);
+    for(const [period,first,end,totals] of [
+      ["",0,6,[1000n,820n,200n,1620n]],["2026",0,5,[1000n,770n,200n,1570n]],
+      ["2026-12",0,5,[1000n,770n,200n,1570n]],[today,1,5,[1120n,650n,200n,1570n]],
+      ["2027-01",5,6,[1570n,50n,0n,1620n]],["2026-10",0,0,[0n,0n,0n,0n]],
+    ]){
+      const s=cash.cashStatement(rows,period);
+      assert.deepEqual(s.rows.map(r=>r.entry.entry_id),order.slice(first,end).map(id));
+      assert.deepEqual(s.rows.map(r=>r.balance),balances.slice(first,end));
+      assert.deepEqual([s.opening,s.income,s.expense,s.closing],totals);
+      assert.equal(s.initialized,period!=="2026-10");
+      if(period===today)continue; // Day is the internal current-fund cutoff, not a picker option.
+      const v=await read(period||"all");
+      assert.equal(v.current.balance,"15.70");
+      assert.deepEqual([v.opening,v.income,v.expense,v.closing],totals.map(cash.money));
+      assert.deepEqual(v.rows.map(r=>r.description),s.rows.map(r=>r.entry.description));
+      for(const r of v.rows)assert.deepEqual(Object.keys(r).sort(),["amount","date","description","income"]);
+    }
+    const visible=cash.cashStatement(rows,"2026-12").rows.filter(r=>r.entry.kind==="expense");
+    assert.deepEqual(visible.map(r=>r.balance),[1720n,1590n,1570n]);
+  }
+});
+
+test("unknown original instants follow known posts, then sort by ID without borrowing a correction time",()=>{
+  const rows=[
+    {...entry("seed","opening",today,0),recorded_at:"2026-12-05T01:00:00Z"},
+    {...entry("a","income",today,10,2,"correct"),recorded_at:"2026-12-01T01:00:00Z"},
+    {...entry("b","expense",today,5),recorded_at:"2026-02-30T00:00:00Z"},
+    {...entry("c","expense",today,1),recorded_at:"not a timestamp"},
+    {...entry("z","income",today,20),recorded_at:"2026-12-05T02:00:00Z"},
+  ];
+  for(const h of [rows,rows.toReversed()]){
+    assert.deepEqual(cash.cashStatement(h,today).rows.map(r=>[r.entry.entry_id,r.balance]),
+      [["z",20n],["a",30n],["b",25n],["c",24n]]);
+  }
+});
+
 test("current uses effective business dates, not raw revision dates or the reporting period",async()=>{
   const rows=[
     entry("seed","opening","2025-01-01",3000),

@@ -28,13 +28,31 @@ export function validDate(value: string) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === value;
 }
 
+// PostgreSQL timestamptz JSON includes a zone and up to six fractional digits.
+// Parse the zoned whole second separately so Date does not truncate the fraction.
+function postMicros(timestamp: string): bigint | undefined {
+  const parts = /^(\d{4}-\d{2}-\d{2})T((?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d)(?:\.(\d{1,6}))?(Z|[+-]\d{2}:\d{2})$/.exec(timestamp);
+  if (!parts || !validDate(parts[1])) return;
+  const ms = Date.parse(parts[1] + "T" + parts[2] + parts[4]);
+  if (Number.isFinite(ms)) return BigInt(ms) * BigInt(1000) + BigInt((parts[3] ?? "").padEnd(6, "0"));
+}
+
 export function cashStatement(history: CashRow[], period: string) {
   const latest = new Map<string, CashRow>();
+  const posted = new Map<string, bigint | undefined>();
   for (const row of history) {
+    if (row.revision === 1 && row.operation === "post") posted.set(row.entry_id, postMicros(row.recorded_at));
     if ((latest.get(row.entry_id)?.revision ?? 0) < row.revision) latest.set(row.entry_id, row);
   }
   const entries = [...latest.values()].filter(row => row.operation !== "cancel")
-    .sort((a,b) => a.business_date.localeCompare(b.business_date) || a.entry_id.localeCompare(b.entry_id));
+    .sort((a,b) => {
+      const day = a.business_date.localeCompare(b.business_date);
+      if (day) return day;
+      const left = posted.get(a.entry_id), right = posted.get(b.entry_id);
+      // Unknown original instants sort last within the day, never by correction time.
+      if (left !== right) return left === undefined ? 1 : right === undefined || left < right ? -1 : 1;
+      return a.entry_id.localeCompare(b.entry_id);
+    });
   let opening = BigInt(0), income = BigInt(0), expense = BigInt(0);
   const rows: { entry: CashRow; balance: bigint }[] = [];
   const seed = entries.find(e => e.kind === "opening");
