@@ -20,6 +20,8 @@ For [V1.1 (#7)](https://github.com/kswlawclub/ksw-web/issues/7), the member-view
 
 The [V1.3.1 release authorization](https://github.com/kswlawclub/ksw-web/pull/20#issuecomment-7434025173) followed independent PASS and covered only the exact #19 candidate. Deployment and focused read-only smoke are complete, not Owner acceptance; no finance operations or member activation were authorized.
 
+[Issue #22](https://github.com/kswlawclub/ksw-web/issues/22): order effective movements by business date, then the original post instant (including microseconds), not the correction time. Identical instants cannot establish relative posting order; use entry ID for stability. If history unexpectedly lacks a usable original instant, put those entries after known instants on their day, ordered by ID. Admin filters retain the full statement's running balances.
+
 At task completion add the decision, its authority, scope and review link. If
 the task introduced no policy decision, record that outcome with the task link.
 Supersede an earlier decision explicitly so readers can trace its replacement.
