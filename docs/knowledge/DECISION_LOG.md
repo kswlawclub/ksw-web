@@ -1,5 +1,7 @@
 # Decision log
 
+5 Dec 2026: [#13, Member Access V1.2](https://github.com/kswlawclub/ksw-web/issues/13): distinguish revoking permissions from retiring an erroneous, never-used enrollment. Preserve binding history and deny old identities, rather than deleting Auth users or changing a member record. Replacement gets neither login nor Finance access automatically. Pilot paused; development and isolated verification only.
+
 5 Dec 2026: [Owner-authorized single-account activation](https://github.com/kswlawclub/ksw-web/issues/13#issuecomment-7438995819). [Production flag ON and anonymous boundaries verified](https://github.com/kswlawclub/ksw-web/issues/13#issuecomment-7439332824). This supersedes the flag-OFF operational state, not the separate requirement for an individual reviewed binding. Keep pilot identifiers and authentication material out of public evidence. On pilot failure stop sending, revoke pilot access and turn the flag OFF while retaining identity and audit records.
 
 5 Dec 2026: [Member Access V1.1 released with access OFF](https://github.com/kswlawclub/ksw-web/pull/29#issuecomment-7438924183) following [Tier C review](https://github.com/kswlawclub/ksw-web/pull/29#issuecomment-7438730818), [Owner release authorization](https://github.com/kswlawclub/ksw-web/pull/29#issuecomment-7438755951) and [provider settings readback](https://github.com/kswlawclub/ksw-web/pull/29#issuecomment-7438872703). The 180-day limit is per OTP sign-in, not an entitlement lifetime. Do not rerun the migration or activate on the strength of release acceptance.
