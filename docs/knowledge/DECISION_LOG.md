@@ -1,5 +1,7 @@
 # Decision log
 
+5 Dec 2026: [Member Access V1.3](https://github.com/kswlawclub/ksw-web/issues/13) simplifies the Admin interaction, not the evidence required to replace an identity. One attestation covers the person and destination mailbox; access to the new address comes only from an explicit level selection, never from the old grant. Keep the reviewed retirement RPC, revision guards and existing 180-day session issuer unchanged. The UI may resume a disabled reservation; no cross-service atomicity is assumed. Development and synthetic UAT only.
+
 5 Dec 2026: [V1.2 released under exact-candidate authorization](https://github.com/kswlawclub/ksw-web/pull/32#issuecomment-7440152965). Production release and actual pilot acceptance are separate. A verified current private restore and matching effective privileges cleared the recovery gate. The application and migration are live; the profile guard stopped before changing an enrollment. Keep the revoked identity denied and use only the normal Admin re-verification path.
 
 5 Dec 2026: [#13, Member Access V1.2](https://github.com/kswlawclub/ksw-web/issues/13): distinguish revoking permissions from retiring an erroneous, never-used enrollment. Preserve binding history and deny old identities, rather than deleting Auth users or changing a member record. Replacement gets neither login nor Finance access automatically. Pilot paused; development and isolated verification only.
