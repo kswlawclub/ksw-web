@@ -2,6 +2,12 @@
 
 [Issue #13](https://github.com/kswlawclub/ksw-web/issues/13) remains open for final Owner acceptance. No real accounts or grants are seeded. Member Access is **off** unless the server setting `KSW_MEMBER_ACCESS_ENABLED` is exactly `true`.
 
+## V1.3.2 single-entry email (candidate)
+
+Request a code once. The next screen displays the requested address as text and focuses the six-digit code field. Refreshing or retrying does not send mail. **ขอรหัสใหม่** makes a new, rate-limited request for the same address; **เปลี่ยนอีเมล** returns to a blank form. A missing or expired request also starts over with an explanation. None of these screens confirms whether an account exists.
+
+The encrypted HTTP-only flow cookie is scoped to the member route, expires after ten minutes, and contains no OTP or permission. Verification and resend use the address from this cookie, not posted email. A resend rotates the flow reference; success, explicit change and logout clear it. The authenticated session, its absolute deadline and live grant checks are separate. Review against isolated GoTrue/Mailpit and the built application; no Production email, database change, provider configuration or backup is required. Rollback target: V1.3.1 application only.
+
 ## V1.3.1 sign-in feedback (released)
 
 The member page shows progress while requesting an OTP, verifying it or logging out. A request leads to neutral inbox/Spam/Junk guidance; it does not confirm eligibility or delivery. The six-digit code is valid for 10 minutes; that is distinct from the unchanged 180-day maximum for an authenticated member session.

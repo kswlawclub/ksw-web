@@ -1,5 +1,7 @@
 # Decision log
 
+6 Dec 2026: [V1.3.2](https://github.com/kswlawclub/ksw-web/issues/13) treats the pending address as visitor input, never as identity or proof of delivery. A short-lived encrypted, HTTP-only cookie carries the context across requests; stale forms cannot select a different mailbox. Only an explicit resend requests another code. Existing OTP throttles, provider verification, permissions and the 180-day session issuer remain authoritative. This candidate requires review before release.
+
 5 Dec 2026: [Owner authorized](https://github.com/kswlawclub/ksw-web/pull/35#issuecomment-7441621853) the exact V1.3.1 candidate after [Tier A PASS](https://github.com/kswlawclub/ksw-web/pull/35#issuecomment-7441596440). [Release and signed-out smoke passed](https://github.com/kswlawclub/ksw-web/pull/35#issuecomment-7441665541); rely on the reviewed isolated tests for pending/duplicate-submit behavior rather than spending a real OTP or ending a member session. Release is not Owner acceptance of #13.
 
 5 Dec 2026: [Member Access V1.3.1](https://github.com/kswlawclub/ksw-web/issues/13) shows pending state from the real form submission, not a timer or optimistic delivery confirmation. Send and verify keep the same generic server outcomes; only a server-confirmed session renders signed-in status. The displayed 10 minutes describes OTP validity, not the 180-day maximum member session. No auth, session, permission or provider changes.
