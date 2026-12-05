@@ -1,5 +1,7 @@
 # Decision log
 
+5 Dec 2026: [Member Access V1.3.1](https://github.com/kswlawclub/ksw-web/issues/13) shows pending state from the real form submission, not a timer or optimistic delivery confirmation. Send and verify keep the same generic server outcomes; only a server-confirmed session renders signed-in status. The displayed 10 minutes describes OTP validity, not the 180-day maximum member session. No auth, session, permission or provider changes.
+
 5 Dec 2026: [Member Access V1.3](https://github.com/kswlawclub/ksw-web/issues/13) simplifies the Admin interaction, not the evidence required to replace an identity. One attestation covers the person and destination mailbox; access to the new address comes only from an explicit level selection, never from the old grant. Keep the reviewed retirement RPC, revision guards and existing 180-day session issuer unchanged. The UI may resume a disabled reservation; no cross-service atomicity is assumed. Development and synthetic UAT only.
 
 5 Dec 2026: [V1.2 released under exact-candidate authorization](https://github.com/kswlawclub/ksw-web/pull/32#issuecomment-7440152965). Production release and actual pilot acceptance are separate. A verified current private restore and matching effective privileges cleared the recovery gate. The application and migration are live; the profile guard stopped before changing an enrollment. Keep the revoked identity denied and use only the normal Admin re-verification path.
