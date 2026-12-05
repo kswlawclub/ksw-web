@@ -103,6 +103,11 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
       const names=[...html.matchAll(/<input[^>]+name="(\$ACTION_ID_[a-zA-Z0-9]+)"/g)].map(m=>m[1]);
       assert.ok(names[index],"form present on "+path);
       const body=new FormData();body.set(names[index],"");for(const [k,v] of Object.entries(fields))body.set(k,v);
+      if(fields.operation==="verify") {
+        const flow=html.match(/name="flow" value="([a-f0-9]{32})"/)?.[1];
+        assert.ok(flow,"verification form has a challenge reference");
+        body.set("flow",flow);
+      }
       const r=await fetch(base+path,{method:"POST",headers:{cookie,origin:base},body,redirect:"manual"});
       assert.equal(r.status,303,"form redirect for "+path);return r;
     }
@@ -129,7 +134,7 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
         assert.equal((await manageAccess({target,email:address,level,verified:"on"})).ok,true,"synthetic enrollment");
       }
       const {verifyOtpBrowser}=await import("./otp-browser.mjs");
-      await verifyOtpBrowser({base,fixture,until,email,viewer});
+      await verifyOtpBrowser({base,fixture,until,email,viewer,sql,admin});
       return;
     }
     const reservation=address=>JSON.parse(sql(`select json_build_object('id',id,'revision',revision,'email',email)
@@ -158,9 +163,14 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     assert.equal(sql("select count(*) from auth.users"),"2","duplicate member does not create an Auth account");
     assert.equal(sql("select count(*) from club_access_grants"),"2");
     const unknown=await submit("/member",{email:"absent@example.invalid",operation:"send"});
+    const flows=new Map();
+    const verifyCode=(address,code)=>submit("/member?step=code",{operation:"verify",code},flows.get(address));
     const getCode=async(address)=>{
       const old=new Set((await (await fetch(fixture+"/mail/api/v1/messages")).json()).messages.map(m=>m.ID));
       const r=await submit("/member",{email:address,operation:"send"});assert.equal(location(r).href,location(unknown).href);
+      const pending=r.headers.getSetCookie().find(c=>c.startsWith("ksw-member-otp-flow="));
+      assert.ok(pending,"request established a browser flow");
+      flows.set(address,pending.split(";")[0]);
       const id=await until(async()=>{
         const {messages}=await (await fetch(fixture+"/mail/api/v1/messages")).json();
         return messages.find(m=>!old.has(m.ID)&&m.To.some(t=>t.Address===address))?.ID;
@@ -171,8 +181,8 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     };
     const authLogin=async(address)=>{
       const code=await getCode(address);
-      const verify=val=>submit("/member?step=code",{email:address,operation:"verify",code:val});
-      assert.equal(location(await verify("0000000000")).search,"?step=retry");
+      const verify=val=>verifyCode(address,val);
+      assert.equal(location(await verify(code==="000000"?"000001":"000000")).search,"?step=retry");
       const ok=await verify(code);
       const cookie=ok.headers.getSetCookie().find(c=>c.startsWith("ksw-member-session="));
       for(const attribute of [/; HttpOnly/i,/; Secure/i,/; SameSite=lax/i,/; Path=\/(;|$)/i]) assert.match(cookie,attribute);
@@ -230,7 +240,7 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     const expiring=await getCode(viewer);
     sql(`update auth.users set recovery_sent_at=now()-interval '2 days',confirmation_sent_at=now()-interval '2 days' where id='${guestId}';
       update auth.one_time_tokens set created_at=now()-interval '2 days',updated_at=now()-interval '2 days' where user_id='${guestId}'`);
-    const expiredOtp=await submit("/member?step=code",{email:viewer,operation:"verify",code:expiring});
+    const expiredOtp=await verifyCode(viewer,expiring);
     assert.equal(location(expiredOtp).search,"?step=retry");
     assert.equal(sql(`select public.club_access_attempt('${viewer}','send')`),"f","send budget exhausted");
     sql(`set role auth_owner; update auth.users set email='changed@example.invalid' where id='${guestId}'`);
@@ -247,7 +257,7 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     await delay(1150);
     // This third login uses only the final two verification attempts left in the ten-minute window.
     const lastCode=await getCode(email);
-    const lastLogin=await submit("/member?step=code",{email,operation:"verify",code:lastCode});
+    const lastLogin=await verifyCode(email,lastCode);
     const live=lastLogin.headers.getSetCookie().find(c=>c.startsWith("ksw-member-session=")).split(";")[0];
     assert.equal((await nav(live)).finance,true);
     assert.equal((await manageAccess({...reservation(email),level:"none"})).ok,true);
@@ -364,7 +374,7 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     assert.deepEqual(competing.map(v=>v.ok).sort(),[false,true]);
     assert.equal(sql(`select count(*) from ksw_access.eligible where email='${typo}'`),"0");
     assert.equal((await manageAccess({target:"viewer",email:typo,level:"finance",verified:"on"})).ok,false);
-    const rejected=await submit("/member?step=code",{email:typo,operation:"verify",code:pendingCode});
+    const rejected=await verifyCode(typo,pendingCode);
     assert.equal(location(rejected).search,"?step=retry");
     assert.ok(!rejected.headers.getSetCookie().some(c=>c.startsWith("ksw-member-session=")));
     assert.equal(sql(`select login_enabled and finance_read from public.club_access_grants where email='${right}'`),"t","one Save applies only the explicitly selected level");

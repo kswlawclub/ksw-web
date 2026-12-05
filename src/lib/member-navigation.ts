@@ -1,8 +1,8 @@
 export function memberNavigation(access:{admin:boolean;member:boolean;finance:boolean;enabled:boolean}) {
-  const links:string[][] = [];
-  if (access.admin || access.finance) links.push(["Club Finance","/club-finance"]);
-  if (access.admin) links.push(["Admin","/admin"]);
-  if (access.enabled && (!access.admin || access.member))
-    links.push([access.member ? "บัญชีสมาชิก" : "เข้าสู่ระบบสมาชิก","/member"]);
-  return links;
+  const header: [string,string][] = [];
+  if (access.admin || (access.enabled && access.member && access.finance)) header.push(["Club Finance","/club-finance"]);
+  if (access.admin) header.push(["Admin","/admin"]);
+  if (access.enabled && access.member) header.push(["Member Hub","/member"]);
+  const footerLabel = !access.enabled ? null : access.member ? "My Account" : "Member Access";
+  return {header, footerLabel};
 }

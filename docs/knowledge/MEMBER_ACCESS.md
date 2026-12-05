@@ -1,8 +1,22 @@
 # Member Access V1: review and release
 
-[Issue #13](https://github.com/kswlawclub/ksw-web/issues/13) remains open for controlled activation after the flag-off releases. No real accounts or grants are seeded. Member Access is **off** unless the server setting `KSW_MEMBER_ACCESS_ENABLED` is exactly `true`.
+[Issue #13](https://github.com/kswlawclub/ksw-web/issues/13) remains open for final Owner acceptance. No real accounts or grants are seeded. Member Access is **off** unless the server setting `KSW_MEMBER_ACCESS_ENABLED` is exactly `true`.
 
-## V1.3 Admin workflow (review candidate)
+## V1.3.2 single-entry email (candidate)
+
+When access is enabled, use **Member Access** in the footer or go directly to `/member`. After member sign-in, **My Account** in the footer and **Member Hub** in the header both open the existing account page. Signed-out visitors see no login prompt in the header. An Admin-only session retains its Admin and Finance links without being shown as a signed-in member.
+
+Request a code once. The next screen displays the requested address as text and focuses the six-digit code field. Refreshing or retrying does not send mail. **ขอรหัสใหม่** makes a new, rate-limited request for the same address; **เปลี่ยนอีเมล** returns to a blank form. A missing or expired request also starts over with an explanation. None of these screens confirms whether an account exists.
+
+The encrypted HTTP-only flow cookie is scoped to the member route, expires after ten minutes, and contains no OTP or permission. Verification and resend use the address from this cookie, not posted email. A resend rotates the flow reference; success, explicit change and logout clear it. The authenticated session, its absolute deadline and live grant checks are separate. Review against isolated GoTrue/Mailpit and the built application; no Production email, database change, provider configuration or backup is required. Rollback target: V1.3.1 application only.
+
+## V1.3.1 sign-in feedback (released)
+
+The member page shows progress while requesting an OTP, verifying it or logging out. A request leads to neutral inbox/Spam/Junk guidance; it does not confirm eligibility or delivery. The six-digit code is valid for 10 minutes; that is distinct from the unchanged 180-day maximum for an authenticated member session.
+
+[Production evidence](https://github.com/kswlawclub/ksw-web/pull/35#issuecomment-7441665541) covers the canonical deployment and four signed-out, GET-only states. The [reviewed browser evidence](https://github.com/kswlawclub/ksw-web/pull/35#issuecomment-7441596440) covers pending feedback, suppression of repeat submissions, retry and logout on desktop/mobile. No database, backup or provider operation is part of this release. If application rollback is required, the preceding V1.3 application is the rollback target; do not revert grants or member sessions.
+
+## V1.3 Admin workflow (released)
 
 Open the selected person's access editor, check their name and current address, enter the correct email once, and select **no access**, **member login**, or **member login with Finance read**. For a new or changed binding, independently verify the person and the mailbox and attest once. Save once. A disabled enrollment is not permission to carry over the old rights. Disabling access retains the registration and invalidates sessions; canceling an erroneous unused registration is distinct and does not delete the member or provider account.
 

@@ -63,8 +63,10 @@ async function evidence(page, filename, dialog) {
 
 async function oldOtpDenied(context, base, code) {
   const page = await context.newPage();
-  await page.goto(base + "/member?step=code");
+  await page.goto(base + "/member");
   await page.getByLabel("อีเมลที่ลงทะเบียน").fill(old);
+  await button(page,"รับรหัสทางอีเมล").click();
+  await page.waitForURL(base + "/member?step=code");
   await page.getByLabel("รหัสจากอีเมล").fill(code);
   await button(page,"ยืนยันรหัส").click();
   await page.waitForURL(base + "/member?step=retry");
