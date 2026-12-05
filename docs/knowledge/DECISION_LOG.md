@@ -1,5 +1,15 @@
 # Decision log
 
+5 Dec 2026: [Member Access V1 flag-off release PASS](https://github.com/kswlawclub/ksw-web/pull/26#issuecomment-7438361139). The canonical READY deployment matches the authorized merge. Thai OTP preview, saved settings and read-only access checks are release evidence, not end-to-end Production email delivery or Owner acceptance. Activation and individual grants remain separately gated.
+
+5 Dec 2026: [Release checkpoint](https://github.com/kswlawclub/ksw-web/pull/26#issuecomment-7438182166): the approved migration, signup closure and canonical Auth Site URL correction were performed and verified. Ledger version differs from the source timestamp; do not replay. Profile identity failed before mail configuration; stop that step rather than use an unverified window. The feature remains off.
+
+5 Dec 2026: [Auth baseline](https://github.com/kswlawclub/ksw-web/pull/26#issuecomment-7438038088) verified in the designated KSW browser. The project-wide default redirect still points at localhost. Pause before migration for the canonical Site URL correction; no DNS change or additional redirect is proposed. The earlier restore PASS stands.
+
+5 Dec 2026: [Scoped recovery gate passed](https://github.com/kswlawclub/ksw-web/pull/26#issuecomment-7437833282) with a private logical archive and an isolated PostgreSQL restore. This covers the Member Access migration dependencies, not Storage bytes, provider settings or full-project PITR. Release paused before migration because the browser control surface could not verify the designated profile. No Production change or activation.
+
+5 Dec 2026: the [flag-off release authorization](https://github.com/kswlawclub/ksw-web/pull/26#issuecomment-7437023426) does not waive the database recovery gate. [Preflight stopped](https://github.com/kswlawclub/ksw-web/pull/26#issuecomment-7437096877) before any Production write: the existing READY application deployment is not a database recovery point. Verify a restorable pre-change backup before proceeding; activation remains separately gated.
+
 [PR #26](https://github.com/kswlawclub/ksw-web/pull/26): Hostinger SMTP supersedes Resend for Member Access V1. The [authorized external pilot](https://github.com/kswlawclub/ksw-web/pull/26#issuecomment-7436246076) passed with one OTP; no Production grant was created. The [disposable-browser exception](https://github.com/kswlawclub/ksw-web/pull/26#issuecomment-7435555646) remains loopback/synthetic only. See [evidence and release gates](MEMBER_ACCESS.md#delivery-evidence). Pilot PASS does not authorize Production changes or activation.
 
 | Record | Decision | Status and scope |
