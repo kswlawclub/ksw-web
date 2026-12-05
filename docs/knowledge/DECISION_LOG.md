@@ -22,6 +22,8 @@ The [V1.3.1 release authorization](https://github.com/kswlawclub/ksw-web/pull/20
 
 [Issue #22](https://github.com/kswlawclub/ksw-web/issues/22): order effective movements by business date, then the original post instant (including microseconds), not the correction time. Identical instants cannot establish relative posting order; use entry ID for stability. If history unexpectedly lacks a usable original instant, put those entries after known instants on their day, ordered by ID. Admin filters retain the full statement's running balances.
 
+The [#23 release authority](https://github.com/kswlawclub/ksw-web/pull/23#issuecomment-7434639634) covered only the reviewed V1.3.2 ordering change. Deployment and read-only comparison are complete, not Owner acceptance or bank reconciliation. No writes, access changes or member activation were authorized.
+
 At task completion add the decision, its authority, scope and review link. If
 the task introduced no policy decision, record that outcome with the task link.
 Supersede an earlier decision explicitly so readers can trace its replacement.
