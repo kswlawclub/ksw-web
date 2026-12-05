@@ -18,6 +18,29 @@
 - **Rollback:** keep/turn the feature OFF. If the issuer has been used, invalidate outstanding member-session digests under recovery authorization before restoring V1.0; its shared read gate would otherwise accept their longer deadlines. Keep identities, grants and Admin sessions. The old issuer remains available; the new function is additive and can be left unused.
 - Registry and service-only RPCs are inaccessible to anonymous and authenticated database roles. Audit records record shared Admin or Auth email-change events, not invented personal actor IDs. The proxy gates navigation; the server reader independently authorizes before the existing privileged cashbook RPC. Only the existing safe projection leaves the server. Admin authentication, evidence access, Finance math and posting are unchanged.
 
+## V1.2 Admin corrections (candidate only)
+
+**Pilot paused.** Keep the real revoked binding denied; the existence of an attempt record does not prove either delivery or successful authentication. Do not enroll a substitute. This candidate does not authorize production migration, cleanup, a flag change, another OTP or a financial transaction.
+
+**Ordinary Admin workflow after a separately approved release:**
+
+1. Identify the original reservation by member and existing mailbox. Verify the correct mailbox through an independent channel. Keep the pilot revoked while correcting it.
+2. Choose **แก้ไขอีเมล**, re-enter the old address, enter the verified new address and confirm. A successful correction retires the old binding and reserves the new address for the same person with no rights. To abandon a mistake without a replacement, choose **ยกเลิกการลงทะเบียน** instead; the member slot becomes available, but the old address cannot be reused as a viewer shortcut.
+3. For a V1.1 revoked pilot, expect ordinary correction to make **no change**. Only a continuous, bound, revoked member reservation witnessed at upgrade, with no positive use or conflicting identity evidence, may offer **เปลี่ยนอีเมลทะเบียนเดิมหลังตรวจตัวสมาชิก**. Reverify the person independently of both mailboxes, match the membership reference, re-enter both addresses and explicitly confirm. This separately recorded replacement is not a declaration that pre-migration history was complete. Legacy cancellation has no such exception. If the option is absent, stop and keep the grant denied.
+4. For the new reservation, use **กู้คืนการผูกบัญชี** to bind the identity without permissions. Confirm the resulting status, then separately select and confirm only the approved rights. A new login requires a fresh OTP; do not resume actual pilot UAT without explicit authority.
+5. A previous successful sign-in, conflicting identity or stale form is not permission to delete a user, override an address, or alter membership directly. Re-read the registry after any interruption. A new unbound Auth account needs a server-controlled creation receipt for its specific reservation; matching email alone does not prove who provisioned it.
+
+**Release/recovery gate:** independent Tier C review of the exact candidate and migration hash; separate Owner approval. Confirm scoped restore point, pause registry edits and preflight using the actual migration/function owner: run the migration's initial read-only privilege checks, confirm ownership/DDL rights on the registry and eligibility view, and ability to take the required Auth table/row locks. A local superuser test is not proof of hosted privileges. Stop on unexpected permissions or lock contention; do not grant Auth DML to application roles. Apply only the V1.2 migration once in a bounded lock-timeout window. Check trigger targets, retirement RPC ACLs, uniqueness, live eligibility denial, unchanged session deadline and zero unexpected active rights before allowing Admin edits. If reverting the app, freeze registry edits first and retain all audit records and deny rules; do not drop tombstones, reconstruct grants or restore over current identities. Keep the pilot paused until separately authorized.
+
+**Reproduce in isolation only.** Use a clean checkout without hosted environment files, a production-mode Next build pointing exclusively at the Compose fixture (`http://127.0.0.1:49517`), fixture-only build keys, the enabled member flag, and preloaded images from `scripts/member-access/compose.yaml`. Run the following in sequence; the modes share one loopback port. For browser mode provide local `KSW_PLAYWRIGHT_MODULE` and `KSW_CHROMIUM` paths. The suite creates and tears down its own Compose project and volumes. No external mailbox, real profile, or hosted service is needed.
+
+```sh
+node --experimental-strip-types --test scripts/member-access/boundaries.test.mjs
+NODE_ENV=production KSW_MEMBER_UPGRADE_ONLY=1 node --test --test-force-exit scripts/member-access/integration.test.mjs
+NODE_ENV=production node --test --test-force-exit scripts/member-access/integration.test.mjs
+NODE_ENV=production KSW_MEMBER_BROWSER_ONLY=1 node --test --test-force-exit scripts/member-access/integration.test.mjs
+```
+
 ## Delivery evidence
 
 **Isolated Hostinger SMTP/OTP: PASS, 5 Dec 2026.** Tested against application HEAD `bd539e92057514527b363d5e449e0fb74703070d`. GoTrue accepted one manually requested OTP via authenticated Hostinger SMTP to the Owner-controlled Gmail inbox. The Owner confirmed receipt, From and SPF/DKIM/DMARC alignment at 96 seconds (human confirmation time, not SMTP transit time). The code verified against the same identity at 119 seconds, within the 600-second expiry. Cleanup completed. The earlier test-identity failure made zero send requests. No Production data or member grants were involved. The numeric pilot template was not a test of the proposed Thai copy below.
