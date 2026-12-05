@@ -130,21 +130,37 @@ async function codeScreen(page, address, until) {
   return text.replaceAll(address,"[address]");
 }
 
-async function menu(page, mobile, signedIn, finance, visitAccount = false) {
+async function menu(page, mobile, signedIn, finance, {admin=false,visit=false,capture=false} = {}) {
   const header = page.getByRole("banner");
+  const footer = page.getByRole("contentinfo").getByRole("navigation");
+  const entry = footer.getByRole("link",named(signedIn ? "My Account" : "Member Access"));
+  await entry.waitFor();
+  assert.equal(await entry.getAttribute("href"),"/member");
+  assert.equal(await entry.locator("svg[aria-hidden=true]").count(),1);
+  assert.equal(await footer.locator('a[href="/member"]').count(),1);
   const toggle = header.getByRole("button",named("Toggle navigation"));
   if (mobile) await toggle.tap();
   const nav = header.getByRole("navigation");
-  const link = nav.getByRole("link",named(signedIn ? "บัญชีสมาชิก" : "เข้าสู่ระบบสมาชิก"));
-  await link.waitFor();
-  assert.equal(await link.getAttribute("href"),"/member");
-  assert.equal(await nav.getByRole("link",named("Club Finance")).count(),finance ? 1 : 0);
-  assert.equal(await nav.getByRole("link",named("Admin")).count(),0);
-  if (visitAccount) await link.click();
-  else if (mobile) await toggle.tap();
+  await nav.getByRole("link",named("Home")).waitFor();
+  const hub = nav.getByRole("link",named("Member Hub"));
+  if (signedIn) assert.equal(await hub.getAttribute("href"),"/member");
+  assert.equal(await nav.locator('a[href="/member"]').count(),Number(signedIn));
+  for (const [label,visible] of [["Admin",admin],["Club Finance",finance || admin]]) {
+    const link=nav.getByRole("link",named(label));
+    await link.waitFor({state:visible ? "visible" : "detached"});
+  }
+  if (capture) {
+    await fits(page);
+    mkdirSync(out,{recursive:true});
+    const prefix=out+"/"+(mobile ? "mobile" : "desktop");
+    await nav.screenshot({path:prefix+"-public-header.png"});
+    if (mobile) await toggle.tap();
+    await footer.screenshot({path:prefix+"-public-footer.png"});
+  } else if (mobile) await toggle.tap();
+  if (visit) await entry.click();
 }
 
-export async function verifyOtpBrowser({base,fixture,until,sql,email,viewer}) {
+export async function verifyOtpBrowser({base,fixture,until,sql,email,viewer,admin}) {
   assert.ok(/^http:\/\/127\.0\.0\.1:\d+$/.test(base) && fixture === "http://127.0.0.1:49517","loopback fixture only");
   assert.ok(email === "member@example.invalid" && viewer === "guest@example.invalid","synthetic accounts only");
   assert.equal(typeof sql,"function","pass the isolated fixture SQL helper");
@@ -198,7 +214,7 @@ export async function verifyOtpBrowser({base,fixture,until,sql,email,viewer}) {
         await page.goto(codeURL);
         await fallback();
         await page.goto(memberURL);
-        await menu(page,mobile,false,false);
+        await entryScreen(page);
         let unknownCopy, unknownRetry;
         if (!mobile) {
           phase = "unknown request";
@@ -238,6 +254,9 @@ export async function verifyOtpBrowser({base,fixture,until,sql,email,viewer}) {
           await noExtraDelivery();
         }
         phase = "initial held send";
+        await page.goto(base + "/partners");
+        await menu(page,mobile,false,false,{capture:true,visit:true});
+        await page.waitForURL(memberURL);
         await entryScreen(page);
         await addressField(page).fill(address);
         let initialCopy;
@@ -287,7 +306,15 @@ export async function verifyOtpBrowser({base,fixture,until,sql,email,viewer}) {
           await page.getByRole("heading",named("เงินกองกลางคงเหลือปัจจุบัน")).waitFor();
         }
         phase = "account menu and logout";
-        await menu(page,mobile,true,!mobile,true);
+        const setAdmin = async enabled => {
+          if (enabled) await context.addCookies([{name:"ksw-admin-session",value:admin.split("=")[1],url:base,httpOnly:true}]);
+          else await context.clearCookies({name:"ksw-admin-session"});
+          await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        };
+        await setAdmin(true);
+        await menu(page,mobile,true,!mobile,{admin:true});
+        await setAdmin(false);
+        await menu(page,mobile,true,!mobile,{visit:true});
         await page.waitForURL(memberURL);
         await page.getByRole("status").filter({hasText:"เข้าสู่ระบบแล้ว"}).waitFor();
         await submit(logout,mobile ? "touch" : "click",memberURL,async () => {
@@ -299,6 +326,10 @@ export async function verifyOtpBrowser({base,fixture,until,sql,email,viewer}) {
         await page.goto(base + "/club-finance");
         await page.waitForURL(memberURL);
         await fits(page);
+        await setAdmin(true);
+        await menu(page,mobile,false,false,{admin:true});
+        await setAdmin(false);
+        await menu(page,mobile,false,false);
         await noExtraDelivery();
       } finally { await context.close(); }
     }

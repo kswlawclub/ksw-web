@@ -134,7 +134,7 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
         assert.equal((await manageAccess({target,email:address,level,verified:"on"})).ok,true,"synthetic enrollment");
       }
       const {verifyOtpBrowser}=await import("./otp-browser.mjs");
-      await verifyOtpBrowser({base,fixture,until,email,viewer,sql});
+      await verifyOtpBrowser({base,fixture,until,email,viewer,sql,admin});
       return;
     }
     const reservation=address=>JSON.parse(sql(`select json_build_object('id',id,'revision',revision,'email',email)

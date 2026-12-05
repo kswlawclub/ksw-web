@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FacebookIcon } from "@/components/facebook-icon";
+import { FooterMemberLink } from "@/components/footer-member-link";
 
 const footerLinks = [
   ["Home", "/"],
@@ -34,7 +35,7 @@ export function SiteFooter() {
             </a>
           </div>
         </div>
-        <nav className="flex flex-wrap gap-x-4 gap-y-2">
+        <nav className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {footerLinks.map(([label, href]) => (
             <Link
               className="text-sm font-bold text-slate-300 transition-colors hover:text-[#f4d58a]"
@@ -44,6 +45,7 @@ export function SiteFooter() {
               {label}
             </Link>
           ))}
+          <FooterMemberLink />
         </nav>
       </div>
     </footer>

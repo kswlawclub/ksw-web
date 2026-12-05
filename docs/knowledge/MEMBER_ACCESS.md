@@ -4,6 +4,8 @@
 
 ## V1.3.2 single-entry email (candidate)
 
+When access is enabled, use **Member Access** in the footer or go directly to `/member`. After member sign-in, **My Account** in the footer and **Member Hub** in the header both open the existing account page. Signed-out visitors see no login prompt in the header. An Admin-only session retains its Admin and Finance links without being shown as a signed-in member.
+
 Request a code once. The next screen displays the requested address as text and focuses the six-digit code field. Refreshing or retrying does not send mail. **ขอรหัสใหม่** makes a new, rate-limited request for the same address; **เปลี่ยนอีเมล** returns to a blank form. A missing or expired request also starts over with an explanation. None of these screens confirms whether an account exists.
 
 The encrypted HTTP-only flow cookie is scoped to the member route, expires after ten minutes, and contains no OTP or permission. Verification and resend use the address from this cookie, not posted email. A resend rotates the flow reference; success, explicit change and logout clear it. The authenticated session, its absolute deadline and live grant checks are separate. Review against isolated GoTrue/Mailpit and the built application; no Production email, database change, provider configuration or backup is required. Rollback target: V1.3.1 application only.

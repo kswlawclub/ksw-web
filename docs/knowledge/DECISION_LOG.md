@@ -1,5 +1,7 @@
 # Decision log
 
+6 Dec 2026: [Issue #13](https://github.com/kswlawclub/ksw-web/issues/13) places signed-out member entry in the public footer only. Both navigation surfaces consume one client-side, no-store status check; they do not grant access or make the root layout depend on a visitor's cookies. Admin alone does not imply a member session. Member Hub is only a link to the existing account page.
+
 6 Dec 2026: [V1.3.2](https://github.com/kswlawclub/ksw-web/issues/13) treats the pending address as visitor input, never as identity or proof of delivery. A short-lived encrypted, HTTP-only cookie carries the context across requests; stale forms cannot select a different mailbox. Only an explicit resend requests another code. Existing OTP throttles, provider verification, permissions and the 180-day session issuer remain authoritative. This candidate requires review before release.
 
 5 Dec 2026: [Owner authorized](https://github.com/kswlawclub/ksw-web/pull/35#issuecomment-7441621853) the exact V1.3.1 candidate after [Tier A PASS](https://github.com/kswlawclub/ksw-web/pull/35#issuecomment-7441596440). [Release and signed-out smoke passed](https://github.com/kswlawclub/ksw-web/pull/35#issuecomment-7441665541); rely on the reviewed isolated tests for pending/duplicate-submit behavior rather than spending a real OTP or ending a member session. Release is not Owner acceptance of #13.

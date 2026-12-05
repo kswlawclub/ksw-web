@@ -1,5 +1,7 @@
 # Current handoff
 
+**V1.3.2 navigation addition, same [draft #37](https://github.com/kswlawclub/ksw-web/pull/37):** review the combined candidate, not the initial OTP-only head. Start on a public page at Footer → Member Access; after sign-in the footer becomes My Account and the header offers Member Hub (existing account route). Admin and Finance links retain their separate gates. The next step is independent review, not a merge or Production pilot.
+
 **Current: Member Access V1.3.2 candidate, not released.** The Owner rejected the second email entry in [#13](https://github.com/kswlawclub/ksw-web/issues/13). The candidate keeps the requested address as text through refresh, retry and manual resend. Review the OTP-only journey on desktop and mobile, including expiry and explicit change. The candidate incorporates the [#36 release notes](https://github.com/kswlawclub/ksw-web/pull/36); no separate documentation merge is needed. Next: independent review, then separate release approval. Leave #13 open. No live pilot activity.
 
 **Last release: Member Access V1.3.1.** [PR #35 release evidence](https://github.com/kswlawclub/ksw-web/pull/35#issuecomment-7441665541): canonical Production READY at `b9e32e8452e50b8eb0ab7f639a9a67b411134707`. The merge has the same Git tree as the approved `b416e34` candidate. Signed-out GETs verified the request and verification forms, Spam/Junk and 10-minute notice above the code field, and retry/logout error messages. No live OTP request, verification or logout; existing grants and sessions were left alone.
