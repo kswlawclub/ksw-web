@@ -1,5 +1,7 @@
 # Decision log
 
+5 Dec 2026: [#13 Owner decision](https://github.com/kswlawclub/ksw-web/issues/13): after the docs-only [#28 merge](https://github.com/kswlawclub/ksw-web/pull/28), propose a fixed 180-day maximum for each OTP sign-in, never rolling and never an expiry on the grant. Keep provider session and live authorization checks on each read; no provider refresh token storage or change to global JWT lifetime. V1.1 requires independent Tier C review and separate release authorization; activation remains off.
+
 5 Dec 2026: [Member Access V1 flag-off release PASS](https://github.com/kswlawclub/ksw-web/pull/26#issuecomment-7438361139). The canonical READY deployment matches the authorized merge. Thai OTP preview, saved settings and read-only access checks are release evidence, not end-to-end Production email delivery or Owner acceptance. Activation and individual grants remain separately gated.
 
 5 Dec 2026: [Release checkpoint](https://github.com/kswlawclub/ksw-web/pull/26#issuecomment-7438182166): the approved migration, signup closure and canonical Auth Site URL correction were performed and verified. Ledger version differs from the source timestamp; do not replay. Profile identity failed before mail configuration; stop that step rather than use an unverified window. The feature remains off.

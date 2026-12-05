@@ -25,14 +25,17 @@ export async function currentMemberAccess() {
 // No provider token (including the refresh token) is sent to the browser.
 export async function issueMemberSession(user: string, email: string, token: string, expiry: number) {
   const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
-  if (claims.sub !== user || typeof claims.session_id !== "string" || !Number.isFinite(expiry)) return false;
+  if (claims.sub !== user || typeof claims.session_id !== "string" ||
+      !Number.isSafeInteger(claims.exp) || !Number.isFinite(expiry) ||
+      Math.min(claims.exp, expiry) <= Date.now() / 1000) return false;
   const value = randomBytes(32).toString("hex");
-  const maxAge = Math.min(3600, expiry - Math.floor(Date.now()/1000));
-  if (maxAge <= 0) return false;
-  const result = await getSupabaseAdmin()?.rpc("club_access_start", { p_user: user, p_email: email,
-    p_session: claims.session_id, p_digest: digest(value), p_expires: new Date(expiry * 1000).toISOString() });
-  if (result?.error || result?.data !== true) return false;
-  (await cookies()).set(memberCookie, value, { ...options, maxAge });
+  const result = await getSupabaseAdmin()?.rpc("club_access_start_persistent", { p_user: user, p_email: email,
+    p_session: claims.session_id, p_digest: digest(value) });
+  if (result?.error || typeof result?.data !== "string") return false;
+  // Use the database's exact absolute deadline; reading the cookie never renews it.
+  const expires = new Date(result.data);
+  if (!(expires.getTime() > Date.now())) return false;
+  (await cookies()).set(memberCookie, value, { ...options, expires });
   return true;
 }
 

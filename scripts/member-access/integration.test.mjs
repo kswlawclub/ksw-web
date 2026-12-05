@@ -1,7 +1,7 @@
 // Requires a loopback build (see runbook). A fresh Compose project owns all test data.
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
-import {createHmac,randomBytes,randomUUID} from "node:crypto";
+import {createHash,createHmac,randomBytes,randomUUID} from "node:crypto";
 import {createServer} from "node:http";
 import {once} from "node:events";
 import {readFileSync} from "node:fs";
@@ -38,6 +38,7 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     docker(["up","-d","--pull","never"]);
     await until(async()=>(await fetch(fixture+"/auth/v1/health")).ok,"Auth");
     sql(readFileSync("supabase/migrations/20261205083708_club_member_access.sql","utf8"));
+    sql(readFileSync("supabase/migrations/20261205140000_member_session_lifetime.sql","utf8"));
     sql(`insert into public.club_members values('${member}','Synthetic member',true,now());
     create table history_calls(t int);
     create function public.club_cashbook_history() returns jsonb language plpgsql security definer as $$
@@ -104,8 +105,17 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
       assert.equal(location(await verify("0000000000")).search,"?step=retry");
       const ok=await verify(code);
       const cookie=ok.headers.getSetCookie().find(c=>c.startsWith("ksw-member-session="));
-      assert.ok(cookie?.includes("HttpOnly"));assert.equal(location(await verify(code)).search,"?step=retry");
-      return cookie.split(";")[0];
+      for(const attribute of [/; HttpOnly/i,/; Secure/i,/; SameSite=lax/i,/; Path=\/(;|$)/i]) assert.match(cookie,attribute);
+      const pair=cookie.split(";")[0], value=pair.slice("ksw-member-session=".length);
+      assert.ok(/^[0-9a-f]{64}$/.test(value));
+      const hash=createHash("sha256").update(value).digest("hex");
+      const deadline=sql(`select extract(epoch from t.expires_at)::bigint from ksw_access.sessions t
+        join auth.sessions s on s.id=t.session_id where t.digest='${hash}'
+        and t.expires_at=date_trunc('second',s.created_at+interval '4320 hours')`);
+      assert.ok(deadline);
+      assert.equal(Date.parse(/Expires=([^;]+)/i.exec(cookie)[1]),Number(deadline)*1000);
+      assert.equal(location(await verify(code)).search,"?step=retry");
+      return pair;
     };
     const a=await authLogin(email), b=await authLogin(viewer);
     assert.deepEqual(await nav(a),{authenticated:false,member:true,finance:true,memberAccessEnabled:true});
@@ -176,6 +186,7 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     assert.equal(await nav(admin).then(n=>n.authenticated),true);
     assert.equal(sql("select count(*) from ksw_access.grant_history where actor='auth_email_change'"),"1");
     assert.equal(location(await submit(manage,{...reservation(email),mode:"finance"},admin,2)).search,"?status=saved");
+    await deny(live); // Regrant cannot revive an old cookie.
     // Begin a separate deletion scenario with a fresh budget in this disposable DB.
     sql(`delete from ksw_access.attempts where user_id='${uid}'`);
     await delay(1150);
@@ -213,6 +224,61 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     const concurrent=await Promise.all(["one","two"].map(prefix=>submit(manage,{target:race,email:prefix+"@example.invalid"},admin)));
     assert.deepEqual(concurrent.map(r=>location(r).search).sort(),["?status=failed","?status=saved"]);
     assert.equal(sql("select count(*) from auth.users where email in ('one@example.invalid','two@example.invalid')"),"1");
+
+    const durable="persistent@example.invalid";
+    assert.equal(location(await submit(manage,{target:"viewer",email:durable,finance:"on"},admin)).search,"?status=saved");
+    const first=await authLogin(durable);
+    await delay(1150);
+    const second=await authLogin(durable);
+    assert.ok(first!==second);
+    const hashOf=c=>createHash("sha256").update(c.split("=")[1]).digest("hex");
+    const hash=hashOf(first);
+    const sid=sql(`select session_id from ksw_access.sessions where digest='${hash}'`);
+    const who=sql(`select user_id from ksw_access.sessions where digest='${hash}'`);
+    const mint=`public.club_access_start_persistent('${who}','${durable}','${sid}','${hash}')`;
+    // Roll back the fixture clock after every case. Check both issuer and read gate.
+    for(const [offset,expected] of [["1 second","t"],["0 seconds","f"],["-1 second","f"]]){
+      assert.equal(sql(`begin; delete from ksw_access.sessions where digest='${hash}';
+        update auth.sessions set created_at=date_trunc('second',now())-interval '4320 hours'+interval '${offset}' where id='${sid}';
+        select ${mint} is not null; select exists(select from club_access_current('${hash}')); rollback;`),[expected,expected].join("\n"));
+    }
+    assert.equal(sql(`begin; delete from ksw_access.sessions where digest='${hash}';
+      update auth.sessions set not_after=date_trunc('second',now())+interval '2 minutes' where id='${sid}';
+      select ${mint} = date_trunc('second',now())+interval '2 minutes';
+      update auth.sessions set not_after=now() where id='${sid}';
+      select exists(select from club_access_current('${hash}')); rollback;`),"t\nf");
+    const deadlineBefore=sql(`select expires_at from ksw_access.sessions where digest='${hash}'`);
+    await submit("/member",{},second);await deny(second);
+    assert.equal((await nav(first)).finance,true,"logout is local to one browser");
+
+    await delay(1150);
+    const code=await getCode(durable);
+    const provider=await fetch(fixture+"/auth/v1/verify",{method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({email:durable,token:code,type:"email"})});
+    assert.ok(provider.ok);
+    const verified=await provider.json();
+    const claims=JSON.parse(Buffer.from(verified.access_token.split(".")[1],"base64url").toString());
+    assert.ok(claims.sub===who && claims.exp-claims.iat===12);
+    const device="ksw-member-session="+randomBytes(32).toString("hex");
+    assert.ok(sql(`select club_access_start_persistent('${who}','${durable}','${claims.session_id}','${hashOf(device)}')`));
+    assert.equal((await nav(device)).finance,true);
+    assert.ok((await fetch(fixture+"/auth/v1/logout?scope=local",{method:"POST",
+      headers:{authorization:"Bearer "+verified.access_token}})).ok);
+    await deny(device);
+    // First browser signed in BEFORE this third GoTrue JWT was issued.
+    await delay(Math.max(0,claims.exp*1000+100-Date.now()));
+    const nextRead=await get("/api/admin/session",first);
+    assert.equal((await nextRead.json()).finance,true,"persistent browser survives the original JWT");
+    assert.ok(!nextRead.headers.getSetCookie().some(c=>c.startsWith("ksw-member-session=")));
+    assert.equal(sql(`select expires_at from ksw_access.sessions where digest='${hash}'`),deadlineBefore);
+    // New budget in the disposable DB only: keep two genuinely live devices at revocation.
+    sql(`delete from ksw_access.attempts where user_id='${who}'`);
+    const other=await authLogin(durable);
+    assert.equal((await nav(other)).finance,true);
+    sql(`update club_access_grants set login_enabled=false,finance_read=false where user_id='${who}'`);
+    await deny(first);await deny(other);
+    sql(`update club_access_grants set login_enabled=true,finance_read=true where user_id='${who}'`);
+    await deny(first);await deny(other);await deny(second);await deny(device);
   }finally{
     try{if(server?.listening){server.closeAllConnections();await new Promise(ok=>server.close(ok));}await app?.close();}
     finally{globalThis.fetch=nativeFetch;docker(["down","--volumes","--remove-orphans"]);}

@@ -78,6 +78,18 @@ export async function verifyBrowser({base,fixture,admin,sql,until}) {
         await v.getByText(/เงินกองกลางคงเหลือปัจจุบัน/).first().waitFor();
         assert.equal(await v.getByText(/เฉพาะผู้ดูแล/).count(),0);
         await nav(v,"บัญชีสมาชิก",true);
+        const saved=(await vc.cookies(base)).filter(c=>c.name==="ksw-member-session");
+        assert.equal(saved.length,1);
+        assert.ok(saved[0].httpOnly && saved[0].secure && saved[0].sameSite==="Lax");
+        const remaining=saved[0].expires-Date.now()/1000;
+        assert.ok(remaining>179*86400 && remaining<=180*86400);
+        const reopened=await context();
+        try {
+          await reopened.addCookies(saved);
+          const tab=await reopened.newPage();await tab.goto(base+"/club-finance");
+          await tab.getByText(/เงินกองกลางคงเหลือปัจจุบัน/).first().waitFor();
+          await reopened.clearCookies();await tab.reload();await tab.waitForURL(base+"/member");
+        } finally {await reopened.close();}
         await v.goto(base+"/member");await activate(v.getByRole("button",{name:"ออกจากบัญชีสมาชิก"}));
         await v.getByRole("heading",{name:"เข้าสู่ระบบสมาชิก"}).waitFor();
         await v.goto(base+"/club-finance");await v.waitForURL(base+"/member");
