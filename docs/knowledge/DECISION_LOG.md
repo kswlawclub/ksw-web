@@ -1,5 +1,7 @@
 # Decision log
 
+5 Dec 2026: [V1.2 released under exact-candidate authorization](https://github.com/kswlawclub/ksw-web/pull/32#issuecomment-7440152965). Production release and actual pilot acceptance are separate. A verified current private restore and matching effective privileges cleared the recovery gate. The application and migration are live; the profile guard stopped before changing an enrollment. Keep the revoked identity denied and use only the normal Admin re-verification path.
+
 5 Dec 2026: [#13, Member Access V1.2](https://github.com/kswlawclub/ksw-web/issues/13): distinguish revoking permissions from retiring an erroneous, never-used enrollment. Preserve binding history and deny old identities, rather than deleting Auth users or changing a member record. Replacement gets neither login nor Finance access automatically. Pilot paused; development and isolated verification only.
 
 5 Dec 2026: [Owner-authorized single-account activation](https://github.com/kswlawclub/ksw-web/issues/13#issuecomment-7438995819). [Production flag ON and anonymous boundaries verified](https://github.com/kswlawclub/ksw-web/issues/13#issuecomment-7439332824). This supersedes the flag-OFF operational state, not the separate requirement for an individual reviewed binding. Keep pilot identifiers and authentication material out of public evidence. On pilot failure stop sending, revoke pilot access and turn the flag OFF while retaining identity and audit records.
