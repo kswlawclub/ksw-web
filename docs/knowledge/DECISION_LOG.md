@@ -18,6 +18,8 @@ For [V1.1 (#7)](https://github.com/kswlawclub/ksw-web/issues/7), the member-view
 
 [Issue #19](https://github.com/kswlawclub/ksw-web/issues/19) changes only preview period navigation and labels. The selected URL still determines the server-rendered report; zero formatting changes presentation only. No change to ledger, permissions or operational acceptance.
 
+The [V1.3.1 release authorization](https://github.com/kswlawclub/ksw-web/pull/20#issuecomment-7434025173) followed independent PASS and covered only the exact #19 candidate. Deployment and focused read-only smoke are complete, not Owner acceptance; no finance operations or member activation were authorized.
+
 At task completion add the decision, its authority, scope and review link. If
 the task introduced no policy decision, record that outcome with the task link.
 Supersede an earlier decision explicitly so readers can trace its replacement.
