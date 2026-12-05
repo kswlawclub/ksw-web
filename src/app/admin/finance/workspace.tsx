@@ -8,6 +8,11 @@ import { cashStatement, money, type CashKind, type CashRow } from "@/lib/club-ca
 import { postCashRevision } from "./actions";
 
 const labels = {opening:"ยอดตั้งต้น",income:"รายรับ",expense:"รายจ่าย"};
+const categoriesByKind: Record<CashKind, readonly string[]> = {
+  opening: [labels.opening],
+  income: ["เงินสนับสนุนทั่วไป", "เงินสนับสนุนจากผู้สนับสนุน (Sponsor)", "เงินสมทบกิจกรรมชมรม", "เงินรางวัลการแข่งขัน", "รายรับอื่น ๆ"],
+  expense: ["ค่าเช่าสนามกีฬา", "ค่าลงทะเบียนการแข่งขัน", "ค่าอุปกรณ์กีฬาและเครื่องแต่งกาย", "ค่าอาหารและเครื่องดื่ม", "ค่าเดินทาง", "ค่าใช้จ่ายในการจัดกิจกรรมชมรม", "รายจ่ายอื่น ๆ"],
+};
 const operations = {post:"บันทึก",correct:"แก้ไข",cancel:"ยกเลิก"};
 const input = "block mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2 text-base";
 const button = "inline-flex min-h-11 items-center justify-center gap-2 rounded border border-slate-300 bg-white px-3 text-sm font-semibold";
@@ -24,6 +29,11 @@ function Editor({edit,today,close:onClose}: {edit: Edit; today:string; close:(sa
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const row = edit.row;
+  const initialCategory = row?.category ?? (edit.kind === "opening" ? labels.opening : "");
+  const [kind,setKind] = useState(edit.kind);
+  const [category,setCategory] = useState(initialCategory);
+  const presets = categoriesByKind[kind];
+  const legacyCategory = row?.kind === kind && row.category && !presets.includes(row.category) ? row.category : null;
   const [op,setOp] = useState<CashRow["operation"]>(row ? "correct":"post");
   useEffect(() => { const d=ref.current; d?.showModal(); return ()=>d?.close(); },[]);
   function close(saved:boolean) {
@@ -48,17 +58,27 @@ function Editor({edit,today,close:onClose}: {edit: Edit; today:string; close:(sa
       <input type="hidden" name="request" value={edit.request}/><input type="hidden" name="entry" value={row?.entry_id ?? ""}/>
       <input type="hidden" name="revision" value={(row?.revision ?? 0)+1}/>
       <fieldset disabled={busy} className="grid min-w-0 gap-3">
-        {row && row.kind!=="opening" ? <label>การดำเนินการ<select className={input} name="operation" value={op} onChange={e=>setOp(e.target.value as CashRow["operation"])}>
+        {row && row.kind!=="opening" ? <label>การดำเนินการ<select className={input} name="operation" value={op} onChange={e=>{setOp(e.target.value as CashRow["operation"]);setKind(edit.kind);setCategory(initialCategory);}}>
           <option value="correct">แก้ไขรายการ</option><option value="cancel">ยกเลิกรายการ</option></select></label>
           : <input type="hidden" name="operation" value={op}/>}
         {op!=="cancel" && <>
-          {edit.kind==="opening" ? <input type="hidden" name="kind" value="opening"/> : <label>ประเภท<select className={input} name="kind" defaultValue={edit.kind}>
+          {edit.kind==="opening" ? <input type="hidden" name="kind" value="opening"/> : <label>ประเภท<select className={input} name="kind" value={kind} onChange={e=>{
+            const next=e.target.value as "income"|"expense";
+            setKind(next);
+            if(!categoriesByKind[next].includes(category))setCategory("");
+          }}>
             <option value="income">รายรับ</option><option value="expense">รายจ่าย</option></select></label>}
           <div className="grid gap-3 sm:grid-cols-2"><label>{edit.kind==="opening" ? "วันที่บันทึกยอดตั้งต้น" : "วันที่รายการ"}<input className={input} type="date" name="date" required defaultValue={row?.business_date ?? today}/></label>
           <label>จำนวนเงิน (บาท)<input className={input} name="amount" required inputMode="decimal" pattern={"[0-9]{1,10}([.][0-9]{1,2})?"} defaultValue={row ? money(row.amount_satang).replaceAll(",","") : ""}/></label></div>
-          <label>หมวดหมู่<input className={input} name="category" required maxLength={80} defaultValue={row?.category ?? (edit.kind==="opening" ? labels.opening:"")}/></label>
-          <label>คำอธิบายสำหรับสมาชิก<input className={input} name="description" required maxLength={240} defaultValue={row?.description ?? ""}/></label>
-          <label>รายละเอียดเฉพาะผู้ดูแล<textarea className={input} name="note" maxLength={1000} defaultValue={row?.private_note}/></label>
+          <label>หมวดหมู่<select className={input+" min-w-0 max-w-full"} name="category" required value={category} onChange={e=>setCategory(e.target.value)}>
+            {kind!=="opening" && <option value="" disabled>เลือกหมวดหมู่</option>}
+            {legacyCategory && <option>{legacyCategory}</option>}
+            {presets.map(option=><option key={option}>{option}</option>)}
+          </select></label>
+          <div><label>รายการรับ–จ่าย<input className={input} name="description" required maxLength={240} aria-describedby="finance-description-help" defaultValue={row?.description ?? ""}/></label>
+            <p id="finance-description-help" className="mt-1 text-xs text-slate-600">ข้อมูลนี้จะแสดงให้สมาชิกเห็นเมื่อเปิดสิทธิ์</p></div>
+          <div><label>หมายเหตุภายใน (ถ้ามี)<textarea className={input} name="note" maxLength={1000} aria-describedby="finance-note-help" defaultValue={row?.private_note}/></label>
+            <p id="finance-note-help" className="mt-1 text-xs text-slate-600">เฉพาะผู้ดูแลเท่านั้น</p></div>
           <label>แนบหลักฐานเฉพาะผู้ดูแล (JPEG, PNG, WebP สูงสุด 4 MB)<input className={input} type="file" name="evidence" accept="image/jpeg,image/png,image/webp"/></label>
           {row && <Evidence row={row}/>}
         </>}

@@ -8,7 +8,9 @@
 
 For [V1.1 (#7)](https://github.com/kswlawclub/ksw-web/issues/7), the member-view layout is an Admin-only preview, not a member entitlement. The existing session gate precedes a server-only statement projection. After independent PASS, the Owner separately authorized only the exact application release on [PR #8](https://github.com/kswlawclub/ksw-web/pull/8). No database changes, financial writes or member activation. Owner UAT remains distinct from deployment.
 
-[V1.2 (#10)](https://github.com/kswlawclub/ksw-web/issues/10) shares presentation of financial metrics and empty states only. No new access policy, financial rules or release decision.
+[V1.2 (#10)](https://github.com/kswlawclub/ksw-web/issues/10) shares presentation only. After independent PASS the [Owner authorized the exact #11 candidate for Production](https://github.com/kswlawclub/ksw-web/pull/11#issuecomment-7408879864). One combined read-only Owner UAT may cover #7 and #10; deployment and smoke are not acceptance. Member access remains disabled. No SQL, financial writes or activation were authorized.
+
+[Issue #14](https://github.com/kswlawclub/ksw-web/issues/14) authorizes editor-only presets, not a database taxonomy. General support and sponsorship are separate; preserve legacy text on correction and filter by saved values. The Owner authorized release after targeted Tier B checks. The prior read-only presentation acceptance is not authorization to initialize the cashbook or test writes in Production.
 
 At task completion add the decision, its authority, scope and review link. If
 the task introduced no policy decision, record that outcome with the task link.
