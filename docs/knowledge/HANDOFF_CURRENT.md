@@ -1,5 +1,13 @@
 # Current handoff
 
+**5 Dec 2026: Finance accepted and closed.** The Owner accepted the released scope in one combined UAT review. All four issues are closed: [#14, cashbook categories](https://github.com/kswlawclub/ksw-web/issues/14#issuecomment-7434846844), [#16, financial dashboard](https://github.com/kswlawclub/ksw-web/issues/16#issuecomment-7434847953), [#19, period selection and labels](https://github.com/kswlawclub/ksw-web/issues/19#issuecomment-7434848967), and [#22, ledger ordering](https://github.com/kswlawclub/ksw-web/issues/22#issuecomment-7434850111).
+
+[Documentation PR #24](https://github.com/kswlawclub/ksw-web/pull/24#issuecomment-7434796121) merged at `2a711aa49740641ba2e67b041048cd86f49af274`; canonical Production was verified READY on that exact main SHA. Acceptance does not imply a Production write test, bank reconciliation or activation of member access. No further Finance work is requested. This handoff stops before #13.
+
+## Release history
+
+The UAT instructions and pending statuses below describe each release at the time, before the combined acceptance above.
+
 [Club Finance V1.1 (#7)](https://github.com/kswlawclub/ksw-web/issues/7) is deployed and closed. The preview is Admin-only. Combined read-only Owner feedback for V1.1/V1.2 is recorded below.
 
 | Stage | Evidence |
