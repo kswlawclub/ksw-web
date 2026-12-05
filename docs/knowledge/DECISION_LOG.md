@@ -1,6 +1,6 @@
 # Decision log
 
-[PR #26 follow-up](https://github.com/kswlawclub/ksw-web/pull/26#issuecomment-7435555646): the Owner authorized a disposable headless browser for loopback synthetic testing only and selected Resend for OTP preparation. This does not authorize live browser UAT outside the designated profile, DNS/SMTP changes, real email, deployment or enrollment. Local Mailpit delivery is not evidence of external deliverability.
+[PR #26](https://github.com/kswlawclub/ksw-web/pull/26): Hostinger SMTP supersedes Resend for Member Access V1. The [authorized external pilot](https://github.com/kswlawclub/ksw-web/pull/26#issuecomment-7436246076) passed with one OTP; no Production grant was created. The [disposable-browser exception](https://github.com/kswlawclub/ksw-web/pull/26#issuecomment-7435555646) remains loopback/synthetic only. See [evidence and release gates](MEMBER_ACCESS.md#delivery-evidence). Pilot PASS does not authorize Production changes or activation.
 
 | Record | Decision | Status and scope |
 | --- | --- | --- |
