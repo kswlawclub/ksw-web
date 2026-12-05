@@ -60,21 +60,7 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
       assert.equal(sql(`select last_sign_in_at is null from auth.users where id='${id}'`),"t");
     }
     sql(migration);
-    if(process.env.KSW_MEMBER_UPGRADE_ONLY==="1"){
-      const right="replacement@example.invalid";
-      const id=sql(`select user_id from club_access_grants where email='${wrong}'`);
-      assert.equal(sql(`set role service_role; select club_access_retire_unused(id,revision,email,'${right}')
-        from club_access_grants where email='${wrong}'`),"legacy_review","no automatic correction on incomplete V1 evidence");
-      assert.equal(sql(`set role service_role; select club_access_retire_unused(id,revision,email,'${right}',true)
-        from club_access_grants where email='${wrong}'`),"corrected","explicit reverified replacement on qualifying revoked binding");
-      assert.equal(sql(`select count(*) from auth.users where id='${id}'`),"1");
-      assert.equal(sql(`select count(*) from club_access_admin_list() where member_id='${legacyMember}'
-        and email='${right}' and status='unbound' and not login_enabled and not finance_read`),"1");
-      assert.equal(sql(`select count(*) from ksw_access.eligible`),"0");
-      console.log("PASS V1.0/1.1 -> V1.2: real GoTrue pending OTP, revoked legacy grant, correction without transfer");
-      return;
-    }
-    if(process.env.KSW_MEMBER_BROWSER_ONLY!=="1")
+    if(process.env.KSW_MEMBER_BROWSER_ONLY!=="1" && process.env.KSW_MEMBER_UPGRADE_ONLY!=="1")
       sql(readFileSync("scripts/member-access/enrollment-revision.test.sql","utf8"));
     sql(`insert into public.club_members values('${member}','Synthetic member',true,now());
     create table history_calls(t int);
@@ -117,12 +103,10 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     const manage="/admin/members/access";
     // Use the built action manifest/React encoder: Admin forms now return inline results, not redirects.
     const manifest=JSON.parse(readFileSync(".next/server/server-reference-manifest.json","utf8"));
-    async function manageAccess(fields){
-      const name=fields.operation?"retireAccess":fields.target?"provisionAccess":fields.mode?"changeAccess":"recoverAccess";
+    async function manageAccess(fields,name="saveAccess"){
       const id=Object.entries(manifest.node).find(([,v])=>v.exportedName===name && v.filename?.endsWith("admin/members/access/actions.ts"))?.[0];
       assert.ok(id,"built Admin action: "+name);
-      const form=new FormData();for(const [k,v] of Object.entries({confirmed:"on",...fields}))form.set(k,v);
-      if (fields.target && !form.get("finance")) form.set("finance","off");
+      const form=new FormData();for(const [k,v] of Object.entries(fields))form.set(k,v);
       const res=await fetch(base+manage,{method:"POST",headers:{cookie:admin,origin:base,"Next-Action":id,accept:"text/x-component"},
         body:await encodeReply([form]),redirect:"manual"});
       assert.equal(res.status,200,"Admin action response");
@@ -133,13 +117,29 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
       assert.ok(outcome,"Admin action produced structured feedback: "+name);
       return outcome;
     }
-    const reservation=address=>JSON.parse(sql(`select json_build_object('id',id,'revision',revision)
+    const reservation=address=>JSON.parse(sql(`select json_build_object('id',id,'revision',revision,'email',email)
       from club_access_grants where email='${address}'`));
-    for(const [target,address,finance] of [[member,email,"on"],["viewer",viewer,""]]){
-      assert.equal((await manageAccess({target,email:address,finance})).ok,true);
+    if(process.env.KSW_MEMBER_UPGRADE_ONLY==="1"){
+      const right="replacement@example.invalid";
+      const id=sql(`select user_id from club_access_grants where email='${wrong}'`);
+      assert.equal(sql(`set role service_role; select club_access_retire_unused(id,revision,email,'${right}')
+        from club_access_grants where email='${wrong}'`),"legacy_review","legacy replacement requires independent re-verification");
+      // Model a witnessed revoked grant that was enabled again after the V1.2 upgrade.
+      sql(`update club_access_grants set login_enabled=true,finance_read=true where email='${wrong}'`);
+      const proposed={...reservation(wrong),email:right,level:"member"};
+      assert.equal((await manageAccess(proposed)).ok,false,"never assume attestation");
+      assert.equal((await manageAccess({...proposed,verified:"on"})).ok,true,"one save performs the reviewed replacement");
+      assert.equal(sql(`select count(*) from auth.users where id='${id}'`),"1");
+      assert.equal(sql(`select count(*) from ksw_access.eligible where email='${wrong}'`),"0");
+      assert.equal(sql(`select count(*) from club_access_admin_list() where member_id='${legacyMember}'
+        and email='${right}' and status='eligible' and login_enabled and not finance_read`),"1","finance is not transferred");
+      return;
     }
-    assert.equal((await manageAccess({target:"viewer",email,finance:"on"})).ok,false);
-    assert.equal((await manageAccess({target:member,email:"unused@example.invalid"})).ok,false);
+    for(const [target,address,level] of [[member,email,"finance"],["viewer",viewer,"member"]]){
+      assert.equal((await manageAccess({target,email:address,level,verified:"on"})).ok,true);
+    }
+    assert.equal((await manageAccess({target:"viewer",email,level:"finance",verified:"on"})).ok,false);
+    assert.equal((await manageAccess({target:member,email:"unused@example.invalid",level:"member",verified:"on"})).ok,false);
     assert.equal(sql("select count(*) from auth.users"),"2","duplicate member does not create an Auth account");
     assert.equal(sql("select count(*) from club_access_grants"),"2");
     const unknown=await submit("/member",{email:"absent@example.invalid",operation:"send"});
@@ -202,8 +202,8 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     const uid=sql("select user_id from club_access_grants where member_id is not null");
     const guestId=sql("select user_id from club_access_grants where member_id is null");
     const previous=reservation(viewer);
-    assert.equal((await manageAccess({...previous,mode:"finance"})).ok,true);
-    assert.equal((await manageAccess({...previous,mode:"login"})).ok,false);
+    assert.equal((await manageAccess({...previous,level:"finance"})).ok,true);
+    assert.equal((await manageAccess({...previous,level:"member"})).ok,false);
     await deny(b); // permission change invalidated prior login
     await delay(1150);
     const viewerSession=await authLogin(viewer);
@@ -221,13 +221,13 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     sql(`set role auth_owner; update auth.users set email='changed@example.invalid' where id='${guestId}'`);
     assert.equal(sql(`select login_enabled or finance_read from club_access_grants where user_id='${guestId}'`),"f");
     assert.match(await text(manage,admin),/ยืนยันบัญชีเดิมไม่ได้/);
-    assert.equal((await manageAccess({...reservation(viewer),mode:"finance"})).ok,false);
+    assert.equal((await manageAccess({...reservation(viewer),level:"finance"})).ok,false);
     sql(`update ksw_access.sessions set expires_at=now()-interval '1 minute' where user_id='${uid}'`);await deny(a);
     await delay(1150);
     const fresh=await authLogin(email);
     sql(`update public.club_members set is_active=false,updated_at=now() where id='${member}'`);await deny(fresh);
     assert.match(await text(manage,admin),/สมาชิกไม่ใช้งาน/);
-    assert.equal((await manageAccess({...reservation(email),mode:"finance"})).ok,false);
+    assert.equal((await manageAccess({...reservation(email),level:"finance"})).ok,false);
     sql(`update public.club_members set is_active=true,updated_at=now() where id='${member}'`);await deny(fresh);
     await delay(1150);
     // This third login uses only the final two verification attempts left in the ten-minute window.
@@ -235,12 +235,12 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     const lastLogin=await submit("/member?step=code",{email,operation:"verify",code:lastCode});
     const live=lastLogin.headers.getSetCookie().find(c=>c.startsWith("ksw-member-session=")).split(";")[0];
     assert.equal((await nav(live)).finance,true);
-    assert.equal((await manageAccess({...reservation(email),mode:"revoke"})).ok,true);
+    assert.equal((await manageAccess({...reservation(email),level:"none"})).ok,true);
     await deny(live);
     assert.equal(sql("select count(*) from auth.users"),"2");
     assert.equal(await nav(admin).then(n=>n.authenticated),true);
     assert.equal(sql("select count(*) from ksw_access.grant_history where actor='auth_email_change'"),"1");
-    assert.equal((await manageAccess({...reservation(email),mode:"finance"})).ok,true);
+    assert.equal((await manageAccess({...reservation(email),level:"finance"})).ok,true);
     await deny(live); // Regrant cannot revive an old cookie.
     // Begin a separate deletion scenario with a fresh budget in this disposable DB.
     sql(`delete from ksw_access.attempts where user_id='${uid}'`);
@@ -259,16 +259,17 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     const recreated=await fetch(fixture+"/auth/v1/admin/users",{method:"POST",
       headers:{authorization:"Bearer "+token("service_role"),"content-type":"application/json"},body:JSON.stringify({email,email_confirm:true})});
     assert.ok(recreated.ok);const replacement=(await recreated.json()).id;assert.notEqual(replacement,uid);
-    assert.equal((await manageAccess({target:"viewer",email,finance:"on"})).ok,false);
+    assert.equal((await manageAccess({target:"viewer",email,level:"finance",verified:"on"})).ok,false);
     assert.equal(sql(`select count(*) from ksw_access.eligible where user_id='${replacement}'`),"0");
-    // Sorted guest is first; only the member form offers recovery.
-    const recovery={...tomb,email,verified:"on"};
+    // Same-address recovery requires fresh attestation and an explicitly selected level.
+    const recovery={...tomb,email,verified:"on",level:"none"};
     assert.equal((await manageAccess({...recovery,verified:""})).ok,false);
     assert.equal((await manageAccess({...recovery,email:viewer})).ok,false);
-    assert.equal((await manageAccess(recovery)).ok,true);
+    const recovered=await manageAccess(recovery);
+    assert.equal(recovered.ok,true,recovered.message);
     assert.equal(sql(`select member_id from club_access_grants where user_id='${replacement}'`),member);
     assert.equal(rights(),"f","manual recovery does not grant access");
-    assert.equal((await manageAccess({...reservation(email),mode:"login"})).ok,true);
+    assert.equal((await manageAccess({...reservation(email),level:"member"})).ok,true);
     assert.equal(sql(`select finance_read from ksw_access.eligible where user_id='${replacement}'`),"f");
     await delay(1150);
     const recoveredSession=await authLogin(email);
@@ -276,12 +277,12 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     await deny(recoveredSession);await deny(atDeletion);
     const race=randomUUID();
     sql(`insert into club_members values('${race}','Concurrency fixture',true,now())`);
-    const concurrent=await Promise.all(["one","two"].map(prefix=>manageAccess({target:race,email:prefix+"@example.invalid"})));
+    const concurrent=await Promise.all(["one","two"].map(prefix=>manageAccess({target:race,email:prefix+"@example.invalid",level:"member",verified:"on"})));
     assert.deepEqual(concurrent.map(r=>r.ok).sort(),[false,true]);
     assert.equal(sql("select count(*) from auth.users where email in ('one@example.invalid','two@example.invalid')"),"1");
 
     const durable="persistent@example.invalid";
-    assert.equal((await manageAccess({target:"viewer",email:durable,finance:"on"})).ok,true);
+    assert.equal((await manageAccess({target:"viewer",email:durable,level:"finance",verified:"on"})).ok,true);
     const first=await authLogin(durable);
     await delay(1150);
     const second=await authLogin(durable);
@@ -339,25 +340,40 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     // must deny the old code, preserve the person, and never transfer access.
     const typo="misspelled@example.invalid",right="corrected@example.invalid",person=randomUUID();
     sql(`insert into public.club_members values('${person}','Synthetic correction',true,now())`);
-    assert.equal((await manageAccess({target:person,email:typo,finance:"on"})).ok,true);
+    assert.equal((await manageAccess({target:person,email:typo,level:"finance",verified:"on"})).ok,true);
     const pendingCode=await getCode(typo), oldRow=reservation(typo);
-    const correction={...oldRow,operation:"correct",old_email:typo,new_email:right,verified:"on"};
-    assert.equal((await manageAccess({...correction,new_email:durable})).ok,false);
+    const correction={...oldRow,email:right,level:"finance",verified:"on"};
+    assert.equal((await manageAccess({...correction,email:durable})).ok,false);
     assert.equal((await manageAccess({...correction,verified:""})).ok,false);
     const competing=await Promise.all([manageAccess(correction),manageAccess(correction)]);
     assert.deepEqual(competing.map(v=>v.ok).sort(),[false,true]);
-    assert.equal(sql(`select count(*) from ksw_access.eligible where email in ('${typo}','${right}')`),"0");
-    assert.equal((await manageAccess({target:"viewer",email:typo,finance:"on"})).ok,false);
+    assert.equal(sql(`select count(*) from ksw_access.eligible where email='${typo}'`),"0");
+    assert.equal((await manageAccess({target:"viewer",email:typo,level:"finance",verified:"on"})).ok,false);
     const rejected=await submit("/member?step=code",{email:typo,operation:"verify",code:pendingCode});
     assert.equal(location(rejected).search,"?step=retry");
     assert.ok(!rejected.headers.getSetCookie().some(c=>c.startsWith("ksw-member-session=")));
-    assert.equal((await manageAccess({...reservation(right),email:right,verified:"on"})).ok,true);
-    assert.equal(sql(`select login_enabled or finance_read from public.club_access_grants where email='${right}'`),"f");
-    assert.equal((await manageAccess({...reservation(right),mode:"finance"})).ok,true);
+    assert.equal(sql(`select login_enabled and finance_read from public.club_access_grants where email='${right}'`),"t","one Save applies only the explicitly selected level");
     const corrected=await authLogin(right);assert.equal((await nav(corrected)).finance,true);
     await submit("/member",{},corrected);await deny(corrected);
-    assert.equal((await manageAccess({...reservation(right),operation:"cancel",old_email:right})).ok,false);
+    assert.equal((await manageAccess({...reservation(right),email:"used-correction@example.invalid",level:"member",verified:"on"})).ok,false);
+    assert.equal((await manageAccess({...reservation(right),confirmed:"on"},"cancelAccess")).ok,false);
     assert.equal(sql(`select member_id from public.club_access_grants where email='${right}'`),person);
+
+    // Interrupt binding after retirement and provider creation, only in this disposable DB.
+    const interrupted="correct-me@example.invalid", retryAddress="retry-binding@example.invalid";
+    assert.equal((await manageAccess({target:"viewer",email:interrupted,level:"member",verified:"on"})).ok,true);
+    assert.equal((await manageAccess({...reservation(interrupted),level:"none"})).ok,true);
+    sql(`create function fixture_fail_bind() returns trigger language plpgsql as $$
+      begin if new.email='${retryAddress}' and new.user_id is not null then raise exception 'fixture'; end if;
+      return new; end $$;
+      create trigger fixture_fail_bind before update on public.club_access_grants for each row execute function fixture_fail_bind()`);
+    const interruptedSave=await manageAccess({...reservation(interrupted),email:retryAddress,level:"member",verified:"on"});
+    assert.equal(interruptedSave.ok,false);
+    assert.deepEqual(interruptedSave.resume,reservation(retryAddress));
+    assert.equal(sql(`select count(*) from ksw_access.eligible where email in ('${interrupted}','${retryAddress}')`),"0");
+    sql("drop trigger fixture_fail_bind on public.club_access_grants");
+    assert.equal((await manageAccess({...interruptedSave.resume,level:"member",verified:"on"})).ok,true);
+    assert.equal(sql(`select email from ksw_access.eligible where email in ('${interrupted}','${retryAddress}') and not finance_read`),retryAddress);
 
     // GoTrue can apply admin metadata after its initial INSERT. Prove the receipt
     // comes from account creation, not an unrelated identity sharing an email.
@@ -368,7 +384,7 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
       body:JSON.stringify({email:partial,email_confirm:true,app_metadata:{ksw_enrollment_id:partialId}})});
     assert.ok(partialAuth.ok);
     assert.equal(sql(`select created_for from ksw_access.identity_addresses where email='${partial}'`),partialId);
-    assert.equal((await manageAccess({...reservation(partial),operation:"cancel",old_email:partial})).ok,true);
+    assert.equal((await manageAccess({...reservation(partial),confirmed:"on"},"cancelAccess")).ok,true);
   }finally{
     try{if(server?.listening){server.closeAllConnections();await new Promise(ok=>server.close(ok));}await app?.close();}
     finally{globalThis.fetch=nativeFetch;docker(["down","--volumes","--remove-orphans"]);}

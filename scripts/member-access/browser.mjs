@@ -1,222 +1,312 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 
-export async function verifyBrowser({base,fixture,admin,sql,until,legacyMember}) {
-  for (const url of [base,fixture]) assert.equal(new URL(url).hostname,"127.0.0.1");
-  const {chromium}=createRequire(import.meta.url)(process.env.KSW_PLAYWRIGHT_MODULE || "playwright");
-  const browser=await chromium.launch({headless:true, executablePath:process.env.KSW_CHROMIUM,
-    args:["--disable-background-networking","--disable-sync","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]});
-  try {
-    const out="docs/evidence/issue-13-v12";
-    mkdirSync(out,{recursive:true});
-    for (const width of [1440,375,320]) {
-      const touch=width<500, viewport={width,height:touch?812:900};
-      const context=async()=>{
-        const ctx=await browser.newContext({viewport,hasTouch:touch,isMobile:touch,serviceWorkers:"block"});
-        await ctx.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
-        await ctx.routeWebSocket("**/*",ws=>ws.close());
-        return ctx;
-      };
-      const ac=await context(), vc=await context();
-      try {
-        await ac.addCookies([{name:"ksw-admin-session",value:admin.split("=")[1],url:base,httpOnly:true}]);
-        const a=await ac.newPage(), v=await vc.newPage();
-        const activate=async el=>{if(touch) await el.tap(); else {await el.focus();await el.press("Enter");}};
-        const snap=async(p,name)=>{
-          assert.deepEqual(await p.evaluate(()=>[innerWidth,document.documentElement.scrollWidth]),[width,width],name+" overflow");
-          await p.screenshot({path:out+"/"+width+"-"+name+".png",animations:"disabled"});
-        };
-        const nav=async(p,role,finance)=>{
-          const toggle=p.getByRole("button",{name:"Toggle navigation"});
-          if(touch) await activate(toggle);
-          const n=p.locator("header nav:visible");
-          await n.getByRole("link",{name:role,exact:true}).waitFor();
-          assert.equal(await n.getByRole("link",{name:"Club Finance",exact:true}).count(),Number(finance));
-          if(role!=="Admin") assert.equal(await n.getByRole("link",{name:"Admin",exact:true}).count(),0);
-          await snap(p,"nav-"+(role==="Admin"?"admin":finance?"allowed":role==="บัญชีสมาชิก"?"denied":"public"));
-          if(touch) await activate(toggle);
-        };
-        const manage="/admin/members/access", addr="view"+width+"@example.invalid";
-        const wrong="wrong"+width+"@example.invalid", corrected="correct"+width+"@example.invalid";
-        const member=randomUUID();
-        sql(`insert into public.club_members values('${member}','Browser fixture ${width}',true,now())`);
-        await a.goto(base+"/club-finance");
-        await a.getByText(/เฉพาะผู้ดูแล/).first().waitFor();
-        await nav(a,"Admin",true);
-        await a.goto(base+manage+"?status=saved");
-        assert.equal(await a.locator("main [role=status]").count(),0,"a URL cannot claim success");
-        const provision="เปิดสิทธิ์เข้าสู่ระบบ", correct="แก้ไขอีเมล", cancel="ยกเลิกการลงทะเบียน";
-        const recover="กู้คืนการผูกบัญชี", change="กำหนดสิทธิ์", revoke="เพิกถอนสิทธิ์";
-        const registry=a.locator("main");
-        const result=(op,ok=true)=>registry.getByRole(ok?"status":"alert").filter({hasText:op+(ok?"สำเร็จ:":"ไม่สำเร็จ:")}).waitFor();
-        const entry=address=>registry.getByRole("article",{name:address,exact:true});
-        const open=async(row,op)=>{
-          await activate(row.getByRole("button",{name:op,exact:true}));
-          return row.getByRole("form",{name:op,exact:true});
-        };
-        const save=(form,op)=>activate(form.getByRole("button",{name:op,exact:true}));
-        const provisionForm=registry.getByRole("form",{name:provision});
-        const prepare=async(address,finance)=>{
-          await provisionForm.getByRole("combobox",{name:/^บุคคล/}).selectOption(member);
-          await provisionForm.getByLabel("อีเมลที่ตรวจสอบเจ้าของแล้ว").fill(address);
-          await provisionForm.getByRole("combobox",{name:/^สิทธิ์เริ่มต้น/}).selectOption(finance);
-        };
-        const confirm=form=>form.locator('[name="confirmed"]').check();
-        if(width===1440){
-          const legacy="legacy-typo@example.invalid", fresh="replacement@example.invalid";
-          const row=entry(legacy), reviewed="เปลี่ยนอีเมลทะเบียนเดิมหลังตรวจตัวสมาชิก";
-          const attempt=async(form,op)=>{
-            await form.locator('[name="old_email"]').fill(legacy);
-            await form.locator('[name="new_email"]').fill(fresh);
-            await form.locator('[name="verified"]').check();
-            await confirm(form); await save(form,op);
-          };
-          await attempt(await open(row,correct),correct); await result(correct,false);
-          const review=await open(row,reviewed);
-          await review.locator('[name="identity_verified"]').check();
-          await review.locator('[name="member_suffix"]').fill("00000000"===legacyMember.slice(-8)?"ffffffff":"00000000");
-          await attempt(review,reviewed); await result(reviewed,false);
-          await review.locator('[name="member_suffix"]').fill(legacyMember.slice(-8));
-          await save(review,reviewed); await result(reviewed);
-          await entry(fresh).getByText("ไม่มีสิทธิ์การเงิน",{exact:true}).waitFor();
-          assert.equal(sql(`select retirement_basis from club_access_grants where email='${legacy}'`),"legacy_member_reverified");
-        }
-        const bind=async(row,address,evidence)=>{
-          const form=await open(row,recover);
-          await form.getByLabel("ยืนยันอีเมลเดิม").fill(address);
-          await form.getByLabel(/ตรวจสอบว่าเป็นบุคคลเดิม/).check();
-          await snap(a,evidence);
-          await save(form,recover); await result(recover);
-          await row.getByText("เข้าสู่ระบบไม่ได้",{exact:true}).waitFor();
-          await row.getByText("ไม่มีสิทธิ์การเงิน",{exact:true}).waitFor();
-          await row.getByText("ผูกบัญชีแล้ว",{exact:true}).waitFor();
-        };
-        const grant=async(row,mode)=>{
-          const form=await open(row,change);
-          await form.getByLabel("สิทธิ์ใช้งาน").selectOption(mode);
-          await confirm(form); await save(form,change); await result(change);
-        };
-        await prepare(wrong,"off");
-        await save(provisionForm,provision);
-        assert.equal(await provisionForm.locator('[name="confirmed"]').evaluate(el=>el.validity.valueMissing),true);
-        assert.equal(await provisionForm.getByLabel("อีเมลที่ตรวจสอบเจ้าของแล้ว").inputValue(),wrong);
-        await confirm(provisionForm);
+const registry = "/admin/members/access";
+const out = "docs/evidence/issue-13-v13";
+const old = "legacy-typo@example.invalid", replacement = "replacement@example.invalid";
+const ordinary = "ordinary-typo@example.invalid", corrected = "ordinary@example.invalid";
+const canceled = "cancel-unused@example.invalid";
+const unbound = "cancel-reservation@example.invalid";
+const levels = {none:"ไม่อนุญาตให้เข้าใช้งาน", member:"สมาชิกทั่วไป", finance:"สมาชิกที่ดูข้อมูลการเงินได้"};
+const names = {create:"ลงทะเบียนใหม่", edit:"แก้ไข", disable:"ปิดสิทธิ์", enable:"เปิดสิทธิ์", cancel:"ยกเลิกการลงทะเบียน"};
+const named = name => ({name, exact:true});
+const button = (scope, name) => scope.getByRole("button", named(name));
+const row = (page, address) => page.getByRole("article", named(address));
+const email = dialog => dialog.getByRole("textbox", named("อีเมล"));
+const level = dialog => dialog.getByRole("combobox", named("ระดับสิทธิ์"));
+const verified = dialog => dialog.getByRole("checkbox", named("ยืนยันว่าตรวจสอบตัวบุคคลและเจ้าของอีเมลแล้ว"));
+const choose = (dialog, mode) => level(dialog).selectOption({label:levels[mode]});
 
-        // Hold only the real loopback action; resume it unchanged once pending UI is observed.
-        let release, posts=0;
-        const held=new Promise(resolve=>{release=resolve;});
-        const route=url=>url.origin===base && url.pathname===manage;
-        const gate=async r=>{
-          if(r.request().method()==="POST" && r.request().headers()["next-action"]){
-            posts++; await held;
-          }
-          await r.fallback();
-        };
-        await a.route(route,gate);
-        try {
-          await save(provisionForm,provision);
-          await until(()=>posts===1,"held loopback admin action");
-          const busy=provisionForm.getByRole("button",{name:"กำลังบันทึก…"});
-          await busy.waitFor();
-          assert.ok(await busy.isDisabled());
-          assert.ok(await busy.locator("svg").isVisible(),"pending spinner");
-          await snap(a,"pending");
-          await provisionForm.evaluate(form=>form.requestSubmit());
-          release();
-          await result(provision);
-          assert.equal(posts,1,"only one provision POST");
-        } finally { release(); await a.unroute(route,gate); }
-        const initial=entry(wrong);
-        await initial.getByText("เข้าสู่ระบบได้",{exact:true}).waitFor();
-        await initial.getByText("ไม่มีสิทธิ์การเงิน",{exact:true}).waitFor();
-        const correction=await open(initial,correct);
-        await correction.getByLabel(/พิมพ์อีเมลเดิม/).fill(corrected);
-        await correction.getByLabel("อีเมลใหม่",{exact:true}).fill(corrected);
-        await correction.getByLabel(/ผ่านช่องทางอื่น/).check();
-        await confirm(correction); await save(correction,correct); await result(correct,false);
-        assert.equal(await correction.locator('[name="old_email"]').inputValue(),corrected);
-        assert.equal(await correction.locator('[name="new_email"]').inputValue(),corrected);
-        assert.ok(await correction.locator('[name="verified"]').isChecked());
-        assert.ok(await correction.locator('[name="confirmed"]').isChecked());
-        await snap(a,"correction-feedback");
-        await correction.getByLabel(/พิมพ์อีเมลเดิม/).fill(wrong);
-        await save(correction,correct); await result(correct);
-        await initial.waitFor({state:"detached"});
-        const replacement=entry(corrected);
-        await replacement.getByText("รอผูกบัญชี",{exact:true}).waitFor();
-        await bind(replacement,corrected,"corrected-recovery");
-        await grant(replacement,"finance");
-        await replacement.getByText("อ่านการเงินได้",{exact:true}).waitFor();
-        const revocation=await open(replacement,revoke);
-        await confirm(revocation); await save(revocation,revoke); await result(revoke);
-        await replacement.getByText("เข้าสู่ระบบไม่ได้",{exact:true}).waitFor();
-        const cancellation=await open(replacement,cancel);
-        await cancellation.getByLabel(/พิมพ์อีเมลเดิม/).fill(corrected);
-        await confirm(cancellation); await save(cancellation,cancel);
-        await replacement.waitFor({state:"detached"}); await result(cancel);
-        await prepare(addr,"on"); await confirm(provisionForm);
-        await save(provisionForm,provision); await result(provision);
-        const row=entry(addr);
-        await row.getByText("อ่านการเงินได้",{exact:true}).waitFor();
-        assert.equal(sql(`select member_id from club_access_grants where email='${addr}'`),member);
-        if(touch) {
-          assert.ok(await row.getByRole("heading").evaluate(el=>el.offsetHeight < 40),"short synthetic email must fit on a line");
-          await row.scrollIntoViewIfNeeded();
-        }
-        await snap(a,"editor");
-        await v.goto(base+"/club-finance");
-        await v.getByRole("heading",{name:"เข้าสู่ระบบสมาชิก"}).waitFor();
-        await nav(v,"เข้าสู่ระบบสมาชิก",false);
-        const login=async(stage)=>{
-          const mailbox=async()=> (await (await fetch(fixture+"/mail/api/v1/messages")).json()).messages;
-          const old=new Set((await mailbox()).map(m=>m.ID));
-          const email=v.getByLabel("อีเมลที่ลงทะเบียน");
-          await email.fill(addr);
-          const send=v.getByRole("button",{name:"รับรหัสทางอีเมล"});
-          await email.press("Tab"); assert.ok(await send.evaluate(el=>el===document.activeElement));
-          await activate(send); await v.getByLabel("รหัสจากอีเมล").waitFor();
-          if(stage==="allowed") await snap(v,"otp");
-          const id=await until(async()=> (await mailbox()).find(m=>!old.has(m.ID)&&m.To.some(t=>t.Address===addr))?.ID,"local mailbox");
-          const msg=await (await fetch(fixture+"/mail/api/v1/message/"+id)).json();
-          const code=msg.HTML.match(/test code:\s*(\d+)/)?.[1];assert.ok(code);
-          await email.fill(addr); await email.press("Tab");
-          const field=v.getByLabel("รหัสจากอีเมล");
-          assert.ok(await field.evaluate(el=>el===document.activeElement));
-          await field.fill(code); await activate(v.getByRole("button",{name:"ยืนยันรหัส"}));
-        };
-        await login("allowed");
-        await v.waitForURL(base+"/club-finance");
-        await v.getByText(/เงินกองกลางคงเหลือปัจจุบัน/).first().waitFor();
-        assert.equal(await v.getByText(/เฉพาะผู้ดูแล/).count(),0);
-        await nav(v,"บัญชีสมาชิก",true);
-        const saved=(await vc.cookies(base)).filter(c=>c.name==="ksw-member-session");
-        assert.equal(saved.length,1);
-        assert.ok(saved[0].httpOnly && saved[0].secure && saved[0].sameSite==="Lax");
-        const remaining=saved[0].expires-Date.now()/1000;
-        assert.ok(remaining>179*86400 && remaining<=180*86400);
-        const reopened=await context();
-        try {
-          await reopened.addCookies(saved);
-          const tab=await reopened.newPage();await tab.goto(base+"/club-finance");
-          await tab.getByText(/เงินกองกลางคงเหลือปัจจุบัน/).first().waitFor();
-          await reopened.clearCookies();await tab.reload();await tab.waitForURL(base+"/member");
-        } finally {await reopened.close();}
-        await v.goto(base+"/member");await activate(v.getByRole("button",{name:"ออกจากบัญชีสมาชิก"}));
-        await v.getByRole("heading",{name:"เข้าสู่ระบบสมาชิก"}).waitFor();
-        await v.goto(base+"/club-finance");await v.waitForURL(base+"/member");
-        sql("set role auth_owner; delete from auth.users where email='"+addr+"'");
-        await a.reload();
-        await bind(row,addr,"recovery"); await grant(row,"login");
-        await row.getByText("เข้าสู่ระบบได้",{exact:true}).waitFor();
-        await row.getByText("ไม่มีสิทธิ์การเงิน",{exact:true}).waitFor();
-        await login("denied");
-        await v.getByText("บัญชีนี้ยังไม่มีสิทธิ์อ่านข้อมูลการเงิน").waitFor();
-        await v.goto(base+"/club-finance");await v.waitForURL(base+"/member");
-        await nav(v,"บัญชีสมาชิก",false);await snap(v,"denied");
-        console.log("PASS browser viewport",width,"pending, validation, correction, cancellation, re-enrollment, revoke, OTP, finance allow/deny, recovery, menu, logout");
-      } finally {await vc.close();await ac.close();}
-    }
-  } finally {await browser.close();}
+async function open(page, intent, address, input = "click") {
+  const trigger = button(address ? row(page,address) : page, names[intent]);
+  if (input === "keyboard") { await trigger.focus(); await trigger.press("Enter"); }
+  else if (input === "touch") await trigger.tap();
+  else await trigger.click();
+  const dialog = page.getByRole("dialog", named(intent === "edit" ? "แก้ไขสิทธิ์" : names[intent]));
+  await dialog.waitFor();
+  assert.equal(await page.getByRole("dialog").count(), 1);
+  assert.ok(await dialog.evaluate(el => el.matches(":modal")), "editor blocks the background");
+  assert.equal(await button(dialog,"บันทึก").count(), 1);
+  if (address) {
+    const original = dialog.getByRole("textbox", named("อีเมลเดิม"));
+    assert.equal(await original.inputValue(), address);
+    assert.ok(await original.evaluate(el => el.readOnly));
+  }
+  return dialog;
+}
+
+async function succeeded(page, dialog) {
+  await dialog.waitFor({state:"hidden"});
+  await page.locator("main").getByRole("status").filter({hasText:/\S/}).waitFor();
+}
+
+async function save(page, dialog) {
+  await button(dialog,"บันทึก").click();
+  await succeeded(page,dialog);
+}
+
+async function fits(page, dialog) {
+  const width = page.viewportSize().width;
+  assert.deepEqual(await page.evaluate(() => [innerWidth, document.documentElement.scrollWidth]), [width,width]);
+  if (dialog) assert.ok(await dialog.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight + 1
+      && el.scrollWidth <= el.clientWidth + 1;
+  }), "opened editor fits the viewport without horizontal scrolling");
+}
+
+async function evidence(page, filename, dialog) {
+  await fits(page,dialog);
+  await page.screenshot({path:out + "/" + filename, animations:"disabled"});
+}
+
+async function oldOtpDenied(context, base, code) {
+  const page = await context.newPage();
+  await page.goto(base + "/member?step=code");
+  await page.getByLabel("อีเมลที่ลงทะเบียน").fill(old);
+  await page.getByLabel("รหัสจากอีเมล").fill(code);
+  await button(page,"ยืนยันรหัส").click();
+  await page.waitForURL(base + "/member?step=retry");
+  assert.ok(!(await context.cookies(base)).some(c => c.name === "ksw-member-session"));
+  await page.goto(base + "/club-finance");
+  await page.waitForURL(base + "/member");
+}
+
+export async function verifyBrowser({base,fixture,admin,sql,until,legacyMember}) {
+  for (const origin of [base,fixture]) assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
+  assert.equal(process.env.KSW_MEMBER_BROWSER_ONLY, "1");
+  assert.equal(existsSync(".env.local"), false, "run in the disposable fixture clone without hosted environment files");
+  assert.match(legacyMember, /^[a-f0-9-]{36}$/);
+  assert.match(admin, /^ksw-admin-session=\d+\.[a-f0-9]{64}$/);
+  // Require the actual pre-migration identity and attempt, not a V1.3 lookalike row.
+  assert.equal(sql("select count(*) from club_members"), "2");
+  assert.equal(sql("select count(*) from club_members where nickname in ('Legacy fixture','Synthetic member')"), "2");
+  assert.equal(sql("select count(*) from club_access_grants"), "1");
+  const oldId = sql(`select g.user_id from club_access_grants g join auth.users u on u.id=g.user_id
+    join ksw_access.identity_addresses a on a.legacy_revoked_grant=g.id and a.user_id=g.user_id
+    join ksw_access.attempts t on t.user_id=g.user_id and t.operation='send' and t.attempts>0
+    where g.member_id='${legacyMember}' and g.email='${old}' and u.email=g.email
+    and not g.login_enabled and not g.finance_read and not g.history_complete and u.last_sign_in_at is null
+    and exists(select from ksw_access.grant_history h where h.grant_id=g.id and h.finance_read)`);
+  assert.match(oldId, /^[a-f0-9-]{36}$/, "original upgraded revoked Finance fixture");
+  const member = sql("select id from club_members where nickname='Synthetic member'");
+  assert.match(member, /^[a-f0-9-]{36}$/);
+  const mail = async path => {
+    const res = await fetch(fixture + "/mail/api/v1/" + path, {redirect:"error"});
+    assert.ok(res.ok, "loopback Mailpit response");
+    return res.json();
+  };
+  const mailId = await until(async () => (await mail("messages")).messages.find(m =>
+    m.To.length === 1 && m.To[0].Address === old)?.ID, "pre-upgrade local message");
+  const code = (await mail("message/" + encodeURIComponent(mailId))).HTML.match(/test code:\s*(\d{6,10})\b/)?.[1];
+  assert.ok(code, "pending code exists only in the local fixture mailbox");
+
+  const state = (address, mode, owner) => {
+    const data = JSON.parse(sql(`select row_to_json(r) from club_access_admin_list() r where email='${address}'`));
+    assert.equal(data.member_id, owner);
+    assert.equal(data.login_enabled, mode !== "none");
+    assert.equal(data.finance_read, mode === "finance");
+    if (mode !== "none") assert.equal(data.status, "eligible");
+    assert.equal(sql(`select count(*) from ksw_access.eligible where email='${address}'`), mode === "none" ? "0" : "1");
+    return data;
+  };
+  const shown = async (page,address,mode,owner) => {
+    await row(page,address).getByText(levels[mode], {exact:true}).waitFor();
+    const data = state(address,mode,owner);
+    await row(page,address).getByText(data.status === "eligible" ? "ผูกบัญชีแล้ว" : "รอผูกบัญชี", {exact:true}).waitFor();
+  };
+
+  const {chromium} = createRequire(import.meta.url)(process.env.KSW_PLAYWRIGHT_MODULE || "playwright");
+  const browser = await chromium.launch({headless:true, executablePath:process.env.KSW_CHROMIUM,
+    args:["--disable-background-networking","--disable-sync","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]});
+  const withContext = async (width, isAdmin, run) => {
+    const mobile = width < 500;
+    const ctx = await browser.newContext({viewport:{width,height:mobile ? 812 : 900}, hasTouch:mobile,
+      isMobile:mobile, serviceWorkers:"block"});
+    try {
+      await ctx.route("**/*", r => new URL(r.request().url()).origin === base ? r.continue() : r.abort());
+      await ctx.routeWebSocket("**/*", ws => ws.close());
+      if (isAdmin) await ctx.addCookies([{name:"ksw-admin-session",value:admin.slice(admin.indexOf("=")+1),url:base,httpOnly:true}]);
+      await run(ctx);
+    } finally { await ctx.close(); }
+  };
+  try {
+    // Run this variant in a second fresh clone/stack, never altering the primary cutover proof.
+    const reenabled = process.env.KSW_MEMBER_BROWSER_REENABLED === "1";
+    if (!reenabled) mkdirSync(out,{recursive:true});
+    await withContext(1440,true,async ctx => {
+      const page = await ctx.newPage();
+      await page.goto(base + "/admin/members");
+      await page.getByRole("link", named("สิทธิ์เข้าใช้งานสมาชิก")).click();
+      await page.waitForURL(base + registry);
+      await shown(page,old,"none",legacyMember);
+      assert.equal(await button(row(page,old),names.cancel).count(),0,"incomplete legacy history is not a cancellation candidate");
+      if (reenabled) {
+        const enable = await open(page,"enable",old);
+        await choose(enable,"finance"); await save(page,enable);
+        await shown(page,old,"finance",legacyMember);
+      }
+      let d = await open(page,"edit",old,"keyboard");
+      assert.equal(await d.getByRole("textbox",named("บุคคล")).inputValue(), "Legacy fixture");
+      await email(d).fill(replacement);
+      assert.equal(await level(d).inputValue(), "none");
+      assert.deepEqual(await level(d).getByRole("option").allTextContents(), Object.values(levels));
+      await choose(d,"member");
+      await verified(d).check();
+
+      // Hold the real Next action unchanged and attempt a second submit while the first is pending.
+      let release, posts = 0;
+      const held = new Promise(resolve => { release = resolve; });
+      const gate = async r => {
+        if (r.request().method() === "POST") { posts++; await held; }
+        await r.fallback();
+      };
+      await page.route(base + registry,gate);
+      try {
+        await button(d,"บันทึก").press("Enter");
+        await until(() => posts === 1, "one real editor save in flight");
+        const pending = button(d,"กำลังบันทึก…");
+        await pending.waitFor();
+        assert.ok(await pending.isDisabled());
+        await d.getByRole("status").filter({hasText:"กำลังบันทึก…"}).waitFor();
+        assert.ok(await d.locator('form[aria-busy=true]').isVisible());
+        if (!reenabled) await evidence(page,"desktop-legacy-pending.png",d);
+        await page.keyboard.press("Escape");
+        assert.ok(await d.isVisible());
+        await d.locator("form").evaluate(form => form.requestSubmit());
+        state(old,reenabled ? "finance" : "none",legacyMember);
+        release();
+        await succeeded(page,d);
+        await shown(page,replacement,"member",legacyMember);
+        await page.waitForLoadState("networkidle");
+        assert.equal(posts,1,"one Admin save; duplicate submit did not queue another action");
+      } finally { release(); await page.unroute(base + registry,gate); }
+      assert.equal(await row(page,old).count(),0);
+      assert.equal(sql(`select count(*) from club_access_grants g join club_access_grants n on n.id=g.replacement_id
+        where g.email='${old}' and g.retired_at is not null and g.retirement_basis='legacy_member_reverified'
+        and g.retired_member_id='${legacyMember}' and g.retired_auth_id='${oldId}' and g.member_id is null
+        and not g.login_enabled and not g.finance_read and n.email='${replacement}' and n.user_id<>'${oldId}'`),"1");
+      assert.equal(sql(`select count(*) from ksw_access.eligible where user_id='${oldId}' or email='${old}'`),"0");
+      if (!reenabled) await evidence(page,"desktop-legacy-saved.png");
+      await withContext(1440,false,ctx => oldOtpDenied(ctx,base,code));
+      assert.equal(sql(`select count(*) from auth.users where id='${oldId}' and email='${old}' and last_sign_in_at is null`),"1");
+      if (reenabled) {
+        console.log("PASS separately re-enabled upgraded legacy typo: one save, member-only replacement, old identity denied");
+        return;
+      }
+
+      const create = async (address, target, mode) => {
+        const draft = await open(page,"create");
+        await draft.getByRole("combobox",named("บุคคล")).selectOption(target);
+        await email(draft).fill(address);
+        await choose(draft,mode);
+        await verified(draft).check();
+        await save(page,draft);
+      };
+      await create(ordinary,member,"member");
+      await shown(page,ordinary,"member",member);
+      d = await open(page,"edit",ordinary);
+      await choose(d,"finance"); await save(page,d);
+      await shown(page,ordinary,"finance",member);
+      d = await open(page,"disable",ordinary);
+      assert.equal(await email(d).count(),0);
+      assert.equal(await level(d).count(),0);
+      await save(page,d);
+      await shown(page,ordinary,"none",member);
+      d = await open(page,"enable",ordinary);
+      assert.equal(await level(d).inputValue(),"none","opening cannot silently restore Finance");
+      await button(d,"บันทึก").click();
+      await d.getByRole("alert").waitFor();
+      state(ordinary,"none",member);
+      await choose(d,"finance"); await save(page,d);
+      await shown(page,ordinary,"finance",member);
+
+      d = await open(page,"edit",ordinary);
+      assert.equal(await level(d).inputValue(),"finance");
+      await email(d).fill(replacement);
+      assert.equal(await level(d).inputValue(),"none","changing an active Finance identity clears its level");
+      await choose(d,"member"); await verified(d).check();
+      await button(d,"บันทึก").click();
+      await d.getByRole("alert").filter({hasText:/\S/}).waitFor();
+      assert.equal(await email(d).inputValue(),replacement);
+      assert.equal(await level(d).inputValue(),"member");
+      assert.ok(await verified(d).isChecked());
+      state(ordinary,"finance",member);
+      state(replacement,"member",legacyMember);
+      await evidence(page,"desktop-conflict-retained.png",d);
+      await email(d).fill(corrected);
+      assert.equal(await level(d).inputValue(),"none");
+      assert.equal(await verified(d).isChecked(),false);
+      await verified(d).check(); await save(page,d);
+      await shown(page,corrected,"none",member);
+      assert.equal(await row(page,ordinary).count(),0);
+      assert.equal(sql(`select count(*) from ksw_access.eligible where email in ('${ordinary}','${corrected}')`),"0");
+
+      // Simulate an interruption AFTER the old reservation is retired. Retry in the same dialog.
+      const retryFrom = "retry-source@example.invalid", retryTo = "retry-destination@example.invalid";
+      await create(retryFrom,"viewer","none");
+      sql(`create function fixture_interrupt_binding() returns trigger language plpgsql as $$
+        begin if new.email='${retryTo}' and new.user_id is not null then raise exception 'fixture'; end if;
+        return new; end $$;
+        create trigger fixture_interrupt_binding before update on club_access_grants
+          for each row execute function fixture_interrupt_binding()`);
+      d = await open(page,"edit",retryFrom);
+      await email(d).fill(retryTo); await choose(d,"member"); await verified(d).check();
+      await button(d,"บันทึก").click();
+      await d.getByRole("alert").waitFor();
+      assert.equal(await email(d).inputValue(),retryTo);
+      assert.equal(await level(d).inputValue(),"member");
+      assert.ok(await verified(d).isChecked());
+      assert.equal(sql(`select count(*) from ksw_access.eligible where email in ('${retryFrom}','${retryTo}')`),"0");
+      sql("drop trigger fixture_interrupt_binding on club_access_grants");
+      await button(d,"บันทึกต่อ").click(); await succeeded(page,d);
+      await shown(page,retryTo,"member",null);
+      assert.equal(await row(page,retryFrom).count(),0);
+
+      // Cancel an ordinary, bound registration created through the editor, before any login.
+      await create(canceled,"viewer","member");
+      await shown(page,canceled,"member",null);
+      d = await open(page,"cancel",canceled);
+      await save(page,d);
+      await row(page,canceled).waitFor({state:"hidden"});
+      assert.equal(sql(`select count(*) from club_access_grants where email='${canceled}' and retired_at is not null
+        and retirement_basis='unused' and not login_enabled and not finance_read`),"1");
+      // A reservation that never reached provider binding is also eligible for cancellation.
+      sql(`insert into club_access_grants(email) values('${unbound}')`);
+      await page.reload();
+      await shown(page,unbound,"none",null);
+      await save(page,await open(page,"cancel",unbound));
+      await row(page,unbound).waitFor({state:"hidden"});
+      assert.equal(sql(`select count(*) from club_access_grants where email='${unbound}' and retired_at is not null
+        and retirement_basis='unused' and retired_auth_id is null`),"1");
+      console.log("PASS desktop Admin: upgraded legacy typo in one save, old OTP denied, normal new/edit, levels, disable/enable, active typo, error retention, unused bound and unbound cancellation");
+    });
+    if (reenabled) return;
+    for (const width of [375,320]) await withContext(width,true,async ctx => {
+      const page = await ctx.newPage();
+      await page.goto(base + registry);
+      const trigger = button(row(page,corrected),names.edit);
+      const d = await open(page,"edit",corrected,"touch");
+      await fits(page,d);
+      const field = email(d);
+      await field.tap(); await field.press("Tab");
+      assert.ok(await level(d).evaluate(el => document.activeElement === el),"email to level by keyboard");
+      await page.keyboard.press("End");
+      assert.equal(await level(d).inputValue(),"finance");
+      if (width === 375) {
+        await choose(d,"member");
+        await button(d,"บันทึก").tap();
+        await succeeded(page,d);
+      } else {
+        await evidence(page,"mobile-320-open-editor.png",d);
+        await page.keyboard.press("Escape");
+        await d.waitFor({state:"hidden"});
+        assert.ok(await trigger.evaluate(el => document.activeElement === el),"focus returns to opener");
+      }
+      await fits(page);
+      await shown(page,corrected,"member",member);
+      console.log("PASS mobile Admin",width,width === 375 ? "touch save, keyboard and overflow" : "keyboard dismiss, focus return, overflow and unchanged rights");
+    });
+  } finally { await browser.close(); }
 }

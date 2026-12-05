@@ -40,7 +40,8 @@ test("registry mutation requires independent Admin authorization before database
     "@/lib/supabase-admin":{getSupabaseAdmin:assert.fail},
     "next/cache":{revalidatePath:assert.fail},"next/navigation":{redirect:assert.fail},
   });
-  for(const action of [actions.provisionAccess,actions.recoverAccess,actions.changeAccess,actions.retireAccess])
+  assert.deepEqual(Object.keys(actions).sort(),["cancelAccess","saveAccess"]);
+  for(const action of Object.values(actions))
     await assert.rejects(action(new FormData()),/Admin required/);
 });
 
@@ -54,32 +55,14 @@ test("statement gate independently denies before obtaining the privileged cashbo
   await assert.rejects(readPreview("all"),/Denied/);
 });
 
-test("Admin correction requires separate confirmation, matching operation and an out-of-band verified new email",async()=>{
-  const id=crypto.randomUUID(), revision=crypto.randomUUID(), calls=[];
-  let answer={data:"conflict",error:null};
-  const shared={"@/lib/admin-server-auth":{requireAdminSession:async()=>{}},
-    "@/lib/member-access":{memberAccessEnabled:()=>true},"next/cache":{revalidatePath:()=>{}},
-    "@/lib/supabase-admin":{getSupabaseAdmin:()=>({rpc:async(name,args)=>{calls.push([name,args]);return answer;}})}};
-  const actions=load("src/app/admin/members/access/actions.ts",shared);
-  const form=(extra={})=>{const f=new FormData();for(const [k,v] of Object.entries({
-    id,revision,operation:"correct",old_email:"old@example.invalid",new_email:" New@example.invalid ",verified:"on",confirmed:"on",...extra})) f.set(k,v);
-    return f;};
-  for(const bad of [{verified:""},{confirmed:""},{old_email:"not-an-email"},{new_email:"old@example.invalid"},{operation:"delete"},{revision:""}])
-    assert.equal((await actions.retireAccess(form(bad))).ok,false);
-  assert.equal(calls.length,0);
-  const failed=await actions.retireAccess(form());
-  assert.equal(failed.ok,false);
-  assert.deepEqual(calls[0],["club_access_retire_unused",{p_id:id,p_revision:revision,p_old_email:"old@example.invalid",p_new_email:"new@example.invalid",p_legacy_reviewed:false}]);
-  answer={data:"legacy_review",error:null};assert.equal((await actions.retireAccess(form())).legacyReview,true);
-  assert.equal((await actions.retireAccess(form({operation:"replace_legacy"}))).ok,false);
-  answer={data:"busy",error:null};assert.match((await actions.retireAccess(form())).message,/กำลังถูกแก้ไข/);
-  for(const invalid of [null,"used","uncertain","canceled","stale","unexpected"]){
-    answer={data:invalid,error:null};
-    assert.equal((await actions.retireAccess(form())).ok,false);
-  }
-  answer={data:"corrected",error:null};assert.equal((await actions.retireAccess(form())).ok,true);
-  answer={data:"canceled",error:null};assert.equal((await actions.retireAccess(form({operation:"cancel",verified:""}))).ok,true);
-  assert.equal(calls.at(-1)[1].p_new_email,null);
-  answer={data:"corrected",error:{message:"PRIVATE_DB_ERROR"}};
-  const dbError=await actions.retireAccess(form());assert.equal(dbError.ok,false);assert.doesNotMatch(dbError.message,/PRIVATE_DB_ERROR/);
+test("feature flag denies both registry actions before opening the service client",async()=>{
+  let opened=0;
+  const actions=load("src/app/admin/members/access/actions.ts",{
+    "@/lib/admin-server-auth":{requireAdminSession:async()=>{}},
+    "@/lib/member-access":{memberAccessEnabled:()=>false},
+    "@/lib/supabase-admin":{getSupabaseAdmin:()=>{opened++;}},
+    "next/cache":{revalidatePath:assert.fail},
+  });
+  for(const action of Object.values(actions)) assert.equal((await action(new FormData())).ok,false);
+  assert.equal(opened,0);
 });

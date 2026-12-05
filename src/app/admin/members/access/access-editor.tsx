@@ -1,173 +1,235 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, Pencil, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
-import { changeAccess, provisionAccess, recoverAccess, retireAccess } from "./actions";
+import { cancelAccess, saveAccess } from "./actions";
 
 export type Grant = {
   id: string; revision: string; member_id: string | null; email: string;
-  status: string; login_enabled: boolean; finance_read: boolean;
+  status: string; login_enabled: boolean; finance_read: boolean; cancelCandidate?: boolean;
 };
 type Member = { id: string; nickname: string; is_active: boolean };
+const levels = {
+  none: "ไม่อนุญาตให้เข้าใช้งาน",
+  member: "สมาชิกทั่วไป",
+  finance: "สมาชิกที่ดูข้อมูลการเงินได้",
+} as const;
+type Level = keyof typeof levels;
 const titles = {
-  provision: "เปิดสิทธิ์เข้าสู่ระบบ", change: "กำหนดสิทธิ์", recover: "กู้คืนการผูกบัญชี",
-  correct: "แก้ไขอีเมล", replace_legacy: "เปลี่ยนอีเมลทะเบียนเดิมหลังตรวจตัวสมาชิก", cancel: "ยกเลิกการลงทะเบียน", revoke: "เพิกถอนสิทธิ์",
+  create: "ลงทะเบียนใหม่", edit: "แก้ไขสิทธิ์", disable: "ปิดสิทธิ์",
+  enable: "เปิดสิทธิ์", cancel: "ยกเลิกการลงทะเบียน",
 };
-type Operation = keyof typeof titles;
-const actions = { provision: provisionAccess, change: changeAccess, recover: recoverAccess,
-  correct: retireAccess, replace_legacy: retireAccess, cancel: retireAccess, revoke: changeAccess };
-type Submit = (event: FormEvent<HTMLFormElement>, op: Operation, key: string, success: () => void, requestReview?: () => void) => void;
+type Intent = keyof typeof titles;
+type Reservation = Pick<Grant, "id" | "revision" | "email">;
+type Draft = {
+  intent: Intent; row: Grant | null; target: string; person: string;
+  email: string; level: Level; verified: boolean; resume?: Reservation;
+};
+type Problem = { message: string; field?: "target" | "email" | "level" | "verified" };
+type Outcome = { ok: boolean; message: string; resume?: Reservation };
 const field = "grid min-w-0 gap-1 text-sm font-medium";
 const control = "min-h-11 w-full min-w-0 rounded border border-slate-400 bg-white px-3 text-base";
-const button = "min-h-11 rounded border px-3 py-2 text-sm font-semibold disabled:cursor-wait disabled:opacity-60";
-const panel = "grid min-w-0 gap-3 border-l-2 border-slate-300 pl-3 sm:pl-5";
-type Feedback = {key:string; ok:boolean; message:string};
-function Failure({message}: {message:string}) {
-  return <p role="alert" className="break-words rounded border-l-4 border-red-700 bg-red-50 p-3">{message}</p>;
-}
-
-function Email({ name, label }: { name: string; label: string }) {
-  return <label className={field}>{label}
-    <input className={control} name={name} type="email" maxLength={254} autoComplete="off" required />
-  </label>;
-}
-function Check({ name, label }: { name: "confirmed" | "verified" | "identity_verified"; label: string }) {
-  return <label className="flex min-h-11 items-center gap-3 text-sm">
-    <input className="size-5 shrink-0" type="checkbox" name={name} required />{label}
-  </label>;
-}
-function Save({ busy, op }: { busy: boolean; op: Operation }) {
-  return <button type="submit" disabled={busy} aria-busy={busy}
-    className={button + (op === "cancel" || op === "revoke" ? " bg-red-800 text-white" : " bg-[#102c46] text-white")}>
-    {busy && <LoaderCircle aria-hidden className="mr-2 inline size-4 motion-safe:animate-spin" />}
-    {busy ? "กำลังบันทึก…" : titles[op]}
-  </button>;
-}
-
-function GrantRow({ g, member, submit, pending, feedback }: { g: Grant; member?: Member; submit: Submit; pending: string | null; feedback: Feedback | null }) {
-  // Keep the reviewed revision with the draft, even if another action refreshes the list.
-  const [draft, setDraft] = useState<{ op: Exclude<Operation, "provision">; revision: string } | null>(null);
-  const [legacyRevision, setLegacyRevision] = useState<string | null>(null);
-  const eligible = g.status === "eligible", unbound = g.status === "unbound";
-  const options: Exclude<Operation, "provision">[] = [];
-  if (eligible) options.push("change");
-  if (unbound) options.push("recover");
-  if (g.login_enabled || g.finance_read) options.push("revoke");
-  options.push("correct", "cancel");
-  if (legacyRevision === g.revision) options.push("replace_legacy");
-  const op = draft?.op, key = g.id + ":" + op;
-  const badge = "rounded px-2 py-1 text-sm font-medium ";
-  return <article aria-label={g.email} className="grid min-w-0 gap-3 border-b border-slate-300 py-4">
-    <div><h3 className="break-all font-semibold">{g.email}</h3>
-      <p className="break-words text-sm text-slate-700">{g.member_id ? (member?.nickname ?? "สมาชิก") + " · " + g.member_id.slice(-8) : "ผู้ชมภายนอก"}</p>
-    </div>
-    <div className="flex flex-wrap gap-2">
-      <span className={badge + (eligible ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-950")}>
-        {eligible ? "ผูกบัญชีแล้ว" : unbound ? "รอผูกบัญชี" : g.status === "inactive" ? "สมาชิกไม่ใช้งาน" : "ยืนยันบัญชีเดิมไม่ได้"}
-      </span>
-      <span className={badge + "bg-slate-100"}>{eligible && g.login_enabled ? "เข้าสู่ระบบได้" : "เข้าสู่ระบบไม่ได้"}</span>
-      <span className={badge + "bg-slate-100"}>{eligible && g.login_enabled && g.finance_read ? "อ่านการเงินได้" : "ไม่มีสิทธิ์การเงิน"}</span>
-    </div>
-    {unbound && <p className="text-sm">กู้คืนการผูกบัญชีก่อน แล้วจึงกำหนดสิทธิ์ใหม่ การกู้คืนไม่เปิดสิทธิ์เดิม</p>}
-    <div className="flex flex-wrap gap-2">
-      {options.map(option => <button key={option} type="button" aria-pressed={op === option}
-        disabled={pending !== null} className={button + (op === option ? " border-slate-700 bg-slate-100" : " border-slate-300")}
-        onClick={() => setDraft(op === option ? null : { op: option, revision: g.revision })}>{titles[option]}</button>)}
-    </div>
-    {draft && op && <form key={op} method="post" aria-label={titles[op]} className={panel}
-      onSubmit={e => submit(e, op, key, () => setDraft(null), () => setLegacyRevision(draft.revision))}>
-      <fieldset disabled={pending !== null} className="grid min-w-0 gap-3">
-        <legend className="mb-2 font-semibold">{titles[op]}</legend>
-        <input type="hidden" name="id" value={g.id} />
-        <input type="hidden" name="revision" value={draft.revision} />
-        {op === "change" && <label className={field}>สิทธิ์ใช้งาน
-          <select className={control} name="mode" defaultValue="" required>
-            <option value="" disabled>เลือกสิทธิ์ใหม่</option>
-            <option value="login">เข้าสู่ระบบเท่านั้น</option><option value="finance">เข้าสู่ระบบและอ่านการเงิน</option>
-          </select></label>}
-        {op === "revoke" && <><input type="hidden" name="mode" value="revoke" />
-          <p>ปิดสิทธิ์เข้าสู่ระบบและอ่านการเงิน โดยเก็บทะเบียนเดิมไว้</p></>}
-        {op === "recover" && <><Email label="ยืนยันอีเมลเดิม" name="email" />
-          <Check name="verified" label="ตรวจสอบว่าเป็นบุคคลเดิมผ่านช่องทางอื่นแล้ว" /></>}
-        {(op === "correct" || op === "cancel" || op === "replace_legacy") && <>
-          <input type="hidden" name="operation" value={op} />
-          {op === "replace_legacy" ? <>
-            <p>ทะเบียนรุ่นเดิมถูกเพิกถอนแล้ว ให้ตรวจตัวสมาชิกโดยตรงก่อนจองอีเมลใหม่ บัญชีเดิมจะไม่ได้รับสิทธิ์กลับคืน</p>
-            <label className={field}>รหัสสมาชิก 8 ตัวท้าย<input name="member_suffix" className={control} autoComplete="off" maxLength={8} pattern="[0-9a-f]{8}" required /></label>
-            <Check name="identity_verified" label="ยืนยันตัวสมาชิกผ่านช่องทางที่เชื่อถือได้แยกจากอีเมลแล้ว" />
-          </> : <p className="text-sm">ดำเนินการได้เฉพาะรายการที่ตรวจสอบได้ว่ายังไม่เคยเข้าสู่ระบบ</p>}
-          <Email name="old_email" label="พิมพ์อีเมลเดิมเพื่อยืนยันรายการ" />
-          {op !== "cancel" ? <>
-            <Email name="new_email" label="อีเมลใหม่" />
-            <Check name="verified" label="ตรวจสอบเจ้าของอีเมลใหม่ผ่านช่องทางอื่นแล้ว" />
-            <p>สิทธิ์เดิมไม่โอนไปยังอีเมลใหม่ ต้องกู้คืนการผูกบัญชีแล้วกำหนดสิทธิ์ใหม่แยกต่างหาก</p>
-          </> : <><input type="hidden" name="new_email" value="" />
-            <p>ยกเลิกทะเบียนนี้ หากต้องการให้สิทธิ์อีกครั้งต้องลงทะเบียนใหม่</p></>}
-        </>}
-        {op !== "recover" && <Check name="confirmed" label={"ยืนยัน: " + titles[op]} />}
-        <Save op={op} busy={pending === key} />
-        {feedback?.key===key && !feedback.ok && <Failure message={feedback.message} />}
-      </fieldset>
-    </form>}
-  </article>;
-}
+const button = "inline-flex min-h-11 items-center justify-center gap-2 rounded border px-3 py-2 text-sm font-semibold disabled:opacity-60";
+const normalize = (email: string) => email.trim().toLowerCase();
+const effectiveLevel = (g: Grant): Level => g.status !== "eligible" || !g.login_enabled ? "none" : g.finance_read ? "finance" : "member";
+const bindingLabel = (status: string) => status === "eligible" ? "ผูกบัญชีแล้ว" : status === "unbound" ? "รอผูกบัญชี" : status === "inactive" ? "สมาชิกไม่ใช้งาน" : "ยืนยันบัญชีเดิมไม่ได้";
 
 export function AccessEditor({ members, rows }: { members: Member[]; rows: Grant[] }) {
-  const lock = useRef(false);
-  const [pending, setPending] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
   const [, startTransition] = useTransition();
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const notice = useRef<HTMLParagraphElement>(null);
-  useEffect(() => { if (feedback) notice.current?.focus(); }, [feedback]);
-  const submit: Submit = (event, op, key, success, requestReview) => {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const createButton = useRef<HTMLButtonElement>(null);
+  const locked = useRef(false);
+  const open = draft !== null;
+  useEffect(() => {
+    if (!open) return;
+    const modal = dialog.current!;
+    const trigger = opener.current, fallback = createButton.current;
+    modal.showModal();
+    return () => {
+      modal.close();
+      (trigger?.isConnected ? trigger : fallback)?.focus();
+    };
+  }, [open]);
+
+  const byId = new Map(members.map(m => [m.id, m.nickname]));
+  const reserved = new Set(rows.map(g => g.member_id));
+  const candidates = members.filter(m => m.is_active && !reserved.has(m.id));
+  const personName = (target: string) => target === "viewer" ? "ผู้ชมภายนอก" : byId.get(target) ?? "สมาชิก";
+  const begin = (trigger: HTMLButtonElement, intent: Intent, row: Grant | null = null) => {
+    if (locked.current) return;
+    opener.current = trigger;
+    const target = row ? row.member_id ?? "viewer" : "";
+    setProblem(null);
+    setNotice("");
+    setDraft({ intent, row, target, person: target ? personName(target) : "",
+      email: row?.email ?? "", level: intent === "edit" && row ? effectiveLevel(row) : "none", verified: false });
+  };
+  const change = (patch: Partial<Draft>) => {
+    if (!locked.current && draft) {
+      setDraft({ ...draft, ...patch });
+      setProblem(null);
+    }
+  };
+  const current = draft?.resume ?? draft?.row;
+  const needsVerification = !!draft && draft.intent !== "cancel" && draft.intent !== "disable" && (!current || !!draft.resume ||
+    draft.row?.status === "unbound" || normalize(draft.email) !== normalize(current.email));
+
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (lock.current) return;
-    const data = new FormData(event.currentTarget);
-    lock.current = true;
-    setPending(key);
-    setFeedback(null);
+    if (!draft || locked.current) return;
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    let error: Problem | undefined;
+    if (draft.intent !== "cancel" && draft.intent !== "disable") {
+      if (!current && !draft.target) error = { field: "target", message: "เลือกบุคคลที่จะลงทะเบียน" };
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalize(draft.email)) ||
+        !(form.elements.namedItem("email") as HTMLInputElement).validity.valid)
+        error = { field: "email", message: "กรอกอีเมลให้ถูกต้อง" };
+      else if (draft.intent === "enable" && draft.level === "none")
+        error = { field: "level", message: "เลือกระดับสิทธิ์ที่ต้องการเปิด" };
+      else if (needsVerification && !draft.verified)
+        error = { field: "verified", message: "กรุณายืนยันตัวบุคคลและเจ้าของอีเมลก่อนบันทึก" };
+    }
+    if (error) {
+      setProblem(error);
+      (form.elements.namedItem(error.field!) as HTMLElement)?.focus();
+      return;
+    }
+    locked.current = true;
+    setBusy(true);
+    setProblem(null);
     startTransition(async () => {
       try {
-        const result = await actions[op](data);
-        setFeedback({ key, ok: result.ok, message: titles[op] + (result.ok ? "สำเร็จ: " : "ไม่สำเร็จ: ") + result.message });
-        if (result.ok) success();
-        else if (result.legacyReview) requestReview?.();
+        const result: Outcome = await (draft.intent === "cancel" ? cancelAccess : saveAccess)(data);
+        if (result.ok) {
+          setNotice(result.message);
+          setDraft(null);
+        } else {
+          if (result.resume) {
+            // Only this open draft may carry the administrator's explicit selection forward.
+            const sameSource = result.resume.id === current?.id && normalize(result.resume.email) === normalize(current.email);
+            const intendedMailbox = normalize(result.resume.email) === normalize(draft.email);
+            if (sameSource || intendedMailbox) {
+              setDraft({ ...draft, resume: result.resume });
+            } else {
+              setProblem({ message: "ผลการบันทึกไม่ตรงกับอีเมลที่เลือก กรุณาปิดหน้าต่างและตรวจสอบทะเบียนล่าสุด" });
+              return;
+            }
+          }
+          setProblem({ message: result.message });
+        }
       } catch {
-        setFeedback({ key, ok: false, message: titles[op] + ": ไม่ได้รับผลยืนยัน กรุณาตรวจสอบทะเบียนก่อนลองอีกครั้ง" });
+        setProblem({ message: "ไม่ได้รับผลยืนยัน กรุณาตรวจสอบทะเบียนก่อนลองอีกครั้ง" });
       } finally {
-        lock.current = false;
-        setPending(null);
+        locked.current = false;
+        setBusy(false);
       }
     });
-  };
-  const reserved = new Set(rows.map(g => g.member_id));
-  const byId = new Map(members.map(m => [m.id, m]));
+  }
+  const invalid = (name: Problem["field"]) => ({
+    "aria-invalid": problem?.field === name || undefined,
+    "aria-describedby": problem?.field === name ? "access-problem" : undefined,
+  });
+
   return <>
-    {feedback && (feedback.ok || (feedback.key!=="provision" && !rows.some(g=>feedback.key.startsWith(g.id+":")))) && <p ref={notice} tabIndex={-1} role={feedback.ok ? "status" : "alert"}
-      className={"break-words rounded border-l-4 p-3 " + (feedback.ok ? "border-emerald-700 bg-emerald-50" : "border-red-700 bg-red-50")}>{feedback.message}</p>}
-    <form method="post" aria-label={titles.provision} className="border-y border-slate-300 py-5"
-      onSubmit={e => { const form = e.currentTarget; submit(e, "provision", "provision", () => form.reset()); }}>
-      <fieldset disabled={pending !== null} className="grid min-w-0 gap-3">
-        <legend className="mb-3 font-bold">ลงทะเบียนผู้มีสิทธิ์</legend>
-        <label className={field}>บุคคล<select className={control} name="target" defaultValue="" required>
-          <option value="" disabled>เลือกสมาชิกหรือผู้ชมภายนอก</option>
-          {members.filter(m => m.is_active && !reserved.has(m.id)).map(m =>
-            <option key={m.id} value={m.id}>{m.nickname} · {m.id.slice(-8)}</option>)}
-          <option value="viewer">ผู้ชมภายนอก (ไม่ใช่สมาชิก)</option>
-        </select></label>
-        <Email name="email" label="อีเมลที่ตรวจสอบเจ้าของแล้ว" />
-        <label className={field}>สิทธิ์เริ่มต้น<select className={control} name="finance" defaultValue="" required>
-          <option value="" disabled>เลือกสิทธิ์เริ่มต้น</option><option value="off">เข้าสู่ระบบเท่านั้น</option>
-          <option value="on">เข้าสู่ระบบและอ่านการเงิน</option>
-        </select></label>
-        <Check name="confirmed" label="ยืนยันบุคคล อีเมล และสิทธิ์เริ่มต้น" />
-        <Save op="provision" busy={pending === "provision"} />
-        {feedback?.key==="provision" && !feedback.ok && <Failure message={feedback.message} />}
-      </fieldset>
-    </form>
-    <section className="min-w-0"><h2 className="font-bold">ทะเบียนสิทธิ์รายบุคคล</h2>
-      {!rows.length && <p className="py-4">ยังไม่มีผู้ได้รับสิทธิ์</p>}
-      {rows.map(g => <GrantRow key={g.id} g={g} member={byId.get(g.member_id ?? "")} submit={submit} pending={pending} feedback={feedback} />)}
+    <div role="status" aria-live="polite" className={notice ? "rounded border-l-4 border-emerald-700 bg-emerald-50 p-3" : "sr-only"}>{notice}</div>
+    <section aria-labelledby="registry-title" className="min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-3">
+        <h2 id="registry-title" className="font-bold">ทะเบียนสิทธิ์รายบุคคล</h2>
+        <button ref={createButton} type="button" aria-haspopup="dialog" className={button + " bg-[#102c46] text-white"}
+          onClick={e => begin(e.currentTarget, "create")}><Plus aria-hidden size={16} />{titles.create}</button>
+      </div>
+      {!rows.length && <p className="py-4">ยังไม่มีรายการลงทะเบียน</p>}
+      {rows.map(g => {
+        const level = effectiveLevel(g);
+        const toggle = g.login_enabled || g.finance_read ? "disable" : "enable";
+        return <article key={g.id} aria-label={g.email} className="grid min-w-0 gap-2 border-b border-slate-300 py-4">
+          <h3 className="break-words font-semibold">{personName(g.member_id ?? "viewer")}</h3>
+          <p className="break-all">{g.email}</p>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+            <span className={"rounded px-2 py-1 font-medium " + (level === "none" ? "bg-slate-100 text-slate-800" : "bg-emerald-100 text-emerald-900")}>{levels[level]}</span>
+            <span>{bindingLabel(g.status)}</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" aria-haspopup="dialog" className={button} onClick={e => begin(e.currentTarget, "edit", g)}>
+              <Pencil aria-hidden size={15} />แก้ไข</button>
+            {(toggle === "disable" || g.status === "eligible" || g.status === "unbound") &&
+              <button type="button" aria-haspopup="dialog" className={button} onClick={e => begin(e.currentTarget, toggle, g)}>{titles[toggle]}</button>}
+            {g.cancelCandidate && <button type="button" aria-haspopup="dialog" className={button + " text-red-800"}
+              onClick={e => begin(e.currentTarget, "cancel", g)}>{titles.cancel}</button>}
+          </div>
+        </article>;
+      })}
     </section>
+
+    {draft && <dialog ref={dialog} aria-labelledby="access-title" onCancel={e => {
+      e.preventDefault();
+      if (!locked.current) setDraft(null);
+    }} onKeyDown={e => {
+      if (e.key !== "Tab") return;
+      const controls = e.currentTarget.querySelectorAll<HTMLElement>("button:enabled, input:enabled:not([type=hidden]), select:enabled");
+      const first = controls[0], last = controls[controls.length - 1];
+      if (!first) e.preventDefault();
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-lg bg-white p-4 text-slate-900 shadow-xl backdrop:bg-black/50 sm:p-5">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 id="access-title" className="text-lg font-bold">{titles[draft.intent]}</h2>
+        <button type="button" disabled={busy} aria-label="ปิดหน้าต่าง" title="ปิดหน้าต่าง" className={button + " min-w-11 border-transparent"}
+          onClick={() => setDraft(null)}><X aria-hidden size={20} /></button>
+      </div>
+      <p role="status" className="sr-only">{busy ? "กำลังบันทึก…" : ""}</p>
+      <form method="post" noValidate onSubmit={submit} aria-busy={busy}>
+        <fieldset disabled={busy} className="grid min-w-0 gap-3">
+          {current ? <>
+            <input type="hidden" name="id" value={current.id} />
+            <input type="hidden" name="revision" value={current.revision} />
+            <div className="grid gap-2 border-y border-slate-200 py-2">
+              <label className={field}>บุคคล<input className="w-full font-semibold" value={draft.person} readOnly /></label>
+              <label className={field}>อีเมลเดิม<input className="w-full" value={current.email} readOnly /></label>
+              <p className="text-sm text-slate-700">สิทธิ์ปัจจุบัน: {levels[draft.resume || !draft.row ? "none" : effectiveLevel(draft.row)]}</p>
+            </div>
+          </> : <label className={field}>บุคคล
+            <select name="target" required className={control} value={draft.target} {...invalid("target")}
+              onChange={e => change({ target: e.target.value, person: personName(e.target.value), verified: false, level: "none" })}>
+              <option value="" disabled>เลือกบุคคล</option>
+              {draft.target && draft.target !== "viewer" && !candidates.some(m => m.id === draft.target) &&
+                <option value={draft.target}>{draft.person}</option>}
+              {candidates.map(m => <option key={m.id} value={m.id}>{m.nickname}</option>)}
+              <option value="viewer">ผู้ชมภายนอก</option>
+            </select></label>}
+          {draft.intent === "cancel" ? <p>ยืนยันยกเลิกการลงทะเบียนของบุคคลนี้หรือไม่</p> : draft.intent === "disable" ? <>
+            <input type="hidden" name="email" value={draft.email} />
+            <input type="hidden" name="level" value="none" />
+            <p>เมื่อบันทึก บุคคลนี้จะเข้าใช้งานและดูข้อมูลการเงินไม่ได้ โดยยังเก็บทะเบียนเดิมไว้</p>
+          </> : <>
+            {draft.intent === "enable" ? <input type="hidden" name="email" value={draft.email} /> : <label className={field}>อีเมล
+              <input className={control} name="email" type="email" maxLength={254} required autoComplete="off" autoCapitalize="none"
+                spellCheck={false} value={draft.email} {...invalid("email")} onChange={e => {
+                  const email = e.target.value;
+                  change(normalize(email) === normalize(draft.email) ? { email } : { email, level: "none", verified: false });
+                }} /></label>}
+            <label className={field}>ระดับสิทธิ์
+              <select className={control} name="level" value={draft.level} {...invalid("level")} onChange={e => change({ level: e.target.value as Level })}>
+                {Object.entries(levels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select></label>
+            {needsVerification && <label className="flex min-h-11 items-center gap-3 text-sm">
+              <input type="checkbox" name="verified" className="size-5 shrink-0" required checked={draft.verified} {...invalid("verified")}
+                onChange={e => change({ verified: e.target.checked })} />ยืนยันว่าตรวจสอบตัวบุคคลและเจ้าของอีเมลแล้ว
+            </label>}
+          </>}
+          {problem && <p role="alert" id="access-problem" className="break-words rounded border-l-4 border-red-700 bg-red-50 p-3 text-sm">{problem.message}</p>}
+          <button type="submit" disabled={busy} className={button + (draft.intent === "cancel" ? " bg-red-800 text-white" : " bg-[#102c46] text-white")}>
+            {busy && <LoaderCircle aria-hidden size={16} className="motion-safe:animate-spin" />}
+            {busy ? "กำลังบันทึก…" : draft.resume ? "บันทึกต่อ" : "บันทึก"}
+          </button>
+        </fieldset>
+      </form>
+    </dialog>}
   </>;
 }

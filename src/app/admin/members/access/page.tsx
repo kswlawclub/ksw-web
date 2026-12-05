@@ -6,18 +6,48 @@ import { AccessEditor, type Grant } from "./access-editor";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "สิทธิ์เข้าใช้งานสมาชิก", robots: { index: false, follow: false } };
 
+type Db = NonNullable<ReturnType<typeof getSupabaseAdmin>>;
+type GrantMetadata = { id: string; revision: string; user_id: string | null };
+
+async function withCancelCandidates(db: Db, rows: Grant[], metadata: GrantMetadata[]) {
+  const byId = new Map(metadata.map(g => [g.id, g]));
+  const candidates = new Set<string>();
+  // Metadata is only a presentation hint. The retirement RPC rechecks history under lock.
+  for (let offset = 0; offset < rows.length; offset += 4) {
+    await Promise.all(rows.slice(offset, offset + 4).map(async row => {
+      const g = byId.get(row.id);
+      if (!g || g.revision !== row.revision) return;
+      if (row.status === "unbound" && g.user_id === null && !row.login_enabled && !row.finance_read) {
+        candidates.add(row.id);
+      } else if (row.status === "eligible" && g.user_id) {
+        try {
+          const { data, error } = await db.auth.admin.getUserById(g.user_id);
+          const u = data?.user;
+          if (!error && u?.id === g.user_id && u.email?.trim().toLowerCase() === row.email &&
+            u.email_confirmed_at && !u.last_sign_in_at && !u.deleted_at && !u.new_email &&
+            !u.is_anonymous && !u.is_sso_user && (!u.banned_until || Date.parse(u.banned_until) <= Date.now()) &&
+            u.app_metadata?.ksw_enrollment_id === row.id) candidates.add(row.id);
+        } catch { /* Without provider evidence, omit the cancellation control. */ }
+      }
+    }));
+  }
+  return rows.map(row => ({ ...row, cancelCandidate: candidates.has(row.id) }));
+}
+
 export default async function AccessPage() {
   await requireAdminSession();
   if (!memberAccessEnabled()) return <main className="mx-auto p-8" lang="th">ยังไม่เปิดระบบสิทธิ์เข้าใช้งานสมาชิก</main>;
   const db = getSupabaseAdmin();
-  const [members, grants] = await Promise.all([
+  const [members, grants, fresh] = await Promise.all([
     db?.from("club_members").select("id,nickname,is_active").order("nickname"),
     db?.rpc("club_access_admin_list").returns<Grant[]>(),
+    db?.from("club_access_grants").select("id,revision,user_id").eq("history_complete", true)
+      .is("retired_at", null).returns<GrantMetadata[]>(),
   ]);
   return <main lang="th" className="mx-auto grid w-full min-w-0 max-w-4xl gap-5 px-4 py-8 text-slate-900 sm:px-6">
     <h1 className="text-2xl font-bold">{metadata.title}</h1>
-    {!members?.data || !Array.isArray(grants?.data)
+    {!db || !members?.data || !Array.isArray(grants?.data)
       ? <p role="alert">โหลดทะเบียนสิทธิ์ไม่ได้</p>
-      : <AccessEditor members={members.data} rows={grants.data} />}
+      : <AccessEditor members={members.data} rows={await withCancelCandidates(db, grants.data, fresh?.error ? [] : fresh?.data ?? [])} />}
   </main>;
 }
