@@ -2,7 +2,9 @@
 
 [Issue #13](https://github.com/kswlawclub/ksw-web/issues/13) remains open for final Owner acceptance. No real accounts or grants are seeded. Member Access is **off** unless the server setting `KSW_MEMBER_ACCESS_ENABLED` is exactly `true`.
 
-## V1.3.2 single-entry email (candidate)
+## V1.3.2 single-entry email (released)
+
+[Canonical release and smoke evidence](https://github.com/kswlawclub/ksw-web/pull/37#issuecomment-7442362192): the approved application tree is live. Production verification was read-only; the secret's Production assignment was confirmed without reading its value. The desktop/mobile browser journey was tested in isolation on the reviewed tree. Final interactive Production UAT remains with the Owner; use only the existing pilot and do not create new access.
 
 When access is enabled, use **Member Access** in the footer or go directly to `/member`. After member sign-in, **My Account** in the footer and **Member Hub** in the header both open the existing account page. Signed-out visitors see no login prompt in the header. An Admin-only session retains its Admin and Finance links without being shown as a signed-in member.
 

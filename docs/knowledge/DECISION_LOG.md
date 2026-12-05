@@ -1,5 +1,7 @@
 # Decision log
 
+6 Dec 2026: [Owner approval](https://github.com/kswlawclub/ksw-web/pull/37#issuecomment-7442220573) followed [combined review PASS](https://github.com/kswlawclub/ksw-web/pull/37#issuecomment-7442170152). [V1.3.2 release](https://github.com/kswlawclub/ksw-web/pull/37#issuecomment-7442362192) is application-only. Use tree equality and the canonical READY deployment as release evidence; do not treat anonymous HTTP checks as a successful interactive sign-in. The Owner's existing pilot is the only final acceptance step. No migration, backup or new OTP for release smoke.
+
 6 Dec 2026: [Issue #13](https://github.com/kswlawclub/ksw-web/issues/13) places signed-out member entry in the public footer only. Both navigation surfaces consume one client-side, no-store status check; they do not grant access or make the root layout depend on a visitor's cookies. Admin alone does not imply a member session. Member Hub is only a link to the existing account page.
 
 6 Dec 2026: [V1.3.2](https://github.com/kswlawclub/ksw-web/issues/13) treats the pending address as visitor input, never as identity or proof of delivery. A short-lived encrypted, HTTP-only cookie carries the context across requests; stale forms cannot select a different mailbox. Only an explicit resend requests another code. Existing OTP throttles, provider verification, permissions and the 180-day session issuer remain authoritative. This candidate requires review before release.
