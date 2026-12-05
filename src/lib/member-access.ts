@@ -1,0 +1,48 @@
+import "server-only";
+import { createHash, randomBytes } from "node:crypto";
+import { cookies } from "next/headers";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
+
+export const memberCookie = "ksw-member-session";
+export const memberAccessEnabled = () => process.env.KSW_MEMBER_ACCESS_ENABLED === "true";
+const digest = (value: string) => createHash("sha256").update(value).digest("hex");
+const options = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" } as const;
+
+export async function memberAccess(value: string | undefined) {
+  if (!memberAccessEnabled() || !value || !/^[0-9a-f]{64}$/.test(value)) return null;
+  try {
+    const result = await getSupabaseAdmin()?.rpc("club_access_current", { p_digest: digest(value) }).maybeSingle();
+    const row = result?.data as { finance_read?: unknown } | null;
+    return !result?.error && typeof row?.finance_read === "boolean" ? { finance: row.finance_read } : null;
+  } catch { return null; }
+}
+
+export async function currentMemberAccess() {
+  return memberAccess((await cookies()).get(memberCookie)?.value);
+}
+
+// Only invoked with the Auth provider response to a successful server-side verifyOtp.
+// No provider token (including the refresh token) is sent to the browser.
+export async function issueMemberSession(user: string, email: string, token: string, expiry: number) {
+  const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
+  if (claims.sub !== user || typeof claims.session_id !== "string" || !Number.isFinite(expiry)) return false;
+  const value = randomBytes(32).toString("hex");
+  const maxAge = Math.min(3600, expiry - Math.floor(Date.now()/1000));
+  if (maxAge <= 0) return false;
+  const result = await getSupabaseAdmin()?.rpc("club_access_start", { p_user: user, p_email: email,
+    p_session: claims.session_id, p_digest: digest(value), p_expires: new Date(expiry * 1000).toISOString() });
+  if (result?.error || result?.data !== true) return false;
+  (await cookies()).set(memberCookie, value, { ...options, maxAge });
+  return true;
+}
+
+export async function endMemberSession() {
+  const jar = await cookies();
+  const value = jar.get(memberCookie)?.value;
+  if (value && /^[0-9a-f]{64}$/.test(value)) {
+    const result = await getSupabaseAdmin()?.rpc("club_access_end", { p_digest: digest(value) });
+    if (!result || result.error) return false;
+  }
+  jar.set(memberCookie, "", { ...options, maxAge: 0 });
+  return true;
+}

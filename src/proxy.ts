@@ -1,13 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_SESSION_COOKIE, isValidAdminSessionValue } from "@/lib/admin-auth";
+import { memberAccess, memberAccessEnabled, memberCookie } from "@/lib/member-access";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const session = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
   const authenticated = await isValidAdminSessionValue(session);
 
-  if (pathname === "/club-finance" || pathname === "/club-finance/") {
-    const response = authenticated ? NextResponse.next() : NextResponse.redirect(new URL("/admin/login", request.url));
+  if (["/club-finance","/member","/admin/members/access"].includes(pathname.replace(/\/$/,""))) {
+    let response = NextResponse.next();
+    if (pathname.startsWith("/club-finance") && !authenticated &&
+        !(await memberAccess(request.cookies.get(memberCookie)?.value))?.finance) {
+      response = NextResponse.redirect(new URL(memberAccessEnabled() ? "/member" : "/admin/login", request.url));
+    }
+    if (pathname.startsWith("/admin/") && !authenticated) response = NextResponse.redirect(new URL("/admin/login", request.url));
     response.headers.set("Cache-Control", "private, no-store");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     return response;
@@ -29,5 +35,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*", "/club-finance"],
+  matcher: ["/admin", "/admin/:path*", "/club-finance", "/member"],
 };

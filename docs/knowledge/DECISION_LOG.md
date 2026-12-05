@@ -26,6 +26,8 @@ The [#23 release authority](https://github.com/kswlawclub/ksw-web/pull/23#issuec
 
 **5 Dec 2026: Finance UAT closed.** The Owner's combined acceptance recorded on [#14](https://github.com/kswlawclub/ksw-web/issues/14#issuecomment-7434846844), [#16](https://github.com/kswlawclub/ksw-web/issues/16#issuecomment-7434847953), [#19](https://github.com/kswlawclub/ksw-web/issues/19#issuecomment-7434848967) and [#22](https://github.com/kswlawclub/ksw-web/issues/22#issuecomment-7434850111) supersedes the pending UAT status for those four releases. All are closed. The [approved documentation handoff](https://github.com/kswlawclub/ksw-web/pull/24#issuecomment-7434796121) reached main and canonical Production READY. This closes the released scope only; no financial writes, bank reconciliation or access activation are claimed. Work on #13 is not part of this closeout.
 
+**[Member Access V1 (#13)](https://github.com/kswlawclub/ksw-web/issues/13): development resumed, not release authority.** Use explicit per-person login and Finance-read grants, verified provider OTP, and a short server-side session independent of Admin. A viewer has no invented member identity. Keep the Finance projection and writes unchanged. [Controls and activation sequence](MEMBER_ACCESS.md); no enrollment, SMTP changes or Production deployment authorized by this decision.
+
 At task completion add the decision, its authority, scope and review link. If
 the task introduced no policy decision, record that outcome with the task link.
 Supersede an earlier decision explicitly so readers can trace its replacement.

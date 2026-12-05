@@ -1,10 +1,12 @@
 import "server-only";
-import { requireAdminSession } from "@/lib/admin-server-auth";
+import { getAdminSession } from "@/lib/admin-server-auth";
+import { currentMemberAccess } from "@/lib/member-access";
+import { redirect } from "next/navigation";
 import { bangkokDate, cashStatement, money, type CashRow } from "@/lib/club-cashbook";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export async function readPreview(requested: string | string[] | undefined) {
-  await requireAdminSession();
+  if (!(await getAdminSession()) && !(await currentMemberAccess())?.finance) redirect("/member");
   try {
     const result = await getSupabaseAdmin()?.rpc("club_cashbook_history");
     if (result?.error || !Array.isArray(result?.data)) return null;

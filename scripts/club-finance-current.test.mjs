@@ -12,7 +12,8 @@ function preview(history, date=today) {
   let calls=0,authorized=false;
   const read=load("src/app/club-finance/statement.ts",{
     "server-only":{}, "@/lib/club-cashbook":{...cash,bangkokDate:()=>date},
-    "@/lib/admin-server-auth":{requireAdminSession:async()=>{authorized=true}},
+    "@/lib/admin-server-auth":{getAdminSession:async()=>{authorized=true;return true}},
+    "@/lib/member-access":{currentMemberAccess:assert.fail},"next/navigation":{redirect:assert.fail},
     "@/lib/supabase-admin":{getSupabaseAdmin:()=>{assert(authorized);return {rpc:async name=>{
       assert.equal(name,"club_cashbook_history");calls++;return {data:history};
     }}}},
