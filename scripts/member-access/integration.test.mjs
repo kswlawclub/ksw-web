@@ -8,10 +8,14 @@ import {existsSync,readFileSync} from "node:fs";
 import {setTimeout as delay} from "node:timers/promises";
 import test from "node:test";
 import next from "next";
+import htmlParser from "next/dist/compiled/node-html-parser/index.js";
 import {encodeReply} from "next/dist/compiled/react-server-dom-turbopack/client.node.js";
 
 test("real GoTrue OTP, private registry and built Next forms / Finance access",async()=>{
   const otpBrowserOnly=process.env.KSW_MEMBER_OTP_BROWSER_ONLY==="1";
+  const replaceOnly=process.env.KSW_MEMBER_REPLACEMENT_ONLY==="1";
+  if(replaceOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)),
+    "replacement test requires isolated loopback build");
   if(otpBrowserOnly){
     assert.ok(!["KSW_MEMBER_UPGRADE_ONLY","KSW_MEMBER_BROWSER_ONLY","KSW_MEMBER_BROWSER_REENABLED"]
       .some(key=>process.env[key]==="1"),"select only the focused OTP browser mode");
@@ -67,7 +71,8 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
       assert.equal(sql(`select last_sign_in_at is null from auth.users where id='${id}'`),"t");
     }
     sql(migration);
-    if(!otpBrowserOnly && process.env.KSW_MEMBER_BROWSER_ONLY!=="1" && process.env.KSW_MEMBER_UPGRADE_ONLY!=="1")
+    sql(readFileSync("supabase/migrations/20261207124424_member_used_email_replacement.sql","utf8"));
+    if(!replaceOnly && !otpBrowserOnly && process.env.KSW_MEMBER_BROWSER_ONLY!=="1" && process.env.KSW_MEMBER_UPGRADE_ONLY!=="1")
       sql(readFileSync("scripts/member-access/enrollment-revision.test.sql","utf8"));
     sql(`insert into public.club_members values('${member}','Synthetic member',true,now());
     create table history_calls(t int);
@@ -210,6 +215,109 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
       assert.equal(sql("select count(*) from history_calls"),before);
     };
     await deny("");await deny(b);await deny("ksw-member-session="+"a".repeat(64));
+    if(replaceOnly){
+      const old=reservation(email), next="verified@example.invalid", final="disabled@example.invalid";
+      const unusedPerson=randomUUID();
+      sql(`insert into club_members values('${unusedPerson}','Unused synthetic member',true,now())`);
+      assert.equal((await manageAccess({target:unusedPerson,email:"unused-entry@example.invalid",level:"none",verified:"on"})).ok,true);
+      assert.equal((await manageAccess({...reservation("unused-entry@example.invalid"),email:"unused-fixed@example.invalid",level:"none",verified:"on"})).ok,true);
+      assert.equal((await manageAccess(reservation("unused-fixed@example.invalid"),"cancelAccess")).ok,true);
+      const proposed={...old,email:next,level:"member",verified:"on"};
+      const memberBefore=sql(`select row_to_json(m) from club_members m where id='${member}'`);
+      const ledgerBefore=sql("select club_cashbook_history()");
+      const oldUid=sql(`select user_id from club_access_grants where id='${old.id}'`);
+      const oldSession=sql(`select id from auth.sessions where user_id='${oldUid}' limit 1`);
+      assert.equal((await manageAccess(old,"cancelAccess")).ok,false);
+      assert.equal((await manageAccess({...proposed,verified:""})).ok,false);
+      assert.equal((await manageAccess({...proposed,email:viewer})).ok,false);
+      const occupied="occupied@example.invalid";
+      assert.ok((await fetch(fixture+"/auth/v1/admin/users",{method:"POST",
+        headers:{authorization:"Bearer "+token("service_role"),"content-type":"application/json"},
+        body:JSON.stringify({email:occupied,email_confirm:true})})).ok);
+      assert.equal((await manageAccess({...proposed,email:occupied})).ok,false);
+      sql(`update club_members set is_active=false where id='${member}'`);
+      assert.equal((await manageAccess(proposed)).ok,false);
+      sql(`update club_members set is_active=true where id='${member}'`);
+      await delay(1150);
+      const device2=await authLogin(email);
+      assert.ok((await nav(a)).finance && (await nav(device2)).finance);
+      await delay(1150);
+      const outstanding=await getCode(email);
+      const competing=await Promise.all([manageAccess(proposed),manageAccess(proposed)]);
+      assert.deepEqual(competing.map(r=>r.ok).sort(),[false,true]);
+      assert.equal((await manageAccess({...old,level:"finance"})).ok,false);
+      for(const cookie of [a,device2]){
+        assert.equal((await nav(cookie)).member,false); await deny(cookie);
+      }
+      assert.equal(location(await verifyCode(email,outstanding)).search,"?step=retry");
+      assert.equal(sql(`select club_access_start_persistent('${oldUid}','${email}','${oldSession}',repeat('a',64)) is null`),"t");
+      assert.equal(sql(`select club_access_attempt('${email}','send')`),"f");
+      const signedIn=await authLogin(next);
+      assert.deepEqual(await nav(signedIn),{authenticated:false,member:true,finance:false,memberAccessEnabled:true});
+      await deny(signedIn);
+      assert.equal(location(await get(manage,signedIn)).pathname,"/admin/login");
+      assert.equal((await manageAccess({...reservation(next),email,level:"finance",verified:"on"})).ok,false);
+      sql(`create function fixture_pause_bind() returns trigger language plpgsql as $$
+        begin raise exception 'synthetic private fault'; end $$;
+        create trigger fixture_pause before update of user_id on club_access_grants
+        for each row when (new.email='${final}') execute function fixture_pause_bind()`);
+      const disabled={...reservation(next),email:final,level:"none",verified:"on"};
+      const pending=await manageAccess(disabled);
+      assert.equal(pending.ok,false); assert.doesNotMatch(pending.message,/synthetic private/);
+      assert.deepEqual(pending.resume,reservation(final));
+      assert.equal((await nav(signedIn)).member,false);
+      assert.equal(sql(`select count(*) from ksw_access.eligible where member_id='${member}'`),"0");
+      sql("drop trigger fixture_pause on club_access_grants");
+      assert.equal((await manageAccess({...pending.resume,level:"none",verified:"on"})).ok,true);
+      assert.equal(sql(`select club_access_attempt('${final}','send')`),"f");
+      assert.equal(sql(`select count(*) from auth.users where email='${final}'`),"1");
+      assert.equal(sql(`select count(*) from club_access_grants where retired_member_id='${member}' and retirement_basis='used_member_reverified'`),"2");
+      assert.equal((await manageAccess({...reservation(final),level:"finance"})).ok,true);
+      const finalSession=await authLogin(final);
+      await deny(signedIn); assert.equal((await nav(signedIn)).member,false);
+
+      const safeStatement=async cookie=>{
+        const response=await get("/club-finance?period=all",cookie);
+        assert.equal(response.status,200);
+        const html=await response.text();
+        assert.doesNotMatch(html,/NEVER_PROJECT|PRIVATE_CATEGORY|shared_admin|fixture-(?:seed|post)|private_note|เฉพาะผู้ดูแล|example\.invalid/);
+        const main=htmlParser.parse(html).querySelector("main");
+        const current=main.querySelector('[aria-labelledby="current-fund"] p').text;
+        const metrics=main.querySelectorAll("dl dt, dl dd").map(el=>el.text);
+        const rows=main.querySelectorAll('[aria-labelledby="statement-rows"] li').map(el=>el.text);
+        assert.equal(current,"฿1.50");
+        assert.deepEqual(metrics,["ยอดยกมา","฿0.00","รายรับ","+฿1.50","รายจ่าย","฿0.00","ยอดคงเหลือตามรายการทั้งหมด","฿1.50"]);
+        assert.equal(rows.length,1); assert.match(rows[0],/Synthetic receipt/); assert.match(rows[0],/\+฿1\.50/);
+        return {current,metrics,rows};
+      };
+      const beforeFinance=await safeStatement(finalSession), finance="finance-replacement@example.invalid";
+      assert.equal((await manageAccess({...reservation(final),email:finance,level:"finance",verified:"on"})).ok,true);
+      const financeSession=await authLogin(finance);
+      assert.deepEqual(await nav(financeSession),{authenticated:false,member:true,finance:true,memberAccessEnabled:true});
+      assert.deepEqual(await safeStatement(financeSession),beforeFinance);
+      assert.equal(sql(`select member_id from club_access_grants where email='${finance}'`),member);
+      for(const path of [manage,"/admin/finance"]) assert.equal(location(await get(path,financeSession)).pathname,"/admin/login");
+      assert.equal((await nav(finalSession)).member,false); await deny(finalSession);
+      for(const op of ["send","verify"]) assert.equal(sql(`select club_access_attempt('${final}','${op}')`),"f");
+      console.log("PASS explicit Finance replacement: fresh OTP, identical safe statement and summary, no Admin access, retired session and address denied");
+
+      const contended="contended@example.invalid";
+      sql(`create trigger fixture_pause before update of user_id on club_access_grants
+        for each row when (new.email='${contended}') execute function fixture_pause_bind()`);
+      const held=await manageAccess({...reservation(finance),email:contended,level:"member",verified:"on"});
+      assert.deepEqual(held.resume,reservation(contended)); assert.equal((await nav(financeSession)).member,false);
+      sql("drop trigger fixture_pause on club_access_grants");
+      // A provider challenge issued independently while the child was disabled
+      // cannot be grandfathered into the new binding by a retry.
+      assert.ok((await fetch(fixture+"/auth/v1/otp",{method:"POST",headers:{"content-type":"application/json"},
+        body:JSON.stringify({email:contended,create_user:false})})).ok);
+      assert.equal((await manageAccess({...held.resume,level:"member",verified:"on"})).ok,false);
+      assert.equal(sql(`select user_id is null and not login_enabled from club_access_grants where email='${contended}'`),"t");
+      assert.equal(sql(`select row_to_json(m) from club_members m where id='${member}'`),memberBefore);
+      assert.equal(sql("select club_cashbook_history()"),ledgerBefore);
+      console.log("PASS used-member replacement: conflicting provider/reservation, inactive, two devices, stale OTP/issuer, concurrent save, fresh login, no Finance/Admin, interrupted bind, disabled retry, immutable member and ledger");
+      return;
+    }
     for(const path of [manage,"/admin/finance","/admin/finance/evidence/"+member+"/1"]){
       assert.equal(location(await get(path,a)).pathname,"/admin/login");
     }
@@ -380,9 +488,9 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     assert.equal(sql(`select login_enabled and finance_read from public.club_access_grants where email='${right}'`),"t","one Save applies only the explicitly selected level");
     const corrected=await authLogin(right);assert.equal((await nav(corrected)).finance,true);
     await submit("/member",{},corrected);await deny(corrected);
-    assert.equal((await manageAccess({...reservation(right),email:"used-correction@example.invalid",level:"member",verified:"on"})).ok,false);
     assert.equal((await manageAccess({...reservation(right),confirmed:"on"},"cancelAccess")).ok,false);
-    assert.equal(sql(`select member_id from public.club_access_grants where email='${right}'`),person);
+    assert.equal((await manageAccess({...reservation(right),email:"used-correction@example.invalid",level:"member",verified:"on"})).ok,true);
+    assert.equal(sql("select member_id from public.club_access_grants where email='used-correction@example.invalid'"),person);
 
     // Interrupt binding after retirement and provider creation, only in this disposable DB.
     const interrupted="correct-me@example.invalid", retryAddress="retry-binding@example.invalid";
@@ -412,6 +520,7 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     assert.equal((await manageAccess({...reservation(partial),confirmed:"on"},"cancelAccess")).ok,true);
   }finally{
     try{if(server?.listening){server.closeAllConnections();await new Promise(ok=>server.close(ok));}await app?.close();}
-    finally{globalThis.fetch=nativeFetch;docker(["down","--volumes","--remove-orphans"]);}
+    finally{globalThis.fetch=nativeFetch;docker(["down","--volumes","--remove-orphans"]);
+      assert.equal(docker(["ps","--all","--quiet"]).trim(),"","fixture containers released");}
   }
 });

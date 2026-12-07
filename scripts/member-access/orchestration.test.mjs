@@ -64,17 +64,18 @@ function fixture(...rows) {
       if (name==="club_access_admin_list") return query(true);
       calls.push({action:name,...args});
       if (name==="club_access_identity") return ok(users.get(args.p_email)?.id ?? null);
-      assert.equal(name,"club_access_retire_unused");
+      const used=name==="club_access_replace_used_member";
+      if (!used) assert.equal(name,"club_access_retire_unused");
       const r=rows.find(r=>r.id===args.p_id && r.email===args.p_old_email && r.revision===args.p_revision && !r.retired_at);
-      if (!r) return ok("stale");
-      const code=hooks.retire?.(args,r) ?? (args.p_new_email ? "corrected" : "canceled");
+      if (!r) return used ? Promise.resolve(ok("stale")) : ok("stale");
+      const code=used ? hooks.used ?? "not_used" : hooks.retire?.(args,r) ?? (args.p_new_email ? "corrected" : "canceled");
       if (code==="corrected" || code==="canceled") {
         const replacement=row({member_id:r.member_id,email:args.p_new_email});
         Object.assign(r,{retired_member_id:r.member_id,member_id:null,revision:uuid(),retired_at:"now",
           login_enabled:false,finance_read:false,replacement_id:code==="corrected"?replacement.id:null});
         if (code==="corrected") { rows.push(replacement); hooks.replaced?.(replacement,r); }
       }
-      return ok(code);
+      return used ? Promise.resolve(ok(code)) : ok(code);
     },
     auth:{admin:{
       createUser(args) {
@@ -98,6 +99,29 @@ function fixture(...rows) {
   return {rows,users,calls,hooks,save:fields=>actions.saveAccess(form(fields)),cancel:fields=>actions.cancelAccess(form(fields))};
 }
 const draft={email,level:"member",verified:"on"};
+
+test("used member: one attested save, disabled reservation on interruption, no rights copied",async()=>{
+  for(const level of ["none","member","finance"]){
+    const r=bound(), f=fixture(r), person=r.member_id, original=key(r);
+    f.hooks.used="corrected"; f.hooks.failCreate=true;
+    const partial=await f.save({...original,...draft,level});
+    assert.deepEqual(partial.resume,key(f.rows[1])); assert.equal(r.retired_member_id,person);
+    assert.ok(f.rows.every(g=>!g.finance_read && !g.login_enabled));
+    assert.ok(!f.calls.some(c=>c.action==="club_access_retire_unused"));
+    f.hooks.failCreate=false;
+    assert.equal((await f.save({...partial.resume,...draft,level})).ok,true);
+    assert.deepEqual([f.rows[1].member_id,f.rows[1].login_enabled,f.rows[1].finance_read],[person,level!=="none",level==="finance"]);
+    assert.equal((await f.save({...original,...draft})).ok,false);
+  }
+});
+
+test("uncertain or conflicting used member never falls back to unused or provisions",async()=>{
+  for(const code of ["uncertain","conflict","busy","stale"]){
+    const r=bound(), f=fixture(r); f.hooks.used=code;
+    assert.equal((await f.save({...key(r),...draft})).ok,false);
+    assert.deepEqual(f.calls.map(c=>c.action),["list","club_access_replace_used_member"]);
+  }
+});
 
 test("reject invalid target/level, missing attestation, stale revision and unavailable active slot",async()=>{
   const r=bound(), f=fixture(r);

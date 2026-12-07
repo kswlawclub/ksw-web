@@ -191,7 +191,7 @@ export function AccessEditor({ members, rows }: { members: Member[]; rows: Grant
             <input type="hidden" name="revision" value={current.revision} />
             <div className="grid gap-2 border-y border-slate-200 py-2">
               <label className={field}>บุคคล<input className="w-full font-semibold" value={draft.person} readOnly /></label>
-              <label className={field}>อีเมลเดิม<input className="w-full" value={current.email} readOnly /></label>
+              <label className={field}>อีเมลเดิม<input className="w-full" value={draft.row?.email ?? current.email} readOnly /></label>
               <p className="text-sm text-slate-700">สิทธิ์ปัจจุบัน: {levels[draft.resume || !draft.row ? "none" : effectiveLevel(draft.row)]}</p>
             </div>
           </> : <label className={field}>บุคคล
@@ -222,6 +222,8 @@ export function AccessEditor({ members, rows }: { members: Member[]; rows: Grant
               <input type="checkbox" name="verified" className="size-5 shrink-0" required checked={draft.verified} {...invalid("verified")}
                 onChange={e => change({ verified: e.target.checked })} />ยืนยันว่าตรวจสอบตัวบุคคลและเจ้าของอีเมลแล้ว
             </label>}
+            {draft.row?.member_id && draft.intent === "edit" && normalize(draft.email) !== draft.row.email &&
+              <p className="text-sm text-slate-700">เมื่อเปลี่ยนอีเมล เซสชันเดิมทุกอุปกรณ์จะใช้ไม่ได้ สมาชิกต้องขอรหัสใหม่ตามสิทธิ์ที่เลือก</p>}
           </>}
           {problem && <p role="alert" id="access-problem" className="break-words rounded border-l-4 border-red-700 bg-red-50 p-3 text-sm">{problem.message}</p>}
           <button type="submit" disabled={busy} className={button + (draft.intent === "cancel" ? " bg-red-800 text-white" : " bg-[#102c46] text-white")}>

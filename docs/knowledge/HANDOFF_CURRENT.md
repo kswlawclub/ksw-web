@@ -1,5 +1,13 @@
 # Current handoff
 
+**Current: [Member Access V1.4 / #41](https://github.com/kswlawclub/ksw-web/issues/41), development only.** Used-member replacement is separate from unused cancellation. See the [operator flow, isolated fixture and recovery plan](MEMBER_ACCESS.md#v14-used-member-email-replacement-candidate-only). Next: independent exact-candidate review on the linked Draft PR. No Production SQL, merge, deployment, real replacement or member rollout. V1.3.2 is still the accepted release.
+
+[#39](https://github.com/kswlawclub/ksw-web/issues/39#issuecomment-7481484338): Owner accepted the legacy-site redirect; DNS migration suspended, provider rollback unverified. [#40](https://github.com/kswlawclub/ksw-web/issues/40#issuecomment-7482341100): Owner reported SMTP save and successful OTP login, not independent provider readback.
+
+**PR #42 review follow-up:** The [requested Finance evidence](https://github.com/kswlawclub/ksw-web/pull/42#issuecomment-7482736638) now covers one used Finance member replaced with explicit Finance access: fresh local OTP, identical rendered safe statement, Admin denial and old access denied. The unscoped TypeScript diagnostics match the PR base byte-for-byte. See the PR for the exact candidate. Independent review and all Production gates remain pending.
+
+## Historical handoffs
+
 **Current: Member Access V1.3.2 accepted.** The Owner confirmed [final UAT PASS](https://github.com/kswlawclub/ksw-web/pull/38#issuecomment-7442497312) for [Issue #13](https://github.com/kswlawclub/ksw-web/issues/13). The [application release](https://github.com/kswlawclub/ksw-web/pull/37#issuecomment-7442362192) was verified READY at `63b4f23a4c99ce940cce71707a0ff6f12e79fb9e`, with the same tree as the reviewed `cc599a5`. The signed-out technical smoke and the subsequent Owner acceptance are separate records. No further Member Access testing or changes are pending.
 
 **Next: paused pending Owner instruction.** The next requested topic is the move to `kswlawclub.com`. Handoff only: domain work has not started, and DNS and service configuration remain unchanged. Earlier pilot and release instructions below are historical.

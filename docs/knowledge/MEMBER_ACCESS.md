@@ -2,6 +2,18 @@
 
 [Issue #13](https://github.com/kswlawclub/ksw-web/issues/13) is complete: the Owner confirmed [final V1.3.2 acceptance](https://github.com/kswlawclub/ksw-web/pull/38#issuecomment-7442497312). No real accounts or grants are seeded. Member Access is **off** unless the server setting `KSW_MEMBER_ACCESS_ENABLED` is exactly `true`.
 
+## V1.4: used-member email replacement (candidate only)
+
+In the existing Admin editor, verify the person and their control of the new mailbox independently, enter the address, select the desired level, attest once and save. Changing the address resets the dropdown to no access. On interruption, inspect the disabled reservation and use **บันทึกต่อ**. Never create a second member or restore the old grant to finish a retry.
+
+The service-only RPC locks the addresses, member, grant revision and provider identity. It checks durable ownership, permanently retires the old binding under a distinct audit reason, invalidates all KSW sessions, and reserves the replacement disabled in one transaction. The old Auth user remains intact. Provisioning may bind only an unused, email-only provider identity born for this reservation. Conflicts, ambiguous histories and pending challenges on the new identity fail closed. Only a fresh OTP on the replacement can issue a KSW cookie. Neither the 180-day ceiling nor Finance policy changes. See [server-only user creation](https://supabase.com/docs/reference/javascript/auth-admin-createuser), [email OTP](https://supabase.com/docs/guides/auth/auth-email-passwordless) and [session semantics](https://supabase.com/docs/guides/auth/sessions); denial does not depend on provider JWT expiry.
+
+**Evidence:** In the disposable loopback build below, run `KSW_MEMBER_REPLACEMENT_ONLY=1 node --experimental-strip-types --test scripts/member-access/integration.test.mjs`. It uses actual GoTrue, Mailpit, Postgres and built Next actions. For the React DOM test, run `node --experimental-strip-types --test scripts/member-access/replacement-editor.test.mjs` with `KSW_TEST_DOM_MODULE` pointing at a test-only installation of jsdom 26.1.0. No hosted environment or real profile is needed.
+
+**Release/recovery:** Independent exact-candidate review and separate Owner authorization first. Verify private restore point, preceding migrations, function-owner evidence access and checksum. Apply only the new migration, verify private ACLs, then release the matched app and smoke signed-out boundaries. No real replacement or rollout without separate scope. If release fails, roll back the app and retain the migration, tombstones and history. Retry a disabled reservation only after verification; unresolved ownership stays denied. Never undo a tombstone or regrant the old identity as rollback.
+
+Operational context: the Owner [accepted the legacy-site redirect](https://github.com/kswlawclub/ksw-web/issues/39#issuecomment-7481484338); DNS migration is suspended, provider rollback unverified. The Owner [reported saving SMTP and signing in via OTP](https://github.com/kswlawclub/ksw-web/issues/40#issuecomment-7482341100); not independent sender/header or configuration readback.
+
 ## V1.3.2 single-entry email (accepted)
 
 [Canonical release and smoke evidence](https://github.com/kswlawclub/ksw-web/pull/37#issuecomment-7442362192): Production verification was read-only; the secret's Production assignment was confirmed without reading its value. The desktop/mobile browser journey was tested in isolation on the reviewed tree. Final UAT was subsequently accepted by the Owner, not inferred from those checks.
