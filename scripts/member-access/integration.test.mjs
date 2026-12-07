@@ -8,6 +8,7 @@ import {existsSync,readFileSync} from "node:fs";
 import {setTimeout as delay} from "node:timers/promises";
 import test from "node:test";
 import next from "next";
+import htmlParser from "next/dist/compiled/node-html-parser/index.js";
 import {encodeReply} from "next/dist/compiled/react-server-dom-turbopack/client.node.js";
 
 test("real GoTrue OTP, private registry and built Next forms / Finance access",async()=>{
@@ -271,14 +272,40 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
       assert.equal(sql(`select club_access_attempt('${final}','send')`),"f");
       assert.equal(sql(`select count(*) from auth.users where email='${final}'`),"1");
       assert.equal(sql(`select count(*) from club_access_grants where retired_member_id='${member}' and retirement_basis='used_member_reverified'`),"2");
-      assert.equal((await manageAccess({...reservation(final),level:"member"})).ok,true);
+      assert.equal((await manageAccess({...reservation(final),level:"finance"})).ok,true);
       const finalSession=await authLogin(final);
       await deny(signedIn); assert.equal((await nav(signedIn)).member,false);
+
+      const safeStatement=async cookie=>{
+        const response=await get("/club-finance?period=all",cookie);
+        assert.equal(response.status,200);
+        const html=await response.text();
+        assert.doesNotMatch(html,/NEVER_PROJECT|PRIVATE_CATEGORY|shared_admin|fixture-(?:seed|post)|private_note|เฉพาะผู้ดูแล|example\.invalid/);
+        const main=htmlParser.parse(html).querySelector("main");
+        const current=main.querySelector('[aria-labelledby="current-fund"] p').text;
+        const metrics=main.querySelectorAll("dl dt, dl dd").map(el=>el.text);
+        const rows=main.querySelectorAll('[aria-labelledby="statement-rows"] li').map(el=>el.text);
+        assert.equal(current,"฿1.50");
+        assert.deepEqual(metrics,["ยอดยกมา","฿0.00","รายรับ","+฿1.50","รายจ่าย","฿0.00","ยอดคงเหลือตามรายการทั้งหมด","฿1.50"]);
+        assert.equal(rows.length,1); assert.match(rows[0],/Synthetic receipt/); assert.match(rows[0],/\+฿1\.50/);
+        return {current,metrics,rows};
+      };
+      const beforeFinance=await safeStatement(finalSession), finance="finance-replacement@example.invalid";
+      assert.equal((await manageAccess({...reservation(final),email:finance,level:"finance",verified:"on"})).ok,true);
+      const financeSession=await authLogin(finance);
+      assert.deepEqual(await nav(financeSession),{authenticated:false,member:true,finance:true,memberAccessEnabled:true});
+      assert.deepEqual(await safeStatement(financeSession),beforeFinance);
+      assert.equal(sql(`select member_id from club_access_grants where email='${finance}'`),member);
+      for(const path of [manage,"/admin/finance"]) assert.equal(location(await get(path,financeSession)).pathname,"/admin/login");
+      assert.equal((await nav(finalSession)).member,false); await deny(finalSession);
+      for(const op of ["send","verify"]) assert.equal(sql(`select club_access_attempt('${final}','${op}')`),"f");
+      console.log("PASS explicit Finance replacement: fresh OTP, identical safe statement and summary, no Admin access, retired session and address denied");
+
       const contended="contended@example.invalid";
       sql(`create trigger fixture_pause before update of user_id on club_access_grants
         for each row when (new.email='${contended}') execute function fixture_pause_bind()`);
-      const held=await manageAccess({...reservation(final),email:contended,level:"member",verified:"on"});
-      assert.deepEqual(held.resume,reservation(contended)); assert.equal((await nav(finalSession)).member,false);
+      const held=await manageAccess({...reservation(finance),email:contended,level:"member",verified:"on"});
+      assert.deepEqual(held.resume,reservation(contended)); assert.equal((await nav(financeSession)).member,false);
       sql("drop trigger fixture_pause on club_access_grants");
       // A provider challenge issued independently while the child was disabled
       // cannot be grandfathered into the new binding by a retry.

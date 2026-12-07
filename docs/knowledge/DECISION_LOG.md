@@ -1,5 +1,7 @@
 # Decision log
 
+7 Dec 2026: [PR #42 review](https://github.com/kswlawclub/ksw-web/pull/42#issuecomment-7482736638) required an actual Finance read by the newly verified replacement, not just an enabled grant. Retired addresses remain reserved; changing back is not an ordinary edit or a self-service recovery option. No change to the release gates.
+
 7 Dec 2026: [#41](https://github.com/kswlawclub/ksw-web/issues/41) preserves the member ID, not the sign-in identity, when replacing a used mailbox. Retire the old grant and reserve a disabled child atomically; require verifiable provider creation provenance even on retry. Do not relax unused cancellation or assume JWT expiry signs out devices. No Production change authorized. [#39](https://github.com/kswlawclub/ksw-web/issues/39#issuecomment-7481484338) records an Owner-accepted redirect with migration suspended, not verified rollback. [#40](https://github.com/kswlawclub/ksw-web/issues/40#issuecomment-7482341100) records Owner-reported SMTP save and OTP login, not provider readback.
 
 6 Dec 2026: The Owner reported [final UAT PASS for Member Access V1.3.2](https://github.com/kswlawclub/ksw-web/pull/38#issuecomment-7442497312) and authorized closing [#13](https://github.com/kswlawclub/ksw-web/issues/13) after the documentation merge. This completes Member Access without another test, application change or permission grant. The move to `kswlawclub.com` remains on hold until a separate Owner instruction; no DNS change or domain work was started.
