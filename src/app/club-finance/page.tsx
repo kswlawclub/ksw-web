@@ -20,7 +20,7 @@ const metrics = [
   {key:"opening", label:"ยอดยกมา", icon:Landmark, tone:"text-slate-700", sign:""},
   {key:"income", label:"รายรับ", icon:ArrowDownLeft, tone:"text-[#047857]", sign:"+"},
   {key:"expense", label:"รายจ่าย", icon:ArrowUpRight, tone:"text-[#be123c]", sign:"−"},
-  {key:"closing", label:"ยอดคงเหลือ ณ สิ้นงวด", icon:Wallet, tone:"text-[#102c46]", sign:""},
+  {key:"closing", label:"ยอดคงเหลือ", icon:Wallet, tone:"text-[#102c46]", sign:""},
 ] as const;
 
 export default async function ClubFinance({searchParams}: {
@@ -50,7 +50,7 @@ export default async function ClubFinance({searchParams}: {
         </>} metrics={
           <dl className={"mt-4 grid gap-2 sm:gap-4 lg:grid-cols-4 "+(metrics.some(m=>view[m.key].length>11)?"grid-cols-1 sm:grid-cols-2":"grid-cols-2")}>
             {metrics.map(({key,label,icon:Icon,tone,sign})=><div key={key} className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <dt className={"mb-2 flex items-start gap-2 text-sm font-semibold "+tone}><Icon size={16} aria-hidden className="mt-0.5 shrink-0"/>{key==="closing"&&view.period==="all"?"ยอดคงเหลือตามรายการทั้งหมด":label}</dt>
+              <dt className={"mb-2 flex items-start gap-2 text-sm font-semibold "+tone}><Icon size={16} aria-hidden className="mt-0.5 shrink-0"/>{label}</dt>
               <dd className={"mt-auto break-all text-xl font-bold tabular-nums "+tone}>{view.initialized ? (view[key]==="0.00"?"":sign)+"฿"+view[key] : "—"}</dd>
             </div>)}
           </dl>
@@ -64,7 +64,8 @@ export default async function ClubFinance({searchParams}: {
                 <p className="mt-1 [overflow-wrap:anywhere] font-semibold">{row.description}</p></div>
               <div className={"min-w-0 text-right "+(row.income?"text-[#047857]":"text-[#be123c]")}>
                 <span className="inline-flex items-center gap-1 text-xs font-semibold">{row.income?<ArrowDownLeft size={14} aria-hidden/>:<ArrowUpRight size={14} aria-hidden/>}{row.income?"รายรับ":"รายจ่าย"}</span>
-                <p className="break-all font-bold tabular-nums">{row.income?"+":"−"}฿{row.amount}</p></div>
+                <p className="break-all font-bold tabular-nums">{row.income?"+":"−"}฿{row.amount}</p>
+                <p className="text-xs leading-5 tabular-nums text-slate-600 [overflow-wrap:anywhere]">คงเหลือ ฿{row.balance}</p></div>
             </li>)}</ol>}
         </section>
         </PeriodReport>}
