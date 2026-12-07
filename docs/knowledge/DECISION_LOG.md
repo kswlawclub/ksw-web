@@ -1,6 +1,6 @@
 # Decision log
 
-7 Dec 2026: [V1.4 Production release verified](https://github.com/kswlawclub/ksw-web/pull/42#issuecomment-7483340650) under the Owner's Tier C authorization. The exact reviewed tree, recoverable private backup, installed migration and signed-out boundaries satisfy the technical release gate. Keep #41 open: changing a real member's email, sending an OTP or extending access is outside release smoke and requires separate scope.
+7 Dec 2026: [V1.4 Production release verified](https://github.com/kswlawclub/ksw-web/pull/42#issuecomment-7483340650) under the Owner's Tier C authorization. The exact reviewed tree, recoverable private backup, installed migration and signed-out boundaries satisfy the technical release gate. The [Owner subsequently accepted V1.4 in real use](https://github.com/kswlawclub/ksw-web/pull/43#issuecomment-7483630523). Close #41 on that evidence, not on an inference about individual OTP steps.
 
 7 Dec 2026: [PR #42 review](https://github.com/kswlawclub/ksw-web/pull/42#issuecomment-7482736638) required an actual Finance read by the newly verified replacement, not just an enabled grant. Retired addresses remain reserved; changing back is not an ordinary edit or a self-service recovery option. No change to the release gates.
 

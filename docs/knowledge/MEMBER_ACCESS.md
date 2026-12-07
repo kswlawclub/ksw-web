@@ -4,7 +4,7 @@
 
 ## V1.4: used-member email replacement
 
-Released 7 Dec 2026. [Production evidence](https://github.com/kswlawclub/ksw-web/pull/42#issuecomment-7483340650): scoped restore passed, migration installed once (hosted ledger `20261207131746`), and canonical Production served the reviewed tree at main `3f6175d`. Signed-out Member, Admin and Finance checks passed. No real email was replaced or OTP sent; [#41](https://github.com/kswlawclub/ksw-web/issues/41) remains open for Owner UAT.
+Released 7 Dec 2026. [Production evidence](https://github.com/kswlawclub/ksw-web/pull/42#issuecomment-7483340650): scoped restore passed, migration installed once (hosted ledger `20261207131746`), and canonical Production served the reviewed tree at main `3f6175d`. Signed-out Member, Admin and Finance checks passed. No real email was replaced or OTP sent during release smoke. The [Owner subsequently reported real-use UAT PASS](https://github.com/kswlawclub/ksw-web/pull/43#issuecomment-7483630523), completing [#41](https://github.com/kswlawclub/ksw-web/issues/41).
 
 In the existing Admin editor, verify the person and their control of the new mailbox independently, enter the address, select the desired level, attest once and save. Changing the address resets the dropdown to no access. On interruption, inspect the disabled reservation and use **บันทึกต่อ**. Never create a second member or restore the old grant to finish a retry.
 
