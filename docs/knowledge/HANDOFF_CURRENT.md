@@ -1,10 +1,10 @@
 # Current handoff
 
-**Current: [Member Access V1.4 / #41](https://github.com/kswlawclub/ksw-web/issues/41), development only.** Used-member replacement is separate from unused cancellation. See the [operator flow, isolated fixture and recovery plan](MEMBER_ACCESS.md#v14-used-member-email-replacement-candidate-only). Next: independent exact-candidate review on the linked Draft PR. No Production SQL, merge, deployment, real replacement or member rollout. V1.3.2 is still the accepted release.
+**Current: Member Access V1.4 is in Production; [#41](https://github.com/kswlawclub/ksw-web/issues/41) remains open for Owner UAT.** [Release evidence](https://github.com/kswlawclub/ksw-web/pull/42#issuecomment-7483340650): private scoped restore passed, migration installed once, and canonical Production READY at main `3f6175d` (same tree as reviewed `6b6359d`). Signed-out member entry and Admin/Finance denial passed. Do not replay the migration or send an OTP as a smoke test. Next: separately scoped Owner acceptance via the [operator flow](MEMBER_ACCESS.md#v14-used-member-email-replacement); no real replacement, access change or wider rollout was performed.
 
 [#39](https://github.com/kswlawclub/ksw-web/issues/39#issuecomment-7481484338): Owner accepted the legacy-site redirect; DNS migration suspended, provider rollback unverified. [#40](https://github.com/kswlawclub/ksw-web/issues/40#issuecomment-7482341100): Owner reported SMTP save and successful OTP login, not independent provider readback.
 
-**PR #42 review follow-up:** The [requested Finance evidence](https://github.com/kswlawclub/ksw-web/pull/42#issuecomment-7482736638) now covers one used Finance member replaced with explicit Finance access: fresh local OTP, identical rendered safe statement, Admin denial and old access denied. The unscoped TypeScript diagnostics match the PR base byte-for-byte. See the PR for the exact candidate. Independent review and all Production gates remain pending.
+**Pre-release evidence:** The [exact-candidate review](https://github.com/kswlawclub/ksw-web/pull/42#issuecomment-7482966039) covers the isolated Finance replacement and fresh local OTP. It does not attest a real member replacement in Production.
 
 ## Historical handoffs
 
