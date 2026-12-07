@@ -137,6 +137,21 @@ async function replacement(db: Db, row: Grant, email: string): Promise<Reservati
 }
 
 async function correct(db: Db, row: Grant, email: string, level: Level): Promise<Outcome> {
+  if (row.member_id && row.status === "eligible") {
+    const result = await db.rpc("club_access_replace_used_member", {
+      p_id: row.id, p_revision: row.revision, p_old_email: row.email, p_new_email: email,
+    }).then(value => value, () => null);
+    if (!result || result.error) return fail(unknown, await replacement(db, row, email) ?? undefined);
+    if (result.data === "corrected") {
+      const child = await replacement(db, row, email);
+      return child ? bind(db, child, level, false) : fail(stale);
+    }
+    // Only the database's negative use check permits trying unused correction.
+    // That RPC independently checks full history; an Admin cannot override it.
+    if (result.data !== "not_used") return fail(refusal(result.data));
+  } else if (row.member_id && row.status !== "unbound") {
+    return fail(stale);
+  }
   const meta = await db.from(table).select("history_complete").eq("id", row.id)
     .eq("revision", row.revision).is("retired_at", null).single();
   if (meta.error || typeof meta.data?.history_complete !== "boolean") return fail(stale);
