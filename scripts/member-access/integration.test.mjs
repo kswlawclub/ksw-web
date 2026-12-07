@@ -286,8 +286,8 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
         const metrics=main.querySelectorAll("dl dt, dl dd").map(el=>el.text);
         const rows=main.querySelectorAll('[aria-labelledby="statement-rows"] li').map(el=>el.text);
         assert.equal(current,"฿1.50");
-        assert.deepEqual(metrics,["ยอดยกมา","฿0.00","รายรับ","+฿1.50","รายจ่าย","฿0.00","ยอดคงเหลือตามรายการทั้งหมด","฿1.50"]);
-        assert.equal(rows.length,1); assert.match(rows[0],/Synthetic receipt/); assert.match(rows[0],/\+฿1\.50/);
+        assert.deepEqual(metrics,["ยอดยกมา","฿0.00","รายรับ","+฿1.50","รายจ่าย","฿0.00","ยอดคงเหลือ","฿1.50"]);
+        assert.equal(rows.length,1); assert.match(rows[0],/Synthetic receipt/); assert.match(rows[0],/\+฿1\.50คงเหลือ ฿1\.50/);
         return {current,metrics,rows};
       };
       const beforeFinance=await safeStatement(finalSession), finance="finance-replacement@example.invalid";

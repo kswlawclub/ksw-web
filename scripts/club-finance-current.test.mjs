@@ -58,7 +58,9 @@ test("original post instants order effective movements and running balances, not
       assert.equal(v.current.balance,"15.70");
       assert.deepEqual([v.opening,v.income,v.expense,v.closing],totals.map(cash.money));
       assert.deepEqual(v.rows.map(r=>r.description),s.rows.map(r=>r.entry.description));
-      for(const r of v.rows)assert.deepEqual(Object.keys(r).sort(),["amount","date","description","income"]);
+      assert.deepEqual(v.rows.map(r=>r.balance),balances.slice(first,end).map(cash.money));
+      if(v.rows.length)assert.equal(v.rows.at(-1).balance,v.closing);
+      for(const r of v.rows)assert.deepEqual(Object.keys(r).sort(),["amount","balance","date","description","income"]);
     }
     const visible=cash.cashStatement(rows,"2026-12").rows.filter(r=>r.entry.kind==="expense");
     assert.deepEqual(visible.map(r=>r.balance),[1720n,1590n,1570n]);
@@ -93,7 +95,7 @@ test("current uses effective business dates, not raw revision dates or the repor
     assert.deepEqual(v.current,{date:today,balance:"-7.99"});
     for(const key of ["opening","income","expense","closing"])assert.equal(v[key],cash.money(admin[key]));
     assert.equal(v.initialized,admin.initialized);
-    for(const row of v.rows)assert.deepEqual(Object.keys(row).sort(),["amount","date","description","income"]);
+    assert.deepEqual(v.rows.map(r=>r.balance),admin.rows.map(r=>cash.money(r.balance)));
     assert(!JSON.stringify(v).includes("PRIVATE_"));
   }
 });

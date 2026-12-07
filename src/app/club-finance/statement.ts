@@ -28,9 +28,9 @@ export async function readPreview(requested: string | string[] | undefined) {
       initialized: statement.initialized, hasOpening: !!all.seed,
       closing: money(statement.closing), opening: money(statement.opening),
       income: money(statement.income), expense: money(statement.expense),
-      rows: statement.rows.map(({entry})=>({
+      rows: statement.rows.map(({entry,balance})=>({
         date: entry.business_date, description: entry.description,
-        income: entry.kind === "income", amount: money(entry.amount_satang),
+        income: entry.kind === "income", amount: money(entry.amount_satang), balance: money(balance),
       })),
     };
   } catch {
