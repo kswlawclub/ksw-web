@@ -1,6 +1,6 @@
 # Current handoff
 
-**Design decision pending: [#47](https://github.com/kswlawclub/ksw-web/issues/47).** [Blueprint and private A/B preview instructions](WEBSITE_BLUEPRINT_V1.md). Owner compares the actual mobile layouts before choosing a direction. No prototype deployed, new route, database work or media migration.
+**Selected direction: C / KSW Signature, pending final visual acceptance.** [#47](https://github.com/kswlawclub/ksw-web/issues/47) continues on [Draft PR #48](https://github.com/kswlawclub/ksw-web/pull/48). Owner reviews the [single offline prototype and full mobile/desktop pages](../../design/home-v1/README.md). No further alternatives, merge, deployment, application/data changes or media migration.
 
 **Finance #44 accepted.** [Owner visual UAT PASS](https://github.com/kswlawclub/ksw-web/pull/46#issuecomment-7484106759) covers the simplified closing label and per-transaction balance. [Release and signed-out smoke](https://github.com/kswlawclub/ksw-web/pull/45#issuecomment-7483976545) are separate evidence. No further Finance release, OTP or transaction testing is needed.
 

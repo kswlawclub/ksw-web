@@ -1,5 +1,7 @@
 # Decision log
 
+8 Dec 2026: The Owner selected **C / KSW Signature** under [#47](https://github.com/kswlawclub/ksw-web/issues/47). Preserve the original crest and navy/gold identity, use the editorial photography and early mobile shortcuts, and show a dismissible strip rather than an automatic announcement. Design direction selected; final visual acceptance and any implementation authority remain separate.
+
 8 Dec 2026: [#47](https://github.com/kswlawclub/ksw-web/issues/47) is an offline mobile design review, not an authorization to replace Home. Compare identity-led and community-led journeys with the same club content. Keep real-image previews private; obtain a design choice before implementing managed placements, announcement scheduling or live navigation.
 
 7 Dec 2026: [Finance #44 released](https://github.com/kswlawclub/ksw-web/pull/45#issuecomment-7483976545) as an application-only change. Expose only the existing formatted row balance through the authorized member projection; keep the as-of-today fund distinct from the selected period closing. Signed-out denial is verified release evidence, not visual acceptance of the signed-in statement. The subsequent [Owner visual UAT PASS](https://github.com/kswlawclub/ksw-web/pull/46#issuecomment-7484106759) completes #44 without repeating the release or writing a transaction.
