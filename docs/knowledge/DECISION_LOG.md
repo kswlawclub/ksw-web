@@ -1,5 +1,7 @@
 # Decision log
 
+8 Dec 2026: [#49](https://github.com/kswlawclub/ksw-web/issues/49) reuses the Gallery UUID as media identity. Public Gallery publication, approval for reuse and draft placement are independent. Archive instead of deleting; retain old object versions on replacement. No new bucket, public draft API or live Home editing. See [scope and recovery](MEDIA_LIBRARY.md).
+
 8 Dec 2026: [Owner acceptance](https://github.com/kswlawclub/ksw-web/pull/48#issuecomment-7508518747) locks C / KSW Signature at `050a148` as Design Standard V1.0. No new Home or automatic announcement authorized. Build the separately scoped [Media Library candidate #49](https://github.com/kswlawclub/ksw-web/issues/49) before live placement editing.
 
 8 Dec 2026: [#47](https://github.com/kswlawclub/ksw-web/issues/47) is an offline mobile design review, not an authorization to replace Home. Compare identity-led and community-led journeys with the same club content. Keep real-image previews private; obtain a design choice before implementing managed placements, announcement scheduling or live navigation.
