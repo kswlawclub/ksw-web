@@ -1,5 +1,7 @@
 # Decision log
 
+7 Dec 2026: [Finance #44 released](https://github.com/kswlawclub/ksw-web/pull/45#issuecomment-7483976545) as an application-only change. Expose only the existing formatted row balance through the authorized member projection; keep the as-of-today fund distinct from the selected period closing. Signed-out denial is verified release evidence, not visual acceptance of the signed-in statement. The subsequent [Owner visual UAT PASS](https://github.com/kswlawclub/ksw-web/pull/46#issuecomment-7484106759) completes #44 without repeating the release or writing a transaction.
+
 7 Dec 2026: [V1.4 Production release verified](https://github.com/kswlawclub/ksw-web/pull/42#issuecomment-7483340650) under the Owner's Tier C authorization. The exact reviewed tree, recoverable private backup, installed migration and signed-out boundaries satisfy the technical release gate. The [Owner subsequently accepted V1.4 in real use](https://github.com/kswlawclub/ksw-web/pull/43#issuecomment-7483630523). Close #41 on that evidence, not on an inference about individual OTP steps.
 
 7 Dec 2026: [PR #42 review](https://github.com/kswlawclub/ksw-web/pull/42#issuecomment-7482736638) required an actual Finance read by the newly verified replacement, not just an enabled grant. Retired addresses remain reserved; changing back is not an ordinary edit or a self-service recovery option. No change to the release gates.
