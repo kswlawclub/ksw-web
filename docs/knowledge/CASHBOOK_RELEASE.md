@@ -7,7 +7,7 @@ Track the candidate, independent review and production observations on
 
 [Issue #44 release evidence](https://github.com/kswlawclub/ksw-web/pull/45#issuecomment-7483976545): the selected month, year or all-time statement uses **ยอดคงเหลือ** for its closing metric. Each effective income/expense shows its existing cashbook balance immediately below its signed amount. The current fund card remains as of today, independent of that filter. No change to accounting, Admin writes or access.
 
-Production READY at `92b12bd`; signed-out HTML and prefetch redirected to member login with private/no-store. The existing-session display was not independently verified. Next: Owner checks the label and per-row balance in the existing authorized session, without posting a transaction. Keep [#44](https://github.com/kswlawclub/ksw-web/issues/44) open until acceptance.
+Production READY at `92b12bd`; signed-out HTML and prefetch redirected to member login with private/no-store. The [Owner visual UAT PASS](https://github.com/kswlawclub/ksw-web/pull/46#issuecomment-7484106759) confirms the simplified label and balance after each transaction in real use. This is Owner acceptance, not independent authenticated DOM inspection or a new financial transaction.
 
 ## Data and permissions
 
