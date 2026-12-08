@@ -93,18 +93,15 @@ export async function saveGalleryMedia(form:FormData){
     const media_state=approved?"ready":old!.media_state;
     if(media_state==="ready")await verifyVariants(db,image_url,thumbnail_url);
     const payload={title,category,image_url,thumbnail_url,sort_order,is_featured,is_active,media_state};
-    const query=old?db.from("gallery_items").update(payload).eq("id",old.id).eq("media_revision",old.media_revision):
-      db.from("gallery_items").insert(payload);
-    const written=await query.select("id").maybeSingle();
+    const written=await db.rpc("write_gallery_media",{p_id:old?.id??null,p_revision:old?.media_revision??null,p_changes:payload});
     if(written.error||!written.data)reject("บันทึกไม่สำเร็จหรือข้อมูลเปลี่ยนแล้ว กรุณาโหลดคลังอีกครั้ง");
-    return written.data.id as string;
+    return written.data as string;
   });
 }
 export async function archiveGalleryMedia(id:string,version:number){
   return admin(async db=>{
     await current(db,id,version);
-    const {error,data}=await db.from("gallery_items").update({media_state:"archived",is_active:false})
-      .eq("id",id).eq("media_revision",version).select("id").maybeSingle();
+    const {error,data}=await db.rpc("write_gallery_media",{p_id:id,p_revision:version,p_changes:null});
     if(error?.code==="23503")reject("ยังมีตำแหน่งใช้ภาพนี้ กรุณาเปลี่ยนหรือถอนการเลือกก่อน");
     if(error||!data)reject(stale);
     return null;

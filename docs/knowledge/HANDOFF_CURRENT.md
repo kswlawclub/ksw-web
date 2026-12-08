@@ -1,5 +1,7 @@
 # Current handoff
 
+**PR #50 re-review:** legacy direct Gallery writes are denied in the isolated candidate; new writes require the controlled service-only functions. [Operational fence and rollback checklist](MEDIA_LIBRARY.md#legacy-deployment-fence-release-blocked-pending-operational-evidence). Production release remains blocked until all legacy upload/delete entry points are denied and drained. No live fence or release attempted. Independent review next.
+
 **Media Library V1.0 [#49](https://github.com/kswlawclub/ksw-web/issues/49): development candidate, not released.** [Model, isolated acceptance and recovery](MEDIA_LIBRARY.md). Draft references do not change Home. Review the exact PR SHA and migration digest before considering a separate Tier C release. No production import, schema or object change is included in this handoff.
 
 **[C / KSW Signature accepted as Design Standard V1.0](https://github.com/kswlawclub/ksw-web/pull/48#issuecomment-7508518747).** Accepted offline prototype at `050a148`, not a live Home release or physical-device UAT. Next: [Media Library V1.0 #49](https://github.com/kswlawclub/ksw-web/issues/49), isolated candidate first.

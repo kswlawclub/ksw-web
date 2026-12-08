@@ -8,6 +8,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import sharp from "sharp";
+import { verifyReviewChanges } from "./review.mjs";
 
 const dir = process.env.KSW_MEDIA_FIXTURE_DIR;
 assert(dir && /^\/(?:private\/)?tmp\/ksw-media49\.[\w-]+$/.test(dir));
@@ -99,6 +100,9 @@ try {
   const input={name:"fixture.png",mimeType:"image/png",buffer:pixels};
   const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
   await page.goto(site+"/admin/gallery");
+  if(process.argv.includes("--review")){
+    await verifyReviewChanges({page,site,origin,input,title,btn,item,status,sql,objects,evidence});
+  }else{
   await btn("เพิ่มภาพ").click();
   const form=page.getByRole("dialog");
   await form.getByRole("textbox").fill(title);
@@ -160,6 +164,7 @@ try {
   assert.equal(objects.size,4);assert(!sql("select image_url from gallery_items where media_state='ready'").endsWith(keys[0]));
   assert.equal(sql("select count(distinct asset_id)||':'||count(*) from media_draft_slots where asset_id is not null"),"1:2");
   console.log("PASS real Admin upload 1600/500, stable reuse twice, publish/unpublish, archive block, partial/successful replacement, search, 375/390/1440. Synthetic screenshots:",evidence);
+  }
 } finally {
   await browser?.close();
   if(app&&app.exitCode===null&&app.signalCode===null){

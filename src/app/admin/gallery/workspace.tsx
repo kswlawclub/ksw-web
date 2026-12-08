@@ -61,15 +61,16 @@ export function MediaWorkspace({initial}:{initial:MediaResult<Library>}){
         disabled={busy} onPick={item=>mode==="draft"?setPick(item):openForm(item)}/>
     </>}
     {editor&&<dialog ref={formDialog} aria-labelledby="media-heading" onCancel={e=>{if(busy)e.preventDefault()}} onClose={closeForm}
-      className="fixed inset-0 m-auto max-h-[90dvh] w-[min(94%,32rem)] overflow-y-auto rounded-lg border bg-white p-4 shadow-xl backdrop:bg-slate-900/60">
-      <div className="mb-3 flex items-center justify-between"><h2 id="media-heading" className="text-xl font-bold">{editing?"แก้ไขภาพ":"เพิ่มภาพ"}</h2>
+      className="fixed inset-0 m-auto max-h-[90dvh] w-[min(94%,32rem)] flex-col overflow-hidden rounded-lg border bg-white shadow-xl open:flex backdrop:bg-slate-900/60">
+      <div className="flex shrink-0 items-center justify-between px-4 pt-3"><h2 id="media-heading" className="text-xl font-bold">{editing?"แก้ไขภาพ":"เพิ่มภาพ"}</h2>
         <button disabled={busy} onClick={closeForm} aria-label="ปิด" className={button}><X size={16}/></button></div>
-      <form onChange={()=>{if(error)setError("")}} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);
+      <form className="flex min-h-0 flex-col" onChange={()=>{if(error)setError("")}} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);
         const input=e.currentTarget.elements.namedItem("file") as HTMLInputElement;
         if(!input.files?.length)data.delete("file");
         if(editing){data.set("id",editing.id);data.set("revision",String(editing.media_revision))}
         void run(()=>saveGalleryMedia(data),"บันทึกภาพแล้ว")}}>
-        <fieldset disabled={busy} className="grid min-w-0 gap-3">
+        <div className="min-h-0 overflow-y-auto overscroll-contain">
+        <fieldset disabled={busy} className="grid min-w-0 gap-3 px-4 py-3">
           <label>ชื่อ / คำอธิบายภาพ<input autoFocus name="title" maxLength={240} required defaultValue={editing?.title} className={field}/></label>
           <label>หมวดหมู่<select name="category" defaultValue={editing?.category??"matchday"} className={field}>
             {Object.entries(categories).map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label>
@@ -83,13 +84,16 @@ export function MediaWorkspace({initial}:{initial:MediaResult<Library>}){
           <label><input type="checkbox" name="is_active" defaultChecked={editing?.is_active}/> แสดงภาพใน Gallery</label>
           <label><input type="checkbox" name="is_featured" defaultChecked={editing?.is_featured}/> ภาพเด่นใน Gallery</label>
           <p className="text-sm text-slate-600">การซ่อนจาก Gallery ไม่ทำให้ลิงก์ภาพเป็นส่วนตัว ห้ามอัปโหลดเอกสารหรือภาพส่วนบุคคลที่ไม่ได้รับอนุญาต</p>
+        </fieldset>
+        </div>
+        <div className="shrink-0 border-t bg-white px-4 py-2">
           {feedback}<div className="flex flex-wrap justify-between gap-2">
-            <button className={primary}><Save size={16}/>{busy?"กำลังบันทึก…":"บันทึกภาพ"}</button>
-            {editing&&editing.media_state!=="archived"&&<button type="button" className={button} onClick={()=>{
+            <button disabled={busy} className={primary}><Save size={16}/>{busy?"กำลังบันทึก…":"บันทึกภาพ"}</button>
+            {editing&&editing.media_state!=="archived"&&<button disabled={busy} type="button" className={button} onClick={()=>{
               if(window.confirm("เก็บภาพเข้าคลังและหยุดแสดงใน Gallery? ไฟล์เดิมจะไม่ถูกลบ"))
                 void run(()=>archiveGalleryMedia(editing.id,editing.media_revision),"เก็บภาพเข้าคลังแล้ว");
             }}><Archive size={16}/>เก็บเข้าคลัง</button>}</div>
-        </fieldset>
+        </div>
       </form></dialog>}
   </div>;
 }

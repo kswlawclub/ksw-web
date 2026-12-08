@@ -1,5 +1,7 @@
 # Decision log
 
+8 Dec 2026: [PR #50 independent review](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7509524302) separates two controls: deny direct row writes even to legacy service-role clients, and independently fence/drain deployed legacy Storage writers before any release or rollback. Local database denial is not evidence of live Storage containment.
+
 8 Dec 2026: [#49](https://github.com/kswlawclub/ksw-web/issues/49) reuses the Gallery UUID as media identity. Public Gallery publication, approval for reuse and draft placement are independent. Archive instead of deleting; retain old object versions on replacement. No new bucket, public draft API or live Home editing. See [scope and recovery](MEDIA_LIBRARY.md).
 
 8 Dec 2026: [Owner acceptance](https://github.com/kswlawclub/ksw-web/pull/48#issuecomment-7508518747) locks C / KSW Signature at `050a148` as Design Standard V1.0. No new Home or automatic announcement authorized. Build the separately scoped [Media Library candidate #49](https://github.com/kswlawclub/ksw-web/issues/49) before live placement editing.
