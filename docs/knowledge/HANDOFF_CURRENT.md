@@ -1,5 +1,7 @@
 # Current handoff
 
+**[C / KSW Signature accepted as Design Standard V1.0](https://github.com/kswlawclub/ksw-web/pull/48#issuecomment-7508518747).** Accepted offline prototype at `050a148`, not a live Home release or physical-device UAT. Next: [Media Library V1.0 #49](https://github.com/kswlawclub/ksw-web/issues/49), isolated candidate first.
+
 **Finance #44 accepted.** [Owner visual UAT PASS](https://github.com/kswlawclub/ksw-web/pull/46#issuecomment-7484106759) covers the simplified closing label and per-transaction balance. [Release and signed-out smoke](https://github.com/kswlawclub/ksw-web/pull/45#issuecomment-7483976545) are separate evidence. No further Finance release, OTP or transaction testing is needed.
 
 **Member Access V1.4 accepted:** [Owner real-use UAT PASS](https://github.com/kswlawclub/ksw-web/pull/43#issuecomment-7483630523) completes [#41](https://github.com/kswlawclub/ksw-web/issues/41). [Release evidence](https://github.com/kswlawclub/ksw-web/pull/42#issuecomment-7483340650): private scoped restore passed, migration installed once, and canonical Production READY at main `3f6175d` (same tree as reviewed `6b6359d`). Signed-out member entry and Admin/Finance denial passed. Do not replay the migration or send an OTP as a smoke test. No new rollout or live verification is needed.
