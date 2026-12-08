@@ -1,6 +1,6 @@
 # Current handoff
 
-**Selected direction: C / KSW Signature, pending final visual acceptance.** [#47](https://github.com/kswlawclub/ksw-web/issues/47) continues on [Draft PR #48](https://github.com/kswlawclub/ksw-web/pull/48). Owner reviews the [single offline prototype and full mobile/desktop pages](../../design/home-v1/README.md). No further alternatives, merge, deployment, application/data changes or media migration.
+**[C / KSW Signature accepted as Design Standard V1.0](https://github.com/kswlawclub/ksw-web/pull/48#issuecomment-7508518747).** Accepted offline prototype at `050a148`, not a live Home release or physical-device UAT. Next: [Media Library V1.0 #49](https://github.com/kswlawclub/ksw-web/issues/49), isolated candidate first.
 
 **Finance #44 accepted.** [Owner visual UAT PASS](https://github.com/kswlawclub/ksw-web/pull/46#issuecomment-7484106759) covers the simplified closing label and per-transaction balance. [Release and signed-out smoke](https://github.com/kswlawclub/ksw-web/pull/45#issuecomment-7483976545) are separate evidence. No further Finance release, OTP or transaction testing is needed.
 

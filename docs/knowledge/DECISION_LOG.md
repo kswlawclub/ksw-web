@@ -1,6 +1,6 @@
 # Decision log
 
-8 Dec 2026: The Owner selected **C / KSW Signature** under [#47](https://github.com/kswlawclub/ksw-web/issues/47). Preserve the original crest and navy/gold identity, use the editorial photography and early mobile shortcuts, and show a dismissible strip rather than an automatic announcement. Design direction selected; final visual acceptance and any implementation authority remain separate.
+8 Dec 2026: [Owner acceptance](https://github.com/kswlawclub/ksw-web/pull/48#issuecomment-7508518747) locks C / KSW Signature at `050a148` as Design Standard V1.0. No new Home or automatic announcement authorized. Build the separately scoped [Media Library candidate #49](https://github.com/kswlawclub/ksw-web/issues/49) before live placement editing.
 
 8 Dec 2026: [#47](https://github.com/kswlawclub/ksw-web/issues/47) is an offline mobile design review, not an authorization to replace Home. Compare identity-led and community-led journeys with the same club content. Keep real-image previews private; obtain a design choice before implementing managed placements, announcement scheduling or live navigation.
 
