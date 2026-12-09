@@ -12,6 +12,7 @@ const modules = [
   { title: "Manage Members", href: "/admin/members", status: "Open module" },
   { title: "Club Finance", href: "/admin/finance", status: "สมุดรับ–จ่ายเงินชมรม" },
   { title: "Manage Gallery", href: "/admin/gallery", status: "Open module" },
+  { title: "คลังสื่อชมรม", href: "/admin/media", status: "จัดการภาพและตำแหน่งร่าง" },
   { title: "Manage Sponsors", href: "/admin/sponsors", status: "Open module" },
   { title: "Website Analytics", href: "/admin/analytics", status: "Open dashboard", description: "Anonymous traffic, competition interest, and sponsor-click summaries." },
 ];

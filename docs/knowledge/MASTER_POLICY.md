@@ -27,6 +27,21 @@ change and continue any independent authorized work.
 Use the highest tier implicated by the change. Repeat a build or audit when a
 change or missing evidence makes its result relevant.
 
+## Isolated synthetic Local Test
+
+Under the [standing Owner decision](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7540498632),
+local layout, interaction and screenshot checks may use disposable headless
+Chromium without further consent. Bind the fixture to loopback; use an
+env-file-free build, synthetic records and session, and a fresh temporary
+browser profile/context. Block external requests from both the browser and
+fixture. Do not sign into an account, load existing cookies, import project
+secrets or reach live services. Close contexts and owned processes, release
+ports and remove temporary profiles and fixtures. Label results as local.
+
+This does not authorize hosted authenticated testing or Production UAT. For
+real accounts, dashboards and computer use on real services, verify the
+designated KSW Chrome profile and target first; stop that step on mismatch.
+
 ## Review and release
 
 For Tiers A and B, release only within the authority recorded for the task.

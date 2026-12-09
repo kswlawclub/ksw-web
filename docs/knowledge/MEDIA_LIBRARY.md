@@ -1,0 +1,35 @@
+# Managed public images: development candidate
+
+[Issue #49](https://github.com/kswlawclub/ksw-web/issues/49) / [draft PR #50](https://github.com/kswlawclub/ksw-web/pull/50). **Not released.** Historical Gallery candidate, screenshots and release instructions at `a318261` are not evidence for this design. Do not install its SQL. No Gallery import, migration of existing files, public Gallery integration, or public Home activation.
+
+## Ownership
+
+- Admin → คลังสื่อชมรม (`/admin/media`): approve a public image, upload, search by title, filter by category, inspect variants, replace, archive, and select the same stable UUID for four independently revisioned drafts. Anyone with a Blob URL can read it, even if archived. Never upload private material.
+- Server-only Sharp processing checks MIME against the decoder, limits input to 4 MiB / 40 MP, then generates 1600/500-wide WebP variants without enlargement. Each attempt gets a fresh version UUID. Explicit store token, exact public hostname and paths, no overwrite, no physical delete. Both SHA-256 readbacks must match before a version is registered. Unregistered partial uploads stay unreferenced and still consume space.
+- Sole migration: `supabase/migrations/202612090001_managed_media.sql` (transactional; fail on existing schema/role, do not replay). Three tables in a non-API schema: assets, immutable version records, private slots. New passwordless-at-creation login has SELECT and three controlled function calls, no direct table writes. No role granted to PostgREST or service_role; no public-schema RPC. Constrained SQL uses row locks, FK and expected revisions. Competing replacements cannot both win, a referenced asset cannot be archived. No legacy grants, objects, routes, or rows change.
+- New dependencies: `@vercel/blob@2.9.0` and `postgres@4.3.0`. Credentials never enter client components. Fail closed on missing explicit settings, wrong revision, non-Production Vercel environment, role/schema mismatch, or noncanonical Blob response. No SDK ambient identity fallback. Drafts never feed a public loader.
+
+## Hosting gates (not yet proven)
+
+Use the [conditional release decision packet](MEDIA_LIBRARY_RELEASE.md) for execution order, evidence thresholds, cost assumptions and rollback. It authorizes no live operation.
+
+1. Before any provisioning, approve this candidate and the private cost/recovery envelope. Verify the real team plan, region, quota headroom, expected usage and alert threshold. [Published pricing](https://vercel.com/docs/vercel-blob/usage-and-pricing) covers GB-month, simple/advanced operations, transfer, CDN and cache misses. Hobby includes 1 GB storage and 10 GB Blob transfer; Pro costs depend on usage/region. Two puts plus two verification GETs per new version; selections verify both again. Include retained/partial versions, exports and server upload traffic. Availability on all plans does not establish spare capacity.
+2. Require an independently authorized dedicated public **team-level store**, no project OIDC link or automatically shared env binding. [New project connections default to OIDC](https://vercel.com/changelog/vercel-blob-now-supports-oidc-authentication). A project-wide Production identity is **not** revision isolation. Require supported manual store-specific RW authorization delivered only to the reviewed deployment, never inherited by Preview, old artifacts, rebuilds or unrelated jobs. Do likewise for a unique scoped PostgreSQL login password over verified TLS. No project-global secrets, service keys, key rotation or default DB credentials. If the actual plan/platform cannot enforce this, **stop**. The app's SHA pin is defense in depth, not credential isolation.
+3. Private bindings: `KSW_MEDIA_ENABLED`, `KSW_MEDIA_RELEASE_SHA`, `KSW_MEDIA_STORE`, `KSW_MEDIA_BLOB_TOKEN`, `KSW_MEDIA_DATABASE_URL`. Never publish values. Gate deployment on verified provider target, schema/role ownership, login attributes and effective ACLs including inherited roles, default privileges and existing RPC exposure. No historical login may assume this role. Verify the scoped writer has no unrelated legacy writes. Require demonstrable old-identity/OIDC denial of Blob write **and delete**, allowed new writer, Preview denied, and no access to live credentials by historical deployments. Local fixtures are not that evidence.
+4. Delivery: use the canonical [public Blob URL](https://vercel.com/docs/vercel-blob/public-storage) directly in an unoptimized image element, with immutable path per version. No broad Next image allowlist or public proxy. Verify CDN, CSP, MIME, cache behavior and the public URL of a synthetic pair under separate authorization. The file cap leaves room for form overhead under the [standard function request limit](https://vercel.com/docs/functions/limitations).
+
+## Recovery
+
+Under separate authority, quiesce **only** managed writes. Export the three tables in one consistent snapshot plus private manifest of store, asset/version IDs, revision, slots, paths, sizes, MIME and SHA-256. Download and checksum both variants of every registered version; inventory unregistered objects separately; retain encrypted independent backups. A table dump, a CDN hit, or retention in the same store alone is not a recoverable backup.
+
+Restore first in isolation: verify every checksum and slot-to-current-version join, both variants and archived/history counts, then compare sample reads. Recover the same keys in the same store if possible. If store identity is lost, URLs cannot be assumed portable: require explicit approval for a new store, verified bytes and metadata remapping while preserving asset IDs/slots. No silent replacement. On rollback disable this new writer, revoke only its credentials as authorized, retain all objects and metadata, and return to the unchanged legacy app. Do not drop the schema/store or reinstall the superseded migration. Existing Gallery availability remains its owner's responsibility; this design does not repair it.
+
+## Reproducible local evidence
+
+For the current route (including Back to Admin), use the [actual-route screenshots
+and interaction record](../evidence/issue-49/README.md). The older geometry
+harness below is not the source of these images.
+
+- PostgreSQL tools on PATH: `node --experimental-strip-types --test scripts/media-library/managed.test.mjs`. Creates/stops an isolated socket-only cluster; real SQL, Admin action code, Sharp and byte checks; object transport simulated. Tests compare the original Gallery pages/actions with main's approved baseline.
+- `scripts/media-library/layout.mjs`: real React workspace/picker, compiled CSS, synthetic records, stubbed transport/image wrapper, verified designated Chrome profile. Set `KSW_QA_BUILD` to the isolated build's static output and `KSW_QA_PROFILE` to the verified profile directory. Checks 375/390/1440 widths, reachable modal Save, and selection in draft mode; not hosted UAT.
+- Next production-mode build in an env-file-free copy using loopback-only synthetic settings; scoped app typecheck and ESLint. No Production data or unrelated suites. See PR for exact commit/evidence.

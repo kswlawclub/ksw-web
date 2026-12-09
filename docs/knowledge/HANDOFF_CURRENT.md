@@ -1,5 +1,11 @@
 # Current handoff
 
+**#49 evidence checkpoint: local UI PASS; hosted release NO GO.** [Nine fresh screenshots and observed interactions](../evidence/issue-49/README.md) cover the actual Next route at `7fb48b5` under the [standing Local Test policy](MASTER_POLICY.md#isolated-synthetic-local-test). The application accepted at `a85db03` is unchanged. Keep Issue #49 open and PR #50 draft. Next: review the images and resolve the [private operator checklist](MEDIA_LIBRARY_RELEASE.md#operator-checklist) in one decision. Local evidence does not verify hosted writes or recovery. No provisioning, SQL, credential configuration, merge, deploy or activation.
+
+**Current: [#49](https://github.com/kswlawclub/ksw-web/issues/49), managed public media on Vercel Blob.** New Admin library and four independent private draft placements; legacy Gallery and public Home remain on the main implementation. [Candidate contract, proof limits and recovery](MEDIA_LIBRARY.md). Next: independent Tier C review of the exact HEAD in [draft PR #50](https://github.com/kswlawclub/ksw-web/pull/50). No store, hosted binding, SQL, merge or Production activation authorized.
+
+**Superseded:** Gallery-based candidate `a318261` was development PASS / Production NO GO. Its migration and WAF/drain runbook are not in the release manifest. [Read-only isolation decision](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7538205190) and [revised development authorization](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7539792162).
+
 **[C / KSW Signature accepted as Design Standard V1.0](https://github.com/kswlawclub/ksw-web/pull/48#issuecomment-7508518747).** Accepted offline prototype at `050a148`, not a live Home release or physical-device UAT. Next: [Media Library V1.0 #49](https://github.com/kswlawclub/ksw-web/issues/49), isolated candidate first.
 
 **Finance #44 accepted.** [Owner visual UAT PASS](https://github.com/kswlawclub/ksw-web/pull/46#issuecomment-7484106759) covers the simplified closing label and per-transaction balance. [Release and signed-out smoke](https://github.com/kswlawclub/ksw-web/pull/45#issuecomment-7483976545) are separate evidence. No further Finance release, OTP or transaction testing is needed.

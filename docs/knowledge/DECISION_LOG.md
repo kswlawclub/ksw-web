@@ -1,5 +1,19 @@
 # Decision log
 
+9 Dec 2026: The [Owner's standing local test policy](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7540498632)
+permits disposable loopback-only Chromium with synthetic sessions and no external access.
+Real accounts and hosted UAT retain the designated browser requirement. Applied to the
+[actual Media Library route](../evidence/issue-49/README.md); no writer, recovery,
+budget or release gate is waived.
+
+9 Dec 2026: [PR #50 review](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7540173688) accepts the Blob candidate code; prior Gallery images and stub geometry do not establish actual-route visual evidence. Withdraw the images rather than relabel them. [Release decision packet](MEDIA_LIBRARY_RELEASE.md) separates gate evidence from proposed actions, pins the eventual merge SHA and prohibits inheriting writer secrets through redeploy. No change to runtime or release authority.
+
+9 Dec 2026: [#49 revised scope](https://github.com/kswlawclub/ksw-web/issues/49) makes new managed public images independent of existing Gallery on both sides: isolated Blob credentials and an unexposed PostgreSQL schema with a dedicated writer. No legacy import, Gallery publication or public Home binding. The [isolation assessment](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7538205190) supersedes the old Gallery fence/drain release plan; the prior NO GO stands. Hosted enforcement, restorable bytes and separate release authority are still gates, not conclusions from mock tests. See [contract](MEDIA_LIBRARY.md).
+
+8 Dec 2026: [PR #50 independent review](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7509524302) separates two controls: deny direct row writes even to legacy service-role clients, and independently fence/drain deployed legacy Storage writers before any release or rollback. Local database denial is not evidence of live Storage containment.
+
+8 Dec 2026: [#49](https://github.com/kswlawclub/ksw-web/issues/49) reuses the Gallery UUID as media identity. Public Gallery publication, approval for reuse and draft placement are independent. Archive instead of deleting; retain old object versions on replacement. No new bucket, public draft API or live Home editing. See [scope and recovery](MEDIA_LIBRARY.md).
+
 8 Dec 2026: [Owner acceptance](https://github.com/kswlawclub/ksw-web/pull/48#issuecomment-7508518747) locks C / KSW Signature at `050a148` as Design Standard V1.0. No new Home or automatic announcement authorized. Build the separately scoped [Media Library candidate #49](https://github.com/kswlawclub/ksw-web/issues/49) before live placement editing.
 
 8 Dec 2026: [#47](https://github.com/kswlawclub/ksw-web/issues/47) is an offline mobile design review, not an authorization to replace Home. Compare identity-led and community-led journeys with the same club content. Keep real-image previews private; obtain a design choice before implementing managed placements, announcement scheduling or live navigation.
