@@ -1,5 +1,7 @@
 # Current handoff
 
+**#49 evidence checkpoint:** The [independent review](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7540173688) accepted the revised application at `a85db03`, not its old Gallery screenshots. They have been withdrawn. The [conditional release packet](MEDIA_LIBRARY_RELEASE.md) is for decision only. Current-route screenshots and observed Back/Save evidence are outstanding until the designated club browser tab is verifiably available. No suite rerun, hosted proof, rollout or production authorization.
+
 **Current: [#49](https://github.com/kswlawclub/ksw-web/issues/49), managed public media on Vercel Blob.** New Admin library and four independent private draft placements; legacy Gallery and public Home remain on the main implementation. [Candidate contract, proof limits and recovery](MEDIA_LIBRARY.md). Next: independent Tier C review of the exact HEAD in [draft PR #50](https://github.com/kswlawclub/ksw-web/pull/50). No store, hosted binding, SQL, merge or Production activation authorized.
 
 **Superseded:** Gallery-based candidate `a318261` was development PASS / Production NO GO. Its migration and WAF/drain runbook are not in the release manifest. [Read-only isolation decision](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7538205190) and [revised development authorization](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7539792162).
