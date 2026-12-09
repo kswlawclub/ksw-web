@@ -26,6 +26,10 @@ Restore first in isolation: verify every checksum and slot-to-current-version jo
 
 ## Reproducible local evidence
 
+For the current route (including Back to Admin), use the [actual-route screenshots
+and interaction record](../evidence/issue-49/README.md). The older geometry
+harness below is not the source of these images.
+
 - PostgreSQL tools on PATH: `node --experimental-strip-types --test scripts/media-library/managed.test.mjs`. Creates/stops an isolated socket-only cluster; real SQL, Admin action code, Sharp and byte checks; object transport simulated. Tests compare the original Gallery pages/actions with main's approved baseline.
 - `scripts/media-library/layout.mjs`: real React workspace/picker, compiled CSS, synthetic records, stubbed transport/image wrapper, verified designated Chrome profile. Set `KSW_QA_BUILD` to the isolated build's static output and `KSW_QA_PROFILE` to the verified profile directory. Checks 375/390/1440 widths, reachable modal Save, and selection in draft mode; not hosted UAT.
 - Next production-mode build in an env-file-free copy using loopback-only synthetic settings; scoped app typecheck and ESLint. No Production data or unrelated suites. See PR for exact commit/evidence.

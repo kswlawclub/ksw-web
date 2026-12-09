@@ -1,5 +1,11 @@
 # Decision log
 
+9 Dec 2026: The [Owner's standing local test policy](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7540498632)
+permits disposable loopback-only Chromium with synthetic sessions and no external access.
+Real accounts and hosted UAT retain the designated browser requirement. Applied to the
+[actual Media Library route](../evidence/issue-49/README.md); no writer, recovery,
+budget or release gate is waived.
+
 9 Dec 2026: [PR #50 review](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7540173688) accepts the Blob candidate code; prior Gallery images and stub geometry do not establish actual-route visual evidence. Withdraw the images rather than relabel them. [Release decision packet](MEDIA_LIBRARY_RELEASE.md) separates gate evidence from proposed actions, pins the eventual merge SHA and prohibits inheriting writer secrets through redeploy. No change to runtime or release authority.
 
 9 Dec 2026: [#49 revised scope](https://github.com/kswlawclub/ksw-web/issues/49) makes new managed public images independent of existing Gallery on both sides: isolated Blob credentials and an unexposed PostgreSQL schema with a dedicated writer. No legacy import, Gallery publication or public Home binding. The [isolation assessment](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7538205190) supersedes the old Gallery fence/drain release plan; the prior NO GO stands. Hosted enforcement, restorable bytes and separate release authority are still gates, not conclusions from mock tests. See [contract](MEDIA_LIBRARY.md).

@@ -14,6 +14,30 @@
 
 **Authorization gate:** if entitlement, independent store token, secure delivery or rollback cannot be substantiated, remain NO GO. Request explicit authorization naming the corrected commit/tree, one staged synthetic window, no real content, permitted provisioning/SQL, time/spend caps, rollback authority and whether promotion is conditional or separately authorized. No actions below have been run.
 
+## Operator checklist
+
+Local UI evidence is [complete](../evidence/issue-49/README.md). The KSW team
+lookup does not expose the subscription or remaining allowance, and the scoped
+cost lookup returned no cost data, not proof of zero usage. The [Blob management
+guide](https://vercel.com/docs/vercel-blob/manage-blob-storage) distinguishes
+using an explicit store credential from its project-based creation example;
+neither demonstrates issuance or revocation for an unconnected KSW store.
+Runtime env delivery is a proposed mechanism, not proof of noninheritance.
+
+Consolidate these private decisions before requesting a fresh Tier C window.
+Record pass/fail and the approver, not tokens, account figures or secret values:
+
+1. Confirm the KSW plan, current-cycle headroom and region; approve the time
+   and spend caps and name the operator who will stop writes at the threshold.
+2. Confirm an independent public store credential can be issued and revoked
+   without linking the project. Identify the scoped database writer, private
+   delivery path and how to prove that builds, prior releases, Preview and a
+   redeploy cannot inherit either secret. Use harmless markers before secrets.
+3. Identify the known-good rollback deployment and independent encrypted
+   recovery destination. Specify authority for the one hosted synthetic window,
+   revocation/restore, and whether promotion of the exact verified deployment
+   requires a separate decision. Without evidence and explicit scope: NO GO.
+
 ## One bounded execution window
 
 1. **Pin code and alias behavior.** Record current main, canonical deployment ID/source and rollback eligibility privately. Confirm both the accepted code diff and exact reviewed checkpoint tree. Before merge, prevent automatic promotion of a main-branch build: use an explicitly authorized staging/auto-alias control, independently confirm canonical still serves the prior ID. A one-off skip flag does not suppress an independent Git-triggered deployment. If no safe control, stop before merge. After authorized merge obtain actual merge SHA **M** and verify its tree equals the reviewed checkpoint tree and migration digest below. Conflict resolution, unexpected diff or changed base needs re-review.
