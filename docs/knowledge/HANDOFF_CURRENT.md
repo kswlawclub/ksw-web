@@ -1,8 +1,8 @@
 # Current handoff
 
-**PR #50 re-review:** legacy direct Gallery writes are denied in the isolated candidate; new writes require the controlled service-only functions. [Operational fence and rollback checklist](MEDIA_LIBRARY.md#legacy-deployment-fence-release-blocked-pending-operational-evidence). Production release remains blocked until all legacy upload/delete entry points are denied and drained. No live fence or release attempted. Independent review next.
+**Current: [#49](https://github.com/kswlawclub/ksw-web/issues/49), managed public media on Vercel Blob.** New Admin library and four independent private draft placements; legacy Gallery and public Home remain on the main implementation. [Candidate contract, proof limits and recovery](MEDIA_LIBRARY.md). Next: independent Tier C review of the exact HEAD in [draft PR #50](https://github.com/kswlawclub/ksw-web/pull/50). No store, hosted binding, SQL, merge or Production activation authorized.
 
-**Media Library V1.0 [#49](https://github.com/kswlawclub/ksw-web/issues/49): development candidate, not released.** [Model, isolated acceptance and recovery](MEDIA_LIBRARY.md). Draft references do not change Home. Review the exact PR SHA and migration digest before considering a separate Tier C release. No production import, schema or object change is included in this handoff.
+**Superseded:** Gallery-based candidate `a318261` was development PASS / Production NO GO. Its migration and WAF/drain runbook are not in the release manifest. [Read-only isolation decision](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7538205190) and [revised development authorization](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7539792162).
 
 **[C / KSW Signature accepted as Design Standard V1.0](https://github.com/kswlawclub/ksw-web/pull/48#issuecomment-7508518747).** Accepted offline prototype at `050a148`, not a live Home release or physical-device UAT. Next: [Media Library V1.0 #49](https://github.com/kswlawclub/ksw-web/issues/49), isolated candidate first.
 

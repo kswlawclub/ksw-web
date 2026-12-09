@@ -4,7 +4,7 @@ import Image from "next/image";
 import {Plus,RefreshCw,Save,Archive,X} from "lucide-react";
 import {MediaPicker} from "@/components/admin-media-picker";
 import {categories,placements,type Asset,type Library,type MediaResult,type Slot} from "@/lib/gallery-media";
-import {archiveGalleryMedia,listGalleryItems,saveGalleryMedia,selectDraftMedia} from "./actions";
+import {archiveManagedMedia,listManagedMedia,saveManagedMedia,selectDraftMedia} from "./actions";
 
 const button="inline-flex min-h-11 items-center justify-center gap-2 rounded border px-3 text-sm font-semibold disabled:opacity-50";
 const primary=button+" border-[#10283e] bg-[#10283e] text-white";
@@ -29,7 +29,7 @@ export function MediaWorkspace({initial}:{initial:MediaResult<Library>}){
     lock.current=true;setBusy(true);resetAlerts();
     try {
       if(task){const res=await task();if(!res.ok){setError(res.error);return}closeForm();setMessage(success)}
-      const fresh=await listGalleryItems();
+      const fresh=await listManagedMedia();
       if(fresh.ok){setLibrary(fresh.data);setPick(undefined)}
       else {setError(fresh.error);setLibrary(null)}
     }catch{setError("ตรวจสถานะไม่สำเร็จ กรุณาโหลดคลังอีกครั้งก่อนบันทึกซ้ำ")}
@@ -68,7 +68,7 @@ export function MediaWorkspace({initial}:{initial:MediaResult<Library>}){
         const input=e.currentTarget.elements.namedItem("file") as HTMLInputElement;
         if(!input.files?.length)data.delete("file");
         if(editing){data.set("id",editing.id);data.set("revision",String(editing.media_revision))}
-        void run(()=>saveGalleryMedia(data),"บันทึกภาพแล้ว")}}>
+        void run(()=>saveManagedMedia(data),"บันทึกภาพแล้ว")}}>
         <div className="min-h-0 overflow-y-auto overscroll-contain">
         <fieldset disabled={busy} className="grid min-w-0 gap-3 px-4 py-3">
           <label>ชื่อ / คำอธิบายภาพ<input autoFocus name="title" maxLength={240} required defaultValue={editing?.title} className={field}/></label>
@@ -79,19 +79,16 @@ export function MediaWorkspace({initial}:{initial:MediaResult<Library>}){
               previewRef.current=f?URL.createObjectURL(f):"";setPreview(previewRef.current)}}/></label>
           {(preview||editing?.thumbnail_url)&&<Image unoptimized width={160} height={96} alt="ภาพตัวอย่าง" src={preview||editing?.thumbnail_url||""} className="h-24 max-w-full rounded object-contain"/>}
           {editing&&<p className="text-sm text-slate-600">เปลี่ยนไฟล์แล้วทุกตำแหน่งที่อ้างภาพนี้จะใช้ภาพใหม่</p>}
-          <label>ลำดับใน Gallery<input type="number" name="sort_order" defaultValue={editing?.sort_order??""} className={field}/></label>
-          <label><input type="checkbox" name="approved" defaultChecked={editing?.media_state==="ready"} required={editing?.media_state!=="legacy"}/> ยืนยันว่าเป็นภาพที่อนุญาตให้ใช้บนเว็บสาธารณะ</label>
-          <label><input type="checkbox" name="is_active" defaultChecked={editing?.is_active}/> แสดงภาพใน Gallery</label>
-          <label><input type="checkbox" name="is_featured" defaultChecked={editing?.is_featured}/> ภาพเด่นใน Gallery</label>
-          <p className="text-sm text-slate-600">การซ่อนจาก Gallery ไม่ทำให้ลิงก์ภาพเป็นส่วนตัว ห้ามอัปโหลดเอกสารหรือภาพส่วนบุคคลที่ไม่ได้รับอนุญาต</p>
+          <label><input type="checkbox" name="approved" defaultChecked={editing?.media_state==="ready"} required/> ยืนยันว่าเป็นภาพที่อนุญาตให้ใช้บนเว็บสาธารณะ</label>
+          <p className="text-sm text-slate-600">ผู้ที่มีลิงก์สามารถเปิดภาพได้ แม้ยังไม่ได้ใช้ในหน้าร่าง ห้ามอัปโหลดเอกสารหรือภาพส่วนบุคคลที่ไม่ได้รับอนุญาต</p>
         </fieldset>
         </div>
         <div className="shrink-0 border-t bg-white px-4 py-2">
           {feedback}<div className="flex flex-wrap justify-between gap-2">
             <button disabled={busy} className={primary}><Save size={16}/>{busy?"กำลังบันทึก…":"บันทึกภาพ"}</button>
             {editing&&editing.media_state!=="archived"&&<button disabled={busy} type="button" className={button} onClick={()=>{
-              if(window.confirm("เก็บภาพเข้าคลังและหยุดแสดงใน Gallery? ไฟล์เดิมจะไม่ถูกลบ"))
-                void run(()=>archiveGalleryMedia(editing.id,editing.media_revision),"เก็บภาพเข้าคลังแล้ว");
+              if(window.confirm("หยุดใช้ภาพนี้ในตำแหน่งร่างใหม่? ไฟล์เดิมจะไม่ถูกลบ"))
+                void run(()=>archiveManagedMedia(editing.id,editing.media_revision),"เก็บภาพเข้าคลังแล้ว");
             }}><Archive size={16}/>เก็บเข้าคลัง</button>}</div>
         </div>
       </form></dialog>}

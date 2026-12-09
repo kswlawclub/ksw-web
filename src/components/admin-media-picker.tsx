@@ -29,8 +29,8 @@ export function MediaPicker({items,slots,choosing,selected,onPick,disabled=false
             <span className="grid size-20 shrink-0 place-items-center bg-slate-100"><ImageIcon aria-label="ไม่มีภาพย่อที่ตรวจสอบได้"/></span>}
           <span className="min-w-0 self-center [overflow-wrap:anywhere]">
             <strong className="block">{item.title}</strong>
-            <span className="block text-xs text-slate-600">{categories[item.category as keyof typeof categories]??item.category} · {item.is_active?"แสดงใน Gallery":"ไม่แสดงใน Gallery"}</span>
-            <span className="block text-xs">{item.media_state==="archived"?"เก็บเข้าคลังแล้ว":item.media_state==="legacy"?"รอยืนยันสิทธิ์ใช้ซ้ำ":"พร้อมใช้ซ้ำ"}{usage.length?" · "+usage.map(s=>placements[s.slot]).join(", "):""}</span>
+            <span className="block text-xs text-slate-600">{categories[item.category as keyof typeof categories]??item.category}</span>
+            <span className="block text-xs">{item.media_state==="archived"?"เก็บเข้าคลังแล้ว":"พร้อมใช้ซ้ำ"}{usage.length?" · "+usage.map(s=>placements[s.slot]).join(", "):""}</span>
           </span>
         </button></li>;
       })}</ul>}

@@ -1,5 +1,7 @@
 # Decision log
 
+9 Dec 2026: [#49 revised scope](https://github.com/kswlawclub/ksw-web/issues/49) makes new managed public images independent of existing Gallery on both sides: isolated Blob credentials and an unexposed PostgreSQL schema with a dedicated writer. No legacy import, Gallery publication or public Home binding. The [isolation assessment](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7538205190) supersedes the old Gallery fence/drain release plan; the prior NO GO stands. Hosted enforcement, restorable bytes and separate release authority are still gates, not conclusions from mock tests. See [contract](MEDIA_LIBRARY.md).
+
 8 Dec 2026: [PR #50 independent review](https://github.com/kswlawclub/ksw-web/pull/50#issuecomment-7509524302) separates two controls: deny direct row writes even to legacy service-role clients, and independently fence/drain deployed legacy Storage writers before any release or rollback. Local database denial is not evidence of live Storage containment.
 
 8 Dec 2026: [#49](https://github.com/kswlawclub/ksw-web/issues/49) reuses the Gallery UUID as media identity. Public Gallery publication, approval for reuse and draft placement are independent. Archive instead of deleting; retain old object versions on replacement. No new bucket, public draft API or live Home editing. See [scope and recovery](MEDIA_LIBRARY.md).

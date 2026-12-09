@@ -1,122 +1,256 @@
 "use server";
 
-import sharp from "sharp";
-import {randomUUID} from "node:crypto";
-import {requireAdminSession} from "@/lib/admin-server-auth";
-import {getSupabaseAdmin} from "@/lib/supabase-admin";
-import {uploadProcessedImageVariants,validateImageFile} from "@/lib/admin-storage-images";
-import {bucket,categories,placements,revision,uuid,variantPaths,type Asset,type Library,type MediaResult,type Slot} from "@/lib/gallery-media";
+import {
+  imagePathFromPublicUrl,
+  safeImageSlug,
+  uploadProcessedImageVariants,
+} from "@/lib/admin-storage-images";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { requireAdminSession } from "@/lib/admin-server-auth";
 
-type Client=NonNullable<ReturnType<typeof getSupabaseAdmin>>;
-const fields="id,title,category,image_url,thumbnail_url,sort_order,is_featured,is_active,media_state,media_revision";
-const stale="ข้อมูลเปลี่ยนแล้ว กรุณาโหลดคลังอีกครั้ง";
-class MediaError extends Error {}
-function reject(message:string):never {throw new MediaError(message)}
-async function admin<T>(work:(db:Client)=>Promise<T>):Promise<MediaResult<T>>{
+type GalleryCategory =
+  | "team-photo"
+  | "matchday"
+  | "team-spirit"
+  | "sideline"
+  | "community"
+  | "training"
+  | "other";
+
+type GalleryPayload = {
+  title: string;
+  category: GalleryCategory;
+  image_url: string;
+  thumbnail_url: string;
+  sort_order: number | null;
+  is_featured: boolean;
+  is_active: boolean;
+};
+
+type ActionResult = {
+  ok: boolean;
+  error?: string;
+};
+
+type UploadResult = ActionResult & {
+  publicUrl?: string;
+  thumbnailUrl?: string;
+  path?: string;
+  thumbnailPath?: string;
+};
+
+type GalleryItem = {
+  id: string;
+  title: string;
+  category: GalleryCategory;
+  image_url: string;
+  thumbnail_url: string | null;
+  sort_order: number | null;
+  is_featured: boolean;
+  is_active: boolean;
+  created_at: string;
+};
+
+type GalleryListResult = ActionResult & {
+  items?: GalleryItem[];
+};
+
+const bucketName = "gallery-images";
+const maxImageSize = 5 * 1024 * 1024;
+
+function getAdminClient() {
+  const supabase = getSupabaseAdmin();
+
+  if (!supabase) {
+    return {
+      supabase: null,
+      error: "SUPABASE_SERVICE_ROLE_KEY is missing or Supabase URL is not configured.",
+    };
+  }
+
+  return { supabase, error: "" };
+}
+
+function validatePayload(payload: GalleryPayload) {
+  if (!payload.title.trim()) {
+    return "Title is required.";
+  }
+
+  if (!payload.category) {
+    return "Category is required.";
+  }
+
+  if (!payload.image_url) {
+    return "Image is required.";
+  }
+
+  return "";
+}
+
+function pathFromPublicUrl(publicUrl: string) {
+  return imagePathFromPublicUrl(bucketName, publicUrl);
+}
+
+export async function uploadGalleryImage(formData: FormData): Promise<UploadResult> {
   await requireAdminSession();
-  try {
-    if(process.env.VERCEL_ENV==="preview")reject("คลังสื่อใน Preview ปิดการเชื่อมต่อข้อมูลจริง");
-    const db=getSupabaseAdmin();
-    if(!db)reject("ไม่สามารถเชื่อมต่อคลังสื่อ");
-    return {ok:true,data:await work(db)};
-  } catch(e){
-    return {ok:false,error:e instanceof MediaError?e.message:"ดำเนินการไม่สำเร็จ กรุณาโหลดคลังเพื่อตรวจสถานะก่อนลองใหม่"};
+
+  const file = formData.get("file");
+  const category = String(formData.get("category") ?? "other");
+
+  if (!(file instanceof File)) {
+    return { ok: false, error: "Please choose an image file." };
   }
-}
-function base(db:Client){
-  return db.storage.from(bucket).getPublicUrl("full/probe.webp").data.publicUrl.slice(0,-"full/probe.webp".length);
-}
-async function current(db:Client,id:string,version:number){
-  if(!uuid(id)||!revision(version))reject(stale);
-  const {data,error}=await db.from("gallery_items").select(fields).eq("id",id).eq("media_revision",version).maybeSingle();
-  if(error||!data)reject(stale);
-  return data as Asset;
-}
-async function verifyVariants(db:Client,image:string,thumb:string|null){
-  const paths=variantPaths(image,thumb,base(db));
-  if(!paths)reject("ภาพนี้ไม่ใช่คู่ไฟล์ของคลังสโมสร กรุณาเลือกไฟล์ภาพใหม่");
-  for(const path of paths){
-    const {data,error}=await db.storage.from(bucket).info(path);
-    if(error||!data||(data.contentType??data.metadata?.mimetype)!=="image/webp"||
-        !((data.size??data.metadata?.size??0)>0))reject("ไม่พบไฟล์ภาพและภาพย่อที่พร้อมใช้งานครบทั้งคู่");
+
+  const { supabase, error } = getAdminClient();
+
+  if (!supabase) {
+    return { ok: false, error };
   }
+
+  const safeCategory = category.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "gallery";
+  const timestamp = Date.now();
+  const slug = safeImageSlug(file.name || safeCategory, "gallery");
+  const fullPath = `full/${timestamp}-${slug}.webp`;
+  const thumbnailPath = `thumb/${timestamp}-${slug}.webp`;
+  const uploadResult = await uploadProcessedImageVariants({
+    bucketName,
+    file,
+    maxFileSize: maxImageSize,
+    maxFileSizeLabel: "5MB",
+    supabase,
+    variants: [
+      { key: "full", path: fullPath, width: 1600 },
+      { key: "thumbnail", path: thumbnailPath, width: 500 },
+    ],
+  });
+
+  if (!uploadResult.ok || !uploadResult.uploads?.full || !uploadResult.uploads.thumbnail) {
+    return { ok: false, error: uploadResult.error ?? "Image upload failed." };
+  }
+
+  return {
+    ok: true,
+    path: fullPath,
+    thumbnailPath,
+    publicUrl: uploadResult.uploads.full.publicUrl,
+    thumbnailUrl: uploadResult.uploads.thumbnail.publicUrl,
+  };
 }
-export async function listGalleryItems():Promise<MediaResult<Library>>{
-  return admin(async db=>{
-    const slots=await db.from("media_draft_slots").select("slot,asset_id,revision").order("slot");
-    if(slots.error||slots.data?.length!==Object.keys(placements).length)reject("โหลดตำแหน่งร่างไม่สำเร็จ");
-    const items:Asset[]=[];
-    for(let start=0;;start+=200){
-      const {data,error}=await db.from("gallery_items").select(fields).order("sort_order",{ascending:true,nullsFirst:false})
-        .order("created_at",{ascending:false}).order("id").range(start,start+199);
-      if(error||!data)reject("โหลดคลังภาพไม่สำเร็จ");
-      for(const item of data as Asset[]){
-        // Unverified legacy URLs are never fetched by the Admin picker.
-        const safe={...item,title:item.title||"ภาพไม่มีชื่อ",category:item.category||"other"};
-        items.push(variantPaths(item.image_url,item.thumbnail_url,base(db))?safe:{...safe,image_url:"",thumbnail_url:null});
-      }
-      if(data.length<200)break;
+
+export async function listGalleryItems(): Promise<GalleryListResult> {
+  await requireAdminSession();
+
+  const { supabase, error } = getAdminClient();
+
+  if (!supabase) {
+    return { ok: false, error };
+  }
+
+  const result = await supabase
+    .from("gallery_items")
+    .select("id, title, category, image_url, thumbnail_url, sort_order, is_featured, is_active, created_at")
+    .order("sort_order", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: false });
+
+  if (result.error) {
+    console.error("admin gallery list failed", result.error);
+    return { ok: false, error: result.error.message };
+  }
+
+  return {
+    ok: true,
+    items: (result.data ?? []) as GalleryItem[],
+  };
+}
+
+export async function createGalleryItem(payload: GalleryPayload): Promise<ActionResult> {
+  await requireAdminSession();
+
+  const validationError = validatePayload(payload);
+
+  if (validationError) {
+    return { ok: false, error: validationError };
+  }
+
+  const { supabase, error } = getAdminClient();
+
+  if (!supabase) {
+    return { ok: false, error };
+  }
+
+  const result = await supabase.from("gallery_items").insert(payload);
+
+  if (result.error) {
+    console.error("admin gallery insert failed", result.error);
+    return { ok: false, error: result.error.message };
+  }
+
+  return { ok: true };
+}
+
+export async function updateGalleryItem(
+  id: string,
+  payload: GalleryPayload,
+): Promise<ActionResult> {
+  await requireAdminSession();
+
+  const validationError = validatePayload(payload);
+
+  if (validationError) {
+    return { ok: false, error: validationError };
+  }
+
+  const { supabase, error } = getAdminClient();
+
+  if (!supabase) {
+    return { ok: false, error };
+  }
+
+  const result = await supabase.from("gallery_items").update(payload).eq("id", id);
+
+  if (result.error) {
+    console.error("admin gallery update failed", result.error);
+    return { ok: false, error: result.error.message };
+  }
+
+  return { ok: true };
+}
+
+export async function deleteGalleryItemById(
+  id: string,
+  imageUrl: string,
+  thumbnailUrl?: string | null,
+): Promise<ActionResult> {
+  await requireAdminSession();
+
+  const { supabase, error } = getAdminClient();
+
+  if (!supabase) {
+    return { ok: false, error };
+  }
+
+  const result = await supabase.from("gallery_items").delete().eq("id", id);
+
+  if (result.error) {
+    console.error("admin gallery delete failed", result.error);
+    return { ok: false, error: result.error.message };
+  }
+
+  const objectPaths = Array.from(
+    new Set([pathFromPublicUrl(imageUrl), thumbnailUrl ? pathFromPublicUrl(thumbnailUrl) : ""]),
+  ).filter(Boolean);
+
+  if (objectPaths.length > 0) {
+    const storageResult = await supabase.storage.from(bucketName).remove(objectPaths);
+
+    if (storageResult.error) {
+      console.error("admin gallery storage delete failed", storageResult.error);
+      return {
+        ok: false,
+        error: "Gallery row was deleted, but the storage image could not be removed.",
+      };
     }
-    return {items,slots:slots.data};
-  });
-}
-export async function saveGalleryMedia(form:FormData){
-  return admin(async db=>{
-    const title=String(form.get("title")??"").trim(), category=String(form.get("category")??"");
-    const rawOrder=String(form.get("sort_order")??"").trim(),sort_order=rawOrder===""?null:Number(rawOrder);
-    if(!title||title.length>240||!Object.hasOwn(categories,category))reject("ระบุชื่อภาพและหมวดหมู่ให้ถูกต้อง");
-    if(sort_order!==null&&(!Number.isInteger(sort_order)||Math.abs(sort_order)>2147483647))reject("ลำดับต้องเป็นจำนวนเต็ม");
-    const id=String(form.get("id")??""),old=id?await current(db,id,Number(form.get("revision"))):null;
-    const file=form.get("file"), hasFile=file instanceof File&&file.size>0;
-    if(file instanceof File&&file.size===0&&file.name)reject("ไฟล์ภาพว่าง");
-    const approved=form.get("approved")==="on",is_active=form.get("is_active")==="on",is_featured=form.get("is_featured")==="on";
-    if((!old||hasFile||old.media_state==="archived"||(!old.is_active&&is_active))&&!approved)
-      reject("กรุณายืนยันว่าภาพนี้ได้รับอนุญาตให้ใช้บนเว็บไซต์สาธารณะ");
-    let image_url=old?.image_url??"",thumbnail_url=old?.thumbnail_url??null;
-    if(hasFile){
-      // Fail before touching Storage if the reviewed migration is not installed.
-      if(!old){
-        const {data,error}=await db.from("media_draft_slots").select("slot").eq("slot","home.hero").maybeSingle();
-        if(error||!data)reject("คลังสื่อยังไม่พร้อมอัปโหลด");
-      }
-      if(validateImageFile(file,5*1024*1024,"5 MB"))reject("เลือก PNG, JPEG หรือ WebP ขนาดไม่เกิน 5 MB");
-      let format;
-      try {format=(await sharp(Buffer.from(await file.arrayBuffer()),{limitInputPixels:40_000_000}).metadata()).format}
-      catch {reject("ไม่สามารถอ่านไฟล์ภาพนี้ได้")}
-      if(!format||!["png","jpeg","webp"].includes(format)||file.type!=="image/"+format)reject("ชนิดข้อมูลไม่ตรงกับไฟล์ภาพ");
-      const name=randomUUID()+".webp";
-      const result=await uploadProcessedImageVariants({supabase:db,bucketName:bucket,file,maxFileSize:5*1024*1024,maxFileSizeLabel:"5 MB",
-        variants:[{key:"full",width:1600,path:"full/"+name},{key:"thumb",width:500,path:"thumb/"+name}]});
-      if(!result.ok||!result.uploads?.full||!result.uploads.thumb)reject("อัปโหลดภาพไม่ครบ ข้อมูลภาพเดิมยังไม่เปลี่ยน");
-      image_url=result.uploads.full.publicUrl;thumbnail_url=result.uploads.thumb.publicUrl;
-    } else if(!old)reject("กรุณาเลือกไฟล์ภาพ");
-    const media_state=approved?"ready":old!.media_state;
-    if(media_state==="ready")await verifyVariants(db,image_url,thumbnail_url);
-    const payload={title,category,image_url,thumbnail_url,sort_order,is_featured,is_active,media_state};
-    const written=await db.rpc("write_gallery_media",{p_id:old?.id??null,p_revision:old?.media_revision??null,p_changes:payload});
-    if(written.error||!written.data)reject("บันทึกไม่สำเร็จหรือข้อมูลเปลี่ยนแล้ว กรุณาโหลดคลังอีกครั้ง");
-    return written.data as string;
-  });
-}
-export async function archiveGalleryMedia(id:string,version:number){
-  return admin(async db=>{
-    await current(db,id,version);
-    const {error,data}=await db.rpc("write_gallery_media",{p_id:id,p_revision:version,p_changes:null});
-    if(error?.code==="23503")reject("ยังมีตำแหน่งใช้ภาพนี้ กรุณาเปลี่ยนหรือถอนการเลือกก่อน");
-    if(error||!data)reject(stale);
-    return null;
-  });
-}
-export async function selectDraftMedia(slot:Slot,slotVersion:number,id:string|null,assetVersion:number|null){
-  return admin(async db=>{
-    if(!Object.hasOwn(placements,slot)||!revision(slotVersion))reject(stale);
-    if(id!==null){
-      const asset=await current(db,id,assetVersion??0);
-      if(asset.media_state!=="ready")reject("ภาพนี้ยังไม่พร้อมให้เลือกใช้");
-      await verifyVariants(db,asset.image_url,asset.thumbnail_url);
-    }
-    const {error}=await db.rpc("select_draft_media",{p_slot:slot,p_slot_revision:slotVersion,p_asset:id,p_asset_revision:assetVersion});
-    if(error)reject(stale);
-    return null;
-  });
+  }
+
+  return { ok: true };
 }
