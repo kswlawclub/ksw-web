@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { AnalyticsPageView } from "@/components/analytics-page-view";
 import { AnalyticsSponsorLink } from "@/components/analytics-sponsor-link";
+import { SignatureJournal, SignatureOpening } from "@/components/home-signature";
+import signatureStyles from "@/components/home-signature.module.css";
 import { LiveCountdown } from "@/components/live-countdown";
 import { TeamLogo } from "@/components/team-logo";
 import {
@@ -521,99 +523,36 @@ export default async function Home() {
   );
 
   return (
-    <main className="flex min-h-screen flex-col overflow-x-hidden bg-[#061426] text-slate-100">
+    <main className={`${signatureStyles.home} flex min-h-screen flex-col text-slate-100`}>
       <AnalyticsPageView />
       <style>
         {`
-          @keyframes kswHeroLogoFloat {
-            0%, 100% { transform: translateY(0) scale(1); }
-            50% { transform: translateY(-8px) scale(1.012); }
-          }
           @keyframes kswLivePulse {
             0%, 100% { opacity: 0.72; transform: scale(0.92); box-shadow: 0 0 0 0 rgba(244, 213, 138, 0.28); }
             50% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 6px rgba(244, 213, 138, 0); }
-          }
-          .ksw-hero-logo {
-            animation: kswHeroLogoFloat 8s ease-in-out infinite;
-            will-change: transform;
           }
           .ksw-live-dot {
             animation: kswLivePulse 2.4s ease-in-out infinite;
           }
           @media (prefers-reduced-motion: reduce) {
-            .ksw-hero-logo,
             .ksw-live-dot {
               animation: none;
             }
           }
         `}
       </style>
-      <section className="relative overflow-hidden border-b border-[#d8ad45]/30 bg-[#061426]">
-        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(118deg,#061426_0%,#071c34_50%,#0b2745_100%)]" />
-        <div aria-hidden="true" className="absolute inset-0 opacity-35 [background-image:repeating-linear-gradient(115deg,transparent_0,transparent_31px,rgba(244,213,138,0.11)_32px,transparent_33px)]" />
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#d8ad45]/70 to-transparent" />
-        <div className="relative mx-auto grid w-full max-w-7xl items-center gap-9 px-4 py-11 sm:px-6 sm:py-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(360px,0.9fr)] lg:gap-12 lg:px-10 lg:py-16">
-          <div className="min-w-0 lg:max-w-2xl">
-            <p className="mb-4 flex items-center gap-3 text-xs font-black uppercase tracking-[0.16em] text-[#d8ad45] sm:text-sm">
-              <span aria-hidden="true" className="h-px w-8 shrink-0 bg-[#d8ad45]" />
-              <span>KHLONG SAM WA LAWYERS CLUB</span>
-            </p>
-            <h1 className="max-w-4xl text-5xl font-black leading-[0.94] text-white sm:text-6xl lg:text-7xl">
-              KSW L.C.
-            </h1>
-            <p className="mt-4 max-w-[34rem] text-lg font-black uppercase leading-7 text-[#f4d58a] sm:text-xl sm:leading-8">
-              WHERE LAWYERS PLAY BEYOND THE COURTROOM
-            </p>
-            <p className="mt-5 max-w-[34rem] text-base leading-7 text-slate-200 sm:text-lg sm:leading-8">
-              ชุมชนฟุตบอลนักกฎหมายที่รวมการแข่งขัน มิตรภาพ และเครือข่ายวิชาชีพไว้ในสนามเดียวกัน
-            </p>
-            <div className="mt-6 max-w-[34rem] border-l-2 border-[#d8ad45]/70 pl-4">
-              <span className="inline-flex max-w-full rounded-full border border-[#d8ad45]/35 bg-[#d8ad45]/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.12em] text-[#f4d58a] shadow-sm shadow-black/20 sm:text-xs">
-                {competitionStatusLabel(competitionStatus)} · {competitionTypeLabel(competitionType)}
-              </span>
-              <p className="mt-2 text-sm font-bold leading-6 text-slate-200">
-                {competitionName} · {allParticipants.length} ทีม · {isPrimaryCompetitionComingSoon ? startsInLabel(primaryCompetitionStartsInDays) : featuredPhase}
-              </p>
-            </div>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <Link
-                className="inline-flex min-h-12 items-center justify-center rounded-md border border-[#f4d58a]/60 bg-[#d8ad45] px-5 py-3 text-sm font-black text-[#061426] shadow-lg shadow-[#d8ad45]/20 transition duration-200 hover:-translate-y-0.5 hover:bg-[#f4d58a] hover:shadow-xl hover:shadow-[#d8ad45]/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4d58a]"
-                href={heroPrimaryHref}
-              >
-                {heroPrimaryLabel}
-              </Link>
-              <Link
-                className="inline-flex min-h-12 items-center justify-center rounded-md border border-[#d8ad45]/45 bg-white/[0.04] px-5 py-3 text-sm font-black text-[#f4d58a] transition duration-200 hover:-translate-y-0.5 hover:bg-white/[0.1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4d58a]"
-                href="/partners"
-              >
-                Partner With KSW
-              </Link>
-            </div>
-            {!configured ? (
-              <p className="mt-6 inline-flex max-w-full rounded-md border border-[#d8ad45]/50 bg-[#d8ad45]/10 px-4 py-3 text-sm text-[#f4d58a] sm:mt-8">
-                Live competition data could not be fully loaded
-                {homeDataErrors.length
-                  ? ` (${homeDataErrors.map((error) => error.source).join(", ")})`
-                  : ""}
-                .
-              </p>
-            ) : null}
-          </div>
-
-          <div className="relative order-2 mx-auto flex w-full max-w-[15rem] min-w-0 items-center justify-center pt-1 sm:max-w-[18rem] lg:max-w-[22rem] lg:pt-0">
-              <div aria-hidden="true" className="absolute inset-x-1 inset-y-5 border border-[#d8ad45]/35" />
-              <div aria-hidden="true" className="absolute inset-x-5 inset-y-0 border border-white/10" />
-              <div aria-hidden="true" className="absolute inset-8 bg-[radial-gradient(ellipse_at_center,rgba(216,173,69,0.22),transparent_68%)] blur-2xl" />
-              <div aria-hidden="true" className="absolute -left-3 top-1/2 h-px w-10 bg-[#d8ad45]/70 lg:-left-8 lg:w-16" />
-              <div aria-hidden="true" className="absolute -right-3 top-1/2 h-px w-10 bg-[#d8ad45]/70 lg:-right-8 lg:w-16" />
-              <img
-                alt="KSW L.C. logo"
-                className="ksw-hero-logo relative z-10 max-h-[235px] w-full object-contain drop-shadow-[0_20px_40px_rgba(216,173,69,0.3)] sm:max-h-[275px] lg:max-h-[310px]"
-                src={logoUrl}
-              />
-          </div>
-        </div>
-      </section>
+      <SignatureOpening logoUrl={logoUrl} primaryHref={heroPrimaryHref} primaryLabel={heroPrimaryLabel}>
+        <p className={signatureStyles.competitionLine}>
+          <strong>{competitionStatusLabel(competitionStatus)} · {competitionTypeLabel(competitionType)}</strong>
+          <span>{competitionName} · {allParticipants.length} ทีม · {isPrimaryCompetitionComingSoon ? startsInLabel(primaryCompetitionStartsInDays) : featuredPhase}</span>
+        </p>
+        {!configured ? (
+          <p className={signatureStyles.dataNotice}>
+            Live competition data could not be fully loaded
+            {homeDataErrors.length ? ` (${homeDataErrors.map((error) => error.source).join(", ")})` : ""}.
+          </p>
+        ) : null}
+      </SignatureOpening>
 
       {currentCompetition ? (
         <section className="order-2 bg-slate-100">
@@ -684,82 +623,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="gallery" className="order-4 bg-gradient-to-br from-[#071b31] via-[#0b2745] to-[#061426]">
-        <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-          <div className="mb-7 max-w-3xl">
-            <p className="text-xs font-black uppercase tracking-[0.22em] text-[#d8ad45]">
-              KSW HIGHLIGHTS
-            </p>
-            <h2 className="mt-3 text-3xl font-black text-white sm:text-4xl">
-              Life at KSW
-            </h2>
-            <p className="mt-3 text-base leading-7 text-slate-300">
-              ภาพบรรยากาศการแข่งขัน มิตรภาพ และชีวิตของชมรมฟุตบอลนักกฎหมายคลองสามวา
-            </p>
-          </div>
-          <div className="grid gap-4 lg:grid-cols-[1.35fr_0.85fr]">
-            <article className="group relative min-h-[360px] overflow-hidden rounded-lg border border-[#d8ad45]/25 shadow-2xl shadow-black/30">
-              <img
-                alt="KSW matchday action"
-                className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105"
-                src="/images/ksw-highlights/highlight-action.jpg"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#061426]/92 via-[#061426]/25 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
-                <div className="mb-4 h-0.5 w-14 rounded-full bg-[#d8ad45]" />
-                <h3 className="text-2xl font-black text-white">Matchday Intensity</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-200">
-                  จังหวะการแข่งขันที่สะท้อนหัวใจของทีม
-                </p>
-              </div>
-            </article>
-            <div className="grid gap-4">
-              {[
-                [
-                  "/images/ksw-highlights/highlight-matchday.jpg",
-                  "Sideline Energy",
-                  "บรรยากาศข้างสนามและแรงสนับสนุนจากทีม",
-                ],
-                [
-                  "/images/ksw-highlights/highlight-team-huddle.jpg",
-                  "Team Spirit",
-                  "รวมพลัง ก่อนลงสนาม",
-                ],
-                [
-                  "/images/ksw-highlights/highlight-celebration.jpg",
-                  "Beyond The Game",
-                  "มิตรภาพที่เกิดขึ้นนอกเหนือจากการแข่งขัน",
-                ],
-              ].map(([image, title, caption]) => (
-                <article
-                  className="group relative min-h-[180px] overflow-hidden rounded-lg border border-white/10 shadow-xl shadow-black/20 transition-shadow hover:shadow-[#d8ad45]/15"
-                  key={title}
-                >
-                  <img
-                    alt={title}
-                    className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    src={image}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#061426]/90 via-[#061426]/40 to-transparent" />
-                  <div className="absolute inset-y-0 left-0 flex max-w-[80%] flex-col justify-end p-4">
-                    <div className="mb-3 h-0.5 w-10 rounded-full bg-[#d8ad45]" />
-                    <h3 className="text-lg font-black text-white">{title}</h3>
-                    <p className="mt-1 text-sm leading-6 text-slate-200">{caption}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-          <div className="mt-7">
-            <a
-              className="inline-flex items-center justify-center rounded-md border border-[#d8ad45]/55 bg-white/[0.04] px-5 py-3 text-sm font-black text-[#f4d58a] shadow-lg shadow-black/15 transition-colors hover:bg-[#d8ad45]/10"
-              href="/gallery"
-            >
-              View Gallery
-            </a>
-          </div>
-        </div>
-	      </section>
+      <SignatureJournal />
 
       {sortedScheduledMatches.length ? (
         <section className="order-3 bg-slate-100">
@@ -1319,20 +1183,16 @@ export default async function Home() {
         </section>
       ) : null}
 
-      <section id="sponsors" className="order-6 bg-gradient-to-br from-[#071b31] via-[#0b2745] to-[#061426]">
-        <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-        <div className="min-w-0 rounded-lg border border-[#d8ad45]/25 bg-white/[0.08] p-6 shadow-2xl shadow-black/30 backdrop-blur sm:p-8">
-          <div className="grid gap-8 lg:grid-cols-[0.92fr_1.08fr] lg:items-start">
+      <section id="sponsors" className={signatureStyles.partners} aria-labelledby="signature-partners">
+        <div className={`${signatureStyles.wrap} ${signatureStyles.partnerLayout}`}>
           <div>
-          <p className="text-xs font-black uppercase tracking-[0.22em] text-[#d8ad45]">
-            KSW Partnership
-          </p>
-          <h2 className="mt-3 text-3xl font-black text-white">Partners & Supporters</h2>
-          <p className="mt-4 max-w-xl text-sm leading-7 text-slate-200">
+          <p className={signatureStyles.kicker} lang="en">CLUB PARTNERS</p>
+          <h2 id="signature-partners">พันธมิตรของชมรม</h2>
+          <p className={signatureStyles.partnerIntro}>
             สนับสนุน KSW L.C. คือการเป็นส่วนหนึ่งของชุมชนฟุตบอลนักกฎหมายที่เชื่อมโยงมิตรภาพ
             เครือข่ายวิชาชีพ และกิจกรรมการแข่งขันตลอดฤดูกาล
           </p>
-          <div className="mt-6 grid gap-3">
+          <ul className={signatureStyles.partnerBenefits}>
             {[
               [
                 "Brand Visibility",
@@ -1347,32 +1207,20 @@ export default async function Home() {
                 "เชื่อมแบรนด์เข้ากับกิจกรรมการแข่งขันและภาพลักษณ์ของสโมสร",
               ],
             ].map(([title, body]) => (
-              <div
-                className="rounded-lg border border-white/10 bg-white/[0.07] p-4 shadow-lg shadow-black/15"
-                key={title}
-              >
-                <div className="mb-3 h-0.5 w-10 rounded-full bg-[#d8ad45]" />
-                <h3 className="font-black text-white">{title}</h3>
-                <p className="mt-1 text-sm leading-6 text-slate-300">{body}</p>
-              </div>
+              <li key={title}>
+                <h3 lang="en">{title}</h3>
+                <p>{body}</p>
+              </li>
             ))}
+          </ul>
+          <Link className={signatureStyles.textLink} href="/partners">รู้จักพันธมิตร</Link>
           </div>
-          <div className="mt-7">
-            <a
-              className="inline-flex items-center justify-center rounded-md bg-gradient-to-r from-[#d8ad45] to-[#f4d58a] px-5 py-3 text-sm font-black text-[#061426] shadow-lg shadow-[#d8ad45]/20 transition-transform hover:scale-[1.02]"
-              href="/partners"
-            >
-              Become a KSW Partner
-            </a>
-          </div>
-          </div>
-          <div className="rounded-[24px] border border-white/60 bg-[#fafafa] p-6 shadow-xl shadow-black/15 sm:p-8 lg:p-10">
-          <div className="space-y-8">
+          <div className={signatureStyles.wall}>
             {sponsorSections.map((section) => (
-              <div key={section.key}>
-                <p className="mb-4 text-center text-[10px] font-black uppercase tracking-[0.24em] text-[#061426]/60">
+              <div className={signatureStyles.tier} key={section.key}>
+                <h3 lang="en">
                   {section.label}
-                </p>
+                </h3>
                 <div className={section.wrapperClass}>
                   {section.items.map((sponsor, index) => {
                     const sponsorName = text(sponsor, ["name", "sponsor_name"], "YOUR LOGO");
@@ -1418,9 +1266,6 @@ export default async function Home() {
               </div>
             ))}
           </div>
-          </div>
-          </div>
-        </div>
         </div>
       </section>
     </main>
