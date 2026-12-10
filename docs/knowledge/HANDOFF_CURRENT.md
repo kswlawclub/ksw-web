@@ -1,5 +1,7 @@
 # Current handoff
 
+**Home Signature presentation: [Issue #54](https://github.com/kswlawclub/ksw-web/issues/54).** Apply approved Design C and Typography V1.0 on the existing Home loader, public images and sponsor wall. This replaces the stopped integrated release path for this Home task; no managed media, schema, storage, auth, or publishing changes are part of it. Deployment and Owner UAT are recorded on the issue.
+
 **[C / KSW Signature accepted as Design Standard V1.0](https://github.com/kswlawclub/ksw-web/pull/48#issuecomment-7508518747).** Accepted offline prototype at `050a148`, not a live Home release or physical-device UAT. Next: [Media Library V1.0 #49](https://github.com/kswlawclub/ksw-web/issues/49), isolated candidate first.
 
 **Finance #44 accepted.** [Owner visual UAT PASS](https://github.com/kswlawclub/ksw-web/pull/46#issuecomment-7484106759) covers the simplified closing label and per-transaction balance. [Release and signed-out smoke](https://github.com/kswlawclub/ksw-web/pull/45#issuecomment-7483976545) are separate evidence. No further Finance release, OTP or transaction testing is needed.

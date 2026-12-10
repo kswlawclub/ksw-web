@@ -1,5 +1,7 @@
 # Decision log
 
+11 Dec 2026: The Owner stopped the [Home Integration release](https://github.com/kswlawclub/ksw-web/issues/53#issuecomment-7596884194). [#54](https://github.com/kswlawclub/ksw-web/issues/54) uses approved Design C and Typography V1.0 on existing Home competition data, images and sponsor analytics. Production authorization is presentation-only, conditional on focused verification, with no new service or paid spend.
+
 8 Dec 2026: [Owner acceptance](https://github.com/kswlawclub/ksw-web/pull/48#issuecomment-7508518747) locks C / KSW Signature at `050a148` as Design Standard V1.0. No new Home or automatic announcement authorized. Build the separately scoped [Media Library candidate #49](https://github.com/kswlawclub/ksw-web/issues/49) before live placement editing.
 
 8 Dec 2026: [#47](https://github.com/kswlawclub/ksw-web/issues/47) is an offline mobile design review, not an authorization to replace Home. Compare identity-led and community-led journeys with the same club content. Keep real-image previews private; obtain a design choice before implementing managed placements, announcement scheduling or live navigation.
