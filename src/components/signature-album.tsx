@@ -1,18 +1,12 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element -- Serve the existing public image bytes. */
+/* eslint-disable @next/next/no-img-element -- Serve the Gallery's existing full and thumbnail variants. */
 import { useRef, useState } from "react";
 import { ArrowDownRight, ChevronLeft, ChevronRight, X } from "lucide-react";
+import type { HomeGalleryPhoto } from "@/lib/home-gallery";
 import styles from "./home-signature.module.css";
 
-const photos = [
-  ["highlight-action.jpg", "ON THE PITCH", "จังหวะในสนาม", 5080, 3387],
-  ["highlight-matchday.jpg", "TOUCHLINE", "เสียงจากข้างสนาม", 5568, 3712],
-  ["highlight-celebration.jpg", "AFTER HOURS", "หลังเสียงนกหวีด", 1108, 1477],
-  ["highlight-team-huddle.jpg", "TEAM SPIRIT", "รวมพลังก่อนลงสนาม", 1477, 1108],
-] as const;
-
-export function SignatureAlbum() {
+export function SignatureAlbum({ photos }: { photos: HomeGalleryPhoto[] }) {
   const [activeIndex, select] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -23,10 +17,10 @@ export function SignatureAlbum() {
 
   return (
     <>
-      <div className={styles.stories}>
-        {photos.slice(0, 3).map(([file, label, title, width, height], index) => (
+      <div className={styles.stories} data-photo-count={photos.length}>
+        {photos.map(({ id, category, title, thumbnailSrc }, index) => (
           <button
-            key={file}
+            key={id}
             className={styles.story}
             type="button"
             aria-haspopup="dialog"
@@ -38,10 +32,13 @@ export function SignatureAlbum() {
             }}
           >
             <span className={styles.frame}>
-              <img src={`/images/ksw-highlights/${file}`} alt="" width={width} height={height} loading="lazy" />
-              {index === 0 && <span className={styles.folio} aria-hidden="true">01 / 03</span>}
+              <img src={thumbnailSrc} alt="" loading="lazy" />
+              {index === 0 && <span className={styles.folio} aria-hidden="true">01 / {String(photos.length).padStart(2, "0")}</span>}
             </span>
-            <span className={styles.caption}><small lang="en">{label}</small><strong>{title}</strong></span>
+            <span className={styles.caption}>
+              {category && <small lang="en">{category.replaceAll("-", " ")}</small>}
+              <strong>{title}</strong>
+            </span>
             <ArrowDownRight size={20} aria-hidden="true" />
           </button>
         ))}
@@ -58,7 +55,7 @@ export function SignatureAlbum() {
           if (event.target === event.currentTarget) dialog.current?.close();
         }}
         onKeyDown={(event) => {
-          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          if (photos.length > 1 && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
             event.preventDefault();
             shift(event.key === "ArrowLeft" ? -1 : 1);
           }
@@ -72,18 +69,16 @@ export function SignatureAlbum() {
           {active && (
             <img
               className={styles.enlarged}
-              src={`/images/ksw-highlights/${active[0]}`}
-              alt={active[2]}
-              width={active[3]}
-              height={active[4]}
+              src={active.fullSrc}
+              alt={active.title}
             />
           )}
           <div className={styles.dialogHead}>
-            {active && activeIndex !== null && <p aria-live="polite"><strong>{active[2]}</strong><br />{activeIndex + 1} / {photos.length}</p>}
-            <span className={styles.arrows}>
+            {active && activeIndex !== null && <p aria-live="polite"><strong>{active.title}</strong><br />{activeIndex + 1} / {photos.length}</p>}
+            {photos.length > 1 && <span className={styles.arrows}>
               <button type="button" aria-label="ภาพก่อนหน้า" onClick={() => shift(-1)}><ChevronLeft aria-hidden="true" /></button>
               <button type="button" aria-label="ภาพถัดไป" onClick={() => shift(1)}><ChevronRight aria-hidden="true" /></button>
-            </span>
+            </span>}
           </div>
         </div>
       </dialog>

@@ -1,5 +1,7 @@
 # Decision log
 
+11 Dec 2026: [Owner UAT correction for #54](https://github.com/kswlawclub/ksw-web/issues/54#issuecomment-7603929581) removes all live competition cards/details from Home and moves Home image selection to the existing active/featured Gallery. No bundled-image fallback, schema/RLS, new service, paid upgrade or revival of #53. Only the five previous Home photos are eligible for the one-time existing Admin Gallery import/reuse; keep unrelated records and competition routes unchanged.
+
 11 Dec 2026: The Owner stopped the [Home Integration release](https://github.com/kswlawclub/ksw-web/issues/53#issuecomment-7596884194). [#54](https://github.com/kswlawclub/ksw-web/issues/54) uses approved Design C and Typography V1.0 on existing Home competition data, images and sponsor analytics. Production authorization is presentation-only, conditional on focused verification, with no new service or paid spend.
 
 8 Dec 2026: [Owner acceptance](https://github.com/kswlawclub/ksw-web/pull/48#issuecomment-7508518747) locks C / KSW Signature at `050a148` as Design Standard V1.0. No new Home or automatic announcement authorized. Build the separately scoped [Media Library candidate #49](https://github.com/kswlawclub/ksw-web/issues/49) before live placement editing.

@@ -89,10 +89,6 @@
 .intro h2 { font-size: 1.27rem; font-weight: 600; line-height: 1.45; margin-block: .3rem .25rem; }
 .intro div > p, .journalHead p, .partnerIntro, .partnerBenefits p { color: var(--muted); font-size: .94rem; line-height: 1.65; }
 .intro h2, .intro p, .journalHead p { overflow-wrap: anywhere; }
-.intro .competitionLine { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .65rem; margin-top: .7rem; font-size: .83rem; }
-.competitionLine strong { color: #725826; font-weight: 600; }
-.intro .dataNotice { margin-top: .65rem; color: #725826; }
-.introLinks { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; }
 .textLink { min-height: 44px; display: inline-flex; align-items: center; gap: .4rem; color: var(--ink); font-weight: 600; }
 .textLink svg { flex: none; color: #80662e; }
 
@@ -115,7 +111,7 @@
 .story:first-child .frame { grid-column: 1 / -1; aspect-ratio: 1.94; }
 .folio { position: absolute; top: .55rem; left: .55rem; color: white; background: #0b2136ed; padding: .2rem .45rem; font-size: .68rem; font-weight: 600; }
 .caption { min-width: 0; display: block; }
-.caption small { display: block; }
+.caption small { display: block; text-transform: uppercase; }
 .caption strong { display: block; font-size: 1.12rem; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
 .story:first-child .caption strong { font-size: 1.32rem; }
 
@@ -162,7 +158,10 @@
   .journalHead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 30rem); align-items: end; gap: 1.5rem; margin-bottom: 1.15rem; }
   .journalHead h2 { font-size: 3.45rem; }
   .stories { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); grid-template-rows: repeat(2, 1fr); column-gap: 1.5rem; }
+  .stories[data-photo-count="1"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; max-width: 46rem; }
+  .stories[data-photo-count="2"] { grid-template-rows: auto; }
   .story:first-child { grid-row: span 2; }
+  .stories:not([data-photo-count="3"]) .story:first-child { grid-row: auto; }
   .story:nth-child(2) { border: 0; padding-top: 0; }
   .story:not(:first-child) { height: 100%; grid-template-columns: minmax(0, 44%) minmax(0, 1fr) auto; }
   .story:not(:first-child) img { position: absolute; inset: 0; }
