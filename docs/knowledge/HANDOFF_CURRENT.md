@@ -1,6 +1,8 @@
 # Current handoff
 
-**Current: Team Redesign V1.0 / [#67](https://github.com/kswlawclub/ksw-web/issues/67).** Owner selected A, The Club Portrait. The compact Team header supersedes #61's height exception only on this route. The photo is the full image of the verified active Gallery record titled “ภาพทีม KSW L.C.”; if unavailable, show the same copy and live counts without a photo. No change to Home, the Gallery, roster, ratings or member visibility. See the [mobile](../evidence/issue-67/team-390.webp) and [desktop](../evidence/issue-67/team-1440.webp) fixtures. Production SHA and Owner acceptance are tracked separately on #67. #49/#51/#53 and PR #50 remain parked.
+**Current: [Gallery Visual Refinement #69](https://github.com/kswlawclub/ksw-web/issues/69).** Desktop pairs the Gallery introduction with the first suitable Matchday photograph in the existing active list. Mobile goes straight from a short text header to the category rail and photos. This is not an Admin Featured setting. The public query, order, grid contents, full-image viewer and analytics stay unchanged. See the [desktop](../evidence/issue-69/gallery-1440.webp), [mobile](../evidence/issue-69/gallery-390.webp) and [narrow mobile](../evidence/issue-69/gallery-320.webp) views. Exact release and Owner UAT are tracked on #69.
+
+**Team Redesign V1.0 / [#67](https://github.com/kswlawclub/ksw-web/issues/67) accepted and closed.** The Club Portrait shipped on main at `0098911`, also the rollback baseline for #69. The Team cover and membership presentation are unchanged in #69. #49/#51/#53 and PR #50 remain parked.
 
 **#61 accepted and closed.** Production `feea9ff` established the local KSW Thai/Latin type and is the #67 rollback baseline. #54 also remains closed. Future work orders follow the single-issue, short Thai handoff in [Master Policy](MASTER_POLICY.md).
 

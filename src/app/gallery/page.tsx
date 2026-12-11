@@ -1,6 +1,8 @@
+import Image from "next/image";
 import { AnalyticsPageView } from "@/components/analytics-page-view";
 import { GalleryGrid, type GalleryImage } from "@/components/gallery-grid";
-import { PublicPageHeader } from "@/components/public-page-header";
+import { selectEditorialPhoto } from "./editorial-photo";
+import header from "./gallery-header.module.css";
 import styles from "@/components/public-signature.module.css";
 import { getSupabase } from "@/lib/supabase";
 
@@ -56,13 +58,28 @@ async function getGalleryImages(): Promise<GalleryImage[] | null> {
 
 export default async function GalleryPage() {
   const galleryImages = await getGalleryImages();
+  const moment = selectEditorialPhoto(galleryImages ?? []);
 
   return (
     <main className={`${styles.surface} min-h-screen overflow-x-hidden bg-[#faf9f5] text-[#13283a]`}>
       <AnalyticsPageView eventTypes={["page_view", "gallery_view"]} />
-      <PublicPageHeader eyebrow="KSW GALLERY" title="แกลเลอรีชมรม" description="ภาพการแข่งขัน กิจกรรมทีม และช่วงเวลานอกสนามของ KSW" />
+      <header className={header.header}>
+        <div className={moment ? `${header.inner} ${header.illustrated}` : header.inner}>
+          <div className={header.copy}>
+            <p className={header.kicker} lang="en">KSW GALLERY</p>
+            <h1 lang="th">แกลเลอรีชมรม</h1>
+            <p className={header.intro} lang="th">ภาพการแข่งขัน กิจกรรมทีม และช่วงเวลานอกสนามของ KSW</p>
+          </div>
+          {moment && <figure className={header.moment}>
+            <div className={header.frame}>
+              <Image alt="" fill unoptimized loading="lazy" src={moment.fullSrc || moment.src} />
+            </div>
+            <figcaption className={header.caption}><span lang="en">Featured Moment</span>{moment.title}</figcaption>
+          </figure>}
+        </div>
+      </header>
 
-      <section className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
+      <section className="mx-auto w-full max-w-7xl px-4 pb-6 pt-2 sm:px-6 sm:pb-8 sm:pt-3 lg:px-10">
         {galleryImages === null ? (
           <p role="status" className="border-y border-[#dad6ca] py-8 text-center text-slate-600">
             เปิดแกลเลอรีไม่ได้ในขณะนี้ กรุณาลองใหม่ภายหลัง
