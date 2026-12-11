@@ -1,6 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
+import { ArrowLeft, ImagePlus, Pencil, RotateCcw, Search, Star, Trash2 } from "lucide-react";
+import signature from "@/components/public-signature.module.css";
+import css from "./gallery.module.css";
+import { allFilters, categories, categoryNames, matchesGalleryFilters, type GalleryCategory } from "./gallery-filters";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import {
   createGalleryItem,
@@ -9,15 +14,6 @@ import {
   updateGalleryItem,
   uploadGalleryImage,
 } from "./actions";
-
-type GalleryCategory =
-  | "team-photo"
-  | "matchday"
-  | "team-spirit"
-  | "sideline"
-  | "community"
-  | "training"
-  | "other";
 
 type GalleryItem = {
   id: string;
@@ -42,16 +38,6 @@ type GalleryForm = {
   isActive: boolean;
 };
 
-const categories: GalleryCategory[] = [
-  "team-photo",
-  "matchday",
-  "team-spirit",
-  "sideline",
-  "community",
-  "training",
-  "other",
-];
-
 const emptyForm: GalleryForm = {
   id: "",
   title: "",
@@ -73,7 +59,7 @@ function formatDate(value: string) {
     return value;
   }
 
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat("th-TH", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -94,58 +80,54 @@ function sortOrderValue(value: string) {
 
 export default function AdminGalleryPage() {
   const [loading, setLoading] = useState(true);
+  const [listVersion, setListVersion] = useState(0);
   const [saving, setSaving] = useState(false);
   const [items, setItems] = useState<GalleryItem[]>([]);
   const [form, setForm] = useState<GalleryForm>(emptyForm);
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState("");
+  const [upload, setUpload] = useState<{ file: File; preview: string } | null>(null);
+  const imageFile = upload?.file;
+  const [filters, setFilters] = useState(allFilters);
+  const [listError, setListError] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [editorOpen, setEditorOpen] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const visible = items.filter(item => matchesGalleryFilters(item, filters));
+  const filtered = Object.values(filters).some(Boolean);
   const [message, setMessage] = useState("");
+  const [savedImage, setSavedImage] = useState<Pick<GalleryItem, "title" | "category" | "is_active" | "is_featured"> | null>(null);
   const [error, setError] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    void loadData();
-  }, []);
+    return () => { if (upload) URL.revokeObjectURL(upload.preview); };
+  }, [upload]);
 
   useEffect(() => {
-    if (!imageFile) {
-      setImagePreview("");
-      return;
-    }
+    let current = true;
+    listGalleryItems().then(result => {
+      if (!current) return;
+      if (result.ok) setItems((result.items ?? []).map(item => ({ ...item, category: toGalleryCategory(item.category) })));
+      setListError(!result.ok);
+    }).catch(() => {
+      if (current) setListError(true);
+    }).finally(() => {
+      if (current) setLoading(false);
+    });
+    return () => { current = false; };
+  }, [listVersion]);
 
-    const previewUrl = URL.createObjectURL(imageFile);
-    setImagePreview(previewUrl);
-
-    return () => {
-      URL.revokeObjectURL(previewUrl);
-    };
-  }, [imageFile]);
-
-  async function loadData() {
+  function reloadList() {
     setLoading(true);
-    setError("");
-
-    const result = await listGalleryItems();
-
-    if (!result.ok) {
-      setItems([]);
-      setError(result.error ? `Could not load gallery items: ${result.error}` : "Could not load gallery items.");
-    } else {
-      setItems(
-        (result.items ?? []).map((item) => ({
-          ...item,
-          category: toGalleryCategory(item.category),
-        })),
-      );
-    }
-
-    setLoading(false);
+    setListVersion(version => version + 1);
   }
 
   function resetForm() {
+    setSavedImage(null);
     setForm(emptyForm);
-    setImageFile(null);
+    setEditorOpen(false);
+    if (fileRef.current) fileRef.current.value = "";
+    setUpload(null);
     setMessage("");
     setError("");
   }
@@ -158,6 +140,8 @@ export default function AdminGalleryPage() {
   }
 
   function editItem(item: GalleryItem) {
+    setEditorOpen(true);
+    if (fileRef.current) fileRef.current.value = "";
     setForm({
       id: item.id,
       title: item.title,
@@ -168,7 +152,7 @@ export default function AdminGalleryPage() {
       isFeatured: item.is_featured,
       isActive: item.is_active,
     });
-    setImageFile(null);
+    setUpload(null);
     setMessage("");
     setError("");
     scrollToEditForm();
@@ -176,24 +160,24 @@ export default function AdminGalleryPage() {
 
   function selectImage(file: File | null) {
     if (!file) {
-      setImageFile(null);
+      setUpload(null);
       return;
     }
 
     if (!allowedImageTypes.includes(file.type)) {
       setError("Image must be a png, jpg, jpeg, or webp file.");
-      setImageFile(null);
+      setUpload(null);
       return;
     }
 
     if (file.size > maxImageSize) {
       setError("Image file must be 5MB or smaller.");
-      setImageFile(null);
+      setUpload(null);
       return;
     }
 
     setError("");
-    setImageFile(file);
+    setUpload({ file, preview: URL.createObjectURL(file) });
   }
 
   async function saveItem(event: FormEvent<HTMLFormElement>) {
@@ -249,252 +233,109 @@ export default function AdminGalleryPage() {
       return;
     }
 
-    setMessage(form.id ? "Gallery item updated." : "Gallery item added.");
-    setForm(emptyForm);
-    setImageFile(null);
-    await loadData();
+    resetForm();
+    setSavedImage(payload);
+    setMessage(form.id ? "บันทึกการแก้ไขแล้ว" : "เพิ่มภาพแล้ว");
+    reloadList();
   }
 
   async function deleteItem(item: GalleryItem) {
-    const confirmed = window.confirm(`Delete ${item.title}?`);
+    const confirmed = window.confirm(`ยืนยันการลบภาพ “${item.title}” หรือไม่?`);
 
     if (!confirmed) {
       return;
     }
 
+    setDeleteError("");
+    setSavedImage(null);
+    setMessage("");
     const result = await deleteGalleryItemById(item.id, item.image_url, item.thumbnail_url);
 
     if (!result.ok) {
-      setError(result.error ?? "Could not delete gallery item.");
+      setDeleteError(result.error ?? "ลบภาพไม่สำเร็จ");
       return;
     }
 
-    setMessage("Gallery item deleted.");
-    await loadData();
+    if (form.id === item.id) resetForm();
+    setMessage("ลบภาพแล้ว");
+    reloadList();
   }
 
   return (
-    <main className="min-h-screen overflow-x-auto bg-[#f6f2ea] text-[#061426]">
-      <section className="bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.16),transparent_34%),linear-gradient(135deg,#061426,#091f39)] px-4 py-12 text-white sm:px-6 lg:px-10">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
-          <Link className="text-sm font-bold text-[#f4d58a] hover:text-white" href="/admin">
-            Back to Admin
-          </Link>
-          <div>
-            <p className="text-xs font-black uppercase tracking-[0.24em] text-[#d8ad45]">
-              KSW Admin
-            </p>
-            <h1 className="mt-3 text-4xl font-black tracking-tight">Manage Gallery</h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
-              Upload and organize official KSW gallery images.
-            </p>
+    <main lang="th" className={`${signature.surface} ${css.page}`}>
+      <header className={css.header}><div>
+        <Link href="/admin"><ArrowLeft size={15} /> กลับหน้า Admin</Link>
+        <h1>จัดการแกลเลอรี</h1>
+      </div></header>
+      <div className={css.workspace}>
+        <form id="gallery-editor" className={css.editor} data-open={editorOpen} onSubmit={saveItem} ref={formRef}>
+          <div className={css.heading}>
+            <h2>{form.id ? "แก้ไขภาพ" : "เพิ่มภาพ"}</h2>
+            {(form.id || editorOpen) && <button type="button" onClick={resetForm}>ยกเลิก</button>}
           </div>
-        </div>
-      </section>
-
-      <section className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:px-10">
-        <form
-          className="min-w-0 rounded-lg border border-[#d8ad45]/30 bg-white p-5 shadow-xl shadow-slate-900/10"
-          onSubmit={saveItem}
-          ref={formRef}
-        >
-          <div className="mb-5 flex items-start justify-between gap-4">
-            <div>
-              <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-              <h2 className="text-2xl font-black">
-                {form.id ? "Edit Gallery Item" : "Add Gallery Item"}
-              </h2>
-            </div>
-            {form.id ? (
-              <button className="text-sm font-black text-[#9b1c1f]" onClick={resetForm} type="button">
-                Cancel
-              </button>
-            ) : null}
-          </div>
-
-          <div className="grid gap-4">
-            <label className="grid gap-2 text-sm font-black">
-              Title
-              <input
-                className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
-                onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))}
-                ref={firstFieldRef}
-                required
-                value={form.title}
-              />
-            </label>
-
-            <label className="grid gap-2 text-sm font-black">
-              Category
-              <select
-                className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    category: toGalleryCategory(event.target.value),
-                  }))
-                }
-                required
-                value={form.category}
-              >
-                {categories.map((category) => (
-                  <option key={category} value={category}>
-                    {category}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="grid gap-2 text-sm font-black">
-              Sort Order
-              <input
-                className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
-                onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))}
-                type="number"
-                value={form.sortOrder}
-              />
-            </label>
-
-            <label className="grid gap-2 text-sm font-black">
-              Image Upload
-              <input
-                accept="image/png,image/jpeg,image/webp"
-                className="rounded-md border border-dashed border-[#d8ad45]/50 bg-[#f8f3e7] px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-[#061426] file:px-3 file:py-2 file:text-xs file:font-black file:text-[#f4d58a]"
-                onChange={(event) => selectImage(event.target.files?.[0] ?? null)}
-                required={!form.id}
-                type="file"
-              />
-            </label>
-
-            {imagePreview || form.imageUrl ? (
-              <div className="rounded-md border border-slate-200 bg-[#f8f3e7] p-3">
-                <p className="mb-2 text-xs font-black uppercase tracking-[0.14em] text-slate-500">
-                  Image Preview
-                </p>
-                <img
-                  alt="Gallery preview"
-                  className="aspect-video w-full rounded-md object-cover"
-                  src={imagePreview || form.imageUrl}
-                />
-              </div>
-            ) : null}
-
-            <label className="flex items-center gap-3 rounded-md border border-slate-200 px-3 py-3 text-sm font-black">
-              <input
-                checked={form.isFeatured}
-                className="size-4 accent-[#d8ad45]"
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, isFeatured: event.target.checked }))
-                }
-                type="checkbox"
-              />
-              Featured
-            </label>
-
-            <label className="flex items-center gap-3 rounded-md border border-slate-200 px-3 py-3 text-sm font-black">
-              <input
-                checked={form.isActive}
-                className="size-4 accent-[#d8ad45]"
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, isActive: event.target.checked }))
-                }
-                type="checkbox"
-              />
-              Active
-            </label>
-
-            {error ? (
-              <p className="rounded-md border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-3 py-2 text-sm font-bold text-[#9b1c1f]">
-                {error}
-              </p>
-            ) : null}
-            {message ? (
-              <p className="rounded-md border border-emerald-700/20 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">
-                {message}
-              </p>
-            ) : null}
-
-            <button
-              className="rounded-md bg-gradient-to-r from-[#d8ad45] to-[#f4d58a] px-5 py-3 text-sm font-black text-[#061426] shadow-lg shadow-[#d8ad45]/20 transition-transform hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={saving}
-              type="submit"
-            >
-              {saving ? "Saving..." : form.id ? "Update Gallery Item" : "Add Gallery Item"}
-            </button>
-          </div>
+          <label>ชื่อภาพ<input ref={firstFieldRef} required value={form.title}
+            onChange={e => setForm({ ...form, title: e.target.value })} /></label>
+          <label>หมวดหมู่<select value={form.category} onChange={e => setForm({ ...form, category: toGalleryCategory(e.target.value) })}>
+            {categories.map(c => <option key={c} value={c}>{categoryNames[c]}</option>)}
+          </select></label>
+          <label>ลำดับ (Sort Order)<input type="number" value={form.sortOrder} aria-describedby="sort-help"
+            onChange={e => setForm({ ...form, sortOrder: e.target.value })} /></label>
+          <p id="sort-help" className={css.hint}>เลขน้อยมีลำดับก่อน ไม่ใช่ช่องแสดงภาพตายตัวบนหน้า Home</p>
+          <label>ไฟล์ภาพ<input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" required={!form.id}
+            onChange={e => selectImage(e.target.files?.[0] ?? null)} /></label>
+          {(upload || form.imageUrl) && <Image alt="ตัวอย่างภาพ" src={upload?.preview || form.imageUrl}
+            width={300} height={170} unoptimized className={css.preview} />}
+          <label className={css.check}><input type="checkbox" checked={form.isActive}
+            onChange={e => setForm({ ...form, isActive: e.target.checked })} /> เปิดใช้งาน (Active)</label>
+          <label className={css.check}><input type="checkbox" checked={form.isFeatured} aria-describedby="featured-help"
+            onChange={e => setForm({ ...form, isFeatured: e.target.checked })} /> ภาพเด่น (Featured)</label>
+          <p id="featured-help" className={css.hint}>ภาพเด่นที่เปิดใช้งานมีสิทธิ์แสดงบนหน้า Home</p>
+          {error && <p role="alert" className={css.error}>{error}</p>}
+          <button className={css.primary} type="submit" disabled={saving}>{saving ? "กำลังบันทึก…" : form.id ? "บันทึกการแก้ไข" : "เพิ่มภาพ"}</button>
         </form>
-
-        <div className="min-w-0 rounded-lg border border-slate-200 bg-white shadow-xl shadow-slate-900/10">
-          <div className="flex flex-col gap-2 border-b border-slate-200 p-5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-              <h2 className="text-2xl font-black">Gallery List</h2>
-            </div>
-            <p className="text-sm font-bold text-slate-500">{items.length} items</p>
+        <section className={css.library} aria-labelledby="gallery-list">
+          <div className={css.heading}><h2 id="gallery-list">รายการภาพ</h2>
+            {!editorOpen && <button type="button" className={css.mobileAdd} aria-controls="gallery-editor"
+              onClick={() => { setEditorOpen(true); scrollToEditForm(); }}><ImagePlus size={17} /> เพิ่มภาพ</button>}
           </div>
-
-          {loading ? (
-            <p className="p-5 text-sm font-bold text-slate-600">Loading gallery...</p>
-          ) : (
-            <div className="w-full max-w-full overflow-x-auto">
-              <table className="w-full min-w-[920px] border-collapse text-left text-sm">
-                <thead className="bg-[#061426] text-xs uppercase tracking-[0.14em] text-[#f4d58a]">
-                  <tr>
-                    <th className="px-4 py-3">Thumbnail</th>
-                    <th className="px-4 py-3">Title</th>
-                    <th className="px-4 py-3">Category</th>
-                    <th className="px-4 py-3">Sort Order</th>
-                    <th className="px-4 py-3">Featured</th>
-                    <th className="px-4 py-3">Active</th>
-                    <th className="px-4 py-3">Created At</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((item) => (
-                    <tr className="border-b border-slate-100 last:border-b-0 hover:bg-[#f8f3e7]" key={item.id}>
-                      <td className="px-4 py-3">
-                        <img
-                          alt=""
-                          className="h-14 w-24 rounded-md object-cover"
-                          src={item.thumbnail_url ?? item.image_url}
-                        />
-                      </td>
-                      <td className="px-4 py-3 font-black">{item.title}</td>
-                      <td className="px-4 py-3">{item.category}</td>
-                      <td className="px-4 py-3">{item.sort_order ?? "-"}</td>
-                      <td className="px-4 py-3">{item.is_featured ? "Yes" : "No"}</td>
-                      <td className="px-4 py-3">{item.is_active ? "Yes" : "No"}</td>
-                      <td className="px-4 py-3">{formatDate(item.created_at)}</td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex justify-end gap-2">
-                          <button
-                            className="rounded-md border border-slate-200 px-3 py-2 text-xs font-black text-[#061426] hover:border-[#d8ad45]"
-                            onClick={() => editItem(item)}
-                            type="button"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            className="rounded-md border border-[#9b1c1f]/30 px-3 py-2 text-xs font-black text-[#9b1c1f] hover:bg-[#9b1c1f]/10"
-                            onClick={() => void deleteItem(item)}
-                            type="button"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {items.length === 0 ? (
-                <p className="p-5 text-sm font-bold text-slate-600">No gallery items found.</p>
-              ) : null}
-            </div>
-          )}
-        </div>
-      </section>
+          <div role="search" aria-label="ค้นหาและกรองภาพ" className={css.toolbar}>
+            <label className={css.search}>ค้นหาชื่อภาพ<span><Search size={17} aria-hidden="true" /><input type="search"
+              placeholder="พิมพ์ชื่อภาพ" value={filters.query} onChange={e => setFilters({ ...filters, query: e.target.value })} /></span></label>
+            <label>หมวดหมู่<select value={filters.category} onChange={e => setFilters({ ...filters, category: e.target.value })}>
+              <option value="">ทุกหมวดหมู่</option>{categories.map(c => <option key={c} value={c}>{categoryNames[c]}</option>)}
+            </select></label>
+            <label>สถานะ<select value={filters.active} onChange={e => setFilters({ ...filters, active: e.target.value })}>
+              <option value="">ทั้งหมด</option><option value="yes">เปิดใช้งาน</option><option value="no">ไม่ใช้งาน</option>
+            </select></label>
+            <label>ภาพเด่น<select value={filters.featured} onChange={e => setFilters({ ...filters, featured: e.target.value })}>
+              <option value="">ทั้งหมด</option><option value="yes">ภาพเด่น</option><option value="no">ไม่ใช่ภาพเด่น</option>
+            </select></label>
+          </div>
+          <div className={css.results}>
+            <span role="status">{loading ? "กำลังโหลดรายการภาพ…" : listError ? "ไม่สามารถแสดงจำนวนภาพ" : `แสดง ${visible.length} จาก ${items.length} ภาพ`}</span>
+            <button type="button" disabled={!filtered} onClick={() => setFilters(allFilters)}><RotateCcw size={15} /> ล้างตัวกรอง</button>
+          </div>
+          {message && <p role="status" className={css.success}>{message}
+            {savedImage && !matchesGalleryFilters(savedImage, filters) && " · ภาพนี้ไม่ตรงกับตัวกรองปัจจุบัน"}</p>}
+          {deleteError && <p role="alert" className={css.error}>{deleteError}</p>}
+          {!loading && (listError ? <div className={css.empty}><p role="alert">โหลดรายการภาพไม่สำเร็จ</p>
+            <button type="button" onClick={() => void reloadList()}>ลองอีกครั้ง</button></div>
+          : visible.length === 0 ? <p className={css.empty}>{items.length ? "ไม่พบภาพที่ตรงกับการค้นหาหรือตัวกรอง" : "ยังไม่มีภาพในแกลเลอรี"}</p>
+          : <ul className={css.rows}>{visible.map(item => (
+            <li key={item.id}>
+              <Image alt="" width={96} height={68} unoptimized src={item.thumbnail_url ?? item.image_url} className={css.thumb} />
+              <div className={css.info}><h3>{item.title}</h3>
+                <p>{categoryNames[item.category]} · ลำดับ {item.sort_order ?? "–"} · สร้าง {formatDate(item.created_at)}</p>
+                <div className={css.tags}><span data-active={item.is_active}>{item.is_active ? "เปิดใช้งาน" : "ไม่ใช้งาน"}</span>
+                  <span data-featured={item.is_featured}>{item.is_featured && <Star size={12} />}{item.is_featured ? "ภาพเด่น" : "ไม่ใช่ภาพเด่น"}</span></div>
+              </div>
+              <div className={css.actions}>
+                <button type="button" aria-label={`แก้ไข ${item.title}`} title="แก้ไขภาพ" onClick={() => editItem(item)}><Pencil size={17} /></button>
+                <button type="button" aria-label={`ลบ ${item.title}`} title="ลบภาพ" onClick={() => void deleteItem(item)}><Trash2 size={17} /></button>
+              </div>
+            </li>))}</ul>)}
+        </section>
+      </div>
     </main>
   );
 }
