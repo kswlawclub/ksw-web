@@ -36,8 +36,17 @@
   font-display: swap;
 }
 
-.surface, .rosterPage > section:not(:first-child) {
+.surface, .rosterPage {
   font-family: "IBM Plex Sans Thai", "IBM Plex Sans", system-ui, Thonburi, Tahoma, sans-serif;
+  font-synthesis: none;
+}
+
+.surface :is(button, input, select, textarea), .rosterPage :is(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+/* The Team hero shares the typefaces, but keeps its original line height. */
+.surface, .rosterPage > section:not(:first-child) {
   line-height: 1.6;
 }
 

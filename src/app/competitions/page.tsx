@@ -57,7 +57,7 @@ function VenueMapsAction({ mapsUrl, venueName }: { mapsUrl: string; venueName: s
   return (
     <a
       aria-label={`เปิด Google Maps สำหรับ ${venueName}`}
-      className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md border border-[#d8ad45]/45 bg-[#061426] px-3 py-2 text-sm font-black text-[#f4d58a] transition-colors hover:bg-[#0b2745] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8a6418]"
+      className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md border border-[#d8ad45]/45 bg-[#061426] px-3 py-2 text-sm font-semibold text-[#f4d58a] transition-colors hover:bg-[#0b2745] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8a6418]"
       href={mapsUrl}
       rel="noopener noreferrer"
       target="_blank"
@@ -297,14 +297,14 @@ function CompetitionVisual({ competition, className = "" }: { competition: Row; 
         />
       ) : (
         <div className="absolute inset-0 z-10 flex flex-col justify-between p-5 text-[#f4d58a]">
-          <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em]"><Trophy aria-hidden="true" className="size-4 shrink-0" />KSW L.C.</div>
-          <div className="max-w-xs"><p className="text-lg font-black leading-tight text-white">{typeLabel(competitionType)}</p><p className="mt-1 text-xs font-bold text-slate-300">{text(competition, ["season"], "การแข่งขันของ KSW")}{text(competition, ["edition_number"], "") ? ` · Edition ${text(competition, ["edition_number"], "")}` : ""}</p></div>
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em]"><Trophy aria-hidden="true" className="size-4 shrink-0" />KSW L.C.</div>
+          <div className="max-w-xs"><p className="text-lg font-semibold leading-tight text-white">{typeLabel(competitionType)}</p><p className="mt-1 text-xs font-bold text-slate-300">{text(competition, ["season"], "การแข่งขันของ KSW")}{text(competition, ["edition_number"], "") ? ` · Edition ${text(competition, ["edition_number"], "")}` : ""}</p></div>
         </div>
       )}
       <div className="absolute inset-0 bg-[linear-gradient(145deg,rgba(6,20,38,0.08),rgba(6,20,38,0.84))]" />
       <div className="absolute bottom-4 left-4 z-20 flex flex-wrap gap-2">
-        <span className="rounded-full border border-[#d8ad45]/35 bg-[#061426]/70 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#f4d58a]">{typeLabel(competitionType)}</span>
-        <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-black tracking-[0.1em] ${statusDetails.tone}`}><CircleDot aria-hidden="true" className="size-3 shrink-0" />{statusDetails.label}</span>
+        <span className="rounded-full border border-[#d8ad45]/35 bg-[#061426]/70 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#f4d58a]">{typeLabel(competitionType)}</span>
+        <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-semibold tracking-[0.1em] ${statusDetails.tone}`}><CircleDot aria-hidden="true" className="size-3 shrink-0" />{statusDetails.label}</span>
       </div>
     </div>
   );
@@ -340,19 +340,19 @@ function CompetitionCard({ competition, horizontal = false, showVenueMaps = fals
       <CompetitionVisual className={horizontal ? "aspect-[16/10] lg:aspect-auto" : "aspect-[16/9]"} competition={competition} />
       <div className="flex min-w-0 flex-1 flex-col p-5 sm:p-6">
         <div>
-          <h2 className="break-words text-xl font-black leading-tight text-[#061426]">{text(competition, ["name"], "Competition")}</h2>
+          <h2 className="break-words text-xl font-semibold leading-tight text-[#061426]">{text(competition, ["name"], "Competition")}</h2>
           {metadata.length ? <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-slate-500"><CalendarDays aria-hidden="true" className="size-3.5 shrink-0 text-[#8a6418]" />{metadata.join(" • ")}</p> : null}
           {showVenueMaps && venueName ? <div className="mt-3 grid gap-2"><p className="flex min-w-0 items-start gap-2 text-sm font-bold text-slate-600"><MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#8a6418]" /><span className="break-words">{venueName}</span></p>{mapsUrl ? <VenueMapsAction mapsUrl={mapsUrl} venueName={venueName} /> : null}</div> : null}
           <p className="mt-3 text-sm leading-6 text-slate-600">{description}</p>
-          {completed && division1Champion && division2Champion ? <div className="mt-4 grid gap-2 border-l-2 border-emerald-800/45 pl-3 text-sm"><p className="font-black text-emerald-900">แชมป์ Division 1: <span className="font-bold">{division1Champion}</span></p><p className="font-black text-emerald-900">แชมป์ Division 2: <span className="font-bold">{division2Champion}</span></p></div> : null}
-          {completed && champion ? <p className="mt-4 flex items-center gap-2 text-sm font-black text-[#8a6418]"><Trophy aria-hidden="true" className="size-4 shrink-0" />แชมป์: {champion}</p> : null}
-          {completed && competitionType === "league" && standardChampion ? <div className="mt-4 border-l-2 border-[#d8ad45] pl-3 text-sm font-black text-[#8a6418]"><p className="flex items-center gap-2"><Trophy aria-hidden="true" className="size-4 shrink-0" />แชมป์: {standardChampion}</p>{standardRunnerUp ? <p className="mt-1 text-slate-600">รองแชมป์: {standardRunnerUp}</p> : null}</div> : null}
+          {completed && division1Champion && division2Champion ? <div className="mt-4 grid gap-2 border-l-2 border-emerald-800/45 pl-3 text-sm"><p className="font-semibold text-emerald-900">แชมป์ Division 1: <span className="font-bold">{division1Champion}</span></p><p className="font-semibold text-emerald-900">แชมป์ Division 2: <span className="font-bold">{division2Champion}</span></p></div> : null}
+          {completed && champion ? <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-[#8a6418]"><Trophy aria-hidden="true" className="size-4 shrink-0" />แชมป์: {champion}</p> : null}
+          {completed && competitionType === "league" && standardChampion ? <div className="mt-4 border-l-2 border-[#d8ad45] pl-3 text-sm font-semibold text-[#8a6418]"><p className="flex items-center gap-2"><Trophy aria-hidden="true" className="size-4 shrink-0" />แชมป์: {standardChampion}</p>{standardRunnerUp ? <p className="mt-1 text-slate-600">รองแชมป์: {standardRunnerUp}</p> : null}</div> : null}
           {completed && competitionType === "league" && (standardTeamCount || standardFixtureCount) ? <p className="mt-2 text-xs font-bold text-slate-500">{standardTeamCount ? `${standardTeamCount} ทีม` : ""}{standardTeamCount && standardFixtureCount ? " · " : ""}{standardFixtureCount ? `${standardFixtureCount} นัด` : ""}</p> : null}
         </div>
         {slug ? (
-          showVenueMaps ? <Link className="mt-5 inline-flex min-h-11 w-fit items-center gap-3 border-t border-slate-100 pt-4 text-sm font-black text-[#061426] hover:text-[#8a6418] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8a6418]" href={`/competitions/${slug}`}><span>{completed ? "ดูผลการแข่งขัน" : "ดูรายละเอียดการแข่งขัน"}</span><ArrowRight aria-hidden="true" className="size-4 shrink-0 text-[#8a6418] transition-transform group-hover:translate-x-1" /></Link> : <span className="mt-5 inline-flex items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm font-black text-[#061426]"><span>{completed ? "ดูผลการแข่งขัน" : "ดูรายละเอียดการแข่งขัน"}</span><ArrowRight aria-hidden="true" className="size-4 shrink-0 text-[#8a6418] transition-transform group-hover:translate-x-1" /></span>
+          showVenueMaps ? <Link className="mt-5 inline-flex min-h-11 w-fit items-center gap-3 border-t border-slate-100 pt-4 text-sm font-semibold text-[#061426] hover:text-[#8a6418] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8a6418]" href={`/competitions/${slug}`}><span>{completed ? "ดูผลการแข่งขัน" : "ดูรายละเอียดการแข่งขัน"}</span><ArrowRight aria-hidden="true" className="size-4 shrink-0 text-[#8a6418] transition-transform group-hover:translate-x-1" /></Link> : <span className="mt-5 inline-flex items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm font-semibold text-[#061426]"><span>{completed ? "ดูผลการแข่งขัน" : "ดูรายละเอียดการแข่งขัน"}</span><ArrowRight aria-hidden="true" className="size-4 shrink-0 text-[#8a6418] transition-transform group-hover:translate-x-1" /></span>
         ) : (
-          <p className="mt-5 border-t border-slate-100 pt-4 text-sm font-black text-slate-500">
+          <p className="mt-5 border-t border-slate-100 pt-4 text-sm font-semibold text-slate-500">
             กำลังจัดเตรียมรายละเอียดการแข่งขัน
           </p>
         )}
@@ -393,15 +393,15 @@ function CurrentCompetitionFeature({ items }: { items: Row[] }) {
 
   return (
     <section className="mx-auto w-full max-w-7xl px-4 pb-12 pt-8 sm:px-6 sm:pt-10 lg:px-10" aria-labelledby="current-competitions-heading">
-      <div className="mb-4 flex items-center gap-2"><Radio aria-hidden="true" className="size-5 shrink-0 text-emerald-800" /><h2 className="text-2xl font-black text-[#061426]" id="current-competitions-heading">กำลังดำเนินการแข่งขัน</h2></div>
+      <div className="mb-4 flex items-center gap-2"><Radio aria-hidden="true" className="size-5 shrink-0 text-emerald-800" /><h2 className="text-2xl font-semibold text-[#061426]" id="current-competitions-heading">กำลังดำเนินการแข่งขัน</h2></div>
       <article className="group grid min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/10 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <CompetitionVisual className="aspect-[16/10] lg:aspect-auto" competition={featured} />
         <div className="flex min-w-0 flex-col p-5 sm:p-6">
-          <h3 className="break-words text-3xl font-black leading-tight text-[#061426]">{text(featured, ["name"], "Competition")}</h3>
+          <h3 className="break-words text-3xl font-semibold leading-tight text-[#061426]">{text(featured, ["name"], "Competition")}</h3>
           {metadata.length ? <div className="mt-4 grid gap-2 text-sm font-bold text-slate-600">{metadata.map(({ icon: Icon, value }) => <p className="flex min-w-0 items-start gap-2" key={value}><Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#8a6418]" /><span className="break-words">{value}</span></p>)}</div> : null}
           {venueName && mapsUrl ? <div className="mt-3"><VenueMapsAction mapsUrl={mapsUrl} venueName={venueName} /></div> : null}
           <p className="mt-5 text-sm leading-6 text-slate-700">{description}</p>
-          {slug ? <Link className="mt-6 inline-flex min-h-11 w-fit items-center gap-2 border-t border-slate-200 pt-4 text-sm font-black text-[#061426] hover:text-[#8a6418]" href={`/competitions/${slug}`}><span>ดูรายละเอียดการแข่งขัน</span><ArrowRight aria-hidden="true" className="size-4 shrink-0 text-[#8a6418] transition-transform group-hover:translate-x-1" /></Link> : <p className="mt-6 border-t border-slate-200 pt-4 text-sm font-black text-slate-500">กำลังจัดเตรียมรายละเอียดการแข่งขัน</p>}
+          {slug ? <Link className="mt-6 inline-flex min-h-11 w-fit items-center gap-2 border-t border-slate-200 pt-4 text-sm font-semibold text-[#061426] hover:text-[#8a6418]" href={`/competitions/${slug}`}><span>ดูรายละเอียดการแข่งขัน</span><ArrowRight aria-hidden="true" className="size-4 shrink-0 text-[#8a6418] transition-transform group-hover:translate-x-1" /></Link> : <p className="mt-6 border-t border-slate-200 pt-4 text-sm font-semibold text-slate-500">กำลังจัดเตรียมรายละเอียดการแข่งขัน</p>}
         </div>
       </article>
       {secondary.length ? <div className="mt-4 grid gap-4">{secondary.map((competition) => <CompetitionCard competition={competition} horizontal key={text(competition, ["id", "slug", "name"])} showVenueMaps />)}</div> : null}
@@ -411,7 +411,7 @@ function CurrentCompetitionFeature({ items }: { items: Row[] }) {
 
 function CompetitionSection({ items, title }: { items: Row[]; title: string }) {
   if (!items.length) return null;
-  return <section className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6 lg:px-10"><div className="mb-4 flex items-center gap-2"><Activity aria-hidden="true" className="size-5 shrink-0 text-[#8a6418]" /><h2 className="text-2xl font-black text-[#061426]">{title}</h2></div><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{items.map((competition) => <CompetitionCard competition={competition} key={text(competition, ["id", "slug", "name"])} />)}</div></section>;
+  return <section className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6 lg:px-10"><div className="mb-4 flex items-center gap-2"><Activity aria-hidden="true" className="size-5 shrink-0 text-[#8a6418]" /><h2 className="text-2xl font-semibold text-[#061426]">{title}</h2></div><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{items.map((competition) => <CompetitionCard competition={competition} key={text(competition, ["id", "slug", "name"])} />)}</div></section>;
 }
 
 function ChronicleCard({ entry }: { entry: ChronicleViewModel }) {
@@ -446,38 +446,38 @@ function ChronicleCard({ entry }: { entry: ChronicleViewModel }) {
             src={entry.coverImageUrl}
             unoptimized
           />
-        ) : <div className="absolute inset-0 z-10 flex flex-col justify-between p-5"><div className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em] text-[#f4d58a]"><BookOpen aria-hidden="true" className="size-4 shrink-0" />KSW L.C.</div><div className="max-w-[13rem]"><p className="text-lg font-black leading-tight text-white">{entry.typeLabel}</p><p className="mt-1 text-xs font-bold text-slate-300">{entry.seasonLabel ?? entry.yearLabel}</p></div></div>}
+        ) : <div className="absolute inset-0 z-10 flex flex-col justify-between p-5"><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#f4d58a]"><BookOpen aria-hidden="true" className="size-4 shrink-0" />KSW L.C.</div><div className="max-w-[13rem]"><p className="text-lg font-semibold leading-tight text-white">{entry.typeLabel}</p><p className="mt-1 text-xs font-bold text-slate-300">{entry.seasonLabel ?? entry.yearLabel}</p></div></div>}
         <div className="absolute inset-0 bg-[linear-gradient(145deg,rgba(6,20,38,0.12),rgba(6,20,38,0.88))]" />
         <div className="absolute inset-x-4 bottom-4 z-20 flex items-end justify-between gap-3">
-          <span className={`rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] ${typeAccent}`}>
+          <span className={`rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] ${typeAccent}`}>
             {entry.typeLabel}
           </span>
-          <span className="text-xs font-black text-[#f4d58a]">{entry.yearLabel}</span>
+          <span className="text-xs font-semibold text-[#f4d58a]">{entry.yearLabel}</span>
         </div>
       </div>
       <div className="flex min-w-0 flex-1 flex-col p-5 sm:p-6">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-black text-slate-500">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-500">
           <span className="inline-flex items-center gap-1.5"><Archive aria-hidden="true" className="size-3.5 shrink-0 text-[#8a6418]" />จบการแข่งขัน</span>
           {entry.warning ? <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-800">ผลสรุปกำลังจัดเตรียม</span> : null}
         </div>
-        <h3 className="mt-3 line-clamp-2 break-words text-2xl font-black leading-tight text-[#061426]">{entry.name}</h3>
+        <h3 className="mt-3 line-clamp-2 break-words text-2xl font-semibold leading-tight text-[#061426]">{entry.name}</h3>
         <p className="mt-2 min-h-12 text-sm font-bold leading-6 text-slate-500">{metadata.join(" • ")}</p>
         {entry.excerpt ? <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">{entry.excerpt}</p> : null}
         {entry.templateKey === "council_two_division" ? (
           <div className="mt-5 grid gap-2 border-l-2 border-emerald-800/35 pl-3 text-sm">
-            <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.16em] text-emerald-800"><Trophy aria-hidden="true" className="size-3.5 shrink-0" />แชมป์การแข่งขัน</p>
-            <p className="font-black text-[#061426]">แชมป์ Division 1 <span className="font-bold text-emerald-800">{entry.councilChampions?.division1 ?? "รอผลสรุป"}</span></p>
-            <p className="font-black text-[#061426]">แชมป์ Division 2 <span className="font-bold text-emerald-800">{entry.councilChampions?.division2 ?? "รอผลสรุป"}</span></p>
+            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-800"><Trophy aria-hidden="true" className="size-3.5 shrink-0" />แชมป์การแข่งขัน</p>
+            <p className="font-semibold text-[#061426]">แชมป์ Division 1 <span className="font-bold text-emerald-800">{entry.councilChampions?.division1 ?? "รอผลสรุป"}</span></p>
+            <p className="font-semibold text-[#061426]">แชมป์ Division 2 <span className="font-bold text-emerald-800">{entry.councilChampions?.division2 ?? "รอผลสรุป"}</span></p>
           </div>
         ) : entry.champion ? (
           <div className="mt-5 border-l-2 border-[#d8ad45] pl-3">
-            <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.16em] text-[#8a6418]"><SummaryIcon aria-hidden="true" className="size-3.5 shrink-0" />แชมป์</p>
-            <p className="mt-1 text-lg font-black text-[#061426]">{entry.champion}</p>
+            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8a6418]"><SummaryIcon aria-hidden="true" className="size-3.5 shrink-0" />แชมป์</p>
+            <p className="mt-1 text-lg font-semibold text-[#061426]">{entry.champion}</p>
             {entry.runnerUp || entry.thirdPlace ? <p className="mt-1 text-xs font-bold text-slate-500">{[entry.runnerUp ? `รองแชมป์ ${entry.runnerUp}` : null, entry.thirdPlace ? `อันดับ 3 ${entry.thirdPlace}` : null].filter(Boolean).join(" · ")}</p> : null}
           </div>
         ) : null}
         {entry.finalResult ? <p className="mt-4 text-sm font-bold text-slate-600">รอบชิงชนะเลิศ: {entry.finalResult}</p> : null}
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm font-black text-[#061426]">
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm font-semibold text-[#061426]">
         <span>{entry.warning ? "ดูรายละเอียดการแข่งขัน" : "ดูบันทึกการแข่งขัน"}</span>
         <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-[#8a6418] transition-transform group-hover:translate-x-1" />
         </div>
@@ -505,8 +505,8 @@ function ChronicleSection({ groups }: { groups: ChronicleGroup[] }) {
     <section className="mx-auto w-full max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-10">
       <div className="mb-8 max-w-2xl">
         <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-        <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.22em] text-[#8a6418]"><Archive aria-hidden="true" className="size-4 shrink-0" />บันทึกที่ผ่านมา</p>
-        <h2 className="mt-2 text-3xl font-black tracking-tight text-[#061426] sm:text-4xl">บันทึกการแข่งขันที่ผ่านมา</h2>
+        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-[#8a6418]"><Archive aria-hidden="true" className="size-4 shrink-0" />บันทึกที่ผ่านมา</p>
+        <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#061426] sm:text-4xl">บันทึกการแข่งขันที่ผ่านมา</h2>
         <p className="mt-3 text-sm leading-6 text-slate-600 sm:text-base">ฤดูกาล ผลการแข่งขัน และเรื่องราวสำคัญจากรายการของชมรม</p>
       </div>
       <div className="grid gap-9">
@@ -515,7 +515,7 @@ function ChronicleSection({ groups }: { groups: ChronicleGroup[] }) {
             <div className="flex min-w-0 items-center gap-3">
               <div className="min-w-0 shrink-0">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
-                <p className={`text-2xl font-black sm:text-3xl ${group.year === null ? "text-slate-500" : "text-[#061426]"}`}>{group.yearLabel}</p>
+                <p className={`text-2xl font-semibold sm:text-3xl ${group.year === null ? "text-slate-500" : "text-[#061426]"}`}>{group.yearLabel}</p>
                 <p className="text-xs font-bold text-slate-500">{group.entries.length} {group.entries.length === 1 ? "รายการ" : "รายการแข่งขัน"}</p>
               </div>
               </div>

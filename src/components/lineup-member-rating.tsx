@@ -147,9 +147,9 @@ function LineupRatingOverlay({ view, onClose, keepOpen, scheduleClose }: {
     <div className="mb-2 flex justify-end"><button type="button" aria-label="ปิด Football Rating" onClick={() => onClose(true)} className={`${buttonClass} size-11 border-white/25 hover:bg-white/10`}><X aria-hidden="true" className="size-5" /></button></div>
     {view.rating ? <MemberFootballCard name={name} photoUrl={view.member.photo_url} rating={view.rating} /> : <div className="text-center">
       <div className="mx-auto flex size-20 items-center justify-center overflow-hidden rounded-full border border-[#d8ad45] bg-white/10">
-        {view.member.photo_url ? <Image unoptimized src={view.member.photo_url} alt="" width={80} height={80} className="size-full object-cover" /> : <span className="font-black text-[#f4d58a]">KSW</span>}
+        {view.member.photo_url ? <Image unoptimized src={view.member.photo_url} alt="" width={80} height={80} className="size-full object-cover" /> : <span className="font-semibold text-[#f4d58a]">KSW</span>}
       </div>
-      <h2 className="mt-3 break-words text-xl font-black">{name}</h2>
+      <h2 className="mt-3 break-words text-xl font-semibold">{name}</h2>
       <p className="mt-2 text-sm text-slate-300">ยังไม่มี Football Rating</p>
     </div>}
     {view.actions ? <div className="mt-4 grid gap-2 border-t border-white/15 pt-4">

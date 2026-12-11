@@ -96,7 +96,7 @@ export function GalleryGrid({ images }: GalleryGridProps) {
           />
           <div className="relative w-full max-w-5xl overflow-hidden rounded-lg border border-[#d8ad45]/30 bg-[#061426] shadow-2xl shadow-black/50">
             <button
-              className="absolute right-3 top-3 z-10 rounded-full bg-white px-3 py-1.5 text-sm font-black text-[#061426]"
+              className="absolute right-3 top-3 z-10 rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-[#061426]"
               onClick={() => setActiveImage(null)}
               type="button"
             >
@@ -108,10 +108,10 @@ export function GalleryGrid({ images }: GalleryGridProps) {
               src={activeImage.fullSrc ?? activeImage.src}
             />
             <div className="border-t border-white/10 p-4">
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-[#d8ad45]">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#d8ad45]">
                 {activeImage.category}
               </p>
-              <h2 className="mt-1 text-xl font-black text-white">{activeImage.title}</h2>
+              <h2 className="mt-1 text-xl font-semibold text-white">{activeImage.title}</h2>
             </div>
           </div>
         </div>

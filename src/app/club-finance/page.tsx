@@ -29,13 +29,13 @@ export default async function ClubFinance({searchParams}: {
 }) {
   const view = await readPreview((await searchParams).period);
   return <main lang="th" className={`${styles.surface} min-w-0 flex-1 bg-[#faf9f5] text-[#102c46]`}>
-    {await getAdminSession() && <aside className="border-b border-amber-200 bg-[#fff8e5] text-xs font-medium text-amber-950">
+    {await getAdminSession() && <aside className="border-b border-amber-200 bg-[#fff8e5] text-xs font-normal text-amber-950">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 sm:px-8"><LockKeyhole size={14} aria-hidden/>ตัวอย่างมุมมองสมาชิก · เฉพาะผู้ดูแล</div>
     </aside>}
     <div className="mx-auto grid w-full max-w-7xl gap-5 px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
       <header className="grid items-center gap-4 md:grid-cols-[minmax(0,4fr)_minmax(0,5fr)] md:gap-8">
         <div><p className="flex items-center gap-2 text-xs font-semibold text-[#725826]" lang="en"><span aria-hidden className="h-0.5 w-6 bg-[#b38a35]"/>KSW L.C. / CLUB FINANCE</p>
-          <h1 className="mt-2 text-2xl font-semibold leading-tight sm:text-3xl">สมุดรับ–จ่ายเงินชมรม</h1></div>
+          <h1 className="mt-2 text-2xl font-bold leading-tight sm:text-3xl">สมุดรับ–จ่ายเงินชมรม</h1></div>
         {view && <section aria-labelledby="current-fund" className="min-w-0 rounded-md border-l-4 border-[#d8ad45] bg-[#102c46] p-4 text-white sm:p-5">
           <h2 id="current-fund" className="flex items-center gap-2 text-sm font-semibold"><Wallet size={18} aria-hidden className="shrink-0 text-[#d8ad45]"/>เงินกองกลางคงเหลือปัจจุบัน</h2>
           {view.current.balance === null ? <p className="mt-2 text-xl font-semibold">ยังไม่มียอดตั้งต้นที่มีผล</p>

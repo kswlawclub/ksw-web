@@ -260,7 +260,7 @@ export default async function PartnersPage() {
                 key={tier.name}
               >
                 <div className={`mb-4 h-0.5 w-12 rounded-full bg-gradient-to-r ${tier.accent}`} />
-                <h3 className="text-xl font-black text-[#061426]">{tier.name}</h3>
+                <h3 className="text-xl font-semibold text-[#061426]">{tier.name}</h3>
                 <ul className="mt-5 space-y-3">
                   {tier.benefits.map((benefit) => (
                     <li className="flex gap-2 text-sm font-semibold text-slate-700" key={benefit}>
@@ -277,7 +277,7 @@ export default async function PartnersPage() {
 
       {sponsorSections.length > 0 && <section className="bg-[#0b2136]">
         <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-          <h2 className="text-3xl font-black text-white">Sponsor Wall</h2>
+          <h2 className="text-3xl font-semibold text-white">Sponsor Wall</h2>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300">
             พื้นที่แสดงโลโก้ผู้สนับสนุนของชมรม แบ่งระดับการมองเห็นตามรูปแบบความร่วมมือ
           </p>
@@ -285,7 +285,7 @@ export default async function PartnersPage() {
           <div className="space-y-9">
             {sponsorSections.map((section) => (
               <div key={section.key}>
-                <p className="mb-4 text-center text-[10px] font-black uppercase tracking-[0.24em] text-[#061426]/60">
+                <p className="mb-4 text-center text-[10px] font-semibold uppercase tracking-[0.24em] text-[#061426]/60">
                   {section.label}
                 </p>
                 <div className={section.wrapperClass}>
@@ -330,7 +330,7 @@ export default async function PartnersPage() {
       <section className="bg-[#f6f2ea]">
         <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
           <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-2xl shadow-slate-900/10 sm:p-8">
-            <h2 className="text-3xl font-black text-[#061426]">
+            <h2 className="text-3xl font-semibold text-[#061426]">
               ร่วมเป็นส่วนหนึ่งของ KSW L.C.
             </h2>
             <p className="mt-4 max-w-3xl text-base leading-8 text-slate-700">
@@ -338,20 +338,20 @@ export default async function PartnersPage() {
               เพื่อหารือรูปแบบความร่วมมือที่เหมาะสม
             </p>
             <a
-              className="mt-7 inline-flex rounded-md bg-[#061426] px-5 py-3 text-sm font-black text-[#f4d58a] transition-colors hover:bg-[#0b2745]"
+              className="mt-7 inline-flex rounded-md bg-[#061426] px-5 py-3 text-sm font-semibold text-[#f4d58a] transition-colors hover:bg-[#0b2745]"
               href="mailto:kswlawclub@gmail.com"
             >
               Email KSW
             </a>
             <div className="mt-4 flex flex-col gap-3 sm:flex-row">
               <Link
-                className="inline-flex items-center justify-center rounded-md border border-[#061426]/20 px-5 py-3 text-sm font-black text-[#061426] transition-colors hover:bg-slate-100"
+                className="inline-flex items-center justify-center rounded-md border border-[#061426]/20 px-5 py-3 text-sm font-semibold text-[#061426] transition-colors hover:bg-slate-100"
                 href="/team"
               >
                 Meet The Team
               </Link>
               <Link
-                className="inline-flex items-center justify-center rounded-md border border-[#061426]/20 px-5 py-3 text-sm font-black text-[#061426] transition-colors hover:bg-slate-100"
+                className="inline-flex items-center justify-center rounded-md border border-[#061426]/20 px-5 py-3 text-sm font-semibold text-[#061426] transition-colors hover:bg-slate-100"
                 href="/gallery"
               >
                 View Gallery
