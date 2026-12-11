@@ -1,5 +1,7 @@
 # Decision log
 
+11 Dec 2026: [#71 UAT refinement](https://github.com/kswlawclub/ksw-web/issues/71#issuecomment-7616482337) supersedes only the benefit-pillar copy and opportunity card presentation from #72. Use the approved bilingual titles and positioning lines; distinguish Main Partner in navy/gold without implying new entitlements. Preserve all 17 tier benefits, the original Sponsor Wall and contact workflow. Owner acceptance remains separate.
+
 11 Dec 2026: Following Owner acceptance and closure of [Gallery #69](https://github.com/kswlawclub/ksw-web/issues/69), [Partners #71](https://github.com/kswlawclub/ksw-web/issues/71) adopts KSW Partnership Atelier on the Partners route only. Use the existing eligible sponsor marks as the visual anchor, in their original tier and slot order. Do not substitute a team photograph, fill empty tiers, or confuse the four available opportunities with current commitments. Keep the same sponsor links, analytics and contact destination. No new image, service or paid transformation. Owner visual acceptance is separate from Production smoke.
 
 11 Dec 2026: [#69](https://github.com/kswlawclub/ksw-web/issues/69) adopts a desktop editorial photograph and text-led mobile header for Gallery only, following Owner acceptance of #67. Prefer the first Matchday photo, then the first other photo in public display order, avoiding the Home Team Talk image when an alternative exists. An empty or unavailable list supplies no header photo. No new query, record, Featured flag, upload, service or change to Home.
