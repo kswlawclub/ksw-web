@@ -117,6 +117,7 @@ test("role guide resets on opening/switching positions, not on same-position cli
     let position = active;
     const open = localCallback(lineupClientPath, namedFunction("openPositionPicker"), {
       activePickerPosition: active, movePositionsMode: moving,
+      setTab: (tab) => assert.equal(tab, "players"), setSurface: (surface) => assert.equal(surface, "players"),
       setMobileRoleGuideExpanded: (value) => { expanded = value; },
       setActivePickerPosition: (value) => { position = value; },
     });
@@ -126,8 +127,7 @@ test("role guide resets on opening/switching positions, not on same-position cli
   }
   const source = read(lineupClientPath);
   assert.equal((source.match(/setMobileRoleGuideExpanded\(false\)/g) ?? []).length, 1);
-  assert.match(source, /document\.addEventListener\("keydown", closeOnEscape\)/);
-  assert.match(source, /document\.addEventListener\("mousedown", closeOnOutsideClick\)/);
+  assert.doesNotMatch(source, /document\.addEventListener\("mousedown", closeOnOutsideClick\)/);
   assert.doesNotMatch(source, /eslint-disable/);
 });
 
