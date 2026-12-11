@@ -1,5 +1,7 @@
 # Current handoff
 
+**Final Home visual polish: [Issue #54](https://github.com/kswlawclub/ksw-web/issues/54#issuecomment-7607827935).** Team Talk is the Owner-selected cover managed through the existing Admin Gallery (Active + Featured, team-photo, first Sort Order). The public Gallery suppresses only the bundled duplicate of that managed image. Home uses the approved type and design, a shorter mobile opening and real active sponsor logos only. Release evidence and Owner UAT are tracked on #54.
+
 **Home Correction: [Issue #54](https://github.com/kswlawclub/ksw-web/issues/54#issuecomment-7603929581).** The Home shell no longer reads or renders competition details; KSW Chronicle remains the route for them. Use [Admin Gallery](https://ksw-web-rho.vercel.app/admin/gallery) to change Home photos without deployment: mark photos Active and Featured, use `team-photo` for the cover and set Sort Order. The first eligible team photo is the cover; up to three other distinct featured images make the journal. Existing Gallery, sponsors and competitions keep their own workflows. Import verification, Production status and Owner UAT are recorded on Issue #54.
 
 **Home Signature presentation: [Issue #54](https://github.com/kswlawclub/ksw-web/issues/54).** Apply approved Design C and Typography V1.0 on the existing Home loader, public images and sponsor wall. This replaces the stopped integrated release path for this Home task; no managed media, schema, storage, auth, or publishing changes are part of it. Deployment and Owner UAT are recorded on the issue.

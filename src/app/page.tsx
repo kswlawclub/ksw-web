@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { AnalyticsPageView } from "@/components/analytics-page-view";
 import { AnalyticsSponsorLink } from "@/components/analytics-sponsor-link";
 import { SignatureJournal, SignatureOpening } from "@/components/home-signature";
@@ -73,7 +74,7 @@ function sponsorSortOrder(sponsor: Row) {
 }
 
 function isActiveSponsor(sponsor: Row) {
-  return sponsor.is_active !== false;
+  return sponsor.is_active === true;
 }
 
 function sortSponsorsForWall(sponsors: Row[]) {
@@ -180,24 +181,21 @@ export default async function Home() {
       key: "main",
       label: "Main Partner",
       items: sponsorSlots(sponsorGroups.main, 3),
-      logoSlotSize: "h-24 w-full max-w-48 sm:h-28 sm:max-w-64 lg:h-32 lg:max-w-72",
-      wrapperClass: "mx-auto grid w-full grid-cols-2 place-items-center gap-x-6 gap-y-4 lg:grid-cols-3",
     },
     {
       key: "official",
       label: "Official Partner",
       items: sponsorSlots(sponsorGroups.official, 6),
-      logoSlotSize: "h-16 w-full max-w-32 sm:h-20 sm:max-w-40 lg:h-24 lg:max-w-44",
-      wrapperClass: "mx-auto grid w-full grid-cols-2 place-items-center gap-x-6 gap-y-4 lg:grid-cols-3",
     },
     {
       key: "supporter",
       label: "Supporter",
       items: sponsorSlots(sponsorGroups.supporter, 9),
-      logoSlotSize: "h-14 w-full max-w-28 sm:h-16 sm:max-w-32 lg:h-[72px] lg:max-w-36",
-      wrapperClass: "mx-auto grid w-full grid-cols-2 place-items-center gap-x-5 gap-y-4 lg:grid-cols-3",
     },
-  ];
+  ].map((section) => ({
+    ...section,
+    items: section.items.filter((sponsor): sponsor is Row => isString(sponsor?.logo_url)),
+  })).filter((section) => section.items.length > 0);
 
   return (
     <main className={`${signatureStyles.home} flex min-h-screen flex-col text-slate-100`}>
@@ -208,86 +206,46 @@ export default async function Home() {
       <section id="sponsors" className={signatureStyles.partners} aria-labelledby="signature-partners">
         <div className={`${signatureStyles.wrap} ${signatureStyles.partnerLayout}`}>
           <div>
-          <p className={signatureStyles.kicker} lang="en">CLUB PARTNERS</p>
-          <h2 id="signature-partners">พันธมิตรของชมรม</h2>
-          <p className={signatureStyles.partnerIntro}>
-            สนับสนุน KSW L.C. คือการเป็นส่วนหนึ่งของชุมชนฟุตบอลนักกฎหมายที่เชื่อมโยงมิตรภาพ
-            เครือข่ายวิชาชีพ และกิจกรรมการแข่งขันตลอดฤดูกาล
-          </p>
-          <ul className={signatureStyles.partnerBenefits}>
-            {[
-              [
-                "Brand Visibility",
-                "โลโก้ปรากฏบนเว็บไซต์ทางการและสื่อกิจกรรมของทีม",
-              ],
-              [
-                "Legal Community Network",
-                "เข้าถึงกลุ่มนักกฎหมาย ผู้บริหาร และผู้ประกอบการ",
-              ],
-              [
-                "Matchday Presence",
-                "เชื่อมแบรนด์เข้ากับกิจกรรมการแข่งขันและภาพลักษณ์ของสโมสร",
-              ],
-            ].map(([title, body]) => (
-              <li key={title}>
-                <h3 lang="en">{title}</h3>
-                <p>{body}</p>
-              </li>
-            ))}
-          </ul>
-          <Link className={signatureStyles.textLink} href="/partners">รู้จักพันธมิตร</Link>
+            <p className={signatureStyles.kicker} lang="en">CLUB PARTNERS</p>
+            <h2 id="signature-partners">พันธมิตรของชมรม</h2>
+            <p className={signatureStyles.partnerIntro}>ร่วมสนับสนุนชุมชนฟุตบอลนักกฎหมาย KSW L.C.</p>
+            <Link className={signatureStyles.textLink} href="/partners">
+              รู้จักพันธมิตร<ArrowUpRight size={17} aria-hidden="true" />
+            </Link>
           </div>
-          <div className={signatureStyles.wall}>
-            {sponsorSections.map((section) => (
-              <div className={signatureStyles.tier} key={section.key}>
-                <h3 lang="en">
-                  {section.label}
-                </h3>
-                <div className={section.wrapperClass}>
-                  {section.items.map((sponsor, index) => {
-                    const sponsorName = text(sponsor, ["name", "sponsor_name"], "YOUR LOGO");
-                    const sponsorLogo = text(sponsor, ["logo_url"], "");
-                    const sponsorWebsite = text(sponsor, ["website_url"], "");
-                    const sponsorMark = (
-                      <div
-                        className={`flex ${section.logoSlotSize} items-center justify-center text-center transition-transform duration-300 hover:scale-[1.04]`}
-                      >
-                        {isString(sponsorLogo) ? (
-                          <img
-                            alt={`${sponsorName} logo`}
-                            className="ksw-sponsor-logo-fit"
-                            src={sponsorLogo}
-                          />
-                        ) : (
-                          <span className="text-[9px] font-black uppercase tracking-[0.2em] text-[#061426]/30 sm:text-[10px]">
-                            YOUR LOGO
-                          </span>
-                        )}
-                      </div>
-                    );
-
-                    return isString(sponsorWebsite) ? (
-                      <AnalyticsSponsorLink
-                        aria-label={`Visit ${sponsorName} website`}
-                        className="cursor-pointer"
-                        href={sponsorWebsite}
-                        key={text(sponsor, ["id", "name"], `${section.key}-${index}`)}
-                        rel="noopener noreferrer"
-                        sponsorId={text(sponsor, ["id"], "")}
-                        target="_blank"
-                      >
-                        {sponsorMark}
-                      </AnalyticsSponsorLink>
-                    ) : (
-                      <div key={text(sponsor, ["id", "name"], `${section.key}-${index}`)}>
-                        {sponsorMark}
-                      </div>
-                    );
-                  })}
+          {sponsorSections.length > 0 && (
+            <div className={signatureStyles.wall}>
+              {sponsorSections.map((section) => (
+                <div className={signatureStyles.tier} data-tier={section.key} key={section.key}>
+                  <h3 lang="en">{section.label}</h3>
+                  <ul className={signatureStyles.logoGrid}>
+                    {section.items.map((sponsor, index) => {
+                      const name = text(sponsor, ["name", "sponsor_name"], "KSW partner");
+                      const website = text(sponsor, ["website_url"]);
+                      const logo = (
+                        <img alt={`${name} logo`} loading="lazy" src={text(sponsor, ["logo_url"])} />
+                      );
+                      return (
+                        <li className={signatureStyles.logoMark} key={text(sponsor, ["id", "name"], `${section.key}-${index}`)}>
+                          {isString(website) ? (
+                            <AnalyticsSponsorLink
+                              aria-label={`Visit ${name} website`}
+                              href={website}
+                              rel="noopener noreferrer"
+                              sponsorId={text(sponsor, ["id"])}
+                              target="_blank"
+                            >
+                              {logo}
+                            </AnalyticsSponsorLink>
+                          ) : logo}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </main>
