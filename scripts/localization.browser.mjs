@@ -34,7 +34,7 @@ const db=createServer((req,res)=>{
   if(table==="club_cashbook_history")rows=financeHistory;
   if(table==="competition_knockout_configs"){
     const cup=leagues.slice(4).find(l=>u.searchParams.get("competition_id")==="eq."+l.id);
-    if(cup)rows=[{competition_id:cup.id,template_key:cup.slug==="fixture-standard"?"ksw_standard":"council_two_division",entrant_count:8,bracket_capacity:8,status:"confirmed"}];
+    if(cup)rows=[{competition_id:cup.id,template_key:cup.slug==="fixture-standard"?"ksw_standard":"council_two_division",entrant_count:8,bracket_capacity:8,status:"reviewed"}];
   }
   if(table==="competition_knockout_partitions" && u.searchParams.get("competition_id")==="eq."+leagues[4].id){
     rows=["division_1","division_2"].map(partition_key=>({partition_key,status:"reviewed",entrant_count:4,bracket_capacity:4}));
@@ -112,8 +112,9 @@ try{
   await p.locator('input[type=password]').fill(password);await p.locator("form button").click();await p.waitForURL(base+"/admin");
   for(const [lang,width] of [["en",1440],["th",390]]){
     await p.setViewportSize({width,height:width===1440?900:844});await choose(lang);
-    for(const path of ["/admin","/admin/teams","/admin/members","/admin/members/access","/admin/members/registration","/admin/gallery","/admin/sponsors","/admin/analytics","/admin/system/competition-test","/admin/competitions","/admin/competitions/"+leagues[0].id,"/admin/finance"]){
+    for(const path of ["/admin","/admin/teams","/admin/members","/admin/members/access","/admin/members/registration","/admin/gallery","/admin/sponsors","/admin/analytics","/admin/system/competition-test","/admin/competitions",...leagues.map(l=>"/admin/competitions/"+l.id),"/admin/finance"]){
       const main=await visit(path,lang);await audit(main,path,lang);assert.equal(await p.locator("header select option").count(),2);
+      if(lang==="en" && path.startsWith("/admin/competitions/"))assert.doesNotMatch(await main.innerText(),/[ก-ฮ]/,"Untranslated fixture workspace: "+path);
       if(path==="/admin/members/access"){
         await main.getByRole("button",{name:lang==="en"?"New registration":"ลงทะเบียนใหม่"}).click();
         const dialog=p.getByRole("dialog");await dialog.waitFor();

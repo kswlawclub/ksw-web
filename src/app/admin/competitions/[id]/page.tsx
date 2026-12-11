@@ -633,7 +633,7 @@ export default async function AdminCompetitionWorkspacePage({
   const competitionName = text(competition, ["name"], "Competition");
   const season = text(competition, ["season"], "");
   const competitionType = normalizeCompetitionType(text(competition, ["competition_type"], ""));
-  const competitionTypeLabel = getCompetitionTypeLabel(competitionType);
+  const competitionTypeLabel = tr(getCompetitionTypeLabel(competitionType));
   const isCup = isCupCompetition(competitionType);
   const seasonStatus = text(competition, ["season_status"], "Not set");
   const slug = text(competition, ["slug"], "");

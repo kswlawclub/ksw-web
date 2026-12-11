@@ -159,9 +159,9 @@ export function AdminCompetitionWizardV2({
           <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-2xl font-black text-[#061426]">{tr("ตั้งค่าทีมเข้ารอบน็อกเอาต์")}</h2>
-              <p className="mt-1 text-sm font-semibold text-slate-600">{tr("ล็อกการตั้งค่าทีมเข้ารอบแล้วในสถานะ")} {statusLabel.th} / {statusLabel.en}</p>
+              <p className="mt-1 text-sm font-semibold text-slate-600">{tr("ล็อกการตั้งค่าทีมเข้ารอบแล้วในสถานะ")} {tr.locale === "en" ? statusLabel.en : statusLabel.th}</p>
             </div>
-            <span className="inline-flex w-fit rounded-full bg-emerald-100 px-3 py-2 text-sm font-black text-emerald-800">{statusLabel.th}</span>
+            <span className="inline-flex w-fit rounded-full bg-emerald-100 px-3 py-2 text-sm font-black text-emerald-800">{tr.locale === "en" ? statusLabel.en : statusLabel.th}</span>
           </div>
           <p className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-600">
             {tr("ใช้ “กลับไปแก้ไขโครงสร้าง” ในส่วนจัดการแข่งขันรอบน็อกเอาต์ก่อนแก้การตั้งค่า")}
@@ -198,8 +198,7 @@ export function AdminCompetitionWizardV2({
                     type="radio"
                   />
                   <span className="min-w-0">
-                    {type.label}
-                    <span className="block text-xs font-bold text-slate-500">{type.sublabel}</span>
+                    {tr.locale === "en" ? type.label : type.sublabel}
                   </span>
                 </label>
               ))}
@@ -225,7 +224,7 @@ export function AdminCompetitionWizardV2({
                         onChange={() => setGroupStageEnabled(option.value)}
                         type="radio"
                       />
-                      {option.label}
+                      {tr(option.label)}
                     </label>
                   ))}
                 </div>
@@ -332,7 +331,7 @@ export function AdminCompetitionWizardV2({
                     <PreviewStat label={tr("Rounds")} value={preview.value.roundCount} />
                     <PreviewStat label={tr("Total Matches")} value={preview.value.totalMatches} />
                     <PreviewStat label={tr("Entry Mode")} value={preview.value.entryMode} />
-                    <PreviewStat label={tr("Total Participants")} value={participantCount || "Not set"} />
+                    <PreviewStat label={tr("Total Participants")} value={participantCount || tr("Not set")} />
                   </div>
                 ) : (
                   <p className="mt-3 rounded-md border border-[#9b1c1f]/25 bg-white px-3 py-2 text-sm font-bold text-[#9b1c1f]">

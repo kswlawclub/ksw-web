@@ -31,6 +31,18 @@ test("messages are complete in the supported languages and preserve interpolatio
 });
 function parse(file){return ts.createSourceFile(file,read(file),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);}
 function walk(node,fn){fn(node);ts.forEachChild(node,child=>walk(child,fn));}
+test("Thai labels in both knockout templates' diagrams and feature lists have English copy",()=>{
+  const en=translator(catalogs.admin,"en");
+  for(const name of ["council-two-division","ksw-standard"]){
+    const file="lib/knockout-templates/"+name+".ts";
+    walk(parse(file),node=>{
+      if(!ts.isPropertyAssignment(node)||!["featureBullets","steps","championLabel","description","statusLabel"].includes(node.name.getText()))return;
+      walk(node.initializer,value=>{
+        if(ts.isStringLiteral(value)&&/[ก-ฮ]/.test(value.text))assert.doesNotMatch(en(value.text),/[ก-ฮ]/,value.text);
+      });
+    });
+  }
+});
 test("every literal translation lookup has a row in its own namespace",()=>{
   const missing=new Set();
   for(const file of readdirSync(src,{recursive:true}).filter(p=>p.endsWith(".tsx"))){
