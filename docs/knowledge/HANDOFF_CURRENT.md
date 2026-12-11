@@ -1,5 +1,7 @@
 # Current handoff
 
+**Wide-desktop Hero finish: [Issue #54](https://github.com/kswlawclub/ksw-web/issues/54#issuecomment-7609439276).** At wide desktop widths the visible crest begins near the 5% guide, grows to 250 px, and uses its original subtle animation and gold glow. Reduced motion, mobile/tablet, the Team Talk artwork and all other Home content are preserved. #54 stays closed; #61 is a separate delivery.
+
 **Desktop Hero alignment follow-up: [Issue #54](https://github.com/kswlawclub/ksw-web/issues/54#issuecomment-7609200195).** The existing lockup shifts left only where a wide desktop can keep a sensible gutter. Mobile, tablet, Team Talk framing and the rest of Home stay unchanged. The prior Home acceptance remains closed; evidence for this follow-up is on #54.
 
 **Home delivered: [Issue #54](https://github.com/kswlawclub/ksw-web/issues/54#issuecomment-7608856028).** The Owner accepted PR #59 at `d244161`. The follow-up moves only the Team Talk crop; the identity lockup, approved overlay, Gallery selection and journal order are unchanged. New crop evidence is tracked on #54 separately from the accepted Home release.
