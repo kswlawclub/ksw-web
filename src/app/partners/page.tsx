@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { PublicPageHeader } from "@/components/public-page-header";
+import styles from "@/components/public-signature.module.css";
 import { AnalyticsSponsorLink } from "@/components/analytics-sponsor-link";
 import { getSupabase } from "@/lib/supabase";
 
@@ -215,79 +217,38 @@ export default async function PartnersPage() {
       logoSlotSize: "h-14 w-full max-w-28 sm:h-16 sm:max-w-32 lg:h-[72px] lg:max-w-36",
       wrapperClass: "mx-auto grid w-full grid-cols-2 place-items-center gap-x-5 gap-y-4 lg:grid-cols-3",
     },
-  ];
+  ].map((section) => ({
+    ...section,
+    items: section.items.filter((sponsor): sponsor is Sponsor & { logo_url: string } =>
+      sponsor?.is_active === true && typeof sponsor.logo_url === "string" && sponsor.logo_url.trim() !== "",
+    ),
+  })).filter((section) => section.items.length > 0);
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#061426] text-slate-100">
-      <section className="relative overflow-hidden border-b border-[#d8ad45]/25">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.2),transparent_34%),linear-gradient(135deg,#061426,#0b2745_58%,#071b31)]" />
-        <div className="relative mx-auto grid w-full max-w-7xl gap-10 px-4 py-14 sm:px-6 sm:py-18 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:px-10">
-          <div>
-            <Link className="text-sm font-black text-[#f4d58a] hover:text-white" href="/">
-              Home {">"} Partners
-            </Link>
-            <p className="mt-8 text-xs font-black uppercase tracking-[0.24em] text-[#d8ad45]">
-              KSW Partnership
-            </p>
-            <h1 className="mt-3 max-w-4xl text-4xl font-black tracking-tight text-white sm:text-6xl">
-              Partner With KSW L.C.
-            </h1>
-            <p className="mt-4 text-xl font-black uppercase tracking-wide text-[#f4d58a]">
-              Support the lawyers football community
-            </p>
-            <p className="mt-5 max-w-3xl text-base leading-8 text-slate-300 sm:text-lg">
-              ร่วมสนับสนุนชมรมทนายความคลองสามวา และเป็นส่วนหนึ่งของชุมชนฟุตบอลนักกฎหมายที่เชื่อมโยงมิตรภาพ
-              เครือข่ายวิชาชีพ และกิจกรรมการแข่งขันตลอดฤดูกาล
-            </p>
-            <a
-              className="mt-8 inline-flex rounded-md bg-gradient-to-r from-[#d8ad45] to-[#f4d58a] px-5 py-3 text-sm font-black text-[#061426] shadow-lg shadow-[#d8ad45]/20 transition-transform hover:scale-[1.02]"
-              href="mailto:kswlawclub@gmail.com"
-            >
-              Become a KSW Partner
-            </a>
-          </div>
-          <div className="relative">
-            <div className="absolute -inset-4 rounded-2xl bg-[#d8ad45]/20 blur-2xl" />
-            <div className="relative overflow-hidden rounded-xl border border-[#d8ad45]/35 bg-[#061426] shadow-2xl shadow-black/40">
-              <img
-                alt="KSW team partnership visual"
-                className="aspect-[4/3] w-full object-cover"
-                src="/images/ksw-highlights/hero-team-main.jpg"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#061426] via-[#061426]/45 to-[#061426]/10" />
-              <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
-                <div className="mb-4 h-0.5 w-14 rounded-full bg-[#d8ad45]" />
-                <p className="text-2xl font-black text-white">Official KSW Partnership</p>
-                <p className="mt-2 max-w-sm text-sm font-semibold leading-6 text-slate-200">
-                  Build visibility with the lawyers football community
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+    <main className={`${styles.surface} min-h-screen overflow-x-hidden bg-[#faf9f5] text-[#13283a]`}>
+      <PublicPageHeader eyebrow="KSW PARTNERSHIP" title="พันธมิตรของชมรม" description="ร่วมสนับสนุนชมรมทนายความคลองสามวาและชุมชนฟุตบอลนักกฎหมาย" />
 
-      <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-        <p className="text-xs font-black uppercase tracking-[0.22em] text-[#d8ad45]">
-          Why Partner With KSW
-        </p>
-        <div className="mt-5 grid gap-4 md:grid-cols-3">
+      <section className="mx-auto grid w-full max-w-7xl gap-5 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:px-10">
+        <div>
+          <h2 className="text-xl font-semibold text-[#13283a]">Why Partner With KSW</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
           {valueCards.map(([title, body]) => (
             <article
-              className="rounded-lg border border-white/10 bg-white/[0.07] p-5 shadow-xl shadow-black/20 backdrop-blur"
+              className="border-t border-[#c9b68d] py-3"
               key={title}
             >
-              <div className="mb-4 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-              <h2 className="text-xl font-black text-white">{title}</h2>
-              <p className="mt-3 text-sm leading-7 text-slate-300">{body}</p>
+              <h3 className="font-semibold text-[#13283a]">{title}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600">{body}</p>
             </article>
           ))}
+          </div>
         </div>
+        <img alt="KSW L.C. team" className="aspect-video w-full rounded-md object-cover" src="/images/ksw-highlights/hero-team-main.jpg" />
       </section>
 
       <section className="bg-[#f6f2ea]">
-        <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-          <h2 className="text-3xl font-black text-[#061426]">Partnership Opportunities</h2>
+        <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
+          <h2 className="text-2xl font-semibold text-[#061426]">Partnership Opportunities</h2>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-700">
             Select a partnership level that fits your brand presence across club media,
             matchdays, and legal community activities. Prices are discussed privately.
@@ -295,7 +256,7 @@ export default async function PartnersPage() {
           <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {tiers.map((tier) => (
               <article
-                className="rounded-lg border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10"
+                className="rounded-md border border-slate-200 bg-white p-4"
                 key={tier.name}
               >
                 <div className={`mb-4 h-0.5 w-12 rounded-full bg-gradient-to-r ${tier.accent}`} />
@@ -314,7 +275,7 @@ export default async function PartnersPage() {
         </div>
       </section>
 
-      <section className="bg-gradient-to-br from-[#071b31] via-[#0b2745] to-[#061426]">
+      {sponsorSections.length > 0 && <section className="bg-[#0b2136]">
         <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
           <h2 className="text-3xl font-black text-white">Sponsor Wall</h2>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300">
@@ -329,20 +290,14 @@ export default async function PartnersPage() {
                 </p>
                 <div className={section.wrapperClass}>
                   {section.items.map((sponsor, index) => {
-                    const name = sponsor?.name ?? "YOUR LOGO";
-                    const logoUrl = sponsor?.logo_url;
-                    const websiteUrl = sponsor?.website_url;
+                    const name = sponsor.name ?? "KSW partner";
+                    const logoUrl = sponsor.logo_url;
+                    const websiteUrl = sponsor.website_url;
                     const sponsorMark = (
                       <div
                         className={`flex ${section.logoSlotSize} items-center justify-center text-center transition duration-300 hover:scale-[1.04]`}
                       >
-                        {logoUrl ? (
-                          <img alt={`${name} logo`} className="ksw-sponsor-logo-fit" src={logoUrl} />
-                        ) : (
-                          <span className="text-[9px] font-black uppercase tracking-[0.2em] text-[#061426]/30 sm:text-[10px]">
-                            YOUR LOGO
-                          </span>
-                        )}
+                        <img alt={`${name} logo`} className="ksw-sponsor-logo-fit" src={logoUrl} />
                       </div>
                     );
 
@@ -370,7 +325,7 @@ export default async function PartnersPage() {
           </div>
           </div>
         </div>
-      </section>
+      </section>}
 
       <section className="bg-[#f6f2ea]">
         <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-10">

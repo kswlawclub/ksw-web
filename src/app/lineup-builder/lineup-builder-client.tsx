@@ -5,6 +5,8 @@ import { getMemberDisplayName, getMemberNickname, type MembershipType } from "@/
 import { Info } from "lucide-react";
 import Image from "next/image";
 import { useLineupMemberRating } from "@/components/lineup-member-rating";
+import { PublicPageHeader } from "@/components/public-page-header";
+import styles from "@/components/public-signature.module.css";
 import type { MemberFootballRating } from "@/lib/member-football-rating";
 
 export type LineupMember = {
@@ -774,7 +776,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
   const [customPositions, setCustomPositions] = useState<Record<number, MarkerCoordinate>>({});
   const [movePositionsMode, setMovePositionsMode] = useState(false);
   const [tacticalZonesEnabled, setTacticalZonesEnabled] = useState(true);
-  const [guideExpanded, setGuideExpanded] = useState(true);
+  const [guideExpanded, setGuideExpanded] = useState(false);
   const [draggingPosition, setDraggingPosition] = useState<number | null>(null);
   const [recentlyChangedPosition, setRecentlyChangedPosition] = useState<number | null>(null);
   const [activePickerPosition, setActivePickerPosition] = useState<number | null>(null);
@@ -1088,24 +1090,11 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
   }
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#061426] text-white">
-      <section className="relative overflow-hidden border-b border-[#d8ad45]/25">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.22),transparent_32%),linear-gradient(135deg,#061426,#0b2745_58%,#071b31)]" />
-        <div className="relative mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-10">
-          <p className="text-xs font-black uppercase tracking-[0.24em] text-[#d8ad45]">
-            KSW L.C.
-          </p>
-          <h1 className="mt-3 text-4xl font-black tracking-tight text-white sm:text-6xl">
-            Lineup Builder
-          </h1>
-          <p className="mt-4 max-w-2xl text-base font-bold leading-7 text-slate-300 sm:text-lg">
-            Choose formation, opponent, and KSW players.
-          </p>
-        </div>
-      </section>
+    <main className={`${styles.surface} min-h-screen overflow-x-hidden bg-[#061426] text-white`}>
+      <PublicPageHeader eyebrow="KSW TACTICS BOARD" title="จัดตัวผู้เล่น" description="แผนการเล่น คู่แข่ง และรายชื่อผู้เล่น KSW" />
 
-      <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
-        <div className="rounded-2xl border border-[#d8ad45]/25 bg-white/[0.06] p-4 shadow-2xl shadow-black/20 backdrop-blur sm:p-5">
+      <section className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-10">
+        <div className="rounded-md border border-[#d8ad45]/25 bg-white/[0.06] p-3 sm:p-4">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_220px_150px_170px_160px_150px] xl:items-end">
             <label className="grid gap-2 text-sm font-black text-[#f4d58a]">
               Opponent

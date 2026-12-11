@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Activity, Archive, ArrowRight, BookOpen, CalendarDays, CircleDot, ExternalLink, Map as MapIcon, MapPin, Radio, TableProperties, Trophy, Users } from "lucide-react";
+import { PublicPageHeader } from "@/components/public-page-header";
+import styles from "@/components/public-signature.module.css";
 import { loadChronicleGroups } from "@/lib/chronicle-loader";
 import type { ChronicleGroup, ChronicleViewModel } from "@/lib/chronicle-view-model";
 import { loadPublishedCompetitions, Row, text } from "@/lib/competition-data";
@@ -556,19 +558,8 @@ export default async function CompetitionsPage() {
   );
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#f7f5f0] text-[#061426]">
-      <section className="border-b border-[#d8ad45]/25 bg-[#061426] text-white">
-        <div className="mx-auto w-full max-w-7xl px-4 py-11 sm:px-6 sm:py-12 lg:px-10">
-          <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.24em] text-[#d8ad45]"><BookOpen aria-hidden="true" className="size-4 shrink-0" />KSW Digital Club Chronicle</p>
-          <div className="mt-4 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-          <h1 className="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl">
-            บันทึกการแข่งขันของ KSW
-          </h1>
-          <p className="mt-5 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">
-            รวบรวมฤดูกาล ผลการแข่งขัน และช่วงเวลาสำคัญของชมรม
-          </p>
-        </div>
-      </section>
+    <main className={`${styles.surface} min-h-screen overflow-x-hidden bg-[#faf9f5] text-[#061426]`}>
+      <PublicPageHeader eyebrow="KSW DIGITAL CLUB CHRONICLE" title="บันทึกการแข่งขันของ KSW" description="รวบรวมฤดูกาล ผลการแข่งขัน และช่วงเวลาสำคัญของชมรม" />
 
       {competitions.length || chronicleGroups.length ? (
         <>

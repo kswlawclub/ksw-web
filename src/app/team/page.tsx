@@ -5,6 +5,7 @@ import { clubRoleLabel, getCurrentMemberCounts, getMemberDisplayName } from "@/l
 import { groupPublicTeamMembers, shuffleTeamMembers, type PublicTeamMember, type PublicTeamProfile } from "@/lib/public-team-members";
 import { getSupabase } from "@/lib/supabase";
 import { PublicMemberRating } from "@/components/public-member-rating";
+import styles from "@/components/public-signature.module.css";
 import { footballRatingColumns, mapFootballRatings, type MemberFootballRating } from "@/lib/member-football-rating";
 
 export const dynamic = "force-dynamic";
@@ -18,13 +19,13 @@ function MemberGrid({ profiles, ratings, showRole = false }: {
   showRole?: boolean;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-5 sm:gap-y-8 md:grid-cols-3 lg:grid-cols-4">
       {profiles.map((member) => {
         const displayName = getMemberDisplayName(member);
         // Keep the original asset crop, without a static person/fallback data source.
         const isStaticPortrait = /^\/images\/staff\/staff-0[1-6]\.png$/.test(member.photo_url ?? "");
         const portrait = (
-            <div className="mx-auto size-[130px] shrink-0 overflow-hidden rounded-full border-2 border-[#d8ad45] shadow-lg shadow-slate-900/15">
+            <div className="mx-auto size-28 shrink-0 overflow-hidden rounded-full border border-[#bb9550] bg-[#faf9f5] shadow-sm shadow-slate-900/10 sm:size-[130px]">
               {member.photo_url ? (
                 <img
                   alt={displayName}
@@ -47,7 +48,7 @@ function MemberGrid({ profiles, ratings, showRole = false }: {
         return (
           <article className="flex min-w-0 flex-col items-center justify-start px-2 py-2 text-center" key={member.id}>
             {ratings[member.id] ? <PublicMemberRating name={displayName} photoUrl={member.photo_url} rating={ratings[member.id]}>{portrait}</PublicMemberRating> : portrait}
-            <h3 className="mt-4 min-h-10 max-w-full break-words text-sm font-black leading-5 text-[#061426] sm:text-base">{displayName}</h3>
+            <h3 className="mt-3 min-h-10 max-w-full break-words text-sm font-semibold leading-5 text-[#061426] sm:text-base">{displayName}</h3>
             {showRole ? <p className="mt-1 text-sm font-semibold text-slate-600">{clubRoleLabel(member.club_role)}</p> : null}
           </article>
         );
@@ -68,8 +69,8 @@ function MembershipSection({ title, count, profiles, ratings, emptyState, muted 
     <section className={muted ? "bg-[#f6f2ea]" : "bg-[#FFFFFF]"}>
       <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-10">
         <div className="mb-7">
-          <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9b1c1f]">KSW Community</p>
-          <h2 className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-3xl font-black text-[#061426]">{title}<span className="text-base font-bold text-slate-600">{count} คน</span></h2>
+          <p className="text-xs font-semibold uppercase text-[#725826]">KSW Community</p>
+          <h2 className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-2xl font-semibold text-[#061426]">{title}<span className="text-base font-semibold text-slate-600">{count} คน</span></h2>
         </div>
         {profiles.length ? <MemberGrid profiles={profiles} ratings={ratings} /> : emptyState}
       </div>
@@ -108,7 +109,7 @@ export default async function TeamPage() {
   const ratings = await getPublicRatings(memberIds);
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#061426] text-slate-100">
+    <main className={`${styles.rosterPage} min-h-screen overflow-x-hidden bg-[#061426] text-slate-100`}>
       <section className="relative overflow-hidden border-b border-[#d8ad45]/25">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.2),transparent_34%),linear-gradient(135deg,#061426,#0b2745_58%,#071b31)]" />
         <div className="relative mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-10">

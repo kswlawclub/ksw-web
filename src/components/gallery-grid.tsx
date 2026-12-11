@@ -35,13 +35,14 @@ export function GalleryGrid({ images }: GalleryGridProps) {
 
   return (
     <>
-      <div className="flex gap-2 overflow-x-auto pb-2">
+      <div role="group" aria-label="หมวดหมู่ภาพ" className="flex gap-2 overflow-x-auto px-1 pb-2">
         {filters.map((filter) => (
           <button
-            className={`shrink-0 rounded-full border px-4 py-2 text-sm font-black transition-colors ${
+            aria-pressed={activeFilter === filter}
+            className={`min-h-11 shrink-0 rounded-md border px-3 py-2 text-sm font-semibold transition-colors ${
               activeFilter === filter
-                ? "border-[#d8ad45] bg-[#d8ad45] text-[#061426]"
-                : "border-white/15 bg-white/[0.04] text-slate-200 hover:border-[#d8ad45]/60"
+                ? "border-[#13283a] bg-[#13283a] text-white"
+                : "border-[#d7d5ca] bg-white text-[#13283a] hover:border-[#a67d32]"
             }`}
             key={filter}
             onClick={() => setActiveFilter(filter)}
@@ -52,34 +53,31 @@ export function GalleryGrid({ images }: GalleryGridProps) {
         ))}
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {filteredImages.length > 0 ? (
           filteredImages.map((image) => (
             <button
-              className="group relative aspect-video overflow-hidden rounded-lg border border-white/10 bg-white/[0.05] text-left shadow-xl shadow-black/20 transition-shadow hover:shadow-[#d8ad45]/15"
+              className="group min-w-0 overflow-hidden rounded-md border border-[#dad6ca] bg-white text-left hover:border-[#a67d32]"
               key={image.fullSrc ?? image.src}
               onClick={() => setActiveImage(image)}
               type="button"
             >
-              <img
-                alt={image.title}
-                className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105"
-                src={image.src}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#061426]/88 via-[#061426]/20 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
-                <span className="rounded-full bg-[#d8ad45] px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-[#061426]">
+              <div className="aspect-video overflow-hidden bg-[#edf0ea]">
+                <img alt={image.title} className="size-full object-cover motion-safe:transition-transform motion-safe:group-hover:scale-[1.025]" src={image.src} />
+              </div>
+              <div className="min-h-18 p-3">
+                <span className="text-xs font-semibold uppercase text-[#725826]">
                   {image.category}
                 </span>
-                <h3 className="mt-2 text-sm font-black text-white sm:text-base">
+                <h3 className="mt-1 break-words text-base font-semibold text-[#13283a]">
                   {image.title}
                 </h3>
               </div>
             </button>
           ))
         ) : (
-          <div className="col-span-full rounded-lg border border-white/10 bg-white/[0.05] p-8 text-center text-slate-300">
-            Gallery moments will be added soon.
+          <div className="col-span-full border-y border-[#dad6ca] py-8 text-center text-slate-600">
+            {activeFilter === "All" ? "ยังไม่มีภาพในแกลเลอรี" : "ยังไม่มีภาพในหมวดหมู่นี้"}
           </div>
         )}
       </div>
