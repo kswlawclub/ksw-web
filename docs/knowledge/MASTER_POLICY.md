@@ -8,6 +8,15 @@ and delivery evidence there. Summarize approval in public-safe terms. Comments
 can clarify findings or request review; expanding scope or release authority
 requires owner authorization and an update to the task order.
 
+Before issuing a work order, ChatGPT resolves material analysis, design
+recommendations, options, tradeoffs and necessary clarifications with the owner.
+After selection, record the complete approved scope in the actual GitHub issue
+and send one short, copyable Thai instruction referencing it. Do not ask the
+owner to relay a long specification, offer a shorter version afterward, or add
+routine proposals after the order. Codex implements, tests and releases within
+the recorded authority. Raise newly discovered material risks with evidence;
+Owner UAT remains a separate gate.
+
 Each issue specifies the objective, scope, invariants, risk tier, observable
 acceptance criteria, validation and permitted release actions. Use one scoped
 task and one acceptance cycle. Codex chooses routine implementation details,

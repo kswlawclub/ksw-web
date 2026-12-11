@@ -1,6 +1,7 @@
-import Link from "next/link";
+import Image from "next/image";
 import type { ReactNode } from "react";
-import { FacebookIcon } from "@/components/facebook-icon";
+import { getTeamPortrait } from "./team-portrait";
+import portrait from "./team-portrait.module.css";
 import { clubRoleLabel, getCurrentMemberCounts, getMemberDisplayName } from "@/lib/club-members";
 import { groupPublicTeamMembers, shuffleTeamMembers, type PublicTeamMember, type PublicTeamProfile } from "@/lib/public-team-members";
 import { getSupabase } from "@/lib/supabase";
@@ -10,8 +11,6 @@ import { footballRatingColumns, mapFootballRatings, type MemberFootballRating } 
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
-
-const facebookUrl = "https://web.facebook.com/KlongSamWaLawyers";
 
 function MemberGrid({ profiles, ratings, showRole = false }: {
   profiles: PublicTeamProfile[];
@@ -100,7 +99,7 @@ async function getClubMembers() {
 }
 
 export default async function TeamPage() {
-  const clubMembers = await getClubMembers();
+  const [clubMembers, cover] = await Promise.all([getClubMembers(), getTeamPortrait()]);
   const groups = groupPublicTeamMembers(clubMembers);
   const counts = getCurrentMemberCounts(clubMembers);
   const members = shuffleTeamMembers(groups.ordinary);
@@ -110,57 +109,27 @@ export default async function TeamPage() {
 
   return (
     <main className={`${styles.rosterPage} min-h-screen overflow-x-hidden bg-[#061426] text-slate-100`}>
-      <section className="relative overflow-hidden border-b border-[#d8ad45]/25">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.2),transparent_34%),linear-gradient(135deg,#061426,#0b2745_58%,#071b31)]" />
-        <div className="relative mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-10">
-          <Link
-            className="inline-flex text-sm font-semibold text-[#f4d58a] transition-colors hover:text-white"
-            href="/"
-          >
-            Home {">"} Team
-          </Link>
-          <p className="mt-8 text-xs font-semibold uppercase tracking-[0.24em] text-[#d8ad45]">
-            KSW L.C.
-          </p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight text-white sm:text-6xl">
-            KSW Team Members
-          </h1>
-          <p className="mt-4 text-xl font-semibold uppercase tracking-wide text-[#f4d58a]">
-            Different roles. One club.
-          </p>
-          <p className="mt-5 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">
-            สมาชิกชมรมทนายความคลองสามวา ผู้ร่วมสร้างมิตรภาพ เครือข่าย
-            และชีวิตฟุตบอลของ KSW L.C.
-          </p>
-          <div className="mt-6 border-l-2 border-[#d8ad45] pl-4">
-            <p className="text-lg font-bold text-white">สมาชิกปัจจุบัน {counts.total} คน</p>
-            <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-[#f4d58a]">
-              <span>สมาชิกสามัญ {counts.ordinary}</span><span>สมาชิกวิสามัญ {counts.extraordinary}</span>
-            </p>
+      <section aria-labelledby="team-title" className={portrait.hero}>
+        <div className={cover ? `${portrait.wrap} ${portrait.withPhoto}` : portrait.wrap}>
+          <div className={portrait.copy}>
+            <p className={portrait.kicker} lang="en">KSW L.C. / THE TEAM</p>
+            <h1 id="team-title">สมาชิกชมรม KSW</h1>
+            <p className={portrait.motto} lang="en">Different roles. One club.</p>
+            <p className={portrait.intro}>ทนายความคลองสามวา เพื่อนร่วมทีมทั้งในและนอกสนาม</p>
+            <dl className={portrait.counts}>
+              {([
+                ["สมาชิกปัจจุบัน", counts.total],
+                ["สมาชิกสามัญ", counts.ordinary],
+                ["สมาชิกวิสามัญ", counts.extraordinary],
+              ] as const).map(([label, value]) => (
+                <div key={label}><dt>{label}</dt><dd>{value} <span>คน</span></dd></div>
+              ))}
+            </dl>
           </div>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link
-              className="inline-flex items-center justify-center rounded-md bg-gradient-to-r from-[#d8ad45] to-[#f4d58a] px-5 py-3 text-sm font-semibold text-[#061426] shadow-lg shadow-[#d8ad45]/15 transition-transform hover:scale-[1.02]"
-              href="/gallery"
-            >
-              View Gallery
-            </Link>
-            <Link
-              className="inline-flex items-center justify-center rounded-md border border-[#d8ad45]/50 bg-white/[0.03] px-5 py-3 text-sm font-semibold text-[#f4d58a] backdrop-blur transition-colors hover:bg-[#d8ad45]/10"
-              href="/partners"
-            >
-              Partner With KSW
-            </Link>
-            <a
-              className="inline-flex items-center justify-center gap-2 rounded-md border border-[#d8ad45]/50 bg-white/[0.03] px-5 py-3 text-sm font-semibold text-[#f4d58a] backdrop-blur transition-colors hover:bg-[#d8ad45]/10"
-              href={facebookUrl}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              <FacebookIcon className="size-4" />
-              Facebook
-            </a>
-          </div>
+          {cover && <div className={portrait.frame}>
+            <Image unoptimized loading="eager" fetchPriority="high" width={1600} height={1004}
+              src={cover} alt="สมาชิก KSW L.C. ตั้งแถวถ่ายภาพทีมในสนามฟุตบอล" />
+          </div>}
         </div>
       </section>
 

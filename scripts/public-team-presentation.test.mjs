@@ -1,5 +1,6 @@
 // Render the real server page with an in-memory read-only public client. No network/credentials.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createElement } from "react";
@@ -8,7 +9,7 @@ import * as jsxRuntime from "react/jsx-runtime";
 import ts from "typescript";
 import * as grouping from "../src/lib/public-team-members.ts";
 import * as memberPresentation from "../src/lib/club-members.ts";
-import { ratingContract, publicRating, fixtureId, ratingRow } from "./lib/football-rating-test-support.mjs";
+import { loadRatingModule, ratingContract, publicRating, fixtureId, ratingRow } from "./lib/football-rating-test-support.mjs";
 
 const source = readFileSync(new URL("../src/app/team/page.tsx", import.meta.url), "utf8");
 const { outputText } = ts.transpileModule(source, { compilerOptions: {
@@ -19,7 +20,7 @@ const migration = readFileSync(new URL("../supabase/migrations/202609060002_stag
 const staffManifest = JSON.parse(migration.match(/staff_manifest CONSTANT jsonb := \$staff\$([\s\S]*?)\$staff\$::jsonb;/)[1]);
 const staffRows = staffManifest.map((staff) => row(staff.id, { ...staff, membership_type: "extraordinary", club_role: "staff" }));
 
-async function renderPage(rows, { available = true, queryError = false, random = Math.random, ratings = [], ratingError = false, ratingThrows = false } = {}) {
+async function renderPage(rows, { available = true, queryError = false, random = Math.random, ratings = [], ratingError = false, ratingThrows = false, cover = null } = {}) {
   const calls = [];
   const shuffledGroups = [];
   const snapshot = structuredClone(rows);
@@ -50,8 +51,10 @@ async function renderPage(rows, { available = true, queryError = false, random =
   } };
   const imports = {
     "react/jsx-runtime": jsxRuntime,
-    "next/link": ({ children, ...props }) => createElement("a", props, children),
-    "@/components/facebook-icon": { FacebookIcon: () => null },
+    "next/image": ({ unoptimized, ...props }) => { assert.equal(unoptimized, true); return createElement("img", props); },
+    "./team-portrait": { getTeamPortrait: async () => cover },
+    "./team-portrait.module.css": {},
+    "@/components/public-signature.module.css": {},
     "@/lib/club-members": memberPresentation,
     "@/lib/public-team-members": { ...grouping, shuffleTeamMembers: (members) => {
       shuffledGroups.push(members.map((member) => member.id));
@@ -70,9 +73,44 @@ async function renderPage(rows, { available = true, queryError = false, random =
   assert.deepEqual(rows, snapshot);
   const sections = [...html.matchAll(/<section\b[^>]*>([\s\S]*?)<\/section>/g)].map((match) => match[1]);
   assert.equal(sections.length, 4);
-  return { html, calls, shuffledGroups, ordinary: sections[1], extraordinary: sections[2], coaching: sections[3] };
+  return { html, calls, shuffledGroups, hero: sections[0], ordinary: sections[1], extraordinary: sections[2], coaching: sections[3] };
 }
 const names = (section) => [...section.matchAll(/<h3\b[^>]*>([^<]*)<\/h3>/g)].map((match) => match[1]);
+const countText = (label, count) => `<dt>${label}</dt><dd>${count} <span>คน</span></dd>`;
+
+test("the portrait read filters active exact titles and never substitutes a namesake", async () => {
+  for (const outcome of ["namesake", "missing", "error", "offline"]) {
+    const filters = [];
+    const query = {
+      select(fields) { assert.equal(fields, "id, image_url"); return this; },
+      eq(key, value) {
+        filters.push([key, value]);
+        if (filters.length < 2) return this;
+        if (outcome === "offline") return Promise.reject(new Error("offline"));
+        const data = outcome === "namesake" ? [{ id: fixtureId(), image_url: "/wrong.webp" }] : [];
+        return { data, error: outcome === "error" ? { message: "unavailable" } : null };
+      },
+    };
+    const { getTeamPortrait } = loadRatingModule("src/app/team/team-portrait.ts", {
+      "server-only": {}, "node:crypto": { createHash },
+      "@/lib/supabase": { getSupabase: () => ({ from(table) { assert.equal(table, "gallery_items"); return query; } }) },
+    });
+    assert.equal(await getTeamPortrait(), null);
+    assert.deepEqual(filters, [["is_active", true], ["title", "ภาพทีม KSW L.C."]]);
+  }
+});
+
+test("only the supplied full portrait appears; missing cover keeps the same title and live counts", async () => {
+  const rows = [row("one")];
+  for (const cover of ["/fixture/full-portrait.webp", null]) {
+    const { hero } = await renderPage(rows, { cover });
+    assert.ok(hero.includes("สมาชิกชมรม KSW") && hero.includes("Different roles. One club."));
+    assert.ok(hero.includes(countText("สมาชิกปัจจุบัน", 1)));
+    assert.equal(/<img\b/.test(hero), !!cover);
+    if (cover) assert.ok(hero.includes(`src="${cover}"`));
+    assert.doesNotMatch(hero, /href=|thumbnail/);
+  }
+});
 
 test("real Team page uses the public-safe SELECT and unchanged active filter/created_at ordering", async () => {
   const rendered = await renderPage([]);
@@ -96,7 +134,7 @@ test("all six inactive staged Staff are absent, with no static-name/photo fallba
   }
   assert.match(result.extraordinary, /ข้อมูลสมาชิกวิสามัญจะอัปเดตเร็ว ๆ นี้/);
   assert.match(result.coaching, /Coming Soon/);
-  assert.match(result.html, /สมาชิกปัจจุบัน 0 คน/);
+  assert.ok(result.html.includes(countText("สมาชิกปัจจุบัน", 0)));
 });
 
 test("hero and section counts use unique active IDs by type including separately displayed coaches", async () => {
@@ -108,9 +146,9 @@ test("hero and section counts use unique active IDs by type including separately
     row("inactive-coach", { club_role: "coach", is_active: false }),
     ...staffRows.map((staff) => ({ ...staff, is_active: false })),
   ]);
-  assert.match(result.html, /สมาชิกปัจจุบัน 4 คน/);
-  assert.match(result.html, /สมาชิกสามัญ 2<\/span>/);
-  assert.match(result.html, /สมาชิกวิสามัญ 2<\/span>/);
+  assert.ok(result.html.includes(countText("สมาชิกปัจจุบัน", 4)));
+  assert.ok(result.html.includes(countText("สมาชิกสามัญ", 2)));
+  assert.ok(result.html.includes(countText("สมาชิกวิสามัญ", 2)));
   for (const section of [result.ordinary, result.extraordinary]) {
     assert.match(section, /<h2[^>]*>[^<]+<span[^>]*>2 คน<\/span><\/h2>/);
     assert.equal(names(section).length, 1);
@@ -121,13 +159,13 @@ test("hero and section counts use unique active IDs by type including separately
 
 test("fresh public render after status changes updates counts without changing SELECT or grouping", async () => {
   const member = row("coach", { club_role: "coach" });
-  assert.match((await renderPage([member])).html, /สมาชิกปัจจุบัน 1 คน/);
+  assert.ok((await renderPage([member])).html.includes(countText("สมาชิกปัจจุบัน", 1)));
   const inactive = await renderPage([{ ...member, is_active: false }]);
-  assert.match(inactive.html, /สมาชิกปัจจุบัน 0 คน/);
+  assert.ok(inactive.html.includes(countText("สมาชิกปัจจุบัน", 0)));
   assert.deepEqual(names(inactive.ordinary), []);
   assert.match(inactive.coaching, /Coming Soon/);
   const reactivated = await renderPage([member]);
-  assert.match(reactivated.html, /สมาชิกปัจจุบัน 1 คน/);
+  assert.ok(reactivated.html.includes(countText("สมาชิกปัจจุบัน", 1)));
   assert.deepEqual(names(reactivated.coaching), ["ทนายcoach"]);
 });
 
@@ -179,7 +217,7 @@ test("existing responsive grid/photo crops and links are preserved without a run
   assert.match(result.extraordinary, /grid-cols-2.*md:grid-cols-3 lg:grid-cols-4/);
   assert.match(result.ordinary, /size-\[130px\]/);
   assert.match(result.ordinary, /max-w-full break-words/);
-  for (const href of ["/", "/gallery", "/partners", "https://web.facebook.com/KlongSamWaLawyers"]) assert.ok(result.html.includes(`href="${href}"`));
+  assert.doesNotMatch(result.hero, /href=/);
   assert.match(result.extraordinary, /scale\(1\.9\)/);
   assert.match(source, /shuffleTeamMembers\(groups\.ordinary\)/);
   assert.match(source, /shuffleTeamMembers\(groups\.extraordinary\)/);
@@ -216,7 +254,7 @@ test("a single extraordinary member retains column one of the same mobile/tablet
   const extraordinary = geometry(result.extraordinary);
   assert.deepEqual(extraordinary, ordinary);
   assert.equal(extraordinary.container, "mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-10");
-  assert.equal(extraordinary.grid, "grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-4");
+  assert.equal(extraordinary.grid, "grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-5 sm:gap-y-8 md:grid-cols-3 lg:grid-cols-4");
   assert.doesNotMatch(extraordinary.grid, /justify|place|auto-fit|auto-fill/);
   assert.doesNotMatch(extraordinary.card, /col-start|col-span|mx-auto|translate/);
   assert.deepEqual(names(result.extraordinary), ["only-extraordinary"]);
@@ -280,7 +318,7 @@ test("ratings map to rendered IDs without changing membership counts/grouping or
   assert.deepEqual(names(result.ordinary), ["ทนายPlayer", "ทนายNoRating"]);
   assert.deepEqual(names(result.extraordinary), ["Goalie"]);
   assert.deepEqual(names(result.coaching), ["ทนายCoach"]);
-  assert.match(result.html, /สมาชิกปัจจุบัน 4 คน/);
+  assert.ok(result.html.includes(countText("สมาชิกปัจจุบัน", 4)));
   assert.equal((result.html.match(/popover="auto"/g) ?? []).length, 3);
   assert.doesNotMatch(result.html, /Inactive|Football Rating ทนายNoRating/);
   assert.match(result.extraordinary, /Goalkeeper/);
