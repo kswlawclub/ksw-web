@@ -1,5 +1,7 @@
 # Decision log
 
+11 Dec 2026: [#54 final Hero balance](https://github.com/kswlawclub/ksw-web/issues/54#issuecomment-7608619828) replaces the oversized crest with one compact identity lockup, keeps Team Talk, and restores the match-action journal lead using only its existing Admin Gallery Sort Order. No changes to Gallery selection logic or the rest of the Home layout.
+
 11 Dec 2026: [#54 Owner UAT follow-up](https://github.com/kswlawclub/ksw-web/issues/54) adjusts only the Team Talk cover placement and crest size for the existing Home Hero. Keep Design C, type, overlay, copy, navigation, shortcuts and all Gallery data unchanged.
 
 11 Dec 2026: [#54 final visual approval](https://github.com/kswlawclub/ksw-web/issues/54#issuecomment-7607827935) adopts the existing Team Talk photo through Admin Gallery, not a hardcoded Home asset. Keep the original public photo available as a Gallery fallback only when the matching managed image is absent. Home-only visual polish and real sponsor marks do not revive the integrated release or change competition, sponsor, or Gallery management systems.

@@ -1,5 +1,7 @@
 # Current handoff
 
+**Final Home Hero balance: [Issue #54](https://github.com/kswlawclub/ksw-web/issues/54#issuecomment-7608619828).** The original crest and all existing Hero copy form one responsive lockup, with separate mobile and desktop framing of Team Talk. Admin Gallery controls the artwork and journal order: Team Talk stays at 0; the existing match-action photo leads Life at KSW at 5 without a new upload. Release evidence and Owner UAT are tracked on #54.
+
 **Home Hero UAT follow-up: [Issue #54](https://github.com/kswlawclub/ksw-web/issues/54).** Team Talk stays Gallery-managed. The cover shows more of the left-side players and the existing crest is three times the previous size on phones and wide desktops, with an intermediate tablet size. Outside the Hero, the approved Home presentation is unchanged. Production verification and after images are tracked on #54.
 
 **Final Home visual polish: [Issue #54](https://github.com/kswlawclub/ksw-web/issues/54#issuecomment-7607827935).** Team Talk is the Owner-selected cover managed through the existing Admin Gallery (Active + Featured, team-photo, first Sort Order). The public Gallery suppresses only the bundled duplicate of that managed image. Home uses the approved type and design, a shorter mobile opening and real active sponsor logos only. Release evidence and Owner UAT are tracked on #54.
