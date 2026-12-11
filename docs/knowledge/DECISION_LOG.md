@@ -1,5 +1,7 @@
 # Decision log
 
+11 Dec 2026: [#61](https://github.com/kswlawclub/ksw-web/issues/61) adopts the KSW Signature type and compact header pattern on the in-scope public routes, with the Team header explicitly exempt from compaction. The protected Club Finance changes presentation only. Existing Admin Gallery becomes the sole public Gallery source after all formerly bundled images have verified managed copies; inactive photos stay hidden, and blank/error states never use static photos. Home, storage infrastructure, permissions and financial semantics remain unchanged.
+
 11 Dec 2026: [#54 wide-desktop finish](https://github.com/kswlawclub/ksw-web/issues/54#issuecomment-7609439276) restores the approved pre-redesign crest motion from `d8841a3` with a 250 px desktop crest and a responsive left gutter. The final spacing adds 12 px between the crest and copy. Keep the Team Talk crop, reduced-motion preference and narrow layouts unchanged. This does not reopen #54 or expand the separate #61 scope.
 
 11 Dec 2026: [#54 desktop alignment follow-up](https://github.com/kswlawclub/ksw-web/issues/54#issuecomment-7609200195) moves the existing lockup left on wide desktops only. No change to its size, Team Talk crop, mobile layout, or Gallery data.
