@@ -1,70 +1,73 @@
-// Real loader/client/Card/CSS with read-only in-memory public queries. No DB/auth/network access.
+// Run against a local production build made with the fixture URL/key below.
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
+import { fixtureId, ratingRow } from "./lib/football-rating-test-support.mjs";
 
 const require = createRequire(import.meta.url);
-const { webpack } = require("next/dist/compiled/webpack/webpack");
 const { chromium } = require(process.env.KSW_PLAYWRIGHT_MODULE || "playwright");
 const root = fileURLToPath(new URL("../", import.meta.url));
-const temp = mkdtempSync(join(tmpdir(), "ksw-lineup-rating-"));
-const generated = (name, source) => { const path = join(temp, name); writeFileSync(path, source); return path; };
-const loader = generated("ts-loader.cjs", `const ts=require(${JSON.stringify(require.resolve("typescript"))});const babel=require(${JSON.stringify(require.resolve("next/dist/compiled/babel/core"))});module.exports=function(source){const styled=babel.transformSync(source,{filename:this.resourcePath,babelrc:false,configFile:false,parserOpts:{plugins:["typescript","jsx"]},plugins:[${JSON.stringify(require.resolve("styled-jsx/babel"))}]});return ts.transpileModule(styled.code,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,jsx:ts.JsxEmit.ReactJSX}}).outputText;};`);
-const fixture = generated("fixture.ts", `
-import { parseFootballRatingInput, footballOverallPreview } from "@/lib/member-football-rating";
-const id=n=>"e950da1b-7788-4e80-bcec-"+String(n).padStart(12,"0");
-const names=["Alpha","Keeper","NoRating","Backup","Inactive","Disabled"];
-const members=names.map((nickname,i)=>({id:id(i+1),nickname,photo_url:"/images/staff/staff-01.png",membership_type:i===1?"extraordinary":"ordinary",shirt_number:i+1,birth_year_be:i===3?null:new Date().getFullYear()+543-(30+i*10),is_active:i!==4,lineup_enabled:i!==5}));
-const makeRating=(n,type)=>{const fields=type==="player"?["pace","shooting","passing","dribbling","defending","physical"]:["gk_diving","gk_handling","gk_kicking","gk_reflexes","gk_speed","gk_positioning"];const payload=parseFootballRatingInput({member_id:id(n),rating_type:type,...Object.fromEntries(fields.map(f=>[f,80]))}).payload;return {...payload,overall:footballOverallPreview(type,payload)};};
-const ratings=[makeRating(1,"player"),makeRating(2,"goalkeeper"),makeRating(5,"player"),makeRating(6,"player")];
-const snapshot=JSON.stringify(members);window.qa={calls:[],unchanged:()=>JSON.stringify(members)===snapshot};
-export function getSupabase(){return {from(table){window.qa.calls.push(table);if(table==="club_member_football_ratings")return {select(){return {in(_column,ids){return Promise.resolve({data:ratings.filter(r=>ids.includes(r.member_id)),error:location.search.includes("ratingError")?{}:null});}};}};if(table==="teams")return {select(){return {order(){return Promise.resolve({data:[],error:null});}};}};if(table!=="club_members")throw new Error("Unexpected table");const query={select(){return query;},eq(){return query;},order(){return Promise.resolve({data:members.filter(m=>m.is_active&&m.lineup_enabled),error:null});}};return query;}};}
-`);
-const entry = generated("entry.tsx", `
-import React from "react";import {hydrateRoot} from "react-dom/client";import {renderToString} from "react-dom/server.browser";
-import Page from ${JSON.stringify(join(root, "src/app/lineup-builder/page.tsx"))};
-async function main(){const root=document.getElementById("root");const page=await Page();root.innerHTML=renderToString(page);hydrateRoot(root,page);window.qa.ready=true;}main();
-`);
-await new Promise((resolve, reject) => webpack({
-  mode: "development", devtool: false, context: root, entry,
-  output: { path: temp, filename: "bundle.js" },
-  resolve: { extensions: [".tsx", ".ts", ".js", ".mjs"], modules: [join(root, "node_modules")], alias: { "@": join(root, "src"), "@/lib/supabase$": fixture } },
-  module: { rules: [{ test: /\.tsx?$/, use: [loader] }] },
-  plugins: [new webpack.DefinePlugin({ "process.env": JSON.stringify({ NODE_ENV: "development" }) }), new webpack.NormalModuleReplacementPlugin(/^@\/lib\/supabase$/, fixture)],
-}, (error, stats) => {
-  if (error || stats.hasErrors()) return reject(error ?? new Error(stats.toString({ all: false, errors: true })));
-  assert.ok(!stats.toJson({ all: false, modules: true }).modules.some((module) => /supabase-admin|admin-server-auth|@supabase/.test(module.name ?? "")));
-  resolve();
+const temp = process.env.KSW_QA_OUTPUT || mkdtempSync(join(tmpdir(), "ksw-lineup-rating-"));
+mkdirSync(temp, { recursive: true });
+const fixtureOrigin = "http://127.0.0.1:49731";
+process.env.NEXT_PUBLIC_SUPABASE_URL = fixtureOrigin;
+process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "fixture-only";
+process.env.NEXT_TELEMETRY_DISABLED = "1";
+const members = ["Alpha", "Keeper", "NoRating", "Backup", "Inactive", "Disabled"].map((nickname, i) => ({
+  id: fixtureId(i+1), nickname, photo_url: null, membership_type: i===1 ? "extraordinary" : "ordinary",
+  shirt_number: i+1, birth_year_be: i===3 ? null : new Date().getFullYear()+543-(30+i*10), is_active: i!==4, lineup_enabled: i!==5,
 }));
-function cssFiles(path) { return readdirSync(path, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? cssFiles(join(path, entry.name)) : entry.name.endsWith(".css") ? [join(path, entry.name)] : []); }
-const css = cssFiles(join(root, ".next/static")).map((path) => readFileSync(path, "utf8")).join("\n");
-const server = createServer((request, response) => {
-  const path = new URL(request.url, "http://localhost").pathname;
-  if (path === "/bundle.js") { response.setHeader("Content-Type", "application/javascript"); response.end(readFileSync(join(temp, "bundle.js"))); }
-  else if (path === "/style.css") { response.setHeader("Content-Type", "text/css"); response.end(css); }
-  else if (path === "/images/staff/staff-01.png") { response.setHeader("Content-Type", "image/png"); response.end(readFileSync(join(root, "public/images/staff/staff-01.png"))); }
-  else { response.setHeader("Content-Type", "text/html; charset=utf-8"); response.end('<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body><div id="root"></div><script src="/bundle.js"></script></body></html>'); }
-});
-await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const snapshot = structuredClone(members);
+let large = false, ratingError = false;
+const team = { id: "away", name: "สโมสรฟุตบอลทีมเยือนสำหรับทดสอบชื่อที่ยาวเป็นพิเศษ", short_name: "AWY", logo_url: null, is_ksw: false };
+const nativeFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
+  assert.equal(url.origin, fixtureOrigin, "No external services in this suite");
+  assert.equal(init?.method ?? input?.method ?? "GET", "GET");
+  const eligible = members.filter(m => m.is_active && m.lineup_enabled);
+  if (large) for (let i=7; i<=40; i++) eligible.push({ ...members[2], id: fixtureId(i), shirt_number: i, nickname: i===7 ? "ผู้เล่นทดสอบชื่อยาวเป็นพิเศษ" : "Studio " + i });
+  const table = url.pathname.split("/").pop();
+  const rows = table === "club_members" ? eligible : table === "teams" ? [team] :
+    table === "club_member_football_ratings" ? [ratingRow("player", fixtureId(1)), ratingRow("goalkeeper", fixtureId(2))] : [];
+  return Response.json(ratingError && table === "club_member_football_ratings" ? {message:"fixture unavailable"} : rows,
+    {status: ratingError && table === "club_member_football_ratings" ? 400 : 200});
+};
+const app = require("next")({dir:root, dev:false, hostname:"127.0.0.1"});
+await app.prepare();
+const server = createServer(app.getRequestHandler());
+await new Promise((resolve,reject) => { server.once("error",reject);server.listen(0,"127.0.0.1",resolve); });
 const base = `http://127.0.0.1:${server.address().port}`;
+async function isolate(context) {
+  context.setDefaultTimeout(6500);
+  await context.route("**/*",route=>{
+    const u=new URL(route.request().url());
+    if(u.origin!==base)return route.abort();
+    if(u.pathname.startsWith("/api/"))return route.fulfill({json:{}});
+    if(u.searchParams.has("_rsc"))return route.fulfill({status:204});
+    return route.continue();
+  });
+}
+const visit = page => page.goto(base + "/lineup-builder", {waitUntil:"networkidle"});
+const pickerFor = (page,width,slot) => page.getByRole(width>=1024?"tabpanel":"dialog")
+  .filter({has:page.getByRole("heading",{name:"Select Player for "+slot,exact:true})});
 let browser;
 try {
-  browser = await chromium.launch({ headless: true, channel: process.env.KSW_BROWSER_CHANNEL || "chrome" });
+  browser = await chromium.launch({ headless: true, args: ["--disable-background-networking","--disable-sync","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"], channel: process.env.KSW_BROWSER_CHANNEL || "chrome" });
   for (const [width, touch] of [[375, true], [768, true], [1440, false], [768, false], [1440, true]]) {
     const context = await browser.newContext({ viewport: { width, height: 950 }, hasTouch: touch, reducedMotion: "reduce" });
-    await context.route("**/*", (route) => route.request().url().startsWith(base) ? route.continue() : route.abort());
+    await isolate(context);
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => { if (message.type() === "error" && message.text() !== "public lineup football ratings unavailable") errors.push(message.text()); });
-    await page.goto(base);
-    await page.waitForFunction(() => window.qa?.ready);
+    await visit(page);
     const marker = page.getByRole("button", { name: "Select player for GK", exact: true });
-    const picker = page.locator('[role="dialog"]').filter({ has: page.getByRole("heading", { name: "Select Player for GK", exact: true }) });
+    const picker = pickerFor(page,width,"GK");
     const row = (name) => picker.locator(".lineup-picker-scroll").getByRole("button", { name: new RegExp(`^#\\d ${name} ·`) });
     const click = (target) => touch ? target.tap() : target.click();
     await click(marker);
@@ -72,7 +75,7 @@ try {
     assert.deepEqual(await picker.locator('.lineup-picker-scroll > div > button:first-child').allTextContents(), [
       "#1 Alpha · Age 30U35", "#2 Keeper · Age 4040-44", "#3 NoRating · Age 5050+", "#4 Backup · Age -Age -",
     ]);
-    assert.doesNotMatch(await picker.innerText(), /Inactive|Disabled|OVR/);
+    assert.doesNotMatch(await picker.locator(".lineup-picker-scroll").innerText(), /Inactive|Disabled|OVR/);
     if (width === 375) {
       const guide = picker.getByRole("button", { name: "ดูหน้าที่ตำแหน่งนี้" });
       await guide.tap();
@@ -83,6 +86,7 @@ try {
     }
     if (!touch) {
       await row("NoRating").hover();
+      await page.locator("[data-lineup-rating-overlay]").waitFor({state:"detached"});
       assert.equal(await page.locator("[data-lineup-rating-overlay]").count(), 0);
       await row("Alpha").hover();
       const preview = page.locator('[data-lineup-rating-overlay="preview"]');
@@ -177,10 +181,12 @@ try {
     await click(marker);
     await click(row("Alpha"));
     await click(page.getByRole("button", { name: "Select player for LB", exact: true }));
-    const otherPicker = page.locator('[role="dialog"]').filter({ has: page.getByRole("heading", { name: "Select Player for LB", exact: true }) });
+    const otherPicker = pickerFor(page,width,"LB");
     assert.ok(await otherPicker.getByRole("button", { name: /^#1 Alpha/ }).isDisabled());
     await click(otherPicker.getByRole("button", { name: "Cancel", exact: true }));
-    await click(page.locator("label").filter({ hasText: "Move Positions" }).getByRole("button"));
+    if(width<1024) await click(page.getByRole("button",{name:"Tools",exact:true}));
+    await click(page.getByRole("button",{name:/Move Positions/}));
+    if(width<1024) await click(page.getByRole("button",{name:"Close panel"}));
     const movable = page.getByRole("button", { name: "Move GK marker", exact: true });
     const before = await movable.locator("..").getAttribute("style");
     const bounds = await movable.boundingBox();
@@ -194,7 +200,7 @@ try {
     await page.getByRole("combobox", { name: /^Formation/ }).selectOption("4-4-2");
     assert.equal(await page.locator(".lineup-marker-selected").count(), 0);
     assert.equal(await page.locator(".lineup-marker").count(), 11);
-    assert.ok(await page.evaluate(() => window.qa.unchanged()));
+    assert.deepEqual(members,snapshot);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     assert.deepEqual(errors, []);
     console.log(`PASS ${width}px ${touch ? "touch" : "mouse"}: selector/card/role-guide, pitch/change/clear/no-rating, duplicate prevention, drag/formation, hydration, no overflow`);
@@ -204,14 +210,13 @@ try {
   // Touch-primary tablet with an attached fine pointer: actual input, not width,
   // chooses the interaction on the same hydrated component instance.
   const hybrid = await browser.newContext({ viewport: { width: 768, height: 950 }, hasTouch: true, reducedMotion: "reduce" });
-  await hybrid.route("**/*", (route) => route.request().url().startsWith(base) ? route.continue() : route.abort());
+  await isolate(hybrid);
   const hybridPage = await hybrid.newPage();
   await hybridPage.addInitScript(() => {
     const native = window.matchMedia.bind(window);
     window.matchMedia = (query) => query === "(any-hover: hover) and (any-pointer: fine)" ? { ...native(query), matches: true } : native(query);
   });
-  await hybridPage.goto(base);
-  await hybridPage.waitForFunction(() => window.qa?.ready);
+  await visit(hybridPage);
   const hybridMarker = hybridPage.getByRole("button", { name: "Select player for GK", exact: true });
   await hybridMarker.tap();
   const hybridRow = hybridPage.getByRole("button", { name: /^#1 Alpha/ });
@@ -233,21 +238,30 @@ try {
   console.log("PASS hybrid tablet: touch and attached mouse switch interaction without reload; modal focus retained");
 
   const failureContext = await browser.newContext({ viewport: { width: 375, height: 950 }, hasTouch: true });
-  await failureContext.route("**/*", (route) => route.request().url().startsWith(base) ? route.continue() : route.abort());
+  await isolate(failureContext);
   const failurePage = await failureContext.newPage();
-  await failurePage.goto(`${base}/?ratingError`);
-  await failurePage.waitForFunction(() => window.qa?.ready);
+  ratingError = true;
+  await visit(failurePage);
   await failurePage.getByRole("button", { name: "Select player for GK", exact: true }).tap();
   assert.equal(await failurePage.getByRole("button", { name: /^ดู Football Rating/ }).count(), 0);
   await failurePage.getByRole("button", { name: /^#1 Alpha/ }).tap();
   assert.equal(await failurePage.locator(".lineup-marker-selected").count(), 1);
-  assert.ok(await failurePage.evaluate(() => window.qa.unchanged()));
+  assert.deepEqual(members,snapshot);
   await failureContext.close();
   console.log("PASS Rating query failure: real page still renders eligible players and supports selection");
+  ratingError = false;
+  large = true;
+  await verifyWorkspace(browser);
   console.log(`Screenshots: ${temp}`);
+} catch (error) {
+  console.error(error);
+  process.exitCode = 1;
 } finally {
   await browser?.close();
+  server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));
+  await app.close();
+  globalThis.fetch = nativeFetch;
 }
 
 async function assertCard(panel, type) {
@@ -263,4 +277,86 @@ async function assertFits(page, panel) {
   const { width, height } = page.viewportSize();
   assert.ok(rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= width && rect.y + rect.height <= height);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+}
+
+async function verifyWorkspace(browser) {
+  for (const [width,height] of [[1280,720],[1440,900],[768,1024],[390,844],[320,740],[1100,530]]) {
+    const desktop=width>=1024, short=height<600;
+    const ctx=await browser.newContext({viewport:{width,height},hasTouch:!desktop,reducedMotion:"reduce"});
+    await isolate(ctx);
+    try {
+      const p=await ctx.newPage();
+      await visit(p);
+      const pitch=p.locator(".lineup-premium-pitch"), markers=p.locator(".lineup-marker");
+      const pos=()=>pitch.boundingBox(), pic=stage=>p.screenshot({path:join(temp,`studio-${width}-${stage}.png`),animations:"disabled"});
+      await p.evaluate(()=>document.fonts.ready);
+      const initial=await pos();assert.equal(await markers.count(),11);
+      const coord=() => markers.first().locator("..").evaluate(el=>[getComputedStyle(el).left,getComputedStyle(el).top]);
+      const orig=await coord();
+      assert(Math.abs(initial.width/initial.height-.75)<.004);
+      if(desktop&&!short){
+        assert(initial.y+initial.height<=height);
+        const control=await p.getByRole("button",{name:"Clear Players"}).boundingBox();
+        const setup=await p.getByRole("region",{name:"Match Setup"}).boundingBox();
+        assert(control.y+control.height<=Math.min(height,setup.y+setup.height));
+      }
+      assert.equal(await p.evaluate(()=>window.scrollY),0);
+      await pic("empty");
+      await p.getByRole("combobox",{name:"Opponent"}).selectOption("away");
+      assert.deepEqual(await pos(),initial);
+      const click=target=>desktop?target.click():target.tap();
+      for(let i=0;i<11;i++){
+        await click(markers.nth(i));
+        const num=i<4?i+1:i+3;
+        await click(p.locator(".lineup-picker-scroll").getByRole("button",{name:new RegExp("^#"+num+" ")}));
+      }
+      assert.equal(await p.locator(".lineup-marker-selected").count(),11);
+      await p.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+      await p.mouse.move(0,0);await pic("populated");
+      const geom=await pitch.evaluate(el=>{
+        const b=el.getBoundingClientRect(), items=[...el.querySelectorAll(".lineup-marker")];
+        return {x:b.x,y:b.y,width:b.width,height:b.height,overflow:document.documentElement.scrollWidth-innerWidth,
+          fit:items.every(btn=>{const r=btn.parentElement.getBoundingClientRect(),hit=btn.getBoundingClientRect();
+            return hit.width>=44&&hit.height>=44&&r.left>=b.left&&r.right<=b.right&&r.top>=b.top&&r.bottom<=b.bottom;})};});
+      assert(geom.fit);assert.equal(geom.overflow,0);
+      if(desktop&&!short)assert.deepEqual(await pos(),initial);
+      if(desktop){
+        const g=p.getByRole("tab",{name:"Formation Guide"});await g.click();
+        const panel=p.getByRole("tabpanel");
+        await panel.getByText("จุดที่ต้องระวัง",{exact:true}).waitFor();
+        assert(await panel.locator('a[target="_blank"][rel="noopener noreferrer"]').count());
+        await panel.locator("a").last().scrollIntoViewIfNeeded();
+        assert(await panel.evaluate(el=>{el.scrollTop=el.scrollHeight;return el.scrollHeight<=el.clientHeight+1||el.scrollTop>0;}));
+        if(!short){assert.deepEqual(await pos(),initial);assert.equal(await p.evaluate(()=>window.scrollY),0);}
+        await g.focus();await p.keyboard.press("ArrowLeft");assert.equal(await p.getByRole("tab",{name:"Players"}).getAttribute("aria-selected"),"true");
+        await markers.first().click();await markers.last().click();
+        assert.equal(await p.locator(".lineup-picker-scroll").count(),1);assert.equal(await p.locator("dialog[open]").count(),0);
+        assert.equal(await panel.locator(".lineup-picker-scroll").evaluate(el=>el.scrollHeight>el.clientHeight),true);
+        await p.mouse.move(0,0);await pic("picker");
+        if(width===1280){
+          await p.setViewportSize({width:390,height:844});
+          await p.getByRole("dialog",{name:"Player picker"}).waitFor();assert.equal(await p.locator(".lineup-picker-scroll").count(),1);
+          await p.setViewportSize({width,height});await panel.getByRole("heading",{name:/Select Player for/}).waitFor();
+          assert.equal(await p.locator(".lineup-marker-selected").count(),11);
+        }
+        await p.keyboard.press("Escape");
+      }else{
+        await click(p.getByRole("button",{name:"Formation Guide"}));const guide=p.getByRole("dialog",{name:"Formation Guide"});
+        assert(await guide.locator("a").count());await p.keyboard.press("Escape");await guide.waitFor({state:"detached"});
+        await click(p.getByRole("button",{name:"Tools",exact:true}));
+      }
+      const zones=p.getByRole("button",{name:/Tactical Zones/});await click(zones);assert.equal(await zones.getAttribute("aria-pressed"),"false");
+      const move=p.getByRole("button",{name:/Move Positions/});await click(move);
+      if(!desktop)await click(p.getByRole("button",{name:"Close panel"}));
+      const gk=markers.first(), b=await gk.boundingBox();
+      await gk.dispatchEvent("pointerdown",{pointerType:"mouse",clientX:b.x+10,clientY:b.y+10});
+      await p.evaluate(()=>{document.dispatchEvent(new PointerEvent("pointermove",{clientX:0,clientY:0,bubbles:true}));document.dispatchEvent(new PointerEvent("pointerup",{bubbles:true}));});
+      assert.notDeepEqual(await coord(),orig);
+      if(!desktop)await click(p.getByRole("button",{name:"Tools",exact:true}));
+      await click(p.getByRole("button",{name:"Reset Positions"}));
+      assert.deepEqual(await coord(),orig);assert.equal(await p.locator(".lineup-marker-selected").count(),11);
+      await click(p.getByRole("button",{name:"Clear Players"}));assert.equal(await p.locator(".lineup-marker-selected").count(),0);
+      console.log("PASS workspace",width,height,JSON.stringify(geom));
+    }finally{await ctx.close();}
+  }
 }

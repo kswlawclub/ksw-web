@@ -1,11 +1,11 @@
 "use client";
 
-import { type CSSProperties, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getMemberDisplayName, getMemberNickname, type MembershipType } from "@/lib/club-members";
-import { Info } from "lucide-react";
+import { BookOpen, Check, ClipboardList, Info, Layers, Move, RotateCcw, Settings2, Shirt, UsersRound, UserMinus, X } from "lucide-react";
 import Image from "next/image";
 import { useLineupMemberRating } from "@/components/lineup-member-rating";
-import { PublicPageHeader } from "@/components/public-page-header";
+import studio from "./studio.module.css";
 import styles from "@/components/public-signature.module.css";
 import type { MemberFootballRating } from "@/lib/member-football-rating";
 
@@ -768,6 +768,29 @@ function initials(value: string) {
     .toUpperCase();
 }
 
+const desktopQuery = "(min-width: 64rem)";
+function subscribeDesktop(notify: () => void) {
+  const media = window.matchMedia(desktopQuery);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
+
+function StudioSheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return <dialog className={studio.sheet} ref={ref} aria-label={label}
+    onCancel={event => { event.preventDefault(); onClose(); }}
+    onClick={event => {
+      if (event.target !== event.currentTarget) return;
+      const rect = event.currentTarget.getBoundingClientRect();
+      if (event.clientY < rect.top || event.clientY > rect.bottom || event.clientX < rect.left || event.clientX > rect.right) onClose();
+    }}>{children}</dialog>;
+}
+
 export function LineupBuilderClient({ members, opponents, ratings = {} }: LineupBuilderProps) {
   const ratingUI = useLineupMemberRating();
   const [formation, setFormation] = useState<Formation>("4-3-3");
@@ -776,12 +799,14 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
   const [customPositions, setCustomPositions] = useState<Record<number, MarkerCoordinate>>({});
   const [movePositionsMode, setMovePositionsMode] = useState(false);
   const [tacticalZonesEnabled, setTacticalZonesEnabled] = useState(true);
-  const [guideExpanded, setGuideExpanded] = useState(false);
+  const desktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(desktopQuery).matches, () => false);
+  const [tab, setTab] = useState<"players" | "guide">("players");
+  const [surface, setSurface] = useState<"tools" | "players" | "guide" | null>(null);
   const [draggingPosition, setDraggingPosition] = useState<number | null>(null);
   const [recentlyChangedPosition, setRecentlyChangedPosition] = useState<number | null>(null);
   const [activePickerPosition, setActivePickerPosition] = useState<number | null>(null);
   const [mobileRoleGuideExpanded, setMobileRoleGuideExpanded] = useState(false);
-  const pickerRef = useRef<HTMLDivElement>(null);
+  const pickerHeading = useRef<HTMLHeadingElement>(null);
   const pitchRef = useRef<HTMLDivElement>(null);
 
   const defaultPositions = useMemo(() => formationPositions(formation), [formation]);
@@ -807,32 +832,14 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
   const activePosition = activePickerPosition === null ? null : positions[activePickerPosition] ?? null;
 
   useEffect(() => {
-    if (activePickerPosition === null) {
-      return;
-    }
+    if (desktop && activePickerPosition !== null) pickerHeading.current?.focus({ preventScroll: true });
+  }, [desktop, activePickerPosition]);
 
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setActivePickerPosition(null);
-      }
-    }
-
-    function closeOnOutsideClick(event: MouseEvent) {
-      if (pickerRef.current?.contains(event.target as Node)) {
-        return;
-      }
-
-      setActivePickerPosition(null);
-    }
-
-    document.addEventListener("keydown", closeOnEscape);
-    document.addEventListener("mousedown", closeOnOutsideClick);
-
-    return () => {
-      document.removeEventListener("keydown", closeOnEscape);
-      document.removeEventListener("mousedown", closeOnOutsideClick);
-    };
-  }, [activePickerPosition]);
+  function closePicker() {
+    setActivePickerPosition(null);
+    setSurface(null);
+    document.getElementById(`studio-marker-${activePickerPosition}`)?.focus({ preventScroll: true });
+  }
 
   useEffect(() => {
     if (draggingPosition === null || !movePositionsMode) {
@@ -896,7 +903,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
 
       return next;
     });
-    setActivePickerPosition(null);
+    closePicker();
   }
 
   function clearPosition(positionIndex: number) {
@@ -905,7 +912,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
       delete next[positionIndex];
       return next;
     });
-    setActivePickerPosition((current) => (current === positionIndex ? null : current));
+    if (activePickerPosition === positionIndex) closePicker();
   }
 
   function clearAll() {
@@ -927,6 +934,8 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
     }
 
     if (activePickerPosition !== positionIndex) setMobileRoleGuideExpanded(false);
+    setTab("players");
+    setSurface("players");
     setActivePickerPosition(positionIndex);
   }
 
@@ -947,29 +956,26 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
     const roleGuide = positionRoleGuides[position.label];
 
     return (
-      <div className="flex max-h-full min-h-0 flex-col">
+      <div className={studio.picker}>
         <div className="shrink-0 flex items-start justify-between gap-4 border-b border-white/10 pb-3">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#d8ad45]">
-              Select Player
-            </p>
-            <h3 className="mt-1 text-lg font-semibold text-white">
+            <h3 ref={pickerHeading} tabIndex={-1} className="text-base font-semibold text-white">
               Select Player for {position.label}
             </h3>
           </div>
           <button
             aria-label="Close player picker"
-            className="rounded-full border border-white/15 px-3 py-1 text-sm font-semibold text-slate-300 transition-colors hover:bg-white/10"
-            onClick={() => setActivePickerPosition(null)}
+            className={studio.close}
+            onClick={closePicker}
             type="button"
           >
-            Close
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
         <button
           aria-expanded={mobileRoleGuideExpanded}
-          className="mt-3 inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-[#d8ad45]/35 bg-[#d8ad45]/10 px-3 py-2 text-sm font-semibold text-[#f4d58a] transition-colors hover:bg-[#d8ad45]/15 md:hidden"
+          className={studio.roleToggle}
           onClick={() => setMobileRoleGuideExpanded((current) => !current)}
           type="button"
         >
@@ -979,13 +985,13 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
         <div
           className={`mt-3 shrink-0 rounded-lg border border-[#d8ad45]/20 bg-[#d8ad45]/10 p-3 ${
             mobileRoleGuideExpanded ? "block" : "hidden"
-          } md:block`}
+          }`}
         >
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f4d58a]">
             หน้าที่ของตำแหน่ง {position.label}
           </p>
           {roleGuide ? (
-            <div className="mt-3 grid gap-3 text-xs font-semibold leading-5 text-slate-200 sm:grid-cols-3">
+            <div className="mt-3 grid gap-3 text-sm leading-5 text-slate-200">
               <div>
                 <p className="font-semibold text-white">หน้าที่หลัก</p>
                 <ul className="mt-2 space-y-1">
@@ -1040,7 +1046,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
 
               return (
                 <div key={member.id} className="flex min-w-0 gap-1"
-                  onPointerEnter={(event) => ratingUI.pointerPreview(event, member, ratings[member.id])} onPointerLeave={ratingUI.scheduleClose}
+                  onPointerMove={(event) => ratingUI.pointerPreview(event, member, ratings[member.id])} onPointerLeave={ratingUI.scheduleClose}
                   onFocus={(event) => ratingUI.focusPreview(event, member, ratings[member.id])} onBlur={ratingUI.scheduleClose}>
                 <button
                   className={`flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#f4d58a] ${
@@ -1053,7 +1059,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                   style={{ color: optionAgeGroup.textColor }}
                   type="button"
                 >
-                  <span className="min-w-0 truncate">{memberOptionLabel(member)}</span>
+                  <span className="min-w-0 break-words">{memberOptionLabel(member)}</span>
                   <span className="flex shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
                     <span className={`size-2.5 rounded-full ${optionAgeGroup.sampleClass}`} />
                     {disabled ? "Picked" : isCurrent ? "Current" : optionAgeGroup.label}
@@ -1079,7 +1085,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
           </button>
           <button
             className="min-h-11 rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold text-slate-200 transition-colors hover:bg-white/10"
-            onClick={() => setActivePickerPosition(null)}
+            onClick={closePicker}
             type="button"
           >
             Cancel
@@ -1089,292 +1095,93 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
     );
   }
 
+  const tools = <>
+    <div className={studio.switches}>
+      <button type="button" aria-pressed={tacticalZonesEnabled} onClick={() => setTacticalZonesEnabled(v => !v)}>
+        <Layers /> Tactical Zones <span>{tacticalZonesEnabled ? "On" : "Off"}</span>
+      </button>
+      <button type="button" aria-pressed={movePositionsMode} onClick={() => {
+        ratingUI.dismiss(); setMovePositionsMode(v => !v); setActivePickerPosition(null); setDraggingPosition(null);
+      }}><Move /> Move Positions <span>{movePositionsMode ? "On" : "Off"}</span></button>
+    </div>
+    <div className={studio.legend}>
+      <h3>Age legend</h3>
+      <ul>{[...ageLegend, goalkeeperAgeGroup].map(group =>
+        <li key={group.label}><i className={group.sampleClass} aria-hidden="true" />{group.label}</li>)}</ul>
+    </div>
+    <div className={studio.commands}>
+      <button type="button" onClick={resetPositions}><RotateCcw /> Reset Positions</button>
+      <button type="button" onClick={clearAll}><UserMinus /> Clear Players</button>
+    </div>
+  </>;
+
+  const guide = <div className={studio.guide}>
+    <h3>คู่มือแผนการเล่น · {formation}</h3>
+    {formationGuide ? <>
+      <h4>ภาพรวม</h4><p>{formationGuide.overview}</p>
+      <h4>หน้าที่โดยรวม</h4><p>{formationGuide.duties}</p>
+      <p className={studio.note}>ใช้คำอธิบายนี้เป็นแนวทางเบื้องต้นเท่านั้น สามารถปรับตำแหน่งและวิธีเล่นให้เหมาะกับผู้เล่น คู่แข่ง และสถานการณ์จริงในสนามได้</p>
+      <h4>จุดเด่น</h4><ul>{formationGuide.strengths.map(item => <li key={item}>{item}</li>)}</ul>
+      <h4>จุดที่ต้องระวัง</h4><ul>{formationGuide.watchOut.map(item => <li key={item}>{item}</li>)}</ul>
+      <h4>แหล่งเรียนรู้เพิ่มเติม</h4>
+      {formationResources.inheritedFrom && <p>แหล่งเรียนรู้นี้อ้างอิงจากแผนใกล้เคียง {formationResources.inheritedFrom}</p>}
+      {formationResources.resources.length ? formationResources.resources.map(resource =>
+        <a key={resource.url + resource.title} href={resource.url} target="_blank" rel="noopener noreferrer">
+          <span>{resource.type === "Video" ? "ดูวิดีโอ" : resource.type === "Tactical Guide" ? "บทวิเคราะห์" : "อ่านเพิ่มเติม"} · {resource.source}</span>
+          {resource.title}
+        </a>) : <p>ยังไม่มีแหล่งเรียนรู้เพิ่มเติมสำหรับแผนนี้</p>}
+      <p className={studio.note}>แหล่งเรียนรู้เหล่านี้เป็นข้อมูลประกอบเท่านั้น การนำไปใช้จริงควรปรับให้เหมาะกับผู้เล่นและสถานการณ์ของทีม</p>
+    </> : <p>คำอธิบายแผนนี้กำลังจัดเตรียมเพิ่มเติม</p>}
+  </div>;
+
+  const players = activePickerPosition !== null && activePosition ? renderPlayerPicker(activePickerPosition) : <div className={studio.squad}>
+    <h3>รายชื่อตัวจริง <span>{selectedIds.size}/11</span></h3>
+    <p className={studio.note}>เลือกตำแหน่งบนสนามเพื่อจัดผู้เล่น</p>
+    <ol>{positions.map((position, i) => {
+      const member = members.find(person => person.id === selectedPlayers[i]);
+      return <li key={i}><b>{position.label}</b><span>{member ? getMemberDisplayName(member) : "ว่าง"}</span>
+        {member && <Check size={14} aria-hidden="true" />}</li>;
+    })}</ol>
+  </div>;
+
+  const mobilePanel = !desktop && surface && (surface !== "players" || activePickerPosition !== null) ? surface : null;
+  function switchTab(next: "players" | "guide") {
+    ratingUI.dismiss(); setTab(next); setSurface(next);
+  }
+
   return (
-    <main className={`${styles.surface} min-h-screen overflow-x-hidden bg-[#061426] text-white`}>
-      <PublicPageHeader eyebrow="KSW TACTICS BOARD" title="จัดตัวผู้เล่น" description="แผนการเล่น คู่แข่ง และรายชื่อผู้เล่น KSW" />
-
-      <section className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-10">
-        <div className="rounded-md border border-[#d8ad45]/25 bg-white/[0.06] p-3 sm:p-4">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_220px_150px_170px_160px_150px] xl:items-end">
-            <label className="grid gap-2 text-sm font-semibold text-[#f4d58a]">
-              Opponent
-              <select
-                className="min-h-12 rounded-md border border-white/15 bg-[#071b31] px-3 py-3 text-sm font-bold text-white outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/25"
-                onChange={(event) => setOpponentId(event.target.value)}
-                value={opponentId}
-              >
-                <option value="">No Opponent</option>
-                {opponents.map((team) => (
-                  <option key={team.id} value={team.id}>
-                    {team.name}
-                  </option>
-                ))}
-              </select>
-              {!opponents.length ? (
-                <span className="text-xs font-bold text-slate-400">
-                  No opponent teams available.
-                </span>
-              ) : null}
-            </label>
-
-            <label className="grid gap-2 text-sm font-semibold text-[#f4d58a]">
-              Formation
-              <select
-                className="min-h-12 rounded-md border border-white/15 bg-[#071b31] px-3 py-3 text-sm font-bold text-white outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/25"
-                onChange={(event) => selectFormation(event.target.value as Formation)}
-                value={formation}
-              >
-                {formationOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="grid gap-2 text-sm font-semibold text-[#f4d58a]">
-              Tactical Zones
-              <button
-                aria-pressed={tacticalZonesEnabled}
-                className={`min-h-12 rounded-md border px-4 py-3 text-sm font-semibold transition-colors ${
-                  tacticalZonesEnabled
-                    ? "border-[#d8ad45] bg-[#d8ad45] text-[#061426] shadow-lg shadow-[#d8ad45]/20"
-                    : "border-[#d8ad45]/40 text-[#f4d58a] hover:bg-[#d8ad45]/10"
-                }`}
-                onClick={() => setTacticalZonesEnabled((current) => !current)}
-                type="button"
-              >
-                {tacticalZonesEnabled ? "On" : "Off"}
-              </button>
-            </label>
-
-            <label className="grid gap-2 text-sm font-semibold text-[#f4d58a]">
-              Move Positions
-              <button
-                aria-pressed={movePositionsMode}
-                className={`min-h-12 rounded-md border px-4 py-3 text-sm font-semibold transition-colors ${
-                  movePositionsMode
-                    ? "border-[#d8ad45] bg-[#d8ad45] text-[#061426] shadow-lg shadow-[#d8ad45]/20"
-                    : "border-[#d8ad45]/40 text-[#f4d58a] hover:bg-[#d8ad45]/10"
-                }`}
-                onClick={() => {
-                  setMovePositionsMode((current) => !current);
-                  setActivePickerPosition(null);
-                  setDraggingPosition(null);
-                }}
-                type="button"
-              >
-                {movePositionsMode ? "On" : "Off"}
-              </button>
-            </label>
-
-            <div className="grid gap-2 text-sm font-semibold text-[#f4d58a]">
-              Reset Positions
-              <button
-                className="min-h-12 rounded-md border border-[#d8ad45]/40 px-4 py-3 text-sm font-semibold text-[#f4d58a] transition-colors hover:bg-[#d8ad45]/10"
-                onClick={resetPositions}
-                type="button"
-              >
-                Reset Positions
-              </button>
+    <main className={`${styles.surface} ${studio.page}`}>
+      <div className={studio.workspace}>
+        <header className={studio.title}>
+          <div><span className={studio.emblem}><ClipboardList aria-hidden="true" /></span><h1>KSW Tactical Studio</h1></div>
+          <span className={studio.status}><Shirt size={16} aria-hidden="true" /> {selectedIds.size} / 11 <span>ตัวจริง</span></span>
+        </header>
+        <div className={studio.grid}>
+          <section className={studio.setup} aria-label="Match Setup">
+            <h2><Settings2 aria-hidden="true" /> Match Setup</h2>
+            <div className={studio.selectors}>
+              <label>Opponent<select value={opponentId} onChange={e => setOpponentId(e.target.value)}>
+                <option value="">No Opponent</option>{opponents.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
+              </select></label>
+              <label>Formation<select value={formation} onChange={e => selectFormation(e.target.value as Formation)}>
+                {formationOptions.map(option => <option key={option}>{option}</option>)}
+              </select></label>
+            </div>
+            {desktop ? tools : <div className={studio.mobileTools}>
+              <button type="button" onClick={() => setSurface("tools")}><Settings2 /> Tools</button>
+              <button type="button" onClick={() => switchTab("guide")}><BookOpen /> Formation Guide</button>
+            </div>}
+          </section>
+          <section className={studio.field} aria-label="Tactical pitch">
+            <div className={studio.fixture}>
+              <Shirt size={17} aria-hidden="true" />
+              <h2 title={opponent ? `KSW L.C. vs ${opponent.name}` : "KSW L.C."}>KSW L.C.{opponent && <> <small>vs</small> {opponent.name}</>}</h2>
+              {opponent && (opponent.logo_url ? <Image unoptimized src={opponent.logo_url} width={26} height={26} alt="" /> : <small>{initials(opponent.short_name || opponent.name)}</small>)}
+              <b>{formation}</b>
             </div>
 
-            <div className="grid gap-2 text-sm font-semibold text-[#f4d58a]">
-              Clear Players
-              <button
-                className="min-h-12 rounded-md bg-gradient-to-r from-[#d8ad45] to-[#f4d58a] px-4 py-3 text-sm font-semibold text-[#061426] shadow-lg shadow-[#d8ad45]/20 transition-transform hover:scale-[1.01]"
-                onClick={clearAll}
-                type="button"
-              >
-                Clear Players
-              </button>
-            </div>
-          </div>
-          {movePositionsMode ? (
-            <p className="mt-4 rounded-lg border border-[#d8ad45]/25 bg-[#d8ad45]/10 px-3 py-2 text-sm font-bold text-[#f4d58a]">
-              Drag markers to adjust positions.
-            </p>
-          ) : null}
-          <div className="mt-5 rounded-xl border border-white/10 bg-[#071b31]/70 p-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#d8ad45]">
-              Age Groups
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {ageLegend.slice(0, 5).map((group) => (
-                <span
-                  className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-white"
-                  key={group.label}
-                >
-                  <span className={`size-2.5 rounded-full ${group.sampleClass}`} />
-                  {group.label}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-5 overflow-hidden rounded-xl border border-[#d8ad45]/25 bg-[#061426]/75 shadow-xl shadow-black/10">
-            <div className="flex flex-col gap-3 border-b border-white/10 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#d8ad45]">
-                  คู่มือแผนการเล่น
-                </p>
-                <h2 className="mt-1 text-2xl font-semibold text-white">{formation}</h2>
-              </div>
-              <button
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-[#d8ad45]/40 px-4 py-2 text-sm font-semibold text-[#f4d58a] transition-colors hover:bg-[#d8ad45]/10"
-                onClick={() => setGuideExpanded((current) => !current)}
-                type="button"
-              >
-                {guideExpanded ? "ซ่อนคำอธิบาย" : "แสดงคำอธิบาย"}
-              </button>
-            </div>
-            {guideExpanded ? (
-              formationGuide ? (
-                <>
-                  <div className="grid gap-4 p-4 lg:grid-cols-[1.15fr_0.85fr]">
-                    <div className="rounded-lg border border-white/10 bg-white/[0.04] p-4">
-                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#d8ad45]">
-                        ภาพรวม
-                      </p>
-                      <p className="mt-3 text-sm font-semibold leading-7 text-slate-200">
-                        {formationGuide.overview}
-                      </p>
-                      <div className="mt-5 rounded-lg border border-[#d8ad45]/20 bg-[#d8ad45]/10 p-3">
-                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#f4d58a]">
-                          หน้าที่โดยรวม
-                        </p>
-                        <p className="mt-2 text-sm font-semibold leading-7 text-slate-200">
-                          {formationGuide.duties}
-                        </p>
-                      </div>
-                      <p className="mt-4 text-xs font-bold leading-5 text-slate-400">
-                        ใช้คำอธิบายนี้เป็นแนวทางเบื้องต้นเท่านั้น สามารถปรับตำแหน่งและวิธีเล่นให้เหมาะกับผู้เล่น คู่แข่ง และสถานการณ์จริงในสนามได้
-                      </p>
-                    </div>
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-                      <div className="rounded-lg border border-white/10 bg-white/[0.04] p-4">
-                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#d8ad45]">
-                          จุดเด่น
-                        </p>
-                        <ul className="mt-3 space-y-2">
-                          {formationGuide.strengths.map((item) => (
-                            <li className="flex gap-2 text-sm font-semibold leading-6 text-slate-200" key={item}>
-                              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#d8ad45]" />
-                              {item}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div className="rounded-lg border border-white/10 bg-white/[0.04] p-4">
-                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#d8ad45]">
-                          จุดที่ต้องระวัง
-                        </p>
-                        <ul className="mt-3 space-y-2">
-                          {formationGuide.watchOut.map((item) => (
-                            <li className="flex gap-2 text-sm font-semibold leading-6 text-slate-200" key={item}>
-                              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#9b1c1f]" />
-                              {item}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="border-t border-white/10 p-4">
-                    <div className="rounded-lg border border-[#d8ad45]/20 bg-white/[0.04] p-4">
-                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#d8ad45]">
-                        แหล่งเรียนรู้เพิ่มเติม
-                      </p>
-                      {formationResources.inheritedFrom ? (
-                        <p className="mt-2 text-xs font-bold leading-5 text-slate-400">
-                          แหล่งเรียนรู้นี้อ้างอิงจากแผนใกล้เคียง
-                        </p>
-                      ) : null}
-                      {formationResources.resources.length ? (
-                        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                          {formationResources.resources.map((resource) => {
-                            const typeLabel =
-                              resource.type === "Video"
-                                ? "ดูวิดีโอ"
-                                : resource.type === "Tactical Guide"
-                                  ? "บทวิเคราะห์"
-                                  : "อ่านเพิ่มเติม";
-
-                            return (
-                              <a
-                                className="group rounded-lg border border-white/10 bg-[#061426]/70 p-3 transition hover:-translate-y-0.5 hover:border-[#d8ad45]/45 hover:bg-[#0a203a]"
-                                href={resource.url}
-                                key={`${resource.title}-${resource.url}`}
-                                rel="noopener noreferrer"
-                                target="_blank"
-                              >
-                                <span className="inline-flex rounded-full border border-[#d8ad45]/30 bg-[#d8ad45]/10 px-2.5 py-1 text-[11px] font-semibold text-[#f4d58a]">
-                                  {typeLabel}
-                                </span>
-                                <span className="mt-3 block text-sm font-semibold leading-6 text-white group-hover:text-[#f4d58a]">
-                                  {resource.title}
-                                </span>
-                                <span className="mt-2 block text-xs font-bold text-slate-400">
-                                  {resource.source}
-                                </span>
-                              </a>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <p className="mt-3 rounded-md border border-white/10 bg-[#061426]/60 p-3 text-sm font-bold text-slate-300">
-                          ยังไม่มีแหล่งเรียนรู้เพิ่มเติมสำหรับแผนนี้
-                        </p>
-                      )}
-                      <p className="mt-3 text-xs font-bold leading-5 text-slate-400">
-                        แหล่งเรียนรู้เหล่านี้เป็นข้อมูลประกอบเท่านั้น การนำไปใช้จริงควรปรับให้เหมาะกับผู้เล่นและสถานการณ์ของทีม
-                      </p>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <div className="p-4">
-                  <p className="rounded-lg border border-white/10 bg-white/[0.04] p-4 text-sm font-bold text-slate-300">
-                    คำอธิบายแผนนี้กำลังจัดเตรียมเพิ่มเติม
-                  </p>
-                </div>
-              )
-            ) : null}
-          </div>
-        </div>
-
-        <div className="mt-6">
-          <div className="rounded-2xl border border-[#d8ad45]/25 bg-white/[0.06] p-4 shadow-2xl shadow-black/20 backdrop-blur sm:p-5">
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#d8ad45]">
-                  Formation Preview
-                </p>
-                <h2 className="mt-1 text-2xl font-semibold">
-                  {opponent ? `KSW L.C. vs ${opponent.name}` : "KSW L.C. Formation Preview"}
-                </h2>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="flex size-12 items-center justify-center rounded-full border border-[#d8ad45]/40 bg-[#061426] text-xs font-semibold text-[#f4d58a]">
-                  KSW
-                </div>
-                {opponent ? (
-                  <>
-                    <span className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-300">vs</span>
-                    <div className="flex size-12 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-white text-xs font-semibold text-[#061426]">
-                      {opponent.logo_url ? (
-                        <Image unoptimized loading="eager" width={48} height={48} alt={opponent.name} className="h-full w-full object-contain p-1.5" src={opponent.logo_url} />
-                      ) : (
-                        <span>{initials(opponent.short_name || opponent.name)}</span>
-                      )}
-                    </div>
-                  </>
-                ) : null}
-              </div>
-            </div>
-
-            <div
-              className={`lineup-premium-pitch relative mx-auto aspect-[3/4] w-full max-w-[760px] overflow-hidden rounded-2xl border ${
+            <div className={studio.pitchStage}><div
+              className={`${studio.pitch} lineup-premium-pitch relative overflow-hidden rounded-md border ${
                 movePositionsMode ? "border-[#f4d58a] ring-2 ring-[#d8ad45]/25" : "border-[#d8ad45]/40"
               }`}
               ref={pitchRef}
@@ -1433,11 +1240,13 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
 
                 return (
                   <div
-                    className="absolute z-40 flex w-[58px] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center sm:w-[96px]"
+                    className={studio.slot}
                     key={`${formation}-preview-${index}-${position.label}`}
-                    style={{ left: `${position.x}%`, top: `${position.y}%` }}
+                    style={{ left: `clamp(var(--half-slot), ${position.x}%, calc(100% - var(--half-slot)))`, top: `clamp(2.6rem, ${position.y}%, calc(100% - 2.6rem))` }}
                   >
                     <button
+                      id={`studio-marker-${index}`}
+                      aria-describedby={member ? `studio-player-${index}` : undefined}
                       aria-label={
                         movePositionsMode
                           ? `Move ${position.label} marker`
@@ -1449,6 +1258,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                         draggingPosition === index ? "lineup-marker-dragging" : ""
                       } ${recentlyChangedPosition === index ? "lineup-marker-bounce" : ""}`}
                       onPointerEnter={(event) => { if (member && !movePositionsMode) ratingUI.pointerPreview(event, member, ratings[member.id]); }}
+                      title={member ? `${getMemberDisplayName(member)} · ${position.label} · Age ${age ?? "-"}` : position.label}
                       onPointerLeave={ratingUI.scheduleClose}
                       onFocus={(event) => { if (member && !movePositionsMode) ratingUI.focusPreview(event, member, ratings[member.id]); }}
                       onBlur={ratingUI.scheduleClose}
@@ -1466,7 +1276,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                       type="button"
                     >
                       <div
-                        className={`lineup-marker-circle relative z-10 flex size-12 items-center justify-center overflow-hidden rounded-full shadow-lg transition duration-300 sm:size-16 ${
+                        className={`lineup-marker-circle relative z-10 flex size-10 items-center justify-center overflow-hidden rounded-full shadow-sm transition duration-300 ${
                           member
                             ? `border-4 ${markerAgeGroup.borderClass} bg-[#061426] shadow-[#d8ad45]/30`
                             : "border-2 border-white/55 bg-white/15"
@@ -1485,75 +1295,55 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                           />
                         ) : member ? (
                           <span className="text-xs font-semibold text-[#f4d58a] sm:text-sm">
-                            {initials(getMemberDisplayName(member))}
+                            {member.shirt_number ? `#${member.shirt_number}` : initials(formatDropdownNickname(member.nickname))}
                           </span>
                         ) : (
-                          <span className="text-xs font-semibold text-white/85">{position.label}</span>
+                          <span className="text-xs font-semibold text-white">{position.label}</span>
                         )}
                       </div>
                       <span
-                        className={`lineup-marker-tail -mt-1 block size-3 rotate-45 rounded-[2px] sm:size-4 ${
+                        className={`lineup-marker-tail -mt-1 block size-2 rotate-45 rounded-[2px] ${
                           member
                             ? "bg-gradient-to-br from-[#f4d58a] to-[#d8ad45]"
                             : "bg-white/30"
                         }`}
                       />
                     </button>
-                    <div className="mt-0.5 flex max-w-[58px] flex-col items-center gap-0.5 text-[9px] font-semibold leading-none sm:hidden">
-                      {member ? (
-                        <>
-                          <span className="rounded-full border border-[#d8ad45]/35 bg-[#061426]/90 px-1.5 py-0.5 text-[#f4d58a] shadow-md shadow-black/20">
-                            {member.shirt_number ? `#${member.shirt_number}` : "-"}
-                          </span>
-                          <span className="rounded-full border border-white/20 bg-[#061426]/85 px-1.5 py-0.5 text-white shadow-md shadow-black/20">
-                            {position.label}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="rounded-full border border-white/20 bg-[#061426]/80 px-1.5 py-0.5 text-[#f4d58a]">
-                          {position.label}
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-1 hidden max-w-[88px] rounded-md border border-black/10 bg-[#061426]/90 px-1.5 py-1 text-[10px] font-semibold leading-tight text-white shadow-lg shadow-black/20 sm:block sm:max-w-[112px] sm:text-xs">
-                      {member ? (
-                        <>
-                          {member.shirt_number ? (
-                            <span className="block text-[#f4d58a]">#{member.shirt_number}</span>
-                          ) : null}
-                          <span className="line-clamp-2">{getMemberDisplayName(member)}</span>
-                          <span className="mt-1 inline-flex rounded-full border border-[#d8ad45]/25 bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-white sm:text-[10px]">
-                            Age {age ?? "-"}
-                          </span>
-                          <span className="mt-0.5 block text-[9px] uppercase tracking-[0.12em] text-slate-300 sm:text-[10px]">
-                            {position.label}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-[#f4d58a]">{position.label}</span>
-                      )}
-                    </div>
+                    {member && <div className={studio.nameplate} title={getMemberDisplayName(member)}>
+                      <span className="sr-only" id={`studio-player-${index}`}>{getMemberDisplayName(member)} · #{member.shirt_number ?? "-"} · Age {age ?? "-"}</span>
+                      <strong>{formatDropdownNickname(member.nickname)}</strong>
+                      <span>{position.label}{member.photo_url && member.shirt_number ? ` · #${member.shirt_number}` : ""} · {age ?? "-"}</span>
+                    </div>}
                   </div>
                 );
               })}
+            </div></div>
+          </section>
+          {desktop && <aside className={studio.context} aria-label="Lineup workspace">
+            <div className={studio.tabs} role="tablist" aria-label="Lineup information">
+              {(["players", "guide"] as const).map(key => <button type="button" role="tab" key={key}
+                id={`studio-tab-${key}`} aria-controls="studio-panel" aria-selected={tab === key} tabIndex={tab === key ? 0 : -1}
+                onClick={() => switchTab(key)} onKeyDown={e => {
+                  if (!["ArrowLeft","ArrowRight","Home","End"].includes(e.key)) return;
+                  e.preventDefault(); const next = e.key === "Home" ? "players" : e.key === "End" ? "guide" : key === "players" ? "guide" : "players";
+                  switchTab(next); document.getElementById(`studio-tab-${next}`)?.focus();
+                }}>{key === "players" ? <><UsersRound /> Players</> : <><BookOpen /> Formation Guide</>}</button>)}
             </div>
-          </div>
+            <div className={studio.panel} role="tabpanel" id="studio-panel" aria-labelledby={`studio-tab-${tab}`} tabIndex={0}
+              onKeyDown={e => { if (e.key === "Escape" && tab === "players" && activePickerPosition !== null) closePicker(); }}>
+              {tab === "guide" ? guide : players}
+            </div>
+          </aside>}
         </div>
-      </section>
-
-      {activePosition ? (
-        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/55 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-6 backdrop-blur-sm sm:items-center sm:p-6">
-          <div
-            className="flex max-h-[82vh] w-full max-w-2xl flex-col rounded-t-2xl border-t border-[#d8ad45]/35 bg-[#061426]/98 p-4 shadow-2xl shadow-black/60 sm:max-h-[80vh] sm:rounded-2xl sm:border sm:p-5"
-            ref={pickerRef}
-            role="dialog"
-          >
-            {renderPlayerPicker(activePickerPosition ?? 0)}
-          </div>
-        </div>
-      ) : null}
-
-      {ratingUI.overlay}
+      </div>
+      {mobilePanel && <StudioSheet label={mobilePanel === "players" ? "Player picker" : mobilePanel === "guide" ? "Formation Guide" : "Pitch tools"}
+        onClose={() => { setSurface(null); if (mobilePanel === "players") setActivePickerPosition(null); }}>
+        {mobilePanel !== "players" && <div className={studio.sheetHeading}><h2>{mobilePanel === "tools" ? "Pitch tools" : "Formation Guide"}</h2>
+          <button type="button" className={studio.close} aria-label="Close panel" onClick={() => setSurface(null)}><X size={18} /></button></div>}
+        {mobilePanel === "players" ? players : mobilePanel === "guide" ? guide : tools}
+        {ratingUI.overlay}
+      </StudioSheet>}
+      {!mobilePanel && ratingUI.overlay}
 
       <style jsx>{`
         .lineup-premium-pitch {
