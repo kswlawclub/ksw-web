@@ -1,3 +1,4 @@
+import { getCopy } from "@/i18n/public-server";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { CompetitionDetailPage } from "@/components/competition-detail-page";
@@ -11,11 +12,10 @@ import {
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export const metadata: Metadata = {
-  title: "Thai Lawyers League Season 6 Results & Final Table | KSW L.C.",
-  description:
-    "Season archive for Thai Lawyers League Season 6, including final standings, KSW results, match history, participating teams, and full season results.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tr = await getCopy();
+  return { title: tr("ผลการแข่งขันและตารางคะแนนลีกทนายไทย ฤดูกาลที่ 6") + " | KSW L.C.", description: tr("รวบรวมฤดูกาล ผลการแข่งขัน และช่วงเวลาสำคัญของชมรม") };
+}
 
 export default async function LegacySeasonArchivePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

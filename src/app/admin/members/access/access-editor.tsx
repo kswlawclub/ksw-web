@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopy } from "@/i18n/admin-client";
 import { LoaderCircle, Pencil, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { cancelAccess, saveAccess } from "./actions";
@@ -35,6 +36,7 @@ const effectiveLevel = (g: Grant): Level => g.status !== "eligible" || !g.login_
 const bindingLabel = (status: string) => status === "eligible" ? "ผูกบัญชีแล้ว" : status === "unbound" ? "รอผูกบัญชี" : status === "inactive" ? "สมาชิกไม่ใช้งาน" : "ยืนยันบัญชีเดิมไม่ได้";
 
 export function AccessEditor({ members, rows }: { members: Member[]; rows: Grant[] }) {
+  const tr = useCopy();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [notice, setNotice] = useState("");
@@ -59,7 +61,7 @@ export function AccessEditor({ members, rows }: { members: Member[]; rows: Grant
   const byId = new Map(members.map(m => [m.id, m.nickname]));
   const reserved = new Set(rows.map(g => g.member_id));
   const candidates = members.filter(m => m.is_active && !reserved.has(m.id));
-  const personName = (target: string) => target === "viewer" ? "ผู้ชมภายนอก" : byId.get(target) ?? "สมาชิก";
+  const personName = (target: string) => target === "viewer" ? tr("ผู้ชมภายนอก") : byId.get(target) ?? tr("สมาชิก");
   const begin = (trigger: HTMLButtonElement, intent: Intent, row: Grant | null = null) => {
     if (locked.current) return;
     opener.current = trigger;
@@ -137,14 +139,14 @@ export function AccessEditor({ members, rows }: { members: Member[]; rows: Grant
   });
 
   return <>
-    <div role="status" aria-live="polite" className={notice ? "rounded border-l-4 border-emerald-700 bg-emerald-50 p-3" : "sr-only"}>{notice}</div>
+    <div role="status" aria-live="polite" className={notice ? "rounded border-l-4 border-emerald-700 bg-emerald-50 p-3" : "sr-only"}>{tr(notice)}</div>
     <section aria-labelledby="registry-title" className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-3">
-        <h2 id="registry-title" className="font-bold">ทะเบียนสิทธิ์รายบุคคล</h2>
+        <h2 id="registry-title" className="font-bold">{tr("ทะเบียนสิทธิ์รายบุคคล")}</h2>
         <button ref={createButton} type="button" aria-haspopup="dialog" className={button + " bg-[#102c46] text-white"}
-          onClick={e => begin(e.currentTarget, "create")}><Plus aria-hidden size={16} />{titles.create}</button>
+          onClick={e => begin(e.currentTarget, "create")}><Plus aria-hidden size={16} />{tr(titles.create)}</button>
       </div>
-      {!rows.length && <p className="py-4">ยังไม่มีรายการลงทะเบียน</p>}
+      {!rows.length && <p className="py-4">{tr("ยังไม่มีรายการลงทะเบียน")}</p>}
       {rows.map(g => {
         const level = effectiveLevel(g);
         const toggle = g.login_enabled || g.finance_read ? "disable" : "enable";
@@ -152,16 +154,16 @@ export function AccessEditor({ members, rows }: { members: Member[]; rows: Grant
           <h3 className="break-words font-semibold">{personName(g.member_id ?? "viewer")}</h3>
           <p className="break-all">{g.email}</p>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-            <span className={"rounded px-2 py-1 font-medium " + (level === "none" ? "bg-slate-100 text-slate-800" : "bg-emerald-100 text-emerald-900")}>{levels[level]}</span>
-            <span>{bindingLabel(g.status)}</span>
+            <span className={"rounded px-2 py-1 font-medium " + (level === "none" ? "bg-slate-100 text-slate-800" : "bg-emerald-100 text-emerald-900")}>{tr(levels[level])}</span>
+            <span>{tr(bindingLabel(g.status))}</span>
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" aria-haspopup="dialog" className={button} onClick={e => begin(e.currentTarget, "edit", g)}>
-              <Pencil aria-hidden size={15} />แก้ไข</button>
+              <Pencil aria-hidden size={15} />{tr("แก้ไข")}</button>
             {(toggle === "disable" || g.status === "eligible" || g.status === "unbound") &&
-              <button type="button" aria-haspopup="dialog" className={button} onClick={e => begin(e.currentTarget, toggle, g)}>{titles[toggle]}</button>}
+              <button type="button" aria-haspopup="dialog" className={button} onClick={e => begin(e.currentTarget, toggle, g)}>{tr(titles[toggle])}</button>}
             {g.cancelCandidate && <button type="button" aria-haspopup="dialog" className={button + " text-red-800"}
-              onClick={e => begin(e.currentTarget, "cancel", g)}>{titles.cancel}</button>}
+              onClick={e => begin(e.currentTarget, "cancel", g)}>{tr(titles.cancel)}</button>}
           </div>
         </article>;
       })}
@@ -179,56 +181,56 @@ export function AccessEditor({ members, rows }: { members: Member[]; rows: Grant
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-lg bg-white p-4 text-slate-900 shadow-xl backdrop:bg-black/50 sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 id="access-title" className="text-lg font-bold">{titles[draft.intent]}</h2>
-        <button type="button" disabled={busy} aria-label="ปิดหน้าต่าง" title="ปิดหน้าต่าง" className={button + " min-w-11 border-transparent"}
+        <h2 id="access-title" className="text-lg font-bold">{tr(titles[draft.intent])}</h2>
+        <button type="button" disabled={busy} aria-label={tr("ปิดหน้าต่าง")} title={tr("ปิดหน้าต่าง")} className={button + " min-w-11 border-transparent"}
           onClick={() => setDraft(null)}><X aria-hidden size={20} /></button>
       </div>
-      <p role="status" className="sr-only">{busy ? "กำลังบันทึก…" : ""}</p>
+      <p role="status" className="sr-only">{busy ? tr("กำลังบันทึก…") : ""}</p>
       <form method="post" noValidate onSubmit={submit} aria-busy={busy}>
         <fieldset disabled={busy} className="grid min-w-0 gap-3">
           {current ? <>
             <input type="hidden" name="id" value={current.id} />
             <input type="hidden" name="revision" value={current.revision} />
             <div className="grid gap-2 border-y border-slate-200 py-2">
-              <label className={field}>บุคคล<input className="w-full font-semibold" value={draft.person} readOnly /></label>
-              <label className={field}>อีเมลเดิม<input className="w-full" value={draft.row?.email ?? current.email} readOnly /></label>
-              <p className="text-sm text-slate-700">สิทธิ์ปัจจุบัน: {levels[draft.resume || !draft.row ? "none" : effectiveLevel(draft.row)]}</p>
+              <label className={field}>{tr("บุคคล")}<input className="w-full font-semibold" value={draft.person} readOnly /></label>
+              <label className={field}>{tr("อีเมลเดิม")}<input className="w-full" value={draft.row?.email ?? current.email} readOnly /></label>
+              <p className="text-sm text-slate-700">{tr("สิทธิ์ปัจจุบัน:")} {tr(levels[draft.resume || !draft.row ? "none" : effectiveLevel(draft.row)])}</p>
             </div>
-          </> : <label className={field}>บุคคล
+          </> : <label className={field}>{tr("บุคคล")}
             <select name="target" required className={control} value={draft.target} {...invalid("target")}
               onChange={e => change({ target: e.target.value, person: personName(e.target.value), verified: false, level: "none" })}>
-              <option value="" disabled>เลือกบุคคล</option>
+              <option value="" disabled>{tr("เลือกบุคคล")}</option>
               {draft.target && draft.target !== "viewer" && !candidates.some(m => m.id === draft.target) &&
                 <option value={draft.target}>{draft.person}</option>}
               {candidates.map(m => <option key={m.id} value={m.id}>{m.nickname}</option>)}
-              <option value="viewer">ผู้ชมภายนอก</option>
+              <option value="viewer">{tr("ผู้ชมภายนอก")}</option>
             </select></label>}
-          {draft.intent === "cancel" ? <p>ยืนยันยกเลิกการลงทะเบียนของบุคคลนี้หรือไม่</p> : draft.intent === "disable" ? <>
+          {draft.intent === "cancel" ? <p>{tr("ยืนยันยกเลิกการลงทะเบียนของบุคคลนี้หรือไม่")}</p> : draft.intent === "disable" ? <>
             <input type="hidden" name="email" value={draft.email} />
             <input type="hidden" name="level" value="none" />
-            <p>เมื่อบันทึก บุคคลนี้จะเข้าใช้งานและดูข้อมูลการเงินไม่ได้ โดยยังเก็บทะเบียนเดิมไว้</p>
+            <p>{tr("เมื่อบันทึก บุคคลนี้จะเข้าใช้งานและดูข้อมูลการเงินไม่ได้ โดยยังเก็บทะเบียนเดิมไว้")}</p>
           </> : <>
-            {draft.intent === "enable" ? <input type="hidden" name="email" value={draft.email} /> : <label className={field}>อีเมล
+            {draft.intent === "enable" ? <input type="hidden" name="email" value={draft.email} /> : <label className={field}>{tr("อีเมล")}
               <input className={control} name="email" type="email" maxLength={254} required autoComplete="off" autoCapitalize="none"
                 spellCheck={false} value={draft.email} {...invalid("email")} onChange={e => {
                   const email = e.target.value;
                   change(normalize(email) === normalize(draft.email) ? { email } : { email, level: "none", verified: false });
                 }} /></label>}
-            <label className={field}>ระดับสิทธิ์
+            <label className={field}>{tr("ระดับสิทธิ์")}
               <select className={control} name="level" value={draft.level} {...invalid("level")} onChange={e => change({ level: e.target.value as Level })}>
-                {Object.entries(levels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                {Object.entries(levels).map(([value, label]) => <option key={value} value={value}>{tr(label)}</option>)}
               </select></label>
             {needsVerification && <label className="flex min-h-11 items-center gap-3 text-sm">
               <input type="checkbox" name="verified" className="size-5 shrink-0" required checked={draft.verified} {...invalid("verified")}
-                onChange={e => change({ verified: e.target.checked })} />ยืนยันว่าตรวจสอบตัวบุคคลและเจ้าของอีเมลแล้ว
+                onChange={e => change({ verified: e.target.checked })} />{tr("ยืนยันว่าตรวจสอบตัวบุคคลและเจ้าของอีเมลแล้ว")}
             </label>}
             {draft.row?.member_id && draft.intent === "edit" && normalize(draft.email) !== draft.row.email &&
-              <p className="text-sm text-slate-700">เมื่อเปลี่ยนอีเมล เซสชันเดิมทุกอุปกรณ์จะใช้ไม่ได้ สมาชิกต้องขอรหัสใหม่ตามสิทธิ์ที่เลือก</p>}
+              <p className="text-sm text-slate-700">{tr("เมื่อเปลี่ยนอีเมล เซสชันเดิมทุกอุปกรณ์จะใช้ไม่ได้ สมาชิกต้องขอรหัสใหม่ตามสิทธิ์ที่เลือก")}</p>}
           </>}
-          {problem && <p role="alert" id="access-problem" className="break-words rounded border-l-4 border-red-700 bg-red-50 p-3 text-sm">{problem.message}</p>}
+          {problem && <p role="alert" id="access-problem" className="break-words rounded border-l-4 border-red-700 bg-red-50 p-3 text-sm">{tr(problem.message)}</p>}
           <button type="submit" disabled={busy} className={button + (draft.intent === "cancel" ? " bg-red-800 text-white" : " bg-[#102c46] text-white")}>
             {busy && <LoaderCircle aria-hidden size={16} className="motion-safe:animate-spin" />}
-            {busy ? "กำลังบันทึก…" : draft.resume ? "บันทึกต่อ" : "บันทึก"}
+            {busy ? tr("กำลังบันทึก…") : draft.resume ? tr("บันทึกต่อ") : tr("บันทึก")}
           </button>
         </fieldset>
       </form>

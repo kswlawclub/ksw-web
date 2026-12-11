@@ -1,3 +1,4 @@
+import { getCopy } from "@/i18n/public-server";
 import Image from "next/image";
 import { AnalyticsPageView } from "@/components/analytics-page-view";
 import { GalleryGrid, type GalleryImage } from "@/components/gallery-grid";
@@ -57,6 +58,7 @@ async function getGalleryImages(): Promise<GalleryImage[] | null> {
 }
 
 export default async function GalleryPage() {
+  const tr = await getCopy();
   const galleryImages = await getGalleryImages();
   const moment = selectEditorialPhoto(galleryImages ?? []);
 
@@ -66,15 +68,15 @@ export default async function GalleryPage() {
       <header className={header.header}>
         <div className={moment ? `${header.inner} ${header.illustrated}` : header.inner}>
           <div className={header.copy}>
-            <p className={header.kicker} lang="en">KSW GALLERY</p>
-            <h1 lang="th">แกลเลอรีชมรม</h1>
-            <p className={header.intro} lang="th">ภาพการแข่งขัน กิจกรรมทีม และช่วงเวลานอกสนามของ KSW</p>
+            <p className={header.kicker}>{tr("KSW GALLERY")}</p>
+            <h1>{tr("แกลเลอรีชมรม")}</h1>
+            <p className={header.intro}>{tr("ภาพการแข่งขัน กิจกรรมทีม และช่วงเวลานอกสนามของ KSW")}</p>
           </div>
           {moment && <figure className={header.moment}>
             <div className={header.frame}>
               <Image alt="" fill unoptimized loading="lazy" src={moment.fullSrc || moment.src} />
             </div>
-            <figcaption className={header.caption}><span lang="en">Featured Moment</span>{moment.title}</figcaption>
+            <figcaption className={header.caption}><span>{tr("Featured Moment")}</span>{moment.title}</figcaption>
           </figure>}
         </div>
       </header>
@@ -82,10 +84,14 @@ export default async function GalleryPage() {
       <section className="mx-auto w-full max-w-7xl px-4 pb-6 pt-2 sm:px-6 sm:pb-8 sm:pt-3 lg:px-10">
         {galleryImages === null ? (
           <p role="status" className="border-y border-[#dad6ca] py-8 text-center text-slate-600">
-            เปิดแกลเลอรีไม่ได้ในขณะนี้ กรุณาลองใหม่ภายหลัง
+            {tr("เปิดแกลเลอรีไม่ได้ในขณะนี้ กรุณาลองใหม่ภายหลัง")}
           </p>
         ) : <GalleryGrid images={galleryImages} />}
       </section>
     </main>
   );
+}
+export async function generateMetadata() {
+  const tr = await getCopy();
+  return { title: tr("แกลเลอรีชมรม") + " | KSW L.C.", description: tr("ภาพการแข่งขัน กิจกรรมทีม และช่วงเวลานอกสนามของ KSW") };
 }

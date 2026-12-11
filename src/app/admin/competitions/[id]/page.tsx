@@ -1,3 +1,5 @@
+import { use } from "react";
+import { getCopy } from "@/i18n/admin-server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -77,13 +79,13 @@ function number(row: Row | undefined, keys: string[]) {
   return 0;
 }
 
-function formatDate(value: unknown) {
+function formatDate(value: unknown, locale: string) {
   if (typeof value !== "string" || !value) return "Not set";
 
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -589,6 +591,7 @@ async function loadWorkspaceData(id: string) {
 }
 
 function DetailCard({ items, title }: { items: Array<[string, string]>; title: string }) {
+  const tr = use(getCopy());
   return (
     <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10">
       <div className="mb-4 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
@@ -597,7 +600,7 @@ function DetailCard({ items, title }: { items: Array<[string, string]>; title: s
         {items.map(([label, value]) => (
           <div className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2" key={label}>
             <dt className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">{label}</dt>
-            <dd className="mt-1 break-words text-sm font-black text-[#061426]">{value || "Not set"}</dd>
+            <dd className="mt-1 break-words text-sm font-black text-[#061426]">{value || tr("Not set")}</dd>
           </div>
         ))}
       </dl>
@@ -619,6 +622,7 @@ export default async function AdminCompetitionWorkspacePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const tr = await getCopy();
   const { id } = await params;
   const { competition, councilWorkflowPartitions, engineV2Config, engineV2TreeNodes, engineV2TreeSummary, engineV2Workflow, groupDataReady, groupTeams, groups, leagueConfig, leagueMatchweeks, matchTeams, matches, rescheduleHistory, teams } = await loadWorkspaceData(id);
 
@@ -629,7 +633,7 @@ export default async function AdminCompetitionWorkspacePage({
   const competitionName = text(competition, ["name"], "Competition");
   const season = text(competition, ["season"], "");
   const competitionType = normalizeCompetitionType(text(competition, ["competition_type"], ""));
-  const competitionTypeLabel = getCompetitionTypeLabel(competitionType);
+  const competitionTypeLabel = tr(getCompetitionTypeLabel(competitionType));
   const isCup = isCupCompetition(competitionType);
   const seasonStatus = text(competition, ["season_status"], "Not set");
   const slug = text(competition, ["slug"], "");
@@ -652,8 +656,8 @@ export default async function AdminCompetitionWorkspacePage({
     ["Status", statusLabel(seasonStatus)],
     ["Season", season || "Not set"],
     ["Edition", text(competition, ["edition_number"], "Not set")],
-    ["Start date", formatDate(competition.start_date)],
-    ["End date", formatDate(competition.end_date)],
+    ["Start date", formatDate(competition.start_date, tr.locale)],
+    ["End date", formatDate(competition.end_date, tr.locale)],
     ["Location", text(competition, ["location"], "Not set")],
   ];
   const publishingItems: Array<[string, string]> = [
@@ -672,11 +676,11 @@ export default async function AdminCompetitionWorkspacePage({
     <main className="min-h-screen overflow-x-hidden bg-[#f6f2ea] text-[#061426]">
       {!isStandardLeague ? <section className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10">
         <details className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-          <summary className="cursor-pointer text-xl font-black text-[#061426]">ข้อมูลรายการแข่งขัน</summary>
+          <summary className="cursor-pointer text-xl font-black text-[#061426]">{tr("ข้อมูลรายการแข่งขัน")}</summary>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <StatCard label="ชื่อรายการ" value={competitionName} />
-            <StatCard label="ประเภท" value={competitionTypeLabel} />
-            <StatCard label="สถานะ" value={seasonStatus} />
+            <StatCard label={tr("ชื่อรายการ")} value={competitionName} />
+            <StatCard label={tr("ประเภท")} value={competitionTypeLabel} />
+            <StatCard label={tr("สถานะ")} value={seasonStatus} />
           </div>
         </details>
       </section> : null}
@@ -686,18 +690,18 @@ export default async function AdminCompetitionWorkspacePage({
           <div className="mb-4 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h2 className="text-2xl font-black">Teams</h2>
+              <h2 className="text-2xl font-black">{tr("Teams")}</h2>
               <p className="mt-1 text-sm font-semibold text-slate-600">
-                Manage teams participating in this competition.
+                {tr("Manage teams participating in this competition.")}
               </p>
             </div>
             <Link className="inline-flex rounded-md bg-[#061426] px-4 py-2 text-sm font-black text-[#f4d58a] hover:bg-[#091f39]" href={`/admin/teams?competition=${encodeURIComponent(id)}`}>
-              Manage Teams
+              {tr("Manage Teams")}
             </Link>
           </div>
           <div className="mt-5 grid grid-cols-2 gap-3">
-            <StatCard label="Total Teams" value={teams.length} />
-            <StatCard label="KSW Teams" value={kswTeamCount} />
+            <StatCard label={tr("Total Teams")} value={teams.length} />
+            <StatCard label={tr("KSW Teams")} value={kswTeamCount} />
           </div>
           <div className="mt-5 grid gap-2">
             {teams.length ? (
@@ -712,14 +716,14 @@ export default async function AdminCompetitionWorkspacePage({
                   <div className="min-w-0">
                     <p className="truncate text-sm font-black text-[#061426]">{teamName(team)}</p>
                     {team.is_ksw === true ? (
-                      <p className="text-xs font-bold text-[#8a6418]">KSW team</p>
+                      <p className="text-xs font-bold text-[#8a6418]">{tr("KSW team")}</p>
                     ) : null}
                   </div>
                 </div>
               ))
             ) : (
               <p className="rounded-lg border border-slate-100 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-600">
-                No teams assigned yet. Use Manage Teams to assign participants for this competition.
+                {tr("No teams assigned yet. Use Manage Teams to assign participants for this competition.")}
               </p>
             )}
           </div>
@@ -777,28 +781,28 @@ export default async function AdminCompetitionWorkspacePage({
 
       {!isCup && !isStandardLeague ? <>
         <section className="mx-auto grid w-full max-w-7xl scroll-mt-28 gap-4 px-4 pb-8 sm:px-6 lg:grid-cols-3 lg:px-10" id="publishing-summary">
-          <DetailCard items={detailItems} title="Competition Details" />
-          <DetailCard items={publishingItems} title="Publishing" />
+          <DetailCard items={detailItems} title={tr("Competition Details")} />
+          <DetailCard items={publishingItems} title={tr("Publishing")} />
           <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10">
             <div className="mb-4 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-            <h2 className="text-xl font-black text-[#061426]">Public Page</h2>
+            <h2 className="text-xl font-black text-[#061426]">{tr("Public Page")}</h2>
             <dl className="mt-4 grid gap-3">
               {contentItems.map(([label, value]) => (
                 <div className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2" key={label}>
                   <dt className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">{label}</dt>
-                  <dd className="mt-1 break-words text-sm font-black text-[#061426]">{value || "Not set"}</dd>
+                  <dd className="mt-1 break-words text-sm font-black text-[#061426]">{value || tr("Not set")}</dd>
                 </div>
               ))}
               {publicPath ? (
                 <div className="rounded-md border border-[#d8ad45]/25 bg-[#fff7e6] px-3 py-2">
-                  <dt className="text-[10px] font-black uppercase tracking-[0.16em] text-[#8a6418]">Public URL</dt>
+                  <dt className="text-[10px] font-black uppercase tracking-[0.16em] text-[#8a6418]">{tr("Public URL")}</dt>
                   <dd className="mt-2 flex flex-col gap-2"><code className="break-all rounded bg-white px-2 py-1 text-xs font-bold text-[#061426]">{publicPath}</code><CopyPublicLinkButton path={publicPath} /></dd>
                 </div>
-              ) : <div className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2"><dt className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Public URL</dt><dd className="mt-1 text-sm font-semibold text-slate-600">Public page unavailable. Add a slug and publish this competition before sharing it.</dd></div>}
+              ) : <div className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2"><dt className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">{tr("Public URL")}</dt><dd className="mt-1 text-sm font-semibold text-slate-600">{tr("Public page unavailable. Add a slug and publish this competition before sharing it.")}</dd></div>}
             </dl>
           </article>
         </section>
-        <section className="mx-auto w-full max-w-7xl scroll-mt-28 px-4 pb-12 sm:px-6 lg:px-10" id="settings-summary"><article className="rounded-lg border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10"><div className="mb-4 h-0.5 w-12 rounded-full bg-[#d8ad45]" /><h2 className="text-2xl font-black">Settings</h2><p className="mt-2 text-sm font-semibold leading-6 text-slate-600">Competition settings are edited from the existing Competitions module in Phase 1. Open the module and choose Edit for this competition.</p><Link className="mt-4 inline-flex rounded-md bg-[#061426] px-4 py-2 text-sm font-black text-[#f4d58a] hover:bg-[#091f39]" href="/admin/competitions">Open Competitions</Link></article></section>
+        <section className="mx-auto w-full max-w-7xl scroll-mt-28 px-4 pb-12 sm:px-6 lg:px-10" id="settings-summary"><article className="rounded-lg border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10"><div className="mb-4 h-0.5 w-12 rounded-full bg-[#d8ad45]" /><h2 className="text-2xl font-black">{tr("Settings")}</h2><p className="mt-2 text-sm font-semibold leading-6 text-slate-600">{tr("Competition settings are edited from the existing Competitions module in Phase 1. Open the module and choose Edit for this competition.")}</p><Link className="mt-4 inline-flex rounded-md bg-[#061426] px-4 py-2 text-sm font-black text-[#f4d58a] hover:bg-[#091f39]" href="/admin/competitions">{tr("Open Competitions")}</Link></article></section>
       </> : null}
     </main>
   );

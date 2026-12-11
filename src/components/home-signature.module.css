@@ -49,7 +49,7 @@
   --rule: #d7d5ca;
   --muted: #465663;
   background: var(--paper);
-  font: 400 1rem/1.55 "IBM Plex Sans Thai", "IBM Plex Sans", system-ui, Thonburi, Tahoma, sans-serif;
+  font: 400 1rem/1.55 "IBM Plex Sans Thai", "IBM Plex Sans", var(--ksw-cjk-fallback, system-ui), Thonburi, Tahoma, sans-serif;
   font-synthesis: none;
 }
 

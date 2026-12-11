@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopy } from "@/i18n/public-client";
 import { useCallback, useEffect, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent } from "react";
 import Image from "next/image";
 import { ArrowLeftRight, UserMinus, X } from "lucide-react";
@@ -102,6 +103,7 @@ const buttonClass = "inline-flex min-h-11 items-center justify-center gap-2 roun
 function LineupRatingOverlay({ view, onClose, keepOpen, scheduleClose }: {
   view: View; onClose: (restoreFocus?: boolean) => void; keepOpen: () => void; scheduleClose: () => void;
 }) {
+  const tr = useCopy();
   const panel = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const name = getMemberDisplayName(view.member);
@@ -144,18 +146,18 @@ function LineupRatingOverlay({ view, onClose, keepOpen, scheduleClose }: {
   }, [onClose, preview, view]);
 
   const content = <>
-    <div className="mb-2 flex justify-end"><button type="button" aria-label="ปิด Football Rating" onClick={() => onClose(true)} className={`${buttonClass} size-11 border-white/25 hover:bg-white/10`}><X aria-hidden="true" className="size-5" /></button></div>
+    <div className="mb-2 flex justify-end"><button type="button" aria-label={tr("ปิด Football Rating")} onClick={() => onClose(true)} className={`${buttonClass} size-11 border-white/25 hover:bg-white/10`}><X aria-hidden="true" className="size-5" /></button></div>
     {view.rating ? <MemberFootballCard name={name} photoUrl={view.member.photo_url} rating={view.rating} /> : <div className="text-center">
       <div className="mx-auto flex size-20 items-center justify-center overflow-hidden rounded-full border border-[#d8ad45] bg-white/10">
         {view.member.photo_url ? <Image unoptimized src={view.member.photo_url} alt="" width={80} height={80} className="size-full object-cover" /> : <span className="font-semibold text-[#f4d58a]">KSW</span>}
       </div>
       <h2 className="mt-3 break-words text-xl font-semibold">{name}</h2>
-      <p className="mt-2 text-sm text-slate-300">ยังไม่มี Football Rating</p>
+      <p className="mt-2 text-sm text-slate-300">{tr("ยังไม่มี Football Rating")}</p>
     </div>}
     {view.actions ? <div className="mt-4 grid gap-2 border-t border-white/15 pt-4">
-      <button type="button" className={`${buttonClass} border-[#d8ad45] bg-[#d8ad45] text-[#061426]`} onClick={() => { onClose(); view.actions?.change(); }}><ArrowLeftRight aria-hidden="true" className="size-4" />เปลี่ยนผู้เล่น</button>
-      <button type="button" className={`${buttonClass} border-white/25 text-white hover:bg-white/10`} onClick={() => { onClose(); view.actions?.clear(); }}><UserMinus aria-hidden="true" className="size-4" />นำออกจากตำแหน่ง</button>
-      <button type="button" className={`${buttonClass} border-white/25 text-slate-300 hover:bg-white/10`} onClick={() => onClose(true)}><X aria-hidden="true" className="size-4" />ปิด</button>
+      <button type="button" className={`${buttonClass} border-[#d8ad45] bg-[#d8ad45] text-[#061426]`} onClick={() => { onClose(); view.actions?.change(); }}><ArrowLeftRight aria-hidden="true" className="size-4" />{tr("เปลี่ยนผู้เล่น")}</button>
+      <button type="button" className={`${buttonClass} border-white/25 text-white hover:bg-white/10`} onClick={() => { onClose(); view.actions?.clear(); }}><UserMinus aria-hidden="true" className="size-4" />{tr("นำออกจากตำแหน่ง")}</button>
+      <button type="button" className={`${buttonClass} border-white/25 text-slate-300 hover:bg-white/10`} onClick={() => onClose(true)}><X aria-hidden="true" className="size-4" />{tr("ปิด")}</button>
     </div> : null}
   </>;
 

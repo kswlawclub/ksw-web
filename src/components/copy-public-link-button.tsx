@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopy } from "@/i18n/admin-client";
 import { useEffect, useState } from "react";
 
 type CopyPublicLinkButtonProps = {
@@ -8,6 +9,7 @@ type CopyPublicLinkButtonProps = {
 };
 
 export function CopyPublicLinkButton({ path, variant = "light" }: CopyPublicLinkButtonProps) {
+  const tr = useCopy();
   const [message, setMessage] = useState("");
   const isDark = variant === "dark";
 
@@ -54,10 +56,10 @@ export function CopyPublicLinkButton({ path, variant = "light" }: CopyPublicLink
         onClick={copyUrl}
         type="button"
       >
-        Copy Public URL
+        {tr("Copy Public URL")}
       </button>
       <span aria-live="polite" className={`min-h-4 text-xs font-bold ${isDark ? "text-slate-300" : "text-slate-500"}`}>
-        {message}
+        {tr(message)}
       </span>
     </span>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopy } from "@/i18n/admin-client";
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -59,7 +60,7 @@ const maxLogoSize = 2 * 1024 * 1024;
 const allowedLogoTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/svg+xml"];
 const rasterLogoTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
 
-function formatDate(value: string | null | undefined) {
+function formatDate(value: string | null | undefined, locale: string) {
   if (!value) {
     return "Not set";
   }
@@ -70,7 +71,7 @@ function formatDate(value: string | null | undefined) {
     return value;
   }
 
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -146,6 +147,7 @@ async function compressRasterLogo(file: File) {
 }
 
 export default function AdminTeamsPage() {
+  const tr = useCopy();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [teams, setTeams] = useState<Team[]>([]);
@@ -466,7 +468,7 @@ export default function AdminTeamsPage() {
   }
 
   async function deleteTeam(team: Team) {
-    const confirmed = window.confirm(`Delete ${team.name}?`);
+    const confirmed = window.confirm(tr("ลบ {name} หรือไม่?", {name:team.name}));
 
     if (!confirmed) {
       return;
@@ -497,7 +499,7 @@ export default function AdminTeamsPage() {
       return;
     }
 
-    const confirmed = window.confirm(`Assign ${selectedAssignTeamIds.length} selected team(s) to this competition?`);
+    const confirmed = window.confirm(tr("เพิ่มทีมที่เลือก {count} ทีมในรายการนี้หรือไม่?", {count:selectedAssignTeamIds.length}));
 
     if (!confirmed) {
       return;
@@ -542,7 +544,7 @@ export default function AdminTeamsPage() {
       return;
     }
 
-    const confirmed = window.confirm(`Remove ${team.name} from this competition? The team record will not be deleted.`);
+    const confirmed = window.confirm(tr("นำ {name} ออกจากการแข่งขันนี้หรือไม่? ระบบจะไม่ลบระเบียนทีม", {name:team.name}));
 
     if (!confirmed) {
       return;
@@ -599,20 +601,20 @@ export default function AdminTeamsPage() {
             className="text-sm font-bold text-[#f4d58a] hover:text-white"
             href={contextCompetition ? `/admin/competitions/${contextCompetition.id}` : "/admin"}
           >
-            {contextCompetition ? "Back to Workspace" : "Back to Admin"}
+            {contextCompetition ? tr("Back to Workspace") : tr("Back to Admin")}
           </Link>
           <div>
             <p className="text-xs font-black uppercase tracking-[0.24em] text-[#d8ad45]">
-              KSW Admin
+              {tr("KSW Admin")}
             </p>
-            <h1 className="mt-3 text-4xl font-black tracking-tight">Manage Teams</h1>
+            <h1 className="mt-3 text-4xl font-black tracking-tight">{tr("Manage Teams")}</h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
-              Manage canonical teams and competition participant relationships.
+              {tr("Manage canonical teams and competition participant relationships.")}
             </p>
             {contextCompetition ? (
               <div className="mt-5 rounded-lg border border-[#d8ad45]/35 bg-white/[0.08] p-4">
                 <p className="text-xs font-black uppercase tracking-[0.22em] text-[#d8ad45]">
-                  Managing Teams for
+                  {tr("Managing Teams for")}
                 </p>
                 <h2 className="mt-2 text-2xl font-black text-white">{contextCompetition.name}</h2>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -637,7 +639,7 @@ export default function AdminTeamsPage() {
                     className="inline-flex items-center justify-center rounded-md bg-gradient-to-r from-[#d8ad45] to-[#f4d58a] px-4 py-2 text-sm font-black text-[#061426]"
                     href={`/admin/competitions/${contextCompetition.id}`}
                   >
-                    Back to Workspace
+                    {tr("Back to Workspace")}
                   </Link>
                   {contextCompetition.slug && contextCompetition.is_published ? (
                     <Link
@@ -646,7 +648,7 @@ export default function AdminTeamsPage() {
                       rel="noopener noreferrer"
                       target="_blank"
                     >
-                      View Public Page
+                      {tr("View Public Page")}
                     </Link>
                   ) : null}
                 </div>
@@ -654,10 +656,10 @@ export default function AdminTeamsPage() {
             ) : null}
             {contextIsInvalid ? (
               <div className="mt-5 rounded-lg border border-[#9b1c1f]/30 bg-[#9b1c1f]/10 p-4 text-sm font-bold text-red-100">
-                Competition context was not found. Return to Competitions and choose a valid record.
+                {tr("Competition context was not found. Return to Competitions and choose a valid record.")}
                 <div className="mt-3">
                   <Link className="text-[#f4d58a] underline-offset-4 hover:underline" href="/admin/competitions">
-                    Back to Competitions
+                    {tr("Back to Competitions")}
                   </Link>
                 </div>
               </div>
@@ -675,31 +677,31 @@ export default function AdminTeamsPage() {
           <div className="mb-5 flex items-start justify-between gap-4">
             <div>
               <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-              <h2 className="text-2xl font-black">{form.id ? "Edit Team" : "Add Team"}</h2>
+              <h2 className="text-2xl font-black">{form.id ? tr("Edit Team") : tr("Add Team")}</h2>
               {isContextMode && !form.id ? (
                 <p className="mt-1 text-sm font-semibold text-slate-600">
-                  Create teams in Team Center first, then assign them to this competition.
+                  {tr("Create teams in Team Center first, then assign them to this competition.")}
                 </p>
               ) : null}
             </div>
             {form.id ? (
               <button className="text-sm font-black text-[#9b1c1f]" onClick={resetForm} type="button">
-                Cancel
+                {tr("Cancel")}
               </button>
             ) : isContextMode ? (
               <button className="text-sm font-black text-[#8a6418]" onClick={contextAddTeamMessage} type="button">
-                Add via Team Center
+                {tr("Add via Team Center")}
               </button>
             ) : (
               <button className="text-sm font-black text-[#8a6418]" onClick={prepareAddTeam} type="button">
-                New Canonical Team
+                {tr("New Canonical Team")}
               </button>
             )}
           </div>
 
           <div className="grid gap-4">
             <label className="grid gap-2 text-sm font-black">
-              Name
+              {tr("Name")}
               <input
                 className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
@@ -710,7 +712,7 @@ export default function AdminTeamsPage() {
             </label>
 
             <label className="grid gap-2 text-sm font-black">
-              Short Name
+              {tr("Short Name")}
               <input
                 className="rounded-md border border-slate-200 px-3 py-2 text-sm uppercase outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) => setForm((current) => ({ ...current, shortName: event.target.value }))}
@@ -720,7 +722,7 @@ export default function AdminTeamsPage() {
             </label>
 
             <label className="grid gap-2 text-sm font-black">
-              Logo URL
+              {tr("Logo URL")}
               <input
                 className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) => setForm((current) => ({ ...current, logoUrl: event.target.value }))}
@@ -730,9 +732,9 @@ export default function AdminTeamsPage() {
             </label>
 
             <label className="grid gap-2 text-sm font-black">
-              Upload Logo
+              {tr("Upload Logo")}
               <span className="text-xs font-semibold text-slate-500">
-                ระบบจะย่อขนาดรูปอัตโนมัติก่อนอัปโหลด
+                {tr("ระบบจะย่อขนาดรูปอัตโนมัติก่อนอัปโหลด")}
               </span>
               <input
                 accept="image/png,image/jpeg,image/jpg,image/webp,image/svg+xml"
@@ -767,11 +769,11 @@ export default function AdminTeamsPage() {
             {logoPreview || form.logoUrl ? (
               <div className="rounded-md border border-slate-200 bg-[#f8f3e7] p-3">
                 <p className="mb-2 text-xs font-black uppercase tracking-[0.14em] text-slate-500">
-                  Logo Preview
+                  {tr("Logo Preview")}
                 </p>
                 <div className="flex size-24 items-center justify-center overflow-hidden rounded-full border border-[#d8ad45]/60 bg-[#061426]">
                   <img
-                    alt="Team logo preview"
+                    alt={tr("Team logo preview")}
                     className="h-full w-full object-contain p-2"
                     src={logoPreview || form.logoUrl}
                   />
@@ -780,14 +782,14 @@ export default function AdminTeamsPage() {
             ) : null}
 
             <div className="grid gap-2 text-sm font-black">
-              Competition Assignment
+              {tr("Competition Assignment")}
               <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-700">
                 {contextCompetition
                   ? competitionLabel(contextCompetition)
-                  : "Managed from each Competition Workspace"}
+                  : tr("Managed from each Competition Workspace")}
               </div>
               <span className="text-xs font-semibold text-slate-500">
-                Team details are canonical. Competition participation is stored separately.
+                {tr("Team details are canonical. Competition participation is stored separately.")}
               </span>
             </div>
 
@@ -798,7 +800,7 @@ export default function AdminTeamsPage() {
                 onChange={(event) => setForm((current) => ({ ...current, isKsw: event.target.checked }))}
                 type="checkbox"
               />
-              Is KSW
+              {tr("Is KSW")}
             </label>
 
             <label className="flex items-center gap-3 rounded-md border border-slate-200 px-3 py-3 text-sm font-black">
@@ -808,12 +810,12 @@ export default function AdminTeamsPage() {
                 onChange={(event) => setForm((current) => ({ ...current, isActive: event.target.checked }))}
                 type="checkbox"
               />
-              Active
+              {tr("Active")}
             </label>
 
             {error ? (
               <p className="rounded-md border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-3 py-2 text-sm font-bold text-[#9b1c1f]">
-                {error}
+                {tr(error)}
               </p>
             ) : null}
             {relationshipWarning ? (
@@ -823,7 +825,7 @@ export default function AdminTeamsPage() {
             ) : null}
             {message ? (
               <p className="rounded-md border border-emerald-700/20 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">
-                {message}
+                {tr(message)}
               </p>
             ) : null}
 
@@ -832,7 +834,7 @@ export default function AdminTeamsPage() {
               disabled={saving || !canSubmit}
               type="submit"
             >
-              {saving ? "Saving..." : form.id ? "Update Team" : "Add Team"}
+              {saving ? tr("Saving...") : form.id ? tr("Update Team") : tr("Add Team")}
             </button>
           </div>
         </form>
@@ -842,34 +844,34 @@ export default function AdminTeamsPage() {
           <div className="flex flex-col gap-2 border-b border-slate-200 p-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-              <h2 className="text-2xl font-black">Team List</h2>
+              <h2 className="text-2xl font-black">{tr("Team List")}</h2>
             </div>
             <p className="text-sm font-bold text-slate-500">
-              {teams.length} {isContextMode ? "active participants" : "teams"}
+              {teams.length} {isContextMode ? tr("active participants") : tr("teams")}
             </p>
           </div>
 
           {isContextMode && kswTeamCount > 1 ? (
             <div className="border-b border-slate-200 bg-[#fff7e6] px-5 py-3 text-sm font-bold text-[#8a6418]">
-              This competition has more than one KSW team. No data was changed automatically.
+              {tr("This competition has more than one KSW team. No data was changed automatically.")}
             </div>
           ) : null}
 
           {loading ? (
-            <p className="p-5 text-sm font-bold text-slate-600">Loading teams...</p>
+            <p className="p-5 text-sm font-bold text-slate-600">{tr("Loading teams...")}</p>
           ) : (
             <div className="w-full max-w-full overflow-x-auto">
               <table className="w-full min-w-[980px] border-collapse text-left text-sm">
                 <thead className="bg-[#061426] text-xs uppercase tracking-[0.14em] text-[#f4d58a]">
                   <tr>
-                    <th className="px-4 py-3">Logo</th>
-                    <th className="px-4 py-3">Name</th>
-                    <th className="px-4 py-3">Short Name</th>
-                    <th className="px-4 py-3">{isContextMode ? "Participant" : "Registry"}</th>
-                    <th className="px-4 py-3">KSW?</th>
-                    <th className="px-4 py-3">Active?</th>
-                    <th className="px-4 py-3">Created At</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3">{tr("Logo")}</th>
+                    <th className="px-4 py-3">{tr("Name")}</th>
+                    <th className="px-4 py-3">{tr("Short Name")}</th>
+                    <th className="px-4 py-3">{isContextMode ? tr("Participant") : tr("Registry")}</th>
+                    <th className="px-4 py-3">{tr("KSW?")}</th>
+                    <th className="px-4 py-3">{tr("Active?")}</th>
+                    <th className="px-4 py-3">{tr("Created At")}</th>
+                    <th className="px-4 py-3 text-right">{tr("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -887,9 +889,9 @@ export default function AdminTeamsPage() {
                         <td className="px-4 py-3 font-black">{team.name}</td>
                         <td className="px-4 py-3">{team.short_name}</td>
                         <td className="px-4 py-3">{teamParticipantDisplay(team)}</td>
-                        <td className="px-4 py-3">{team.is_ksw ? "Yes" : "No"}</td>
-                        <td className="px-4 py-3">{team.is_active ? "Yes" : "No"}</td>
-                        <td className="px-4 py-3">{formatDate(team.created_at)}</td>
+                        <td className="px-4 py-3">{team.is_ksw ? tr("Yes") : tr("No")}</td>
+                        <td className="px-4 py-3">{team.is_active ? tr("Yes") : tr("No")}</td>
+                        <td className="px-4 py-3">{formatDate(team.created_at, tr.locale)}</td>
                         <td className="px-4 py-3 text-right">
                           <div className="flex justify-end gap-2">
                             <button
@@ -897,14 +899,14 @@ export default function AdminTeamsPage() {
                               onClick={() => editTeam(team)}
                               type="button"
                             >
-                              Edit
+                              {tr("Edit")}
                             </button>
                             <button
                               className="rounded-md border border-[#9b1c1f]/30 px-3 py-2 text-xs font-black text-[#9b1c1f] hover:bg-[#9b1c1f]/10"
                               onClick={() => void deleteTeam(team)}
                               type="button"
                             >
-                              Delete
+                              {tr("Delete")}
                             </button>
                             {isContextMode ? (
                               <button
@@ -912,7 +914,7 @@ export default function AdminTeamsPage() {
                                 onClick={() => void removeTeam(team)}
                                 type="button"
                               >
-                                Remove from Competition
+                                {tr("Remove from Competition")}
                               </button>
                             ) : null}
                           </div>
@@ -923,7 +925,7 @@ export default function AdminTeamsPage() {
               </table>
               {teams.length === 0 ? (
                 <p className="p-5 text-sm font-bold text-slate-600">
-                  {isContextMode ? "No teams linked to this competition." : "No teams found."}
+                  {isContextMode ? tr("No teams linked to this competition.") : tr("No teams found.")}
                 </p>
               ) : null}
             </div>
@@ -935,9 +937,9 @@ export default function AdminTeamsPage() {
               <div className="flex flex-col gap-2 border-b border-slate-200 p-5 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-                  <h2 className="text-2xl font-black">Available Teams</h2>
+                  <h2 className="text-2xl font-black">{tr("Available Teams")}</h2>
                   <p className="mt-1 text-sm font-semibold text-slate-600">
-                    Assign active canonical teams that are not active participants in this competition.
+                    {tr("Assign active canonical teams that are not active participants in this competition.")}
                   </p>
                 </div>
                 <button
@@ -946,21 +948,21 @@ export default function AdminTeamsPage() {
                   onClick={() => void assignSelectedTeams()}
                   type="button"
                 >
-                  Assign Selected Teams
+                  {tr("Assign Selected Teams")}
                 </button>
               </div>
               <div className="border-b border-slate-100 p-5">
                 <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-                  <label className="grid min-w-0 gap-1 text-sm font-black text-[#061426]">ค้นหาชื่อทีม<input className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20" onChange={(event) => setAvailableTeamSearch(event.target.value)} placeholder="ค้นหาทีม" type="search" value={availableTeamSearch} /></label>
-                  <label className="grid min-w-0 gap-1 text-sm font-black text-[#061426]">ตัวกรอง<select className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20" onChange={(event) => setAvailableTeamFilter(event.target.value as AvailableTeamFilter)} value={availableTeamFilter}><option value="all">ทุกทีม</option><option value="ksw">ทีม KSW</option><option value="general">ทีมทั่วไป</option><option value="unselected">ทีมที่ยังไม่ถูกเลือก</option></select></label>
+                  <label className="grid min-w-0 gap-1 text-sm font-black text-[#061426]">{tr("ค้นหาชื่อทีม")}<input className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20" onChange={(event) => setAvailableTeamSearch(event.target.value)} placeholder={tr("ค้นหาทีม")} type="search" value={availableTeamSearch} /></label>
+                  <label className="grid min-w-0 gap-1 text-sm font-black text-[#061426]">{tr("ตัวกรอง")}<select className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20" onChange={(event) => setAvailableTeamFilter(event.target.value as AvailableTeamFilter)} value={availableTeamFilter}><option value="all">{tr("ทุกทีม")}</option><option value="ksw">{tr("ทีม KSW")}</option><option value="general">{tr("ทีมทั่วไป")}</option><option value="unselected">{tr("ทีมที่ยังไม่ถูกเลือก")}</option></select></label>
                 </div>
                 <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2">
-                  <span className="mr-auto text-sm font-black text-[#061426]">เลือกแล้ว {selectedAssignTeamIds.length} ทีม</span>
-                  <button className="min-h-10 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-black text-[#061426] disabled:opacity-50" disabled={!visibleAvailableTeams.length} onClick={() => selectAvailableTeams(visibleAvailableTeams.map((team) => team.id))} type="button">เลือกทั้งหมด</button>
-                  <button className="min-h-10 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-black text-[#061426] disabled:opacity-50" disabled={!searchMatchedAvailableTeams.length} onClick={() => selectAvailableTeams(searchMatchedAvailableTeams.map((team) => team.id))} type="button">เลือกทั้งหมดจากผลการค้นหา</button>
-                  <button className="min-h-10 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-black text-[#061426] disabled:opacity-50" disabled={!selectedAssignTeamIds.length} onClick={clearSelectedTeams} type="button">ยกเลิกทั้งหมด</button>
+                  <span className="mr-auto text-sm font-black text-[#061426]">{tr("เลือกแล้ว")} {selectedAssignTeamIds.length} {tr("ทีม")}</span>
+                  <button className="min-h-10 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-black text-[#061426] disabled:opacity-50" disabled={!visibleAvailableTeams.length} onClick={() => selectAvailableTeams(visibleAvailableTeams.map((team) => team.id))} type="button">{tr("เลือกทั้งหมด")}</button>
+                  <button className="min-h-10 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-black text-[#061426] disabled:opacity-50" disabled={!searchMatchedAvailableTeams.length} onClick={() => selectAvailableTeams(searchMatchedAvailableTeams.map((team) => team.id))} type="button">{tr("เลือกทั้งหมดจากผลการค้นหา")}</button>
+                  <button className="min-h-10 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-black text-[#061426] disabled:opacity-50" disabled={!selectedAssignTeamIds.length} onClick={clearSelectedTeams} type="button">{tr("ยกเลิกทั้งหมด")}</button>
                 </div>
-                <p className="mt-2 text-xs font-semibold text-slate-500">เลือกทั้งหมดจะเลือกเฉพาะ {visibleAvailableTeams.length} ทีมจากผลลัพธ์ปัจจุบัน · กด Shift พร้อมเลือกทีมปลายทางเพื่อเลือกทั้งช่วง</p>
+                <p className="mt-2 text-xs font-semibold text-slate-500">{tr("เลือกทั้งหมดจะเลือกเฉพาะ")} {visibleAvailableTeams.length} {tr("ทีมจากผลลัพธ์ปัจจุบัน · กด Shift พร้อมเลือกทีมปลายทางเพื่อเลือกทั้งช่วง")}</p>
               </div>
               <div className="grid min-w-0 gap-2 p-5">
                 {visibleAvailableTeams.length ? (
@@ -985,14 +987,14 @@ export default function AdminTeamsPage() {
                       <span className="min-w-0">
                         <span className="block truncate font-black text-[#061426]">{team.name}</span>
                         <span className="block text-xs font-bold text-slate-500">
-                          {team.short_name}{team.is_ksw ? " - KSW team" : ""}
+                          {team.short_name}{team.is_ksw ? tr(" - KSW team") : ""}
                         </span>
                       </span>
                     </label>
                   ))
                 ) : (
                   <p className="rounded-lg border border-slate-100 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-600">
-                    {unassignedTeams.length ? "ไม่พบทีมตามคำค้นหาหรือตัวกรองนี้" : "No available teams for this competition."}
+                    {unassignedTeams.length ? tr("ไม่พบทีมตามคำค้นหาหรือตัวกรองนี้") : tr("No available teams for this competition.")}
                   </p>
                 )}
               </div>

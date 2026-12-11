@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopy } from "@/i18n/public-client";
 import { type CSSProperties, type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { TeamLogo } from "@/components/team-logo";
 
@@ -85,7 +86,7 @@ function teamInitials(row: Row) {
     .toUpperCase();
 }
 
-function formatBangkokDateTime(value: unknown) {
+function formatBangkokDateTime(value: unknown, locale: string) {
   if (typeof value !== "string" || !value) {
     return "";
   }
@@ -95,7 +96,7 @@ function formatBangkokDateTime(value: unknown) {
     return "";
   }
 
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "long",
     year: "numeric",
@@ -346,6 +347,7 @@ function FormIcon({
 }
 
 function FormPopover({ active }: { active: ActiveFormPopover }) {
+  const tr = useCopy();
   return (
     <div
       className="fixed z-[80] w-[260px] rounded-xl border border-[#d8ad45]/30 bg-[#061426] p-3 text-left text-xs text-slate-200 shadow-2xl shadow-black/30"
@@ -358,14 +360,14 @@ function FormPopover({ active }: { active: ActiveFormPopover }) {
         {formLabel(active.item.result)} {active.item.scoreText}
       </p>
       <p className="mt-1 font-bold text-[#f4d58a]">
-        {active.item.homeTeamName} vs {active.item.awayTeamName}
+        {active.item.homeTeamName} {tr("vs")} {active.item.awayTeamName}
       </p>
-      <p className="mt-1 text-slate-300">{formatBangkokDateTime(active.item.matchDate)}</p>
+      <p className="mt-1 text-slate-300">{formatBangkokDateTime(active.item.matchDate, tr.locale)}</p>
       <p className="mt-1 text-slate-400">
-        ทีมนี้เป็น{active.item.role === "home" ? "เจ้าบ้าน" : "ทีมเยือน"}
+        {tr("ทีมนี้เป็น")}{active.item.role === "home" ? tr("เจ้าบ้าน") : tr("ทีมเยือน")}
       </p>
       {active.item.venue ? (
-        <p className="mt-1 text-slate-400">สนาม: {active.item.venue}</p>
+        <p className="mt-1 text-slate-400">{tr("สนาม:")} {active.item.venue}</p>
       ) : null}
     </div>
   );
@@ -387,6 +389,7 @@ function MovementBadge({
   movement: number | null;
   rowIndex: number;
 }) {
+  const tr = useCopy();
   const direction = movement === null ? "new" : movement > 0 ? "up" : movement < 0 ? "down" : "same";
   const delay = `${Math.min(rowIndex * 45, 420)}ms`;
 
@@ -398,7 +401,7 @@ function MovementBadge({
         data-direction={direction}
         style={{ "--move-delay": delay } as CSSProperties}
       >
-        NEW
+        {tr("NEW")}
       </span>
     );
   }
@@ -406,12 +409,12 @@ function MovementBadge({
   if (movement === 0) {
     return (
       <span
-        aria-label="อันดับไม่เปลี่ยน"
+        aria-label={tr("อันดับไม่เปลี่ยน")}
         className="move-indicator inline-flex items-center justify-center text-[#f4d58a]"
         data-animate={animate ? "true" : "false"}
         data-direction={direction}
         style={{ "--move-delay": delay } as CSSProperties}
-        title="อันดับไม่เปลี่ยน"
+        title={tr("อันดับไม่เปลี่ยน")}
       >
         <span className="h-1 w-3 rounded-full bg-current sm:h-1.5 sm:w-5" />
       </span>
@@ -505,6 +508,7 @@ export function LeagueTable({
   seasonName = "",
   sourceLabel,
 }: LeagueTableProps) {
+  const tr = useCopy();
   const [activeFormPopover, setActiveFormPopover] = useState<ActiveFormPopover | null>(null);
   const [animateRows, setAnimateRows] = useState(false);
   const animationStarted = useRef(false);
@@ -600,46 +604,46 @@ export function LeagueTable({
             KSW League
           </p>
           <h2 className="mt-2 text-2xl font-black tracking-tight text-white sm:text-3xl">
-            {seasonCompleted ? "Final League Table" : "League Table"}
+            {seasonCompleted ? tr("Final League Table") : tr("League Table")}
           </h2>
           <p className="mt-1 text-sm font-semibold text-slate-300">
-            {subtitle || "Competition standings"}
+            {subtitle || tr("Competition standings")}
           </p>
           <div className="mt-3 space-y-1 text-xs font-bold leading-5 text-slate-400">
             <p>
               {seasonCompleted
                 ? kswPlayed > 0
                   ? `Final standings after ${kswPlayed} matches`
-                  : "Final standings"
+                  : tr("Final standings")
                 : latestSnapshotMatchday > 0
                   ? `Updated after Matchday ${latestSnapshotMatchday}`
-                  : "Standings Updated"}
+                  : tr("Standings Updated")}
             </p>
-            {latestSnapshotCreatedAt ? <p>Last updated: {formatBangkokDateTime(latestSnapshotCreatedAt)}</p> : null}
+            {latestSnapshotCreatedAt ? <p>{tr("Last updated:")} {formatBangkokDateTime(latestSnapshotCreatedAt, tr.locale)}</p> : null}
           </div>
         </div>
         <span className="inline-flex items-center gap-2 rounded-full border border-[#f4d58a]/35 bg-[#d8ad45]/10 px-3 py-1.5 text-xs font-black uppercase tracking-[0.2em] text-[#f4d58a] shadow-lg shadow-[#d8ad45]/10">
           <span className={`size-2 rounded-full bg-[#f4d58a] ${seasonCompleted ? "" : "ksw-live-dot"}`} />
-          {seasonCompleted ? "SEASON COMPLETE" : "LIVE"}
+          {seasonCompleted ? tr("SEASON COMPLETE") : tr("LIVE")}
         </span>
       </div>
 
       {hasSnapshot ? (
         <div className="grid gap-3 border-b border-[#d8ad45]/15 px-4 py-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
           <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-200">Biggest Climber</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-200">{tr("Biggest Climber")}</p>
             <p className="mt-1 text-sm font-black text-white">{climbers.length ? joinedNames(climbers) : "—"}</p>
           </div>
           <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-red-200">Biggest Drop</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-red-200">{tr("Biggest Drop")}</p>
             <p className="mt-1 text-sm font-black text-white">{droppers.length ? joinedNames(droppers) : "—"}</p>
           </div>
           <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#f4d58a]">Highest Scoring Team</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#f4d58a]">{tr("Highest Scoring Team")}</p>
             <p className="mt-1 text-sm font-black text-white">{highestScoringTeams.length ? joinedNames(highestScoringTeams) : "—"}</p>
           </div>
           <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-300">Best Defence</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-300">{tr("Best Defence")}</p>
             <p className="mt-1 text-sm font-black text-white">{bestDefenceTeams.length ? joinedNames(bestDefenceTeams) : "—"}</p>
           </div>
         </div>
@@ -657,8 +661,8 @@ export function LeagueTable({
         <table className="w-full table-fixed text-left text-[10px] sm:text-sm lg:min-w-[820px]">
           <thead className="bg-[#061426]/80 text-[8px] uppercase tracking-[0.08em] text-slate-400 sm:text-xs sm:tracking-wider">
             <tr>
-              <th className="w-7 px-1 py-2 sm:w-14 sm:px-3 sm:py-3">Pos</th>
-              <th className="w-9 px-0.5 py-2 text-center sm:w-14 sm:px-2 sm:py-3">Move</th>
+              <th className="w-7 px-1 py-2 sm:w-14 sm:px-3 sm:py-3">{tr("Pos")}</th>
+              <th className="w-9 px-0.5 py-2 text-center sm:w-14 sm:px-2 sm:py-3">{tr("Move")}</th>
               <th className="px-1 py-2 sm:px-3 sm:py-3">Team</th>
               {statColumns.map((column) => (
                 <th
@@ -756,7 +760,7 @@ export function LeagueTable({
             ) : (
               <tr>
                 <td className="px-4 py-8 text-center text-slate-400" colSpan={11}>
-                  No league table rows available.
+                  {tr("No league table rows available.")}
                 </td>
               </tr>
             )}
@@ -766,7 +770,7 @@ export function LeagueTable({
       {activeFormPopover ? <FormPopover active={activeFormPopover} /> : null}
       <div className="border-t border-[#d8ad45]/15 px-4 py-3 text-right sm:px-6">
         <p className="text-xs font-semibold leading-5 text-slate-400">
-          ข้อมูลการแข่งขันอ้างอิงจากฝ่ายจัดการแข่งขัน {attribution}
+          {tr("ข้อมูลการแข่งขันอ้างอิงจากฝ่ายจัดการแข่งขัน")} {attribution}
         </p>
       </div>
       <style jsx>{`

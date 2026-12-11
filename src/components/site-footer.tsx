@@ -1,4 +1,6 @@
+"use client";
 import Link from "next/link";
+import { useCopy } from "@/i18n/shell-client";
 import { FacebookIcon } from "@/components/facebook-icon";
 import { FooterMemberLink } from "@/components/footer-member-link";
 
@@ -12,6 +14,7 @@ const footerLinks = [
 const facebookUrl = "https://web.facebook.com/KlongSamWaLawyers";
 
 export function SiteFooter() {
+  const copy = useCopy();
   return (
     <footer className="border-t border-[#d8ad45]/20 bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.16),transparent_34%),linear-gradient(135deg,#061426,#091f39)] text-slate-300">
       <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:px-6 md:grid-cols-[1fr_auto] md:items-center lg:px-10">
@@ -42,7 +45,7 @@ export function SiteFooter() {
               href={href}
               key={href}
             >
-              {label}
+              {copy(label)}
             </Link>
           ))}
           <FooterMemberLink />

@@ -79,7 +79,7 @@ try {
       const p=await ctx.newPage();
       if(!session){
         await p.goto(base+"/admin/gallery"); assert.equal(new URL(p.url()).pathname,"/admin/login"); assert.equal(reads,0);
-        await p.getByLabel("Password").fill(password); await p.getByRole("button",{name:"Login",exact:true}).click();
+        await p.getByLabel("รหัสผ่าน").fill(password); await p.getByRole("button",{name:"เข้าสู่ระบบ",exact:true}).click();
         await p.waitForURL(base+"/admin"); session=await ctx.storageState();
       }
       let release; hold=new Promise(resolve=>{release=resolve;});

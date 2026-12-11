@@ -8,6 +8,7 @@ import ts from "typescript";
 import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
+import {adminCopy} from "./lib/football-rating-test-support.mjs";
 import * as icons from "lucide-react";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -174,6 +175,7 @@ function adminPresentationHarness(seed) {
   const states = [];
   let cursor = 0;
   const page = loadModule(adminPath, {
+    "@/i18n/admin-client": {useCopy:()=>adminCopy},
     "react/jsx-runtime": jsxRuntime,
     react: { ...React,
       useState(initial) {
@@ -371,10 +373,10 @@ test("UI defaults and edit mappings preserve separate type/role/active/lineup va
   assert.doesNotMatch(source, /activeStatus|สถานะสมาชิก|members\.length\} members/);
   assert.match(source, /getMemberListView\(members, statusTab, filters\)/);
   assert.match(source, /\[\.\.\.listView\.rows\]\.sort\(\(a, b\) => compareMembers\(a, b, sortBy\)\)/);
-  assert.match(source, /member\.is_active \? "Active" : "Inactive"/);
-  assert.match(source, /member\.is_active \? "Deactivate" : "Reactivate"/);
-  assert.match(source, /existing\?\.is_active && !form\.isActive && !window\.confirm\(memberDeactivationMessage\(existing\)\)/);
-  assert.match(source, /member\.is_active && !window\.confirm\(memberDeactivationMessage\(member\)\)/);
+  assert.match(source, /member\.is_active \? tr\("Active"\) : tr\("Inactive"\)/);
+  assert.match(source, /member\.is_active \? tr\("Deactivate"\) : tr\("Reactivate"\)/);
+  assert.match(source, /existing\?\.is_active && !form\.isActive && !window\.confirm\(tr\("ปิดใช้งาน \{name\}[^"]+", \{name:getMemberDisplayName\(existing\)\}\)\)/);
+  assert.match(source, /member\.is_active && !window\.confirm\(tr\("ปิดใช้งาน \{name\}[^"]+", \{name:getMemberDisplayName\(member\)\}\)\)/);
   assert.match(source, /if \(mutationInFlight\.current\) return/);
 });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopy } from "@/i18n/admin-client";
 import { useMemo, useState, useTransition } from "react";
 import {
   saveCompetitionEngineV2Config,
@@ -59,6 +60,7 @@ export function AdminCompetitionWizardV2({
   participantCount,
   workflow,
 }: AdminCompetitionWizardV2Props) {
+  const tr = useCopy();
   const hasExistingGroups = groups.length > 0;
   const groupDerivedKnockoutEntrants = groups.reduce((sum, group) => sum + group.qualifiers_count, 0);
   const initialKnockoutEntrants = existingConfig?.entrantCount ?? (hasExistingGroups ? groupDerivedKnockoutEntrants : participantCount || 8);
@@ -156,13 +158,13 @@ export function AdminCompetitionWizardV2({
         <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10">
           <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-2xl font-black text-[#061426]">ตั้งค่าทีมเข้ารอบน็อกเอาต์</h2>
-              <p className="mt-1 text-sm font-semibold text-slate-600">ล็อกการตั้งค่าทีมเข้ารอบแล้วในสถานะ {statusLabel.th} / {statusLabel.en}</p>
+              <h2 className="text-2xl font-black text-[#061426]">{tr("ตั้งค่าทีมเข้ารอบน็อกเอาต์")}</h2>
+              <p className="mt-1 text-sm font-semibold text-slate-600">{tr("ล็อกการตั้งค่าทีมเข้ารอบแล้วในสถานะ")} {tr.locale === "en" ? statusLabel.en : statusLabel.th}</p>
             </div>
-            <span className="inline-flex w-fit rounded-full bg-emerald-100 px-3 py-2 text-sm font-black text-emerald-800">{statusLabel.th}</span>
+            <span className="inline-flex w-fit rounded-full bg-emerald-100 px-3 py-2 text-sm font-black text-emerald-800">{tr.locale === "en" ? statusLabel.en : statusLabel.th}</span>
           </div>
           <p className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-600">
-            ใช้ “กลับไปแก้ไขโครงสร้าง” ในส่วนจัดการแข่งขันรอบน็อกเอาต์ก่อนแก้การตั้งค่า
+            {tr("ใช้ “กลับไปแก้ไขโครงสร้าง” ในส่วนจัดการแข่งขันรอบน็อกเอาต์ก่อนแก้การตั้งค่า")}
           </p>
         </article>
       </section>
@@ -174,15 +176,15 @@ export function AdminCompetitionWizardV2({
       <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10">
         <div className="mb-4 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
         <div className="flex flex-col gap-2">
-          <h2 className="text-2xl font-black text-[#061426]">ตั้งค่าทีมเข้ารอบน็อกเอาต์</h2>
+          <h2 className="text-2xl font-black text-[#061426]">{tr("ตั้งค่าทีมเข้ารอบน็อกเอาต์")}</h2>
           <p className="text-sm font-semibold text-slate-600">
-            กำหนดทีมที่ผ่านเข้ารอบน็อกเอาต์จากข้อมูลรายการแข่งขัน
+            {tr("กำหนดทีมที่ผ่านเข้ารอบน็อกเอาต์จากข้อมูลรายการแข่งขัน")}
           </p>
         </div>
 
         <div className="mt-6 grid gap-5">
           <section className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <p className="text-sm font-black text-[#061426]">รูปแบบการแข่งขัน</p>
+            <p className="text-sm font-black text-[#061426]">{tr("รูปแบบการแข่งขัน")}</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-4">
               {competitionTypes.map((type) => (
                 <label
@@ -196,8 +198,7 @@ export function AdminCompetitionWizardV2({
                     type="radio"
                   />
                   <span className="min-w-0">
-                    {type.label}
-                    <span className="block text-xs font-bold text-slate-500">{type.sublabel}</span>
+                    {tr.locale === "en" ? type.label : type.sublabel}
                   </span>
                 </label>
               ))}
@@ -207,7 +208,7 @@ export function AdminCompetitionWizardV2({
           {selectedType === "cup" ? (
             <>
               <section className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <p className="text-sm font-black text-[#061426]">รอบแบ่งกลุ่ม</p>
+                <p className="text-sm font-black text-[#061426]">{tr("รอบแบ่งกลุ่ม")}</p>
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                   {[
                     { label: "Yes", value: true },
@@ -223,7 +224,7 @@ export function AdminCompetitionWizardV2({
                         onChange={() => setGroupStageEnabled(option.value)}
                         type="radio"
                       />
-                      {option.label}
+                      {tr(option.label)}
                     </label>
                   ))}
                 </div>
@@ -231,25 +232,25 @@ export function AdminCompetitionWizardV2({
 
               <section className="grid min-w-0 gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
                 <div className="grid min-w-0 gap-2 text-sm font-black text-[#061426]">
-                  <span>ทีมทั้งหมดในรายการ / Total Participants</span>
+                  <span>{tr("ทีมทั้งหมดในรายการ / Total Participants")}</span>
                   <div className="min-h-11 rounded-md border border-slate-200 bg-white px-3 py-2 text-base font-black">
-                    {participantCount || "Not set"}
+                    {participantCount || tr("Not set")}
                   </div>
-                  <span className="text-xs font-bold text-slate-500">มาจากทีมที่ assign เข้า competition แล้ว</span>
+                  <span className="text-xs font-bold text-slate-500">{tr("มาจากทีมที่ assign เข้า competition แล้ว")}</span>
                 </div>
 
                 {groupStageEnabled ? (
                   hasExistingGroups ? (
                     <div className="grid min-w-0 gap-2 text-sm font-black text-[#061426]">
-                      <span>จำนวนกลุ่ม (Groups)</span>
+                      <span>{tr("จำนวนกลุ่ม (Groups)")}</span>
                       <div className="min-h-11 rounded-md border border-slate-200 bg-white px-3 py-2 text-base font-black">
                         {groups.length}
                       </div>
-                      <span className="text-xs font-bold text-slate-500">ใช้ groups ที่สร้างไว้จริงใน workspace</span>
+                      <span className="text-xs font-bold text-slate-500">{tr("ใช้ groups ที่สร้างไว้จริงใน workspace")}</span>
                     </div>
                   ) : (
                     <label className="grid min-w-0 gap-2 text-sm font-black text-[#061426]">
-                      จำนวนกลุ่ม (Groups)
+                      {tr("จำนวนกลุ่ม (Groups)")}
                       <input
                         className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2 text-base font-black"
                         inputMode="numeric"
@@ -263,7 +264,7 @@ export function AdminCompetitionWizardV2({
                   )
                 ) : (
                   <label className="grid min-w-0 gap-2 text-sm font-black text-[#061426]">
-                    ทีมที่ผ่านเข้ารอบน็อกเอาต์ / Knockout Entrants
+                    {tr("ทีมที่ผ่านเข้ารอบน็อกเอาต์ / Knockout Entrants")}
                     <input
                       className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2 text-base font-black"
                       inputMode="numeric"
@@ -273,28 +274,28 @@ export function AdminCompetitionWizardV2({
                       type="number"
                       value={entrantCount}
                     />
-                    <span className="text-xs font-bold text-slate-500">เช่น {entrantOptions.join(", ")} และไม่ควรเกินทีมทั้งหมด</span>
+                    <span className="text-xs font-bold text-slate-500">{tr("เช่น")} {entrantOptions.join(", ")} {tr("และไม่ควรเกินทีมทั้งหมด")}</span>
                   </label>
                 )}
               </section>
 
               {groupStageEnabled ? (
                 <section className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-4">
-                  <p className="text-sm font-black text-[#061426]">ทีมเข้ารอบ (Qualification)</p>
+                  <p className="text-sm font-black text-[#061426]">{tr("ทีมเข้ารอบ (Qualification)")}</p>
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     {hasExistingGroups ? (
                       <div className="grid min-w-0 gap-2 text-sm font-black text-[#061426]">
-                        <span>ทีมที่ผ่านเข้ารอบน็อกเอาต์ / Knockout Entrants</span>
+                        <span>{tr("ทีมที่ผ่านเข้ารอบน็อกเอาต์ / Knockout Entrants")}</span>
                         <div className="min-h-11 rounded-md border border-slate-200 bg-white px-3 py-2 text-base font-black">
                           {groupDerivedKnockoutEntrants}
                         </div>
                         <span className="text-xs font-bold text-slate-500">
-                          รวม qualifiers_count จริงจากทุกกลุ่ม: {groups.map((group) => `${group.name} ${group.qualifiers_count}`).join(" / ")}
+                          {tr("รวม qualifiers_count จริงจากทุกกลุ่ม:")} {groups.map((group) => `${group.name} ${group.qualifiers_count}`).join(" / ")}
                         </span>
                       </div>
                     ) : (
                       <label className="grid min-w-0 gap-2 text-sm font-black text-[#061426]">
-                        ทีมเข้ารอบต่อกลุ่ม (Qualifiers)
+                        {tr("ทีมเข้ารอบต่อกลุ่ม (Qualifiers)")}
                         <input
                           className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2 text-base font-black"
                           disabled={qualificationMode === "custom"}
@@ -313,24 +314,24 @@ export function AdminCompetitionWizardV2({
                         onChange={(event) => setQualificationMode(event.target.checked ? "custom" : "standard")}
                         type="checkbox"
                       />
-                      Custom Rule (placeholder)
+                      {tr("Custom Rule (placeholder)")}
                     </label>
                   </div>
                 </section>
               ) : null}
 
               <section className="min-w-0 rounded-lg border border-[#d8ad45]/35 bg-[#fff7e6] p-4">
-                <p className="text-sm font-black text-[#8a6418]">สรุปก่อนยืนยัน</p>
+                <p className="text-sm font-black text-[#8a6418]">{tr("สรุปก่อนยืนยัน")}</p>
                 {preview.value ? (
                   <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <PreviewStat label="Knockout Entrants" value={preview.value.qualifiedTeams} />
-                    <PreviewStat label="Bracket Capacity" value={preview.value.bracketCapacity} />
-                    <PreviewStat label="Bye Needed" value={preview.value.byeNeeded} />
-                    <PreviewStat label="Play-in" value={preview.value.preliminaryNeeded} />
-                    <PreviewStat label="Rounds" value={preview.value.roundCount} />
-                    <PreviewStat label="Total Matches" value={preview.value.totalMatches} />
-                    <PreviewStat label="Entry Mode" value={preview.value.entryMode} />
-                    <PreviewStat label="Total Participants" value={participantCount || "Not set"} />
+                    <PreviewStat label={tr("Knockout Entrants")} value={preview.value.qualifiedTeams} />
+                    <PreviewStat label={tr("Bracket Capacity")} value={preview.value.bracketCapacity} />
+                    <PreviewStat label={tr("Bye Needed")} value={preview.value.byeNeeded} />
+                    <PreviewStat label={tr("Play-in")} value={preview.value.preliminaryNeeded} />
+                    <PreviewStat label={tr("Rounds")} value={preview.value.roundCount} />
+                    <PreviewStat label={tr("Total Matches")} value={preview.value.totalMatches} />
+                    <PreviewStat label={tr("Entry Mode")} value={preview.value.entryMode} />
+                    <PreviewStat label={tr("Total Participants")} value={participantCount || tr("Not set")} />
                   </div>
                 ) : (
                   <p className="mt-3 rounded-md border border-[#9b1c1f]/25 bg-white px-3 py-2 text-sm font-bold text-[#9b1c1f]">
@@ -341,9 +342,9 @@ export function AdminCompetitionWizardV2({
 
               <section className="flex min-w-0 flex-col gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <p className="text-sm font-black text-[#061426]">ยืนยันทีมเข้ารอบ</p>
+                  <p className="text-sm font-black text-[#061426]">{tr("ยืนยันทีมเข้ารอบ")}</p>
                   <p className="mt-1 text-xs font-bold text-slate-600">
-                    บันทึกจำนวนทีมเข้ารอบก่อนเริ่มจัดโปรแกรมรอบน็อกเอาต์
+                    {tr("บันทึกจำนวนทีมเข้ารอบก่อนเริ่มจัดโปรแกรมรอบน็อกเอาต์")}
                   </p>
                 </div>
                 <button
@@ -352,19 +353,19 @@ export function AdminCompetitionWizardV2({
                   onClick={saveConfig}
                   type="button"
                 >
-                  {isPending ? "Saving..." : "Confirm Configuration"}
+                  {isPending ? tr("Saving...") : tr("Confirm Configuration")}
                 </button>
               </section>
             </>
           ) : (
             <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-600">
-              การตั้งค่ารอบน็อกเอาต์ใช้กับการแข่งขันแบบ Cup เท่านั้น
+              {tr("การตั้งค่ารอบน็อกเอาต์ใช้กับการแข่งขันแบบ Cup เท่านั้น")}
             </p>
           )}
         </div>
 
-        {error ? <p className="mt-4 rounded-md border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-3 py-2 text-sm font-bold text-[#9b1c1f]">{error}</p> : null}
-        {message ? <p className="mt-4 rounded-md border border-emerald-700/20 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">{message}</p> : null}
+        {error ? <p className="mt-4 rounded-md border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-3 py-2 text-sm font-bold text-[#9b1c1f]">{tr(error)}</p> : null}
+        {message ? <p className="mt-4 rounded-md border border-emerald-700/20 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">{tr(message)}</p> : null}
       </article>
     </section>
   );

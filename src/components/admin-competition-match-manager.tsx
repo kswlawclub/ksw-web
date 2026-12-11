@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopy } from "@/i18n/admin-client";
 import { FormEvent, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TeamLogo } from "@/components/team-logo";
@@ -351,6 +352,7 @@ export function AdminCompetitionMatchManager({
   initialMatches: AdminCompetitionMatch[];
   initialTeams: AdminCompetitionMatchTeam[];
 }) {
+  const tr = useCopy();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const firstFieldRef = useRef<HTMLSelectElement>(null);
@@ -574,7 +576,7 @@ export function AdminCompetitionMatchManager({
   }
 
   async function deleteMatch(match: AdminCompetitionMatch) {
-    const confirmed = window.confirm("Delete this match?");
+    const confirmed = window.confirm(tr("Delete this match?"));
 
     if (!confirmed) return;
 
@@ -639,7 +641,7 @@ export function AdminCompetitionMatchManager({
           <span className={`rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] ${statusBadgeClass(match.status)}`}>
             {match.status || "other"}
           </span>
-          {match.venue ? <span>Venue: {match.venue}</span> : null}
+          {match.venue ? <span>{tr("Venue:")} {match.venue}</span> : null}
         </div>
         <div className="mt-3 flex flex-wrap justify-end gap-2">
           <button
@@ -647,14 +649,14 @@ export function AdminCompetitionMatchManager({
             onClick={() => editMatch(match)}
             type="button"
           >
-            Edit
+            {tr("Edit")}
           </button>
           <button
             className="rounded-md border border-[#9b1c1f]/30 px-3 py-2 text-xs font-black text-[#9b1c1f] hover:bg-[#9b1c1f]/10"
             onClick={() => void deleteMatch(match)}
             type="button"
           >
-            Delete
+            {tr("Delete")}
           </button>
         </div>
       </div>
@@ -668,9 +670,9 @@ export function AdminCompetitionMatchManager({
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.18em] text-[#8a6418]">
-              {isCup ? "โปรแกรมรอบแบ่งกลุ่ม" : "Matches Workspace"}
+              {isCup ? tr("โปรแกรมรอบแบ่งกลุ่ม") : tr("Matches Workspace")}
             </p>
-            <h2 className="mt-2 text-2xl font-black">{isCup ? "โปรแกรมแข่งขันและผลการแข่งขัน" : competition.name}</h2>
+            <h2 className="mt-2 text-2xl font-black">{isCup ? tr("โปรแกรมแข่งขันและผลการแข่งขัน") : competition.name}</h2>
             <p className="mt-1 text-sm font-semibold text-slate-600">
               {[competition.season, competition.status].filter(Boolean).join(" - ")}
             </p>
@@ -681,15 +683,15 @@ export function AdminCompetitionMatchManager({
             onClick={startNewMatch}
             type="button"
           >
-            {isCup ? "เพิ่มแมตช์รอบแบ่งกลุ่ม" : "Add Match"}
+            {isCup ? tr("เพิ่มแมตช์รอบแบ่งกลุ่ม") : tr("Add Match")}
           </button>
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatCard label="Total" value={matches.length} />
-          <StatCard label="Scheduled" value={scheduledCount} />
-          <StatCard label="Finished" value={finishedCount} />
-          {otherCount > 0 ? <StatCard label="Other" value={otherCount} /> : null}
+          <StatCard label={tr("Total")} value={matches.length} />
+          <StatCard label={tr("Scheduled")} value={scheduledCount} />
+          <StatCard label={tr("Finished")} value={finishedCount} />
+          {otherCount > 0 ? <StatCard label={tr("Other")} value={otherCount} /> : null}
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
@@ -701,14 +703,14 @@ export function AdminCompetitionMatchManager({
           >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-xl font-black">{form.id ? "Edit Match" : "Add Match"}</h3>
+                <h3 className="text-xl font-black">{form.id ? tr("Edit Match") : tr("Add Match")}</h3>
                 <p className="mt-1 text-xs font-bold text-slate-500">
-                  Teams are restricted to this competition.
+                  {tr("Teams are restricted to this competition.")}
                 </p>
               </div>
               {form.id ? (
                 <button className="text-sm font-black text-[#9b1c1f]" onClick={resetForm} type="button">
-                  Cancel
+                  {tr("Cancel")}
                 </button>
               ) : null}
             </div>
@@ -716,44 +718,44 @@ export function AdminCompetitionMatchManager({
             <div className="grid gap-4">
               {matchCreationUnavailable && !form.id ? (
                 <p className="rounded-md border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-3 py-2 text-sm font-bold text-[#9b1c1f]">
-                  Group data is unavailable. Apply the M13C migration before adding cup matches.
+                  {tr("Group data is unavailable. Apply the M13C migration before adding cup matches.")}
                 </p>
               ) : null}
               {matchCreationBlocked && !form.id ? (
                 <p className="rounded-md border border-[#d8ad45]/35 bg-[#fff7e6] px-3 py-2 text-sm font-bold text-[#8a6418]">
-                  สร้างกลุ่มและจัดทีมก่อนเพิ่มการแข่งขันรอบแบ่งกลุ่ม
+                  {tr("สร้างกลุ่มและจัดทีมก่อนเพิ่มการแข่งขันรอบแบ่งกลุ่ม")}
                 </p>
               ) : null}
               {isCup && cupGroupCount > 0 && cupUnassignedTeamCount > 0 ? (
                 <p className="rounded-md border border-[#d8ad45]/35 bg-[#fff7e6] px-3 py-2 text-sm font-bold text-[#8a6418]">
-                  This cup still has {cupUnassignedTeamCount} unassigned team{cupUnassignedTeamCount === 1 ? "" : "s"}. You can edit existing matches, but finish group assignment before building group-stage fixtures.
+                  {tr("This cup still has")} {cupUnassignedTeamCount} {tr("unassigned team")}{cupUnassignedTeamCount === 1 ? "" : "s"}{tr(". You can edit existing matches, but finish group assignment before building group-stage fixtures.")}
                 </p>
               ) : null}
               {!form.id && activeTeams.length < 2 ? (
                 <p className="rounded-md border border-[#d8ad45]/35 bg-[#fff7e6] px-3 py-2 text-sm font-bold text-[#8a6418]">
-                  ยังไม่มีทีมในรายการแข่งขันนี้ กรุณาเพิ่มทีมที่ Manage Teams
+                  {tr("ยังไม่มีทีมในรายการแข่งขันนี้ กรุณาเพิ่มทีมที่ Manage Teams")}
                 </p>
               ) : null}
 
               <label className="grid gap-2 text-sm font-black">
-                Match Date & Time
+                {tr("Match Date & Time")}
                 <input
                   className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                   onChange={(event) => setForm((current) => ({ ...current, matchDate: event.target.value }))}
                   type="datetime-local"
                   value={form.matchDate}
                 />
-                <span className="text-xs font-bold text-slate-500">ปล่อยว่างได้หากยังไม่กำหนดวันเวลา</span>
+                <span className="text-xs font-bold text-slate-500">{tr("ปล่อยว่างได้หากยังไม่กำหนดวันเวลา")}</span>
               </label>
 
               {form.groupId ? (
                 <p className="rounded-md border border-[#d8ad45]/35 bg-[#fff7e6] px-3 py-2 text-xs font-bold text-[#8a6418]">
-                  {groupDisplayName(groupsById.get(form.groupId))} match: team selectors are limited to this group.
+                  {groupDisplayName(groupsById.get(form.groupId))} {tr("match: team selectors are limited to this group.")}
                 </p>
               ) : null}
 
               <label className="grid gap-2 text-sm font-black">
-                Home Team
+                {tr("Home Team")}
                 <select
                   className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                   onChange={(event) => setForm((current) => ({ ...current, homeTeamId: event.target.value }))}
@@ -761,7 +763,7 @@ export function AdminCompetitionMatchManager({
                   required
                   value={form.homeTeamId}
                 >
-                  <option value="">Select home team</option>
+                  <option value="">{tr("Select home team")}</option>
                   {formTeamOptions.map((team) => (
                     <option
                       disabled={team.participant_is_active === false && team.id !== form.homeTeamId}
@@ -775,14 +777,14 @@ export function AdminCompetitionMatchManager({
               </label>
 
               <label className="grid gap-2 text-sm font-black">
-                Away Team
+                {tr("Away Team")}
                 <select
                   className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                   onChange={(event) => setForm((current) => ({ ...current, awayTeamId: event.target.value }))}
                   required
                   value={form.awayTeamId}
                 >
-                  <option value="">Select away team</option>
+                  <option value="">{tr("Select away team")}</option>
                   {formTeamOptions.map((team) => (
                     <option
                       disabled={team.participant_is_active === false && team.id !== form.awayTeamId}
@@ -797,7 +799,7 @@ export function AdminCompetitionMatchManager({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="grid gap-2 text-sm font-black">
-                  Home Score
+                  {tr("Home Score")}
                   <input
                     className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                     max="999"
@@ -810,7 +812,7 @@ export function AdminCompetitionMatchManager({
                   />
                 </label>
                 <label className="grid gap-2 text-sm font-black">
-                  Away Score
+                  {tr("Away Score")}
                   <input
                     className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                     max="999"
@@ -824,11 +826,11 @@ export function AdminCompetitionMatchManager({
                 </label>
               </div>
               <p className="-mt-2 text-xs font-bold text-slate-500">
-                Entering a score will mark this match as finished.
+                {tr("Entering a score will mark this match as finished.")}
               </p>
 
               <label className="grid gap-2 text-sm font-black">
-                Venue
+                {tr("Venue")}
                 <select
                   className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                   onChange={(event) =>
@@ -840,30 +842,30 @@ export function AdminCompetitionMatchManager({
                   }
                   value={form.venueOption}
                 >
-                  <option value="">Select venue</option>
+                  <option value="">{tr("Select venue")}</option>
                   {standardVenues.map((venue) => (
                     <option key={venue} value={venue}>
                       {venue}
                     </option>
                   ))}
-                  <option value="Other">Other</option>
+                  <option value="Other">{tr("Other")}</option>
                 </select>
               </label>
 
               {form.venueOption === "Other" ? (
                 <label className="grid gap-2 text-sm font-black">
-                  Custom Venue
+                  {tr("Custom Venue")}
                   <input
                     className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                     onChange={(event) => setForm((current) => ({ ...current, customVenue: event.target.value }))}
-                    placeholder="Enter venue"
+                    placeholder={tr("Enter venue")}
                     value={form.customVenue}
                   />
                 </label>
               ) : null}
 
               <label className="grid gap-2 text-sm font-black">
-                Status
+                {tr("Status")}
                 <select
                   className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                   onChange={(event) => {
@@ -878,28 +880,27 @@ export function AdminCompetitionMatchManager({
                   value={form.status}
                 >
                   {form.id && isLegacyStatus(form.originalStatus) ? (
-                    <option value="">Keep current status: {form.originalStatus}</option>
+                    <option value="">{tr("Keep current status:")} {form.originalStatus}</option>
                   ) : null}
-                  <option value="scheduled">scheduled</option>
-                  <option value="finished">finished</option>
+                  <option value="scheduled">{tr("scheduled")}</option>
+                  <option value="finished">{tr("finished")}</option>
                 </select>
               </label>
 
               {preservingLegacyStatus ? (
                 <p className="rounded-md border border-[#d8ad45]/35 bg-[#fff7e6] px-3 py-2 text-sm font-bold text-[#8a6418]">
-                  This match uses legacy status &quot;{form.originalStatus}&quot;. Saving now will keep that status unless you
-                  choose scheduled or finished.
+                  {tr("This match uses legacy status &quot;")}{form.originalStatus}{tr("&quot;. Saving now will keep that status unless you choose scheduled or finished.")}
                 </p>
               ) : null}
 
               {error ? (
                 <p className="rounded-md border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-3 py-2 text-sm font-bold text-[#9b1c1f]">
-                  {error}
+                  {tr(error)}
                 </p>
               ) : null}
               {message ? (
                 <p className="rounded-md border border-emerald-700/20 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">
-                  {message}
+                  {tr(message)}
                 </p>
               ) : null}
 
@@ -908,7 +909,7 @@ export function AdminCompetitionMatchManager({
                 disabled={saving || !canSubmit}
                 type="submit"
               >
-                {saving ? "Saving..." : form.id ? "Update Match" : "Add Match"}
+                {saving ? tr("Saving...") : form.id ? tr("Update Match") : tr("Add Match")}
               </button>
             </div>
           </form>
@@ -916,9 +917,9 @@ export function AdminCompetitionMatchManager({
           <div className="min-w-0 rounded-lg border border-slate-200 bg-white">
             <div className="flex flex-col gap-2 border-b border-slate-200 p-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h3 className="text-xl font-black">Match List</h3>
+                <h3 className="text-xl font-black">{tr("Match List")}</h3>
                 <p className="mt-1 text-sm font-semibold text-slate-600">
-                  Showing {visibleMatches.length} of {standardMatches.length} standard matches
+                  {tr("Showing")} {visibleMatches.length} {tr("of")} {standardMatches.length} {tr("standard matches")}
                   {knockoutMatchCount ? ` (${knockoutMatchCount} คู่จัดการในรอบน็อกเอาต์)` : ""}
                 </p>
               </div>
@@ -929,58 +930,58 @@ export function AdminCompetitionMatchManager({
                   onClick={startNewMatch}
                   type="button"
                 >
-                  Add Match
+                  {tr("Add Match")}
                 </button>
                 <button
                   className="min-h-11 rounded-md border border-slate-200 px-3 py-2 text-xs font-black text-[#061426] hover:border-[#d8ad45]"
                   onClick={() => setStatusFilter("scheduled")}
                   type="button"
                 >
-                  Upcoming
+                  {tr("Upcoming")}
                 </button>
                 <button
                   className="min-h-11 rounded-md border border-slate-200 px-3 py-2 text-xs font-black text-[#061426] hover:border-[#d8ad45]"
                   onClick={() => setStatusFilter("finished")}
                   type="button"
                 >
-                  Finished
+                  {tr("Finished")}
                 </button>
               </div>
             </div>
 
             <div className="grid gap-3 border-b border-slate-100 p-4 md:grid-cols-[minmax(0,1fr)_160px_180px_auto] md:items-end">
               <label className="grid gap-2 text-sm font-black">
-                Search matches
+                {tr("Search matches")}
                 <input
                   className="min-h-11 w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                   onChange={(event) => setSearchTerm(event.target.value)}
-                  placeholder="Search home or away team"
+                  placeholder={tr("Search home or away team")}
                   type="search"
                   value={searchTerm}
                 />
               </label>
               <label className="grid gap-2 text-sm font-black">
-                Status
+                {tr("Status")}
                 <select
                   className="min-h-11 w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                   onChange={(event) => setStatusFilter(event.target.value as MatchStatusFilter)}
                   value={statusFilter}
                 >
-                  <option value="all">All</option>
-                  <option value="scheduled">Scheduled</option>
-                  <option value="finished">Finished</option>
-                  {otherCount > 0 ? <option value="other">Other</option> : null}
+                  <option value="all">{tr("All")}</option>
+                  <option value="scheduled">{tr("Scheduled")}</option>
+                  <option value="finished">{tr("Finished")}</option>
+                  {otherCount > 0 ? <option value="other">{tr("Other")}</option> : null}
                 </select>
               </label>
               {groups.length ? (
                 <label className="grid gap-2 text-sm font-black">
-                  Group
+                  {tr("Group")}
                   <select
                     className="min-h-11 w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                     onChange={(event) => setGroupFilter(event.target.value)}
                     value={groupFilter}
                   >
-                    <option value="all">All groups</option>
+                    <option value="all">{tr("All groups")}</option>
                     {groups.map((group) => (
                       <option key={group.id} value={group.id}>
                         {groupDisplayName(group)}
@@ -995,7 +996,7 @@ export function AdminCompetitionMatchManager({
                 onClick={clearFilters}
                 type="button"
               >
-                Clear filters
+                {tr("Clear filters")}
               </button>
             </div>
 
@@ -1010,14 +1011,14 @@ export function AdminCompetitionMatchManager({
                           onClick={() => setAllSectionsExpanded(true)}
                           type="button"
                         >
-                          Expand all
+                          {tr("Expand all")}
                         </button>
                         <button
                           className="min-h-11 rounded-md border border-slate-200 px-3 py-2 text-xs font-black text-[#061426] hover:border-[#d8ad45]"
                           onClick={() => setAllSectionsExpanded(false)}
                           type="button"
                         >
-                          Collapse all
+                          {tr("Collapse all")}
                         </button>
                       </div>
                     ) : null}
@@ -1045,7 +1046,7 @@ export function AdminCompetitionMatchManager({
                                 {section.title}
                               </span>
                               <span className="mt-1 block text-xs font-bold text-slate-500">
-                                {expanded ? "Hide matches" : "Show matches"}
+                                {expanded ? tr("Hide matches") : tr("Show matches")}
                               </span>
                             </span>
                             <span className="grid w-full min-w-0 grid-cols-2 gap-2 text-center sm:w-auto sm:grid-cols-4">
@@ -1082,10 +1083,10 @@ export function AdminCompetitionMatchManager({
               ) : (
                 <p className="rounded-lg border border-slate-100 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-600">
                   {standardMatches.length
-                    ? "No matches match your search or filter."
+                    ? tr("No matches match your search or filter.")
                     : knockoutMatchCount
-                      ? "แมตช์รอบน็อกเอาต์จัดการในส่วนรอบน็อกเอาต์"
-                    : "No matches yet. Use Add Match to create the first fixture."}
+                      ? tr("แมตช์รอบน็อกเอาต์จัดการในส่วนรอบน็อกเอาต์")
+                    : tr("No matches yet. Use Add Match to create the first fixture.")}
                 </p>
               )}
             </div>

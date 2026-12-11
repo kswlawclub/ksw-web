@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopy } from "@/i18n/public-client";
 import { useEffect, useRef, useState } from "react";
 
 type LiveCountdownProps = {
@@ -135,6 +136,7 @@ function StatusCountdown({ label, className }: { label: string; className: strin
 }
 
 export function LiveCountdown({ targetDate, className = "" }: LiveCountdownProps) {
+  const tr = useCopy();
   const [countdown, setCountdown] = useState<CountdownState>({
     status: "countdown",
     days: 0,
@@ -157,11 +159,11 @@ export function LiveCountdown({ targetDate, className = "" }: LiveCountdownProps
   }, [targetDate]);
 
   if (countdown.status === "kickoff") {
-    return <StatusCountdown className={className} label="KICKOFF" />;
+    return <StatusCountdown className={className} label={tr("KICKOFF")} />;
   }
 
   if (countdown.status === "tbc") {
-    return <StatusCountdown className={className} label="TBC" />;
+    return <StatusCountdown className={className} label={tr("TBC")} />;
   }
 
   if (countdown.status !== "countdown") {
@@ -170,10 +172,10 @@ export function LiveCountdown({ targetDate, className = "" }: LiveCountdownProps
 
   return (
     <div className={`${className} grid w-full max-w-full grid-cols-4 justify-items-center gap-1 min-[380px]:gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:justify-start sm:gap-2`}>
-      <CountdownUnit label="DAYS" value={padUnit(countdown.days)} />
-      <CountdownUnit label="HOURS" value={padUnit(countdown.hours)} />
-      <CountdownUnit label="MINUTES" value={padUnit(countdown.minutes)} />
-      <CountdownUnit label="SECONDS" value={padUnit(countdown.seconds)} />
+      <CountdownUnit label={tr("DAYS")} value={padUnit(countdown.days)} />
+      <CountdownUnit label={tr("HOURS")} value={padUnit(countdown.hours)} />
+      <CountdownUnit label={tr("MINUTES")} value={padUnit(countdown.minutes)} />
+      <CountdownUnit label={tr("SECONDS")} value={padUnit(countdown.seconds)} />
     </div>
   );
 }

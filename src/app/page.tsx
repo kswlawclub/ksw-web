@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 
+import { getCopy } from "@/i18n/public-server";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { AnalyticsPageView } from "@/components/analytics-page-view";
@@ -174,6 +175,7 @@ async function loadHomeGallery() {
 }
 
 export default async function Home() {
+  const tr = await getCopy();
   const [sponsors, { hero, journal }] = await Promise.all([loadHomeSponsors(), loadHomeGallery()]);
   const sponsorGroups = groupSponsorsByTier(sponsors);
   const sponsorSections = [
@@ -206,30 +208,30 @@ export default async function Home() {
       <section id="sponsors" className={signatureStyles.partners} aria-labelledby="signature-partners">
         <div className={`${signatureStyles.wrap} ${signatureStyles.partnerLayout}`}>
           <div>
-            <p className={signatureStyles.kicker} lang="en">CLUB PARTNERS</p>
-            <h2 id="signature-partners">พันธมิตรของชมรม</h2>
-            <p className={signatureStyles.partnerIntro}>ร่วมสนับสนุนชุมชนฟุตบอลนักกฎหมาย KSW L.C.</p>
+            <p className={signatureStyles.kicker} >{tr("CLUB PARTNERS")}</p>
+            <h2 id="signature-partners">{tr("พันธมิตรของชมรม")}</h2>
+            <p className={signatureStyles.partnerIntro}>{tr("ร่วมสนับสนุนชุมชนฟุตบอลนักกฎหมาย KSW L.C.")}</p>
             <Link className={signatureStyles.textLink} href="/partners">
-              รู้จักพันธมิตร<ArrowUpRight size={17} aria-hidden="true" />
+              {tr("รู้จักพันธมิตร")}<ArrowUpRight size={17} aria-hidden="true" />
             </Link>
           </div>
           {sponsorSections.length > 0 && (
             <div className={signatureStyles.wall}>
               {sponsorSections.map((section) => (
                 <div className={signatureStyles.tier} data-tier={section.key} key={section.key}>
-                  <h3 lang="en">{section.label}</h3>
+                  <h3>{tr(section.label)}</h3>
                   <ul className={signatureStyles.logoGrid}>
                     {section.items.map((sponsor, index) => {
                       const name = text(sponsor, ["name", "sponsor_name"], "KSW partner");
                       const website = text(sponsor, ["website_url"]);
                       const logo = (
-                        <img alt={`${name} logo`} loading="lazy" src={text(sponsor, ["logo_url"])} />
+                        <img alt={tr("โลโก้ {name}", {name})} loading="lazy" src={text(sponsor, ["logo_url"])} />
                       );
                       return (
                         <li className={signatureStyles.logoMark} key={text(sponsor, ["id", "name"], `${section.key}-${index}`)}>
                           {isString(website) ? (
                             <AnalyticsSponsorLink
-                              aria-label={`Visit ${name} website`}
+                              aria-label={tr("เยี่ยมชมเว็บไซต์ {name}", {name})}
                               href={website}
                               rel="noopener noreferrer"
                               sponsorId={text(sponsor, ["id"])}
@@ -250,4 +252,8 @@ export default async function Home() {
       </section>
     </main>
   );
+}
+export async function generateMetadata() {
+  const tr = await getCopy();
+  return { title: "KSW L.C.", description: tr("Club news, teams and football records from KSW L.C.") };
 }

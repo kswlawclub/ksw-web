@@ -1,10 +1,13 @@
+import { getCopy } from "@/i18n/admin-server";
 import { requireAdminSession } from "@/lib/admin-server-auth";
 import { memberAccessEnabled } from "@/lib/member-access";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { AccessEditor, type Grant } from "./access-editor";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "สิทธิ์เข้าใช้งานสมาชิก", robots: { index: false, follow: false } };
+export async function generateMetadata() {
+  return { title: (await getCopy())("สิทธิ์เข้าใช้งานสมาชิก"), robots: { index: false, follow: false } };
+}
 
 type Db = NonNullable<ReturnType<typeof getSupabaseAdmin>>;
 type GrantMetadata = { id: string; revision: string; user_id: string | null };
@@ -35,8 +38,9 @@ async function withCancelCandidates(db: Db, rows: Grant[], metadata: GrantMetada
 }
 
 export default async function AccessPage() {
+  const tr = await getCopy();
   await requireAdminSession();
-  if (!memberAccessEnabled()) return <main className="mx-auto p-8" lang="th">ยังไม่เปิดระบบสิทธิ์เข้าใช้งานสมาชิก</main>;
+  if (!memberAccessEnabled()) return <main className="mx-auto p-8">{tr("ยังไม่เปิดระบบสิทธิ์เข้าใช้งานสมาชิก")}</main>;
   const db = getSupabaseAdmin();
   const [members, grants, fresh] = await Promise.all([
     db?.from("club_members").select("id,nickname,is_active").order("nickname"),
@@ -44,10 +48,10 @@ export default async function AccessPage() {
     db?.from("club_access_grants").select("id,revision,user_id").eq("history_complete", true)
       .is("retired_at", null).returns<GrantMetadata[]>(),
   ]);
-  return <main lang="th" className="mx-auto grid w-full min-w-0 max-w-4xl gap-5 px-4 py-8 text-slate-900 sm:px-6">
-    <h1 className="text-2xl font-bold">{metadata.title}</h1>
+  return <main className="mx-auto grid w-full min-w-0 max-w-4xl gap-5 px-4 py-8 text-slate-900 sm:px-6">
+    <h1 className="text-2xl font-bold">{tr("สิทธิ์เข้าใช้งานสมาชิก")}</h1>
     {!db || !members?.data || !Array.isArray(grants?.data)
-      ? <p role="alert">โหลดทะเบียนสิทธิ์ไม่ได้</p>
+      ? <p role="alert">{tr("โหลดทะเบียนสิทธิ์ไม่ได้")}</p>
       : <AccessEditor members={members.data} rows={await withCancelCandidates(db, grants.data, fresh?.error ? [] : fresh?.data ?? [])} />}
   </main>;
 }

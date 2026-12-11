@@ -1,5 +1,9 @@
 "use client";
 
+import { useLanguage } from "@/i18n/document";
+import { indexCatalog, translator } from "@/i18n/locale";
+import tactics from "@/i18n/tactics.json";
+import { useCopy } from "@/i18n/public-client";
 import { type CSSProperties, type ReactNode, type RefObject, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getMemberDisplayName, getMemberNickname, type MembershipType } from "@/lib/club-members";
 import { BookOpen, Check, ClipboardList, Info, Layers, Move, RotateCcw, Settings2, Shirt, UsersRound, UserMinus, X } from "lucide-react";
@@ -138,6 +142,7 @@ const formations: Record<Formation, string[][]> = {
   "3-6-1": [["GK"], ["CB", "CB", "CB"], ["LWB", "DM", "CM", "AM", "CM", "RWB"], ["ST"]],
 };
 
+const guideCopy = indexCatalog(tactics);
 const formationOptions = Object.keys(formations) as Formation[];
 
 const positionRoleGuides: Record<string, PositionRoleGuide> = {
@@ -798,6 +803,8 @@ function StudioSheet({ label, onClose, children, guideTrigger }: {
 }
 
 export function LineupBuilderClient({ members, opponents, ratings = {} }: LineupBuilderProps) {
+  const tr = useCopy();
+  const guideText = translator(guideCopy, useLanguage().locale);
   const ratingUI = useLineupMemberRating();
   const [formation, setFormation] = useState<Formation>("4-3-3");
   const [opponentId, setOpponentId] = useState("");
@@ -965,11 +972,11 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
         <div className="shrink-0 flex items-start justify-between gap-4 border-b border-white/10 pb-3">
           <div>
             <h3 ref={pickerHeading} tabIndex={-1} className="text-base font-semibold text-white">
-              Select Player for {position.label}
+              {tr("Select Player for")} {position.label}
             </h3>
           </div>
           <button
-            aria-label="Close player picker"
+            aria-label={tr("Close player picker")}
             className={studio.close}
             onClick={closePicker}
             type="button"
@@ -984,7 +991,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
           onClick={() => setMobileRoleGuideExpanded((current) => !current)}
           type="button"
         >
-          {mobileRoleGuideExpanded ? "ซ่อนหน้าที่ตำแหน่งนี้" : "ดูหน้าที่ตำแหน่งนี้"}
+          {mobileRoleGuideExpanded ? tr("ซ่อนหน้าที่ตำแหน่งนี้") : tr("ดูหน้าที่ตำแหน่งนี้")}
         </button>
 
         <div
@@ -993,39 +1000,39 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
           }`}
         >
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f4d58a]">
-            หน้าที่ของตำแหน่ง {position.label}
+            {tr("หน้าที่ของตำแหน่ง")} {position.label}
           </p>
           {roleGuide ? (
             <div className="mt-3 grid gap-3 text-sm leading-5 text-slate-200">
               <div>
-                <p className="font-semibold text-white">หน้าที่หลัก</p>
+                <p className="font-semibold text-white">{tr("หน้าที่หลัก")}</p>
                 <ul className="mt-2 space-y-1">
                   {roleGuide.main.map((item) => (
                     <li className="flex gap-2" key={item}>
                       <span className="mt-2 size-1 shrink-0 rounded-full bg-[#d8ad45]" />
-                      {item}
+                      {guideText(item)}
                     </li>
                   ))}
                 </ul>
               </div>
               <div>
-                <p className="font-semibold text-white">ตอนทีมมีบอล</p>
+                <p className="font-semibold text-white">{tr("ตอนทีมมีบอล")}</p>
                 <ul className="mt-2 space-y-1">
                   {roleGuide.inPossession.map((item) => (
                     <li className="flex gap-2" key={item}>
                       <span className="mt-2 size-1 shrink-0 rounded-full bg-[#d8ad45]" />
-                      {item}
+                      {guideText(item)}
                     </li>
                   ))}
                 </ul>
               </div>
               <div>
-                <p className="font-semibold text-white">ตอนทีมเสียบอล</p>
+                <p className="font-semibold text-white">{tr("ตอนทีมเสียบอล")}</p>
                 <ul className="mt-2 space-y-1">
                   {roleGuide.outOfPossession.map((item) => (
                     <li className="flex gap-2" key={item}>
                       <span className="mt-2 size-1 shrink-0 rounded-full bg-[#d8ad45]" />
-                      {item}
+                      {guideText(item)}
                     </li>
                   ))}
                 </ul>
@@ -1033,7 +1040,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
             </div>
           ) : (
             <p className="mt-2 text-sm font-bold text-slate-200">
-              คำอธิบายตำแหน่งนี้กำลังจัดเตรียมเพิ่มเติม
+              {tr("คำอธิบายตำแหน่งนี้กำลังจัดเตรียมเพิ่มเติม")}
             </p>
           )}
         </div>
@@ -1041,7 +1048,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
         <div className="lineup-picker-scroll mt-3 grid min-h-0 flex-1 gap-2 overflow-y-auto pb-3 pr-1">
           {!sortedMembers.length ? (
             <p className="rounded-lg border border-white/10 bg-white/[0.04] p-3 text-sm font-bold text-slate-300">
-              No active members available.
+              {tr("No active members available.")}
             </p>
           ) : (
             sortedMembers.map((member) => {
@@ -1067,7 +1074,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                   <span className="min-w-0 break-words">{memberOptionLabel(member)}</span>
                   <span className="flex shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
                     <span className={`size-2.5 rounded-full ${optionAgeGroup.sampleClass}`} />
-                    {disabled ? "Picked" : isCurrent ? "Current" : optionAgeGroup.label}
+                    {disabled ? tr("Picked") : isCurrent ? tr("Current") : optionAgeGroup.label}
                   </span>
                 </button>
                 {ratings[member.id] ? <button type="button" aria-label={`ดู Football Rating ${getMemberDisplayName(member)}`} aria-haspopup="dialog"
@@ -1086,14 +1093,14 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
             onClick={() => clearPosition(positionIndex)}
             type="button"
           >
-            Clear Position
+            {tr("Clear Position")}
           </button>
           <button
             className="min-h-11 rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold text-slate-200 transition-colors hover:bg-white/10"
             onClick={closePicker}
             type="button"
           >
-            Cancel
+            {tr("Cancel")}
           </button>
         </div>
       </div>
@@ -1103,48 +1110,48 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
   const tools = <>
     <div className={studio.switches}>
       <button type="button" aria-pressed={tacticalZonesEnabled} onClick={() => setTacticalZonesEnabled(v => !v)}>
-        <Layers /> Tactical Zones <span>{tacticalZonesEnabled ? "ON" : "OFF"}</span>
+        <Layers /> {tr("Tactical Zones")} <span>{tacticalZonesEnabled ? tr("ON") : tr("OFF")}</span>
       </button>
       <button type="button" aria-pressed={movePositionsMode} onClick={() => {
         ratingUI.dismiss(); setMovePositionsMode(v => !v); setActivePickerPosition(null); setDraggingPosition(null);
-      }}><Move /> Move Positions <span>{movePositionsMode ? "ON" : "OFF"}</span></button>
+      }}><Move /> {tr("Move Positions")} <span>{movePositionsMode ? tr("ON") : tr("OFF")}</span></button>
     </div>
     <div className={studio.legend}>
-      <h3>Age legend</h3>
+      <h3>{tr("Age legend")}</h3>
       <ul>{[...ageLegend, goalkeeperAgeGroup].map(group =>
         <li key={group.label}><i className={group.sampleClass} aria-hidden="true" />{group.label}</li>)}</ul>
     </div>
     <div className={studio.commands}>
-      <button type="button" onClick={resetPositions}><RotateCcw /> Reset Positions</button>
-      <button type="button" onClick={clearAll}><UserMinus /> Clear Players</button>
+      <button type="button" onClick={resetPositions}><RotateCcw /> {tr("Reset Positions")}</button>
+      <button type="button" onClick={clearAll}><UserMinus /> {tr("Clear Players")}</button>
     </div>
   </>;
 
   const guide = <div className={studio.guide}>
-    <h3>คู่มือแผนการเล่น · {formation}</h3>
+    <h3>{tr("คู่มือแผนการเล่น ·")} {formation}</h3>
     {formationGuide ? <>
-      <h4>ภาพรวม</h4><p>{formationGuide.overview}</p>
-      <h4>หน้าที่โดยรวม</h4><p>{formationGuide.duties}</p>
-      <p className={studio.note}>ใช้คำอธิบายนี้เป็นแนวทางเบื้องต้นเท่านั้น สามารถปรับตำแหน่งและวิธีเล่นให้เหมาะกับผู้เล่น คู่แข่ง และสถานการณ์จริงในสนามได้</p>
-      <h4>จุดเด่น</h4><ul>{formationGuide.strengths.map(item => <li key={item}>{item}</li>)}</ul>
-      <h4>จุดที่ต้องระวัง</h4><ul>{formationGuide.watchOut.map(item => <li key={item}>{item}</li>)}</ul>
-      <h4>แหล่งเรียนรู้เพิ่มเติม</h4>
-      {formationResources.inheritedFrom && <p>แหล่งเรียนรู้นี้อ้างอิงจากแผนใกล้เคียง {formationResources.inheritedFrom}</p>}
+      <h4>{tr("ภาพรวม")}</h4><p>{guideText(formationGuide.overview)}</p>
+      <h4>{tr("หน้าที่โดยรวม")}</h4><p>{guideText(formationGuide.duties)}</p>
+      <p className={studio.note}>{tr("ใช้คำอธิบายนี้เป็นแนวทางเบื้องต้นเท่านั้น สามารถปรับตำแหน่งและวิธีเล่นให้เหมาะกับผู้เล่น คู่แข่ง และสถานการณ์จริงในสนามได้")}</p>
+      <h4>{tr("จุดเด่น")}</h4><ul>{formationGuide.strengths.map(item => <li key={item}>{guideText(item)}</li>)}</ul>
+      <h4>{tr("จุดที่ต้องระวัง")}</h4><ul>{formationGuide.watchOut.map(item => <li key={item}>{guideText(item)}</li>)}</ul>
+      <h4>{tr("แหล่งเรียนรู้เพิ่มเติม")}</h4>
+      {formationResources.inheritedFrom && <p>{tr("แหล่งเรียนรู้นี้อ้างอิงจากแผนใกล้เคียง")} {formationResources.inheritedFrom}</p>}
       {formationResources.resources.length ? formationResources.resources.map(resource =>
         <a key={resource.url + resource.title} href={resource.url} target="_blank" rel="noopener noreferrer">
-          <span>{resource.type === "Video" ? "ดูวิดีโอ" : resource.type === "Tactical Guide" ? "บทวิเคราะห์" : "อ่านเพิ่มเติม"} · {resource.source}</span>
+          <span>{resource.type === "Video" ? tr("ดูวิดีโอ") : resource.type === "Tactical Guide" ? tr("บทวิเคราะห์") : tr("อ่านเพิ่มเติม")} · {resource.source}</span>
           {resource.title}
-        </a>) : <p>ยังไม่มีแหล่งเรียนรู้เพิ่มเติมสำหรับแผนนี้</p>}
-      <p className={studio.note}>แหล่งเรียนรู้เหล่านี้เป็นข้อมูลประกอบเท่านั้น การนำไปใช้จริงควรปรับให้เหมาะกับผู้เล่นและสถานการณ์ของทีม</p>
-    </> : <p>คำอธิบายแผนนี้กำลังจัดเตรียมเพิ่มเติม</p>}
+        </a>) : <p>{tr("ยังไม่มีแหล่งเรียนรู้เพิ่มเติมสำหรับแผนนี้")}</p>}
+      <p className={studio.note}>{tr("แหล่งเรียนรู้เหล่านี้เป็นข้อมูลประกอบเท่านั้น การนำไปใช้จริงควรปรับให้เหมาะกับผู้เล่นและสถานการณ์ของทีม")}</p>
+    </> : <p>{tr("คำอธิบายแผนนี้กำลังจัดเตรียมเพิ่มเติม")}</p>}
   </div>;
 
   const players = activePickerPosition !== null && activePosition ? renderPlayerPicker(activePickerPosition) : <div className={studio.squad}>
-    <h3>รายชื่อตัวจริง <span>{selectedIds.size}/11</span></h3>
-    <p className={studio.note}>เลือกตำแหน่งบนสนามเพื่อจัดผู้เล่น</p>
+    <h3>{tr("รายชื่อตัวจริง")} <span>{selectedIds.size}/11</span></h3>
+    <p className={studio.note}>{tr("เลือกตำแหน่งบนสนามเพื่อจัดผู้เล่น")}</p>
     <ol>{positions.map((position, i) => {
       const member = members.find(person => person.id === selectedPlayers[i]);
-      return <li key={i}><b>{position.label}</b><span>{member ? getMemberDisplayName(member) : "ว่าง"}</span>
+      return <li key={i}><b>{position.label}</b><span>{member ? getMemberDisplayName(member) : tr("ว่าง")}</span>
         {member && <Check size={14} aria-hidden="true" />}</li>;
     })}</ol>
   </div>;
@@ -1166,30 +1173,30 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
       <div className={studio.workspace}>
         <header className={studio.title}>
           <div><span className={studio.emblem}><ClipboardList aria-hidden="true" /></span><h1>KSW Tactical Studio</h1></div>
-          <span className={studio.status}><Shirt size={16} aria-hidden="true" /> {selectedIds.size} / 11 <span>ตัวจริง</span></span>
+          <span className={studio.status}><Shirt size={16} aria-hidden="true" /> {selectedIds.size} / 11 <span>{tr("ตัวจริง")}</span></span>
         </header>
         <div className={studio.grid}>
-          <section className={studio.setup} aria-label="Match Setup">
-            <h2><Settings2 aria-hidden="true" /> Match Setup</h2>
+          <section className={studio.setup} aria-label={tr("Match Setup")}>
+            <h2><Settings2 aria-hidden="true" /> {tr("Match Setup")}</h2>
             <div className={studio.selectors}>
-              <label>Opponent<select value={opponentId} onChange={e => setOpponentId(e.target.value)}>
-                <option value="">No Opponent</option>{opponents.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
+              <label>{tr("Opponent")}<select value={opponentId} onChange={e => setOpponentId(e.target.value)}>
+                <option value="">{tr("No Opponent")}</option>{opponents.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
               </select></label>
-              <label>Formation<select value={formation} onChange={e => selectFormation(e.target.value as Formation)}>
+              <label>{tr("Formation")}<select value={formation} onChange={e => selectFormation(e.target.value as Formation)}>
                 {formationOptions.map(option => <option key={option}>{option}</option>)}
               </select></label>
             </div>
             <div className={studio.toolBar}>
-              {!desktop && <button type="button" onClick={() => setSurface("tools")}><Settings2 /> Tools</button>}
+              {!desktop && <button type="button" onClick={() => setSurface("tools")}><Settings2 /> {tr("Tools")}</button>}
               <button type="button" ref={guideTrigger} aria-haspopup="dialog" disabled={draggingPosition !== null}
-                onClick={openGuide}><BookOpen aria-hidden="true" /> Formation Guide</button>
+                onClick={openGuide}><BookOpen aria-hidden="true" /> {tr("Formation Guide")}</button>
             </div>
             {desktop && tools}
           </section>
-          <section className={studio.field} aria-label="Tactical pitch">
+          <section className={studio.field} aria-label={tr("Tactical pitch")}>
             <div className={studio.fixture}>
               <Shirt size={17} aria-hidden="true" />
-              <h2 title={opponent ? `KSW L.C. vs ${opponent.name}` : "KSW L.C."}>KSW L.C.{opponent && <> <small>vs</small> {opponent.name}</>}</h2>
+              <h2 title={opponent ? `KSW L.C. vs ${opponent.name}` : "KSW L.C."}>KSW L.C.{opponent && <> <small>{tr("vs")}</small> {opponent.name}</>}</h2>
               {opponent && (opponent.logo_url ? <Image unoptimized src={opponent.logo_url} width={26} height={26} alt="" /> : <small>{initials(opponent.short_name || opponent.name)}</small>)}
               <b>{formation}</b>
             </div>
@@ -1214,25 +1221,25 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                   <div className="absolute inset-y-0 left-[28%] w-[12%] bg-[#f4d58a]/[0.075]" />
                   <div className="absolute inset-y-0 right-[28%] w-[12%] bg-[#f4d58a]/[0.075]" />
                   <span className="absolute bottom-[17%] left-1/2 hidden -translate-x-1/2 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/35 sm:block">
-                    Defensive
+                    {tr("Defensive")}
                   </span>
                   <span className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/35 sm:block">
-                    Midfield
+                    {tr("Midfield")}
                   </span>
                   <span className="absolute left-1/2 top-[15%] hidden -translate-x-1/2 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#f4d58a]/45 sm:block">
-                    Attacking
+                    {tr("Attacking")}
                   </span>
                   <span className="absolute left-[8%] top-1/2 hidden -translate-y-1/2 rotate-[-90deg] text-[9px] font-semibold uppercase tracking-[0.2em] text-white/30 sm:block">
-                    Wide
+                    {tr("Wide")}
                   </span>
                   <span className="absolute right-[8%] top-1/2 hidden -translate-y-1/2 rotate-90 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/30 sm:block">
-                    Wide
+                    {tr("Wide")}
                   </span>
                   <span className="absolute left-[34%] top-[46%] hidden -translate-x-1/2 rotate-[-90deg] text-[8px] font-semibold uppercase tracking-[0.16em] text-[#f4d58a]/35 sm:block">
-                    Half Space
+                    {tr("Half Space")}
                   </span>
                   <span className="absolute right-[34%] top-[46%] hidden translate-x-1/2 rotate-90 text-[8px] font-semibold uppercase tracking-[0.16em] text-[#f4d58a]/35 sm:block">
-                    Half Space
+                    {tr("Half Space")}
                   </span>
                 </div>
               ) : null}
@@ -1324,7 +1331,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                       />
                     </button>
                     {member && <div className={studio.nameplate} title={getMemberDisplayName(member)}>
-                      <span className="sr-only" id={`studio-player-${index}`}>{getMemberDisplayName(member)} · #{member.shirt_number ?? "-"} · Age {age ?? "-"}</span>
+                      <span className="sr-only" id={`studio-player-${index}`}>{getMemberDisplayName(member)} · #{member.shirt_number ?? "-"} {tr("· Age")} {age ?? "-"}</span>
                       <strong>{formatDropdownNickname(member.nickname)}</strong>
                       <span>{position.label}{member.photo_url && member.shirt_number ? ` · #${member.shirt_number}` : ""} · {age ?? "-"}</span>
                     </div>}
@@ -1333,8 +1340,8 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
               })}
             </div></div>
           </section>
-          {desktop && <aside className={studio.context} aria-label="Lineup workspace">
-            <h2 className={studio.panelTitle} id="studio-players"><UsersRound aria-hidden="true" /> Players</h2>
+          {desktop && <aside className={studio.context} aria-label={tr("Lineup workspace")}>
+            <h2 className={studio.panelTitle} id="studio-players"><UsersRound aria-hidden="true" /> {tr("Players")}</h2>
             <section className={studio.panel} aria-labelledby="studio-players" tabIndex={0}
               onKeyDown={e => { if (e.key === "Escape" && activePickerPosition !== null) closePicker(); }}>
               {players}
@@ -1342,10 +1349,10 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
           </aside>}
         </div>
       </div>
-      {openPanel && <StudioSheet key={openPanel} label={openPanel === "players" ? "Player picker" : openPanel === "guide" ? "Formation Guide" : "Pitch tools"}
+      {openPanel && <StudioSheet key={openPanel} label={openPanel === "players" ? tr("Player picker") : openPanel === "guide" ? tr("Formation Guide") : tr("Pitch tools")}
         guideTrigger={openPanel === "guide" ? guideTrigger : undefined} onClose={closePanel}>
-        {openPanel !== "players" && <div className={studio.sheetHeading}><h2>{openPanel === "tools" ? "Pitch tools" : "Formation Guide"}</h2>
-          <button type="button" className={studio.close} aria-label="Close panel" onClick={closePanel}><X size={18} /></button></div>}
+        {openPanel !== "players" && <div className={studio.sheetHeading}><h2>{openPanel === "tools" ? tr("Pitch tools") : tr("Formation Guide")}</h2>
+          <button type="button" className={studio.close} aria-label={tr("Close panel")} onClick={closePanel}><X size={18} /></button></div>}
         {openPanel === "players" ? players : openPanel === "guide" ? guide : tools}
         {openPanel === "players" && ratingUI.overlay}
       </StudioSheet>}
