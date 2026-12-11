@@ -1,0 +1,79 @@
+.page {
+  color: #152c3d;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.wrap { width: 100%; max-width: 80rem; margin-inline: auto; padding-inline: 1rem; }
+.opening { color: #fff; background: #0b2136; border-bottom: 2px solid #bd9950; }
+.introGrid { display: grid; align-items: center; gap: 1.25rem; padding-block: 1.5rem; }
+.copy { min-width: 0; }
+.introGrid:not(.withWall) .copy { margin-inline: auto; text-align: center; }
+.kicker { display: inline-flex; align-items: center; gap: .6rem; color: #e7c882; font-size: .75rem; font-weight: 600; }
+.kicker::before { content: ""; width: 1.75rem; height: 1px; background: currentColor; }
+.copy h1 { margin-top: .45rem; font-size: 2.125rem; font-weight: 700; line-height: 1.25; }
+.motto { margin-top: .25rem; color: #f2d9a3; font: italic 1.35rem/1.3 Georgia, serif; }
+.lead { margin-top: .55rem; max-width: 34rem; color: #e1e8ec; font-size: .95rem; }
+
+.wall { min-width: 0; background: #fffefa; color: #59492f; border-top: 2px solid #c7a35c; padding: .85rem 1rem 1rem; }
+.tier + .tier { margin-top: .9rem; padding-top: .75rem; border-top: 1px solid #e3ded3; }
+.tierLabel { display: flex; align-items: center; justify-content: center; gap: .65rem; font-weight: 600; font-size: .82rem; }
+.tierLabel::before, .tierLabel::after { content: ""; width: 1.6rem; height: 1px; background: #cdbb99; }
+.marks { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .75rem 1.1rem; margin-top: .5rem; }
+.mark { width: 6rem; height: 4rem; max-width: 100%; }
+.tier[data-tier="official"] .mark { width: 7rem; height: 4.75rem; }
+.tier[data-tier="main"] .mark { width: 8.5rem; height: 5.5rem; }
+.tier:only-child .mark:only-child { width: 11rem; height: 6.25rem; }
+.mark a { display: block; width: 100%; height: 100%; }
+.mark img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+
+.heading { font-size: 1.4rem; font-weight: 600; line-height: 1.35; }
+.benefits { padding-block: 1.75rem; }
+.values { display: grid; margin-top: .8rem; gap: .8rem; }
+.values article { display: flex; align-items: flex-start; gap: .7rem; padding-top: .75rem; border-top: 1px solid #d8dfe0; min-width: 0; }
+.values svg { flex: none; margin-top: .12rem; color: #896624; }
+.values h3, .cardTitle h3 { font-size: 1.02rem; font-weight: 600; line-height: 1.3; }
+.values p, .note, .card li { color: #435460; font-size: .925rem; }
+.values p, .note { margin-top: .3rem; }
+
+.offers { background: #f6f5f1; border-block: 1px solid #e1e0d9; padding-block: 1.6rem; }
+.cards { display: grid; gap: .75rem; margin-top: 1.15rem; }
+.card { background: #fff; min-width: 0; border: 1px solid #e0e3df; border-top: 3px solid var(--accent); padding: 1rem; }
+.main { --accent: #97762c; }
+.official { --accent: #314e68; }
+.matchday { --accent: #824858; }
+.community { --accent: #40685f; }
+.cardTitle { display: flex; align-items: baseline; gap: .6rem; }
+.cardTitle span { color: var(--accent); font: italic 1.05rem Georgia, serif; }
+.card ul { margin-top: .7rem; list-style: disc; padding-inline-start: 1.05rem; }
+.card li { padding-inline-start: .1rem; }
+.card li + li { margin-top: .25rem; }
+.card li::marker { color: var(--accent); font-size: .78em; }
+.contact { padding-block: 1.5rem; display: flex; flex-direction: column; align-items: stretch; gap: 1rem; }
+.contact a { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 44px; padding: .65rem 1.2rem; background: #102b41; color: #fff; border: 1px solid #102b41; border-radius: 3px; font-weight: 600; }
+.contact a svg { color: #edcb85; flex: none; }
+.contact a:hover { background: #1e4059; }
+
+@media (min-width: 40rem) {
+  .wrap { padding-inline: 1.5rem; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .contact { flex-direction: row; justify-content: space-between; align-items: center; }
+  .contact a { flex: none; }
+}
+@media (min-width: 48rem) {
+  .introGrid { padding-block: 2rem; gap: 2rem; }
+  .withWall { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); }
+  .copy h1 { font-size: 2.8rem; }
+  .motto { font-size: 1.55rem; }
+  .wall { padding: 1rem 1.5rem 1.25rem; }
+  .tier:only-child .mark:only-child { height: 8rem; }
+  .heading { font-size: 1.55rem; }
+  .values { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+  .benefits, .offers { padding-block: 2rem; }
+}
+@media (min-width: 64rem) {
+  .wrap { padding-inline: 2.5rem; }
+  .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+  .card { padding: 1.1rem; }
+  .values { gap: 2rem; }
+}

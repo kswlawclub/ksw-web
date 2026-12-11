@@ -1,5 +1,6 @@
-import Link from "next/link";
-import { PublicPageHeader } from "@/components/public-page-header";
+import { Flag, Mail, Megaphone, UsersRound } from "lucide-react";
+import Image from "next/image";
+import atelier from "./partners.module.css";
 import styles from "@/components/public-signature.module.css";
 import { AnalyticsSponsorLink } from "@/components/analytics-sponsor-link";
 import { getSupabase } from "@/lib/supabase";
@@ -18,24 +19,18 @@ type Sponsor = {
 };
 
 const valueCards = [
-  [
-    "Brand Visibility",
-    "โลโก้และแบรนด์ของท่านปรากฏบนเว็บไซต์ทางการ สื่อกิจกรรม และพื้นที่ประชาสัมพันธ์ของทีม",
-  ],
-  [
-    "Legal Community Network",
-    "เข้าถึงเครือข่ายนักกฎหมาย ผู้บริหาร ผู้ประกอบการ และผู้สนับสนุนในแวดวงวิชาชีพ",
-  ],
-  [
-    "Matchday & Community Presence",
-    "เชื่อมแบรนด์เข้ากับกิจกรรมการแข่งขัน การพบปะ และกิจกรรมเพื่อสังคมของชมรม",
-  ],
+  { icon: Megaphone, title: "Brand Visibility",
+    body: "โลโก้และแบรนด์ของท่านปรากฏบนเว็บไซต์ทางการ สื่อกิจกรรม และพื้นที่ประชาสัมพันธ์ของทีม" },
+  { icon: UsersRound, title: "Legal Community Network",
+    body: "เข้าถึงเครือข่ายนักกฎหมาย ผู้บริหาร ผู้ประกอบการ และผู้สนับสนุนในแวดวงวิชาชีพ" },
+  { icon: Flag, title: "Matchday & Community Presence",
+    body: "เชื่อมแบรนด์เข้ากับกิจกรรมการแข่งขัน การพบปะ และกิจกรรมเพื่อสังคมของชมรม" },
 ];
 
 const tiers = [
   {
     name: "Main Partner",
-    accent: "from-[#d8ad45] to-[#f4d58a]",
+    accent: atelier.main,
     benefits: [
       "ตำแหน่งโลโก้เด่นที่สุด",
       "พื้นที่ผู้สนับสนุนขนาดใหญ่ที่สุด",
@@ -46,7 +41,7 @@ const tiers = [
   },
   {
     name: "Official Partner",
-    accent: "from-[#9b1c1f] to-[#d8ad45]",
+    accent: atelier.official,
     benefits: [
       "แสดงโลโก้บน Sponsor Wall",
       "ปรากฏบนหน้า Gallery และหน้ากิจกรรม",
@@ -56,7 +51,7 @@ const tiers = [
   },
   {
     name: "Matchday Partner",
-    accent: "from-[#0b2745] to-[#d8ad45]",
+    accent: atelier.matchday,
     benefits: [
       "ปรากฏในคอนเทนต์วันแข่งขัน",
       "กล่าวถึงในโพสต์โปรแกรมและผลการแข่งขัน",
@@ -66,7 +61,7 @@ const tiers = [
   },
   {
     name: "Community Supporter",
-    accent: "from-slate-500 to-[#d8ad45]",
+    accent: atelier.community,
     benefits: [
       "พื้นที่แสดงโลโก้ผู้สนับสนุน",
       "ได้รับการกล่าวถึงในกิจกรรมชุมชน",
@@ -193,173 +188,85 @@ async function loadSponsors() {
 }
 
 export default async function PartnersPage() {
-  const sponsors = await loadSponsors();
-  const sponsorGroups = groupSponsorsByTier(sponsors);
-  const sponsorSections = [
-    {
-      key: "main",
-      label: "Main Partner",
-      items: sponsorSlots(sponsorGroups.main, 3),
-      logoSlotSize: "h-24 w-full max-w-48 sm:h-28 sm:max-w-64 lg:h-32 lg:max-w-72",
-      wrapperClass: "mx-auto grid w-full grid-cols-2 place-items-center gap-x-6 gap-y-4 lg:grid-cols-3",
-    },
-    {
-      key: "official",
-      label: "Official Partner",
-      items: sponsorSlots(sponsorGroups.official, 6),
-      logoSlotSize: "h-16 w-full max-w-32 sm:h-20 sm:max-w-40 lg:h-24 lg:max-w-44",
-      wrapperClass: "mx-auto grid w-full grid-cols-2 place-items-center gap-x-6 gap-y-4 lg:grid-cols-3",
-    },
-    {
-      key: "supporter",
-      label: "Supporter",
-      items: sponsorSlots(sponsorGroups.supporter, 9),
-      logoSlotSize: "h-14 w-full max-w-28 sm:h-16 sm:max-w-32 lg:h-[72px] lg:max-w-36",
-      wrapperClass: "mx-auto grid w-full grid-cols-2 place-items-center gap-x-5 gap-y-4 lg:grid-cols-3",
-    },
-  ].map((section) => ({
-    ...section,
-    items: section.items.filter((sponsor): sponsor is Sponsor & { logo_url: string } =>
-      sponsor?.is_active === true && typeof sponsor.logo_url === "string" && sponsor.logo_url.trim() !== "",
+  const sponsorGroups = groupSponsorsByTier(await loadSponsors());
+  const wall = [
+    { label: "Main Partner", group: "main", slots: 3 },
+    { label: "Official Partner", group: "official", slots: 6 },
+    { label: "Supporter", group: "supporter", slots: 9 },
+  ] as const;
+  const sections = wall.map(({ label, group, slots }) => ({
+    label, group,
+    items: sponsorSlots(sponsorGroups[group], slots).filter((s): s is Sponsor & { logo_url: string } =>
+      s?.is_active === true && typeof s.logo_url === "string" && s.logo_url.trim() !== "",
     ),
-  })).filter((section) => section.items.length > 0);
+  })).filter(({ items }) => items.length > 0);
 
   return (
-    <main className={`${styles.surface} min-h-screen overflow-x-hidden bg-[#faf9f5] text-[#13283a]`}>
-      <PublicPageHeader eyebrow="KSW PARTNERSHIP" title="พันธมิตรของชมรม" description="ร่วมสนับสนุนชมรมทนายความคลองสามวาและชุมชนฟุตบอลนักกฎหมาย" />
+    <main className={`${styles.surface} ${atelier.page}`} lang="th">
+      <header className={atelier.opening}>
+        <div className={`${atelier.wrap} ${atelier.introGrid} ${sections.length ? atelier.withWall : ""}`}>
+          <div className={atelier.copy}>
+            <p className={atelier.kicker} lang="en">KSW PARTNERSHIP</p>
+            <h1>พันธมิตรของชมรม</h1>
+            <p className={atelier.motto} lang="en">Stronger together.</p>
+            <p className={atelier.lead}>ร่วมสนับสนุนชมรมทนายความคลองสามวาและชุมชนฟุตบอลนักกฎหมาย</p>
+          </div>
+          {sections.length > 0 && <section aria-label="พันธมิตรปัจจุบัน" className={atelier.wall}>
+            {sections.map(({ group, label, items }) => (
+              <div className={atelier.tier} data-tier={group} key={group}>
+                <h2 className={atelier.tierLabel} lang="en">{label}</h2>
+                <ul className={atelier.marks}>
+                  {items.map((sponsor, index) => {
+                    const name = sponsor.name ?? "KSW partner";
+                    const mark = <Image src={sponsor.logo_url} alt={`${name} logo`} width={176} height={128}
+                      unoptimized className="ksw-sponsor-logo-fit" />;
+                    return <li key={sponsor.id ?? `${group}-${index}`} className={atelier.mark}>
+                      {sponsor.website_url ? (
+                        <AnalyticsSponsorLink aria-label={`Visit ${name} website`} lang="en"
+                          href={sponsor.website_url} sponsorId={sponsor.id ?? ""}
+                          target="_blank" rel="noopener noreferrer">{mark}</AnalyticsSponsorLink>
+                      ) : mark}
+                    </li>;
+                  })}
+                </ul>
+              </div>
+            ))}
+          </section>}
+        </div>
+      </header>
 
-      <section className="mx-auto grid w-full max-w-7xl gap-5 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:px-10">
-        <div>
-          <h2 className="text-xl font-semibold text-[#13283a]">Why Partner With KSW</h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          {valueCards.map(([title, body]) => (
-            <article
-              className="border-t border-[#c9b68d] py-3"
-              key={title}
-            >
-              <h3 className="font-semibold text-[#13283a]">{title}</h3>
-              <p className="mt-1 text-sm leading-relaxed text-slate-600">{body}</p>
+      <section className={`${atelier.wrap} ${atelier.benefits}`} aria-labelledby="partner-benefits">
+        <h2 className={atelier.heading} id="partner-benefits">ประโยชน์ของการเป็นพันธมิตร</h2>
+        <div className={atelier.values}>
+          {valueCards.map(({ title, body, icon: Icon }) => (
+            <article key={title}>
+              <Icon size={21} strokeWidth={1.6} aria-hidden="true" />
+              <div><h3 lang="en">{title}</h3><p>{body}</p></div>
             </article>
           ))}
-          </div>
         </div>
-        <img alt="KSW L.C. team" className="aspect-video w-full rounded-md object-cover" src="/images/ksw-highlights/hero-team-main.jpg" />
       </section>
 
-      <section className="bg-[#f6f2ea]">
-        <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
-          <h2 className="text-2xl font-semibold text-[#061426]">Partnership Opportunities</h2>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-700">
-            Select a partnership level that fits your brand presence across club media,
-            matchdays, and legal community activities. Prices are discussed privately.
-          </p>
-          <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {tiers.map((tier) => (
-              <article
-                className="rounded-md border border-slate-200 bg-white p-4"
-                key={tier.name}
-              >
-                <div className={`mb-4 h-0.5 w-12 rounded-full bg-gradient-to-r ${tier.accent}`} />
-                <h3 className="text-xl font-semibold text-[#061426]">{tier.name}</h3>
-                <ul className="mt-5 space-y-3">
-                  {tier.benefits.map((benefit) => (
-                    <li className="flex gap-2 text-sm font-semibold text-slate-700" key={benefit}>
-                      <span className="mt-1 size-1.5 shrink-0 rounded-full bg-[#d8ad45]" />
-                      {benefit}
-                    </li>
-                  ))}
-                </ul>
+      <section className={atelier.offers} aria-labelledby="opportunity-heading">
+        <div className={atelier.wrap}>
+          <h2 id="opportunity-heading" className={atelier.heading}>รูปแบบความร่วมมือ</h2>
+          <p className={atelier.note}>เลือกแนวทางการสนับสนุนที่เหมาะกับองค์กรของท่าน โดยพูดคุยเรื่องราคาเป็นการส่วนตัว</p>
+          <div className={atelier.cards}>
+            {tiers.map((tier, index) => (
+              <article className={`${atelier.card} ${tier.accent}`} key={tier.name}>
+                <div className={atelier.cardTitle}><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                  <h3 lang="en">{tier.name}</h3></div>
+                <ul>{tier.benefits.map(benefit => <li key={benefit}>{benefit}</li>)}</ul>
               </article>
             ))}
           </div>
         </div>
       </section>
 
-      {sponsorSections.length > 0 && <section className="bg-[#0b2136]">
-        <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-          <h2 className="text-3xl font-semibold text-white">Sponsor Wall</h2>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300">
-            พื้นที่แสดงโลโก้ผู้สนับสนุนของชมรม แบ่งระดับการมองเห็นตามรูปแบบความร่วมมือ
-          </p>
-          <div className="mt-10 rounded-[24px] border border-white/60 bg-[#fafafa] p-6 shadow-xl shadow-black/15 sm:p-8 lg:p-10">
-          <div className="space-y-9">
-            {sponsorSections.map((section) => (
-              <div key={section.key}>
-                <p className="mb-4 text-center text-[10px] font-semibold uppercase tracking-[0.24em] text-[#061426]/60">
-                  {section.label}
-                </p>
-                <div className={section.wrapperClass}>
-                  {section.items.map((sponsor, index) => {
-                    const name = sponsor.name ?? "KSW partner";
-                    const logoUrl = sponsor.logo_url;
-                    const websiteUrl = sponsor.website_url;
-                    const sponsorMark = (
-                      <div
-                        className={`flex ${section.logoSlotSize} items-center justify-center text-center transition duration-300 hover:scale-[1.04]`}
-                      >
-                        <img alt={`${name} logo`} className="ksw-sponsor-logo-fit" src={logoUrl} />
-                      </div>
-                    );
-
-                    return websiteUrl ? (
-                      <AnalyticsSponsorLink
-                        aria-label={`Visit ${name} website`}
-                        className="cursor-pointer"
-                        href={websiteUrl}
-                        key={sponsor?.id ?? `${section.key}-${index}`}
-                        rel="noopener noreferrer"
-                        sponsorId={sponsor?.id ?? ""}
-                        target="_blank"
-                      >
-                        {sponsorMark}
-                      </AnalyticsSponsorLink>
-                    ) : (
-                      <div key={sponsor?.id ?? `${section.key}-${index}`}>
-                        {sponsorMark}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-          </div>
-        </div>
-      </section>}
-
-      <section className="bg-[#f6f2ea]">
-        <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-          <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-2xl shadow-slate-900/10 sm:p-8">
-            <h2 className="text-3xl font-semibold text-[#061426]">
-              ร่วมเป็นส่วนหนึ่งของ KSW L.C.
-            </h2>
-            <p className="mt-4 max-w-3xl text-base leading-8 text-slate-700">
-              หากท่านหรือองค์กรของท่านต้องการสนับสนุนกิจกรรมของชมรม สามารถติดต่อทีมงาน KSW
-              เพื่อหารือรูปแบบความร่วมมือที่เหมาะสม
-            </p>
-            <a
-              className="mt-7 inline-flex rounded-md bg-[#061426] px-5 py-3 text-sm font-semibold text-[#f4d58a] transition-colors hover:bg-[#0b2745]"
-              href="mailto:kswlawclub@gmail.com"
-            >
-              Email KSW
-            </a>
-            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-              <Link
-                className="inline-flex items-center justify-center rounded-md border border-[#061426]/20 px-5 py-3 text-sm font-semibold text-[#061426] transition-colors hover:bg-slate-100"
-                href="/team"
-              >
-                Meet The Team
-              </Link>
-              <Link
-                className="inline-flex items-center justify-center rounded-md border border-[#061426]/20 px-5 py-3 text-sm font-semibold text-[#061426] transition-colors hover:bg-slate-100"
-                href="/gallery"
-              >
-                View Gallery
-              </Link>
-            </div>
-            <p className="mt-3 text-sm font-bold text-slate-700">kswlawclub@gmail.com</p>
-          </div>
-        </div>
+      <section aria-labelledby="partner-contact" className={`${atelier.wrap} ${atelier.contact}`}>
+        <div><h2 id="partner-contact" className={atelier.heading}>ร่วมเป็นส่วนหนึ่งของ KSW L.C.</h2>
+          <p className={atelier.note}>ติดต่อทีมงาน KSW เพื่อหารือรูปแบบความร่วมมือที่เหมาะสม</p></div>
+        <a href="mailto:kswlawclub@gmail.com"><Mail size={18} aria-hidden="true" />ติดต่อ KSW ทางอีเมล</a>
       </section>
     </main>
   );
