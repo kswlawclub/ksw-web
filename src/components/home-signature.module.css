@@ -206,7 +206,7 @@
 
 @media (min-width: 82rem) {
   .heroInner { margin-inline-start: max(1.25rem, calc(5% - 3rem)); }
-  .signature { max-width: 43rem; column-gap: .5rem; }
+  .signature { max-width: 43.75rem; column-gap: 1.25rem; }
   .signature img {
     width: 15.625rem;
     height: 15.625rem;
