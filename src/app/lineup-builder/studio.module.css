@@ -15,16 +15,18 @@
 .selectors { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap: .6rem; margin-top: .45rem; }
 .selectors label { min-width: 0; color: #445661; font-size: .8rem; font-weight: 600; }
 .selectors select { display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: .2rem; padding: .35rem .45rem; background: #f7f9f9; color: #123047; border: 1px solid #bcc9cc; border-radius: 4px; font-size: .93rem; text-overflow: ellipsis; }
-.mobileTools, .commands, .switches { display: grid; gap: .4rem; }
-.mobileTools { grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: .55rem; }
-.mobileTools button, .commands button, .switches button, .roleToggle { display: flex; align-items: center; gap: .5rem; min-height: 44px; padding: .35rem .65rem; border: 1px solid #c8d2d4; border-radius: 4px; font-weight: 600; font-size: .84rem; }
-.mobileTools button { justify-content: center; }
+.toolBar, .commands, .switches { display: grid; gap: .4rem; }
+.toolBar { grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: .55rem; }
+.toolBar button, .commands button, .switches button, .roleToggle { display: flex; align-items: center; gap: .5rem; min-height: 44px; padding: .35rem .65rem; border: 1px solid #c8d2d4; border-radius: 4px; font-weight: 600; font-size: .84rem; }
+.toolBar button { justify-content: center; }
+.toolBar button:disabled { opacity: .55; }
 .setup button:hover { background: #f0f5f4; }
-.commands button svg, .switches button svg, .mobileTools button svg, .tabs svg { width: 1rem; height: 1rem; flex: none; }
+.commands button svg, .switches button svg, .toolBar button svg, .panelTitle svg { width: 1rem; height: 1rem; flex: none; }
 .switches, .legend, .commands { border-top: 1px solid #d6dddd; padding-top: .85rem; margin-top: .85rem; }
 .switches button { border: none; padding-inline: 0; }
-.switches button span { margin-left: auto; padding: .12rem .55rem; border-radius: 3px; font-size: .76rem; background: #e5eaec; color: #405462; }
-.switches button[aria-pressed=true] span { background: #dbece5; color: #20503b; }
+.switches button span { margin-left: auto; min-width: 3rem; padding: .16rem .55rem; border: 1px solid #ffffff73; border-radius: 3px; font-size: .8rem; text-align: center; color: white; }
+.switches button[aria-pressed=false] span { background: #a12c3d; }
+.switches button[aria-pressed=true] span { background: #156843; }
 .legend h3 { color: #4c6068; font-size: .8rem; font-weight: 600; }
 .legend ul { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .4rem; margin-top: .5rem; }
 .legend li { display: flex; align-items: center; gap: .35rem; font-size: .76rem; }
@@ -47,9 +49,7 @@
 .nameplate span { display: block; white-space: nowrap; font-size: .61rem; color: #f1d38d; }
 .context, .sheet { color: #f2f5f6; background: #10283b; }
 .context { display: flex; flex-direction: column; min-height: 0; border-radius: 4px; }
-.tabs { display: grid; grid-template-columns: .8fr 1.2fr; border-bottom: 1px solid #425665; }
-.tabs button { display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 45px; border-bottom: 2px solid transparent; font-size: .875rem; color: #c4d1da; }
-.tabs [aria-selected=true] { color: #f4d58a; border-color: #d8ad45; }
+.panelTitle { display: flex; align-items: center; gap: .55rem; padding: .65rem .85rem; border-bottom: 1px solid #425665; color: #f4d58a; font-size: 1rem; font-weight: 600; }
 .panel { flex: 1; min-height: 0; overflow-y: auto; padding: .85rem; scrollbar-color: #6e8288 transparent; }
 .guide h3, .squad h3, .sheetHeading h2 { font-size: 1.05rem; font-weight: 600; }
 .guide h4 { font-size: .86rem; color: #ebcc8a; margin: .9rem 0 .25rem; font-weight: 600; }
@@ -68,6 +68,9 @@
 .sheet::backdrop { background: #071522aa; }
 :global(body):has(.sheet[open]) { overflow: hidden; }
 .sheetHeading { justify-content: space-between; }
+.sheet[data-guide][open] { display: flex; flex-direction: column; overflow: hidden; }
+.sheet[data-guide] .sheetHeading { flex: none; padding-bottom: .6rem; border-bottom: 1px solid #526573; color: #f4d58a; }
+.sheet[data-guide] .guide { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .8rem .35rem .35rem; }
 .sheet .commands button, .sheet .switches, .sheet .legend, .sheet .commands { border-color: #435768; }
 .sheet .commands button:last-child { color: #ffc1bd; }
 .sheet .legend h3 { color: #cad8dc; }
@@ -84,14 +87,28 @@
   .sheet { width: 22.5rem; margin-right: .75rem; }
 }
 @media (min-width: 64rem) {
-  .workspace { padding: .85rem 1.5rem 1.1rem; }
-  .title { height: 2.65rem; margin-bottom: .75rem; }
-  .grid { grid-template-columns: minmax(12.5rem,.72fr) minmax(0,1.62fr) minmax(17rem,1fr); height: max(33rem,calc(100dvh - 9.8rem)); gap: .85rem; }
-  .setup { overflow-y: auto; }
+  /* Only the setup column needs a studio title. The pitch spans both rows. */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(14rem,.74fr) minmax(0,1.75fr) minmax(17rem,.96fr);
+    grid-template-rows: auto minmax(0,1fr);
+    grid-template-areas: "title field players" "setup field players";
+    gap: .45rem .65rem; padding: .375rem 1rem; max-width: 81rem;
+    height: max(41rem,calc(100dvh - 4.0625rem));
+  }
+  .grid { display: contents; }
+  .title { grid-area: title; align-items: flex-start; flex-direction: column; gap: .2rem; margin: 0; }
+  .title h1 { font-size: 1.16rem; }
+  .status { padding-left: 2.75rem; }
+  .setup { grid-area: setup; padding: .7rem; overflow-y: auto; }
+  .toolBar { grid-template-columns: 1fr; }
+  .context { grid-area: players; }
   .selectors { grid-template-columns: 1fr; }
   .switches, .legend, .commands { margin-top: .5rem; padding-top: .5rem; }
   .switches { gap: 0; }
-  .field { display: grid; grid-template-rows: 2.25rem minmax(0,1fr); padding: .65rem; }
+  .field { grid-area: field; display: grid; grid-template-rows: 1.8rem minmax(0,1fr); padding: .25rem; }
+  .fixture { padding: 0 .35rem .2rem; }
   .pitchStage { container-type: size; }
   .pitch { width: min(100cqw,75cqh); }
+  .sheet[data-guide] { inset: 0; margin: auto; width: min(36rem,calc(100vw - 3rem)); max-height: min(74dvh,42rem); padding: 1rem 1.2rem; border-radius: 8px; border-top: 2px solid #c6a35d; }
 }

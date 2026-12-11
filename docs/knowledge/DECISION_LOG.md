@@ -1,5 +1,7 @@
 # Decision log
 
+11 Dec 2026: [#74 Owner UAT correction](https://github.com/kswlawclub/ksw-web/issues/74#issuecomment-7625125066) gives the pitch more actual height without scaling the markers or changing formation coordinates. The right column is for players only. Use one Formation Guide button and one native modal: centered on desktop, bottom sheet on mobile. Opening the guide must not reset selection, drag coordinates or list scroll. Binary tool states use explicit ON/OFF text and green/red badges; age colors stay independent.
+
 11 Dec 2026: After acceptance of Partners #71, [#74](https://github.com/kswlawclub/ksw-web/issues/74) adopts one Tactical Studio workspace and keeps one in-memory selection model. Available desktop height limits the pitch without changing its 3:4 aspect or formation coordinates. The player picker is non-modal beside the pitch on desktop and a native sheet on smaller screens; rating activation still follows actual input type. Short windows and mobile scroll naturally rather than shrinking targets or hiding tools. No new service, stored lineup or member-data change.
 
 11 Dec 2026: [#71 UAT refinement](https://github.com/kswlawclub/ksw-web/issues/71#issuecomment-7616482337) supersedes only the benefit-pillar copy and opportunity card presentation from #72. Use the approved bilingual titles and positioning lines; distinguish Main Partner in navy/gold without implying new entitlements. Preserve all 17 tier benefits, the original Sponsor Wall and contact workflow. Owner acceptance remains separate.

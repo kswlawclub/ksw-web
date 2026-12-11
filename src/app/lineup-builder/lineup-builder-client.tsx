@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type ReactNode, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, type ReactNode, type RefObject, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getMemberDisplayName, getMemberNickname, type MembershipType } from "@/lib/club-members";
 import { BookOpen, Check, ClipboardList, Info, Layers, Move, RotateCcw, Settings2, Shirt, UsersRound, UserMinus, X } from "lucide-react";
 import Image from "next/image";
@@ -775,14 +775,20 @@ function subscribeDesktop(notify: () => void) {
   return () => media.removeEventListener("change", notify);
 }
 
-function StudioSheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+function StudioSheet({ label, onClose, children, guideTrigger }: {
+  label: string; onClose: () => void; children: ReactNode; guideTrigger?: RefObject<HTMLButtonElement | null>;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current!;
+    const opener = guideTrigger?.current;
     dialog.showModal();
-    return () => dialog.close();
-  }, []);
-  return <dialog className={studio.sheet} ref={ref} aria-label={label}
+    return () => {
+      dialog.close();
+      opener?.focus({ preventScroll: true });
+    };
+  }, [guideTrigger]);
+  return <dialog className={studio.sheet} data-guide={guideTrigger ? true : undefined} ref={ref} aria-label={label}
     onCancel={event => { event.preventDefault(); onClose(); }}
     onClick={event => {
       if (event.target !== event.currentTarget) return;
@@ -800,7 +806,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
   const [movePositionsMode, setMovePositionsMode] = useState(false);
   const [tacticalZonesEnabled, setTacticalZonesEnabled] = useState(true);
   const desktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(desktopQuery).matches, () => false);
-  const [tab, setTab] = useState<"players" | "guide">("players");
+  const guideTrigger = useRef<HTMLButtonElement>(null);
   const [surface, setSurface] = useState<"tools" | "players" | "guide" | null>(null);
   const [draggingPosition, setDraggingPosition] = useState<number | null>(null);
   const [recentlyChangedPosition, setRecentlyChangedPosition] = useState<number | null>(null);
@@ -934,7 +940,6 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
     }
 
     if (activePickerPosition !== positionIndex) setMobileRoleGuideExpanded(false);
-    setTab("players");
     setSurface("players");
     setActivePickerPosition(positionIndex);
   }
@@ -1098,11 +1103,11 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
   const tools = <>
     <div className={studio.switches}>
       <button type="button" aria-pressed={tacticalZonesEnabled} onClick={() => setTacticalZonesEnabled(v => !v)}>
-        <Layers /> Tactical Zones <span>{tacticalZonesEnabled ? "On" : "Off"}</span>
+        <Layers /> Tactical Zones <span>{tacticalZonesEnabled ? "ON" : "OFF"}</span>
       </button>
       <button type="button" aria-pressed={movePositionsMode} onClick={() => {
         ratingUI.dismiss(); setMovePositionsMode(v => !v); setActivePickerPosition(null); setDraggingPosition(null);
-      }}><Move /> Move Positions <span>{movePositionsMode ? "On" : "Off"}</span></button>
+      }}><Move /> Move Positions <span>{movePositionsMode ? "ON" : "OFF"}</span></button>
     </div>
     <div className={studio.legend}>
       <h3>Age legend</h3>
@@ -1144,9 +1149,16 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
     })}</ol>
   </div>;
 
-  const mobilePanel = !desktop && surface && (surface !== "players" || activePickerPosition !== null) ? surface : null;
-  function switchTab(next: "players" | "guide") {
-    ratingUI.dismiss(); setTab(next); setSurface(next);
+  const openPanel = surface === "guide" ? "guide" :
+    !desktop && (surface === "tools" || (surface === "players" && activePickerPosition !== null)) ? surface : null;
+  function openGuide() {
+    if (draggingPosition !== null) return;
+    ratingUI.dismiss();
+    setSurface("guide");
+  }
+  function closePanel() {
+    if (openPanel === "players") setActivePickerPosition(null);
+    setSurface(desktop && openPanel === "guide" && activePickerPosition !== null ? "players" : null);
   }
 
   return (
@@ -1167,10 +1179,12 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                 {formationOptions.map(option => <option key={option}>{option}</option>)}
               </select></label>
             </div>
-            {desktop ? tools : <div className={studio.mobileTools}>
-              <button type="button" onClick={() => setSurface("tools")}><Settings2 /> Tools</button>
-              <button type="button" onClick={() => switchTab("guide")}><BookOpen /> Formation Guide</button>
-            </div>}
+            <div className={studio.toolBar}>
+              {!desktop && <button type="button" onClick={() => setSurface("tools")}><Settings2 /> Tools</button>}
+              <button type="button" ref={guideTrigger} aria-haspopup="dialog" disabled={draggingPosition !== null}
+                onClick={openGuide}><BookOpen aria-hidden="true" /> Formation Guide</button>
+            </div>
+            {desktop && tools}
           </section>
           <section className={studio.field} aria-label="Tactical pitch">
             <div className={studio.fixture}>
@@ -1320,30 +1334,22 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
             </div></div>
           </section>
           {desktop && <aside className={studio.context} aria-label="Lineup workspace">
-            <div className={studio.tabs} role="tablist" aria-label="Lineup information">
-              {(["players", "guide"] as const).map(key => <button type="button" role="tab" key={key}
-                id={`studio-tab-${key}`} aria-controls="studio-panel" aria-selected={tab === key} tabIndex={tab === key ? 0 : -1}
-                onClick={() => switchTab(key)} onKeyDown={e => {
-                  if (!["ArrowLeft","ArrowRight","Home","End"].includes(e.key)) return;
-                  e.preventDefault(); const next = e.key === "Home" ? "players" : e.key === "End" ? "guide" : key === "players" ? "guide" : "players";
-                  switchTab(next); document.getElementById(`studio-tab-${next}`)?.focus();
-                }}>{key === "players" ? <><UsersRound /> Players</> : <><BookOpen /> Formation Guide</>}</button>)}
-            </div>
-            <div className={studio.panel} role="tabpanel" id="studio-panel" aria-labelledby={`studio-tab-${tab}`} tabIndex={0}
-              onKeyDown={e => { if (e.key === "Escape" && tab === "players" && activePickerPosition !== null) closePicker(); }}>
-              {tab === "guide" ? guide : players}
-            </div>
+            <h2 className={studio.panelTitle} id="studio-players"><UsersRound aria-hidden="true" /> Players</h2>
+            <section className={studio.panel} aria-labelledby="studio-players" tabIndex={0}
+              onKeyDown={e => { if (e.key === "Escape" && activePickerPosition !== null) closePicker(); }}>
+              {players}
+            </section>
           </aside>}
         </div>
       </div>
-      {mobilePanel && <StudioSheet label={mobilePanel === "players" ? "Player picker" : mobilePanel === "guide" ? "Formation Guide" : "Pitch tools"}
-        onClose={() => { setSurface(null); if (mobilePanel === "players") setActivePickerPosition(null); }}>
-        {mobilePanel !== "players" && <div className={studio.sheetHeading}><h2>{mobilePanel === "tools" ? "Pitch tools" : "Formation Guide"}</h2>
-          <button type="button" className={studio.close} aria-label="Close panel" onClick={() => setSurface(null)}><X size={18} /></button></div>}
-        {mobilePanel === "players" ? players : mobilePanel === "guide" ? guide : tools}
-        {ratingUI.overlay}
+      {openPanel && <StudioSheet key={openPanel} label={openPanel === "players" ? "Player picker" : openPanel === "guide" ? "Formation Guide" : "Pitch tools"}
+        guideTrigger={openPanel === "guide" ? guideTrigger : undefined} onClose={closePanel}>
+        {openPanel !== "players" && <div className={studio.sheetHeading}><h2>{openPanel === "tools" ? "Pitch tools" : "Formation Guide"}</h2>
+          <button type="button" className={studio.close} aria-label="Close panel" onClick={closePanel}><X size={18} /></button></div>}
+        {openPanel === "players" ? players : openPanel === "guide" ? guide : tools}
+        {openPanel === "players" && ratingUI.overlay}
       </StudioSheet>}
-      {!mobilePanel && ratingUI.overlay}
+      {!openPanel && ratingUI.overlay}
 
       <style jsx>{`
         .lineup-premium-pitch {

@@ -53,7 +53,7 @@ async function isolate(context) {
   });
 }
 const visit = page => page.goto(base + "/lineup-builder", {waitUntil:"networkidle"});
-const pickerFor = (page,width,slot) => page.getByRole(width>=1024?"tabpanel":"dialog")
+const pickerFor = (page,width,slot) => page.getByRole(width>=1024?"region":"dialog", {name:width>=1024?"Players":"Player picker",exact:true})
   .filter({has:page.getByRole("heading",{name:"Select Player for "+slot,exact:true})});
 let browser;
 try {
@@ -295,6 +295,8 @@ async function verifyWorkspace(browser) {
       const orig=await coord();
       assert(Math.abs(initial.width/initial.height-.75)<.004);
       if(desktop&&!short){
+        const previous = width === 1280 ? [379.80,506.39] : [514.80,686.39];
+        assert(initial.width > previous[0] && initial.height > previous[1]);
         assert(initial.y+initial.height<=height);
         const control=await p.getByRole("button",{name:"Clear Players"}).boundingBox();
         const setup=await p.getByRole("region",{name:"Match Setup"}).boundingBox();
@@ -320,19 +322,44 @@ async function verifyWorkspace(browser) {
             return hit.width>=44&&hit.height>=44&&r.left>=b.left&&r.right<=b.right&&r.top>=b.top&&r.bottom<=b.bottom;})};});
       assert(geom.fit);assert.equal(geom.overflow,0);
       if(desktop&&!short)assert.deepEqual(await pos(),initial);
+      const opener=p.getByRole("button",{name:"Formation Guide",exact:true});
+      const guide=p.getByRole("dialog",{name:"Formation Guide",exact:true});
+      async function readGuide(stage){
+        await opener.scrollIntoViewIfNeeded();
+        const before=await p.evaluate(()=>scrollY);
+        await click(opener);
+        await guide.waitFor();
+        assert(await guide.evaluate(el=>el.matches(":modal")));
+        assert.equal(await p.locator("dialog[open]").count(),1);
+        assert.equal(await p.locator("[data-lineup-rating-overlay]").count(),0);
+        await guide.getByRole("heading",{name:"จุดที่ต้องระวัง",exact:true}).waitFor();
+        assert(await guide.locator('a[target="_blank"][rel="noopener noreferrer"]').count());
+        await assertFits(p,guide);
+        const rect=await guide.boundingBox();
+        if(desktop){
+          assert(Math.abs(rect.x+rect.width/2-width/2)<2 && Math.abs(rect.y+rect.height/2-height/2)<2);
+        }else assert(Math.abs(rect.y+rect.height-height)<2);
+        if(stage)await pic(stage);
+        const body=guide.locator("h3").locator("..");
+        assert(await body.evaluate(el=>{el.scrollTop=el.scrollHeight;return el.scrollHeight<=el.clientHeight+1||el.scrollTop>0;}));
+        await p.keyboard.press("Tab");
+        assert(await guide.evaluate(el=>el.contains(document.activeElement)));
+        if(stage)await p.keyboard.press("Escape");else await click(guide.getByRole("button",{name:"Close panel"}));
+        await guide.waitFor({state:"detached"});
+        assert(await opener.evaluate(el=>el===document.activeElement));
+        assert.equal(await p.evaluate(()=>scrollY),before);
+      }
       if(desktop){
-        const g=p.getByRole("tab",{name:"Formation Guide"});await g.click();
-        const panel=p.getByRole("tabpanel");
-        await panel.getByText("จุดที่ต้องระวัง",{exact:true}).waitFor();
-        assert(await panel.locator('a[target="_blank"][rel="noopener noreferrer"]').count());
-        await panel.locator("a").last().scrollIntoViewIfNeeded();
-        assert(await panel.evaluate(el=>{el.scrollTop=el.scrollHeight;return el.scrollHeight<=el.clientHeight+1||el.scrollTop>0;}));
-        if(!short){assert.deepEqual(await pos(),initial);assert.equal(await p.evaluate(()=>window.scrollY),0);}
-        await g.focus();await p.keyboard.press("ArrowLeft");assert.equal(await p.getByRole("tab",{name:"Players"}).getAttribute("aria-selected"),"true");
+        const panel=p.getByRole("region",{name:"Players",exact:true});
         await markers.first().click();await markers.last().click();
         assert.equal(await p.locator(".lineup-picker-scroll").count(),1);assert.equal(await p.locator("dialog[open]").count(),0);
         assert.equal(await panel.locator(".lineup-picker-scroll").evaluate(el=>el.scrollHeight>el.clientHeight),true);
         await p.mouse.move(0,0);await pic("picker");
+        const list=panel.locator(".lineup-picker-scroll");
+        const scroll=await list.evaluate(el=>el.scrollTop=60);
+        await readGuide("guide");
+        assert.equal(await list.evaluate(el=>el.scrollTop),scroll);
+        if(!short){assert.deepEqual(await pos(),initial);assert.equal(await p.evaluate(()=>window.scrollY),0);}
         if(width===1280){
           await p.setViewportSize({width:390,height:844});
           await p.getByRole("dialog",{name:"Player picker"}).waitFor();assert.equal(await p.locator(".lineup-picker-scroll").count(),1);
@@ -341,17 +368,24 @@ async function verifyWorkspace(browser) {
         }
         await p.keyboard.press("Escape");
       }else{
-        await click(p.getByRole("button",{name:"Formation Guide"}));const guide=p.getByRole("dialog",{name:"Formation Guide"});
-        assert(await guide.locator("a").count());await p.keyboard.press("Escape");await guide.waitFor({state:"detached"});
+        await readGuide("guide");
         await click(p.getByRole("button",{name:"Tools",exact:true}));
       }
-      const zones=p.getByRole("button",{name:/Tactical Zones/});await click(zones);assert.equal(await zones.getAttribute("aria-pressed"),"false");
-      const move=p.getByRole("button",{name:/Move Positions/});await click(move);
+      const zones=p.getByRole("button",{name:/Tactical Zones/}),move=p.getByRole("button",{name:/Move Positions/});
+      async function checkBadge(button,on){
+        assert.equal(await button.getAttribute("aria-pressed"),String(on));
+        assert.deepEqual(await button.locator("span").evaluate(el=>[el.textContent,getComputedStyle(el).color,getComputedStyle(el).backgroundColor]),
+          [on?"ON":"OFF","rgb(255, 255, 255)",on?"rgb(21, 104, 67)":"rgb(161, 44, 61)"]);
+      }
+      await checkBadge(zones,true);await checkBadge(move,false);if(width===390)await pic("tools");
+      await click(zones);await click(move);await checkBadge(zones,false);await checkBadge(move,true);
       if(!desktop)await click(p.getByRole("button",{name:"Close panel"}));
       const gk=markers.first(), b=await gk.boundingBox();
       await gk.dispatchEvent("pointerdown",{pointerType:"mouse",clientX:b.x+10,clientY:b.y+10});
+      assert(await opener.isDisabled());
       await p.evaluate(()=>{document.dispatchEvent(new PointerEvent("pointermove",{clientX:0,clientY:0,bubbles:true}));document.dispatchEvent(new PointerEvent("pointerup",{bubbles:true}));});
-      assert.notDeepEqual(await coord(),orig);
+      const moved=await coord();assert.notDeepEqual(moved,orig);
+      assert(await opener.isEnabled());await readGuide();assert.deepEqual(await coord(),moved);
       if(!desktop)await click(p.getByRole("button",{name:"Tools",exact:true}));
       await click(p.getByRole("button",{name:"Reset Positions"}));
       assert.deepEqual(await coord(),orig);assert.equal(await p.locator(".lineup-marker-selected").count(),11);
