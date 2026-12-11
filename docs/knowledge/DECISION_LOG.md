@@ -1,5 +1,7 @@
 # Decision log
 
+11 Dec 2026: [#61 typography correction](https://github.com/kswlawclub/ksw-web/issues/61#issuecomment-7612042126). Share Home's local loopless Thai 400/600/700 and Latin 400/600 faces across the six page bodies, with font synthesis disabled. Use the actual bold Thai face for primary Thai titles and semibold for labels and controls; the Team hero keeps its original spacing, not its legacy font. Check actual rendered glyphs in Chromium, not just computed family names. Keep Finance evidence synthetic.
+
 11 Dec 2026: [#61](https://github.com/kswlawclub/ksw-web/issues/61) adopts the KSW Signature type and compact header pattern on the in-scope public routes, with the Team header explicitly exempt from compaction. The protected Club Finance changes presentation only. Existing Admin Gallery becomes the sole public Gallery source after all formerly bundled images have verified managed copies; inactive photos stay hidden, and blank/error states never use static photos. Home, storage infrastructure, permissions and financial semantics remain unchanged.
 
 11 Dec 2026: [#54 wide-desktop finish](https://github.com/kswlawclub/ksw-web/issues/54#issuecomment-7609439276) restores the approved pre-redesign crest motion from `d8841a3` with a 250 px desktop crest and a responsive left gutter. The final spacing adds 12 px between the crest and copy. Keep the Team Talk crop, reduced-motion preference and narrow layouts unchanged. This does not reopen #54 or expand the separate #61 scope.

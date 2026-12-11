@@ -950,16 +950,16 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
       <div className="flex max-h-full min-h-0 flex-col">
         <div className="shrink-0 flex items-start justify-between gap-4 border-b border-white/10 pb-3">
           <div>
-            <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#d8ad45]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#d8ad45]">
               Select Player
             </p>
-            <h3 className="mt-1 text-lg font-black text-white">
+            <h3 className="mt-1 text-lg font-semibold text-white">
               Select Player for {position.label}
             </h3>
           </div>
           <button
             aria-label="Close player picker"
-            className="rounded-full border border-white/15 px-3 py-1 text-sm font-black text-slate-300 transition-colors hover:bg-white/10"
+            className="rounded-full border border-white/15 px-3 py-1 text-sm font-semibold text-slate-300 transition-colors hover:bg-white/10"
             onClick={() => setActivePickerPosition(null)}
             type="button"
           >
@@ -969,7 +969,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
 
         <button
           aria-expanded={mobileRoleGuideExpanded}
-          className="mt-3 inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-[#d8ad45]/35 bg-[#d8ad45]/10 px-3 py-2 text-sm font-black text-[#f4d58a] transition-colors hover:bg-[#d8ad45]/15 md:hidden"
+          className="mt-3 inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-[#d8ad45]/35 bg-[#d8ad45]/10 px-3 py-2 text-sm font-semibold text-[#f4d58a] transition-colors hover:bg-[#d8ad45]/15 md:hidden"
           onClick={() => setMobileRoleGuideExpanded((current) => !current)}
           type="button"
         >
@@ -981,13 +981,13 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
             mobileRoleGuideExpanded ? "block" : "hidden"
           } md:block`}
         >
-          <p className="text-xs font-black uppercase tracking-[0.16em] text-[#f4d58a]">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f4d58a]">
             หน้าที่ของตำแหน่ง {position.label}
           </p>
           {roleGuide ? (
             <div className="mt-3 grid gap-3 text-xs font-semibold leading-5 text-slate-200 sm:grid-cols-3">
               <div>
-                <p className="font-black text-white">หน้าที่หลัก</p>
+                <p className="font-semibold text-white">หน้าที่หลัก</p>
                 <ul className="mt-2 space-y-1">
                   {roleGuide.main.map((item) => (
                     <li className="flex gap-2" key={item}>
@@ -998,7 +998,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                 </ul>
               </div>
               <div>
-                <p className="font-black text-white">ตอนทีมมีบอล</p>
+                <p className="font-semibold text-white">ตอนทีมมีบอล</p>
                 <ul className="mt-2 space-y-1">
                   {roleGuide.inPossession.map((item) => (
                     <li className="flex gap-2" key={item}>
@@ -1009,7 +1009,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                 </ul>
               </div>
               <div>
-                <p className="font-black text-white">ตอนทีมเสียบอล</p>
+                <p className="font-semibold text-white">ตอนทีมเสียบอล</p>
                 <ul className="mt-2 space-y-1">
                   {roleGuide.outOfPossession.map((item) => (
                     <li className="flex gap-2" key={item}>
@@ -1043,7 +1043,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                   onPointerEnter={(event) => ratingUI.pointerPreview(event, member, ratings[member.id])} onPointerLeave={ratingUI.scheduleClose}
                   onFocus={(event) => ratingUI.focusPreview(event, member, ratings[member.id])} onBlur={ratingUI.scheduleClose}>
                 <button
-                  className={`flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left text-sm font-black transition-colors focus-visible:outline-2 focus-visible:outline-[#f4d58a] ${
+                  className={`flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#f4d58a] ${
                     isCurrent
                       ? "border-[#d8ad45]/60 bg-[#d8ad45]/12"
                       : "border-white/10 bg-white/[0.04] hover:border-[#d8ad45]/40 hover:bg-white/[0.08]"
@@ -1054,7 +1054,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                   type="button"
                 >
                   <span className="min-w-0 truncate">{memberOptionLabel(member)}</span>
-                  <span className="flex shrink-0 items-center gap-2 text-[10px] font-black uppercase tracking-[0.12em] text-slate-400">
+                  <span className="flex shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
                     <span className={`size-2.5 rounded-full ${optionAgeGroup.sampleClass}`} />
                     {disabled ? "Picked" : isCurrent ? "Current" : optionAgeGroup.label}
                   </span>
@@ -1070,7 +1070,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
 
         <div className="shrink-0 mt-3 grid gap-2 border-t border-white/10 pt-3 sm:grid-cols-2">
           <button
-            className="min-h-11 rounded-lg border border-[#9b1c1f]/45 px-4 py-2 text-sm font-black text-[#ffb4b7] transition-colors hover:bg-[#9b1c1f]/15 disabled:cursor-not-allowed disabled:opacity-40"
+            className="min-h-11 rounded-lg border border-[#9b1c1f]/45 px-4 py-2 text-sm font-semibold text-[#ffb4b7] transition-colors hover:bg-[#9b1c1f]/15 disabled:cursor-not-allowed disabled:opacity-40"
             disabled={!hasSelection}
             onClick={() => clearPosition(positionIndex)}
             type="button"
@@ -1078,7 +1078,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
             Clear Position
           </button>
           <button
-            className="min-h-11 rounded-lg border border-white/15 px-4 py-2 text-sm font-black text-slate-200 transition-colors hover:bg-white/10"
+            className="min-h-11 rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold text-slate-200 transition-colors hover:bg-white/10"
             onClick={() => setActivePickerPosition(null)}
             type="button"
           >
@@ -1096,7 +1096,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
       <section className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-10">
         <div className="rounded-md border border-[#d8ad45]/25 bg-white/[0.06] p-3 sm:p-4">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_220px_150px_170px_160px_150px] xl:items-end">
-            <label className="grid gap-2 text-sm font-black text-[#f4d58a]">
+            <label className="grid gap-2 text-sm font-semibold text-[#f4d58a]">
               Opponent
               <select
                 className="min-h-12 rounded-md border border-white/15 bg-[#071b31] px-3 py-3 text-sm font-bold text-white outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/25"
@@ -1117,7 +1117,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
               ) : null}
             </label>
 
-            <label className="grid gap-2 text-sm font-black text-[#f4d58a]">
+            <label className="grid gap-2 text-sm font-semibold text-[#f4d58a]">
               Formation
               <select
                 className="min-h-12 rounded-md border border-white/15 bg-[#071b31] px-3 py-3 text-sm font-bold text-white outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/25"
@@ -1132,11 +1132,11 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
               </select>
             </label>
 
-            <label className="grid gap-2 text-sm font-black text-[#f4d58a]">
+            <label className="grid gap-2 text-sm font-semibold text-[#f4d58a]">
               Tactical Zones
               <button
                 aria-pressed={tacticalZonesEnabled}
-                className={`min-h-12 rounded-md border px-4 py-3 text-sm font-black transition-colors ${
+                className={`min-h-12 rounded-md border px-4 py-3 text-sm font-semibold transition-colors ${
                   tacticalZonesEnabled
                     ? "border-[#d8ad45] bg-[#d8ad45] text-[#061426] shadow-lg shadow-[#d8ad45]/20"
                     : "border-[#d8ad45]/40 text-[#f4d58a] hover:bg-[#d8ad45]/10"
@@ -1148,11 +1148,11 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
               </button>
             </label>
 
-            <label className="grid gap-2 text-sm font-black text-[#f4d58a]">
+            <label className="grid gap-2 text-sm font-semibold text-[#f4d58a]">
               Move Positions
               <button
                 aria-pressed={movePositionsMode}
-                className={`min-h-12 rounded-md border px-4 py-3 text-sm font-black transition-colors ${
+                className={`min-h-12 rounded-md border px-4 py-3 text-sm font-semibold transition-colors ${
                   movePositionsMode
                     ? "border-[#d8ad45] bg-[#d8ad45] text-[#061426] shadow-lg shadow-[#d8ad45]/20"
                     : "border-[#d8ad45]/40 text-[#f4d58a] hover:bg-[#d8ad45]/10"
@@ -1168,10 +1168,10 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
               </button>
             </label>
 
-            <div className="grid gap-2 text-sm font-black text-[#f4d58a]">
+            <div className="grid gap-2 text-sm font-semibold text-[#f4d58a]">
               Reset Positions
               <button
-                className="min-h-12 rounded-md border border-[#d8ad45]/40 px-4 py-3 text-sm font-black text-[#f4d58a] transition-colors hover:bg-[#d8ad45]/10"
+                className="min-h-12 rounded-md border border-[#d8ad45]/40 px-4 py-3 text-sm font-semibold text-[#f4d58a] transition-colors hover:bg-[#d8ad45]/10"
                 onClick={resetPositions}
                 type="button"
               >
@@ -1179,10 +1179,10 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
               </button>
             </div>
 
-            <div className="grid gap-2 text-sm font-black text-[#f4d58a]">
+            <div className="grid gap-2 text-sm font-semibold text-[#f4d58a]">
               Clear Players
               <button
-                className="min-h-12 rounded-md bg-gradient-to-r from-[#d8ad45] to-[#f4d58a] px-4 py-3 text-sm font-black text-[#061426] shadow-lg shadow-[#d8ad45]/20 transition-transform hover:scale-[1.01]"
+                className="min-h-12 rounded-md bg-gradient-to-r from-[#d8ad45] to-[#f4d58a] px-4 py-3 text-sm font-semibold text-[#061426] shadow-lg shadow-[#d8ad45]/20 transition-transform hover:scale-[1.01]"
                 onClick={clearAll}
                 type="button"
               >
@@ -1196,13 +1196,13 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
             </p>
           ) : null}
           <div className="mt-5 rounded-xl border border-white/10 bg-[#071b31]/70 p-3">
-            <p className="text-xs font-black uppercase tracking-[0.18em] text-[#d8ad45]">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#d8ad45]">
               Age Groups
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {ageLegend.slice(0, 5).map((group) => (
                 <span
-                  className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-black text-white"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-white"
                   key={group.label}
                 >
                   <span className={`size-2.5 rounded-full ${group.sampleClass}`} />
@@ -1215,13 +1215,13 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
           <div className="mt-5 overflow-hidden rounded-xl border border-[#d8ad45]/25 bg-[#061426]/75 shadow-xl shadow-black/10">
             <div className="flex flex-col gap-3 border-b border-white/10 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-xs font-black uppercase tracking-[0.22em] text-[#d8ad45]">
+                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#d8ad45]">
                   คู่มือแผนการเล่น
                 </p>
-                <h2 className="mt-1 text-2xl font-black text-white">{formation}</h2>
+                <h2 className="mt-1 text-2xl font-semibold text-white">{formation}</h2>
               </div>
               <button
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-[#d8ad45]/40 px-4 py-2 text-sm font-black text-[#f4d58a] transition-colors hover:bg-[#d8ad45]/10"
+                className="inline-flex min-h-10 items-center justify-center rounded-md border border-[#d8ad45]/40 px-4 py-2 text-sm font-semibold text-[#f4d58a] transition-colors hover:bg-[#d8ad45]/10"
                 onClick={() => setGuideExpanded((current) => !current)}
                 type="button"
               >
@@ -1233,14 +1233,14 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                 <>
                   <div className="grid gap-4 p-4 lg:grid-cols-[1.15fr_0.85fr]">
                     <div className="rounded-lg border border-white/10 bg-white/[0.04] p-4">
-                      <p className="text-xs font-black uppercase tracking-[0.18em] text-[#d8ad45]">
+                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#d8ad45]">
                         ภาพรวม
                       </p>
                       <p className="mt-3 text-sm font-semibold leading-7 text-slate-200">
                         {formationGuide.overview}
                       </p>
                       <div className="mt-5 rounded-lg border border-[#d8ad45]/20 bg-[#d8ad45]/10 p-3">
-                        <p className="text-xs font-black uppercase tracking-[0.18em] text-[#f4d58a]">
+                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#f4d58a]">
                           หน้าที่โดยรวม
                         </p>
                         <p className="mt-2 text-sm font-semibold leading-7 text-slate-200">
@@ -1253,7 +1253,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
                       <div className="rounded-lg border border-white/10 bg-white/[0.04] p-4">
-                        <p className="text-xs font-black uppercase tracking-[0.18em] text-[#d8ad45]">
+                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#d8ad45]">
                           จุดเด่น
                         </p>
                         <ul className="mt-3 space-y-2">
@@ -1266,7 +1266,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                         </ul>
                       </div>
                       <div className="rounded-lg border border-white/10 bg-white/[0.04] p-4">
-                        <p className="text-xs font-black uppercase tracking-[0.18em] text-[#d8ad45]">
+                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#d8ad45]">
                           จุดที่ต้องระวัง
                         </p>
                         <ul className="mt-3 space-y-2">
@@ -1282,7 +1282,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                   </div>
                   <div className="border-t border-white/10 p-4">
                     <div className="rounded-lg border border-[#d8ad45]/20 bg-white/[0.04] p-4">
-                      <p className="text-xs font-black uppercase tracking-[0.18em] text-[#d8ad45]">
+                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#d8ad45]">
                         แหล่งเรียนรู้เพิ่มเติม
                       </p>
                       {formationResources.inheritedFrom ? (
@@ -1308,10 +1308,10 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                                 rel="noopener noreferrer"
                                 target="_blank"
                               >
-                                <span className="inline-flex rounded-full border border-[#d8ad45]/30 bg-[#d8ad45]/10 px-2.5 py-1 text-[11px] font-black text-[#f4d58a]">
+                                <span className="inline-flex rounded-full border border-[#d8ad45]/30 bg-[#d8ad45]/10 px-2.5 py-1 text-[11px] font-semibold text-[#f4d58a]">
                                   {typeLabel}
                                 </span>
-                                <span className="mt-3 block text-sm font-black leading-6 text-white group-hover:text-[#f4d58a]">
+                                <span className="mt-3 block text-sm font-semibold leading-6 text-white group-hover:text-[#f4d58a]">
                                   {resource.title}
                                 </span>
                                 <span className="mt-2 block text-xs font-bold text-slate-400">
@@ -1347,21 +1347,21 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
           <div className="rounded-2xl border border-[#d8ad45]/25 bg-white/[0.06] p-4 shadow-2xl shadow-black/20 backdrop-blur sm:p-5">
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-xs font-black uppercase tracking-[0.2em] text-[#d8ad45]">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#d8ad45]">
                   Formation Preview
                 </p>
-                <h2 className="mt-1 text-2xl font-black">
+                <h2 className="mt-1 text-2xl font-semibold">
                   {opponent ? `KSW L.C. vs ${opponent.name}` : "KSW L.C. Formation Preview"}
                 </h2>
               </div>
               <div className="flex items-center gap-3">
-                <div className="flex size-12 items-center justify-center rounded-full border border-[#d8ad45]/40 bg-[#061426] text-xs font-black text-[#f4d58a]">
+                <div className="flex size-12 items-center justify-center rounded-full border border-[#d8ad45]/40 bg-[#061426] text-xs font-semibold text-[#f4d58a]">
                   KSW
                 </div>
                 {opponent ? (
                   <>
-                    <span className="text-xs font-black uppercase tracking-[0.2em] text-slate-300">vs</span>
-                    <div className="flex size-12 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-white text-xs font-black text-[#061426]">
+                    <span className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-300">vs</span>
+                    <div className="flex size-12 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-white text-xs font-semibold text-[#061426]">
                       {opponent.logo_url ? (
                         <Image unoptimized loading="eager" width={48} height={48} alt={opponent.name} className="h-full w-full object-contain p-1.5" src={opponent.logo_url} />
                       ) : (
@@ -1392,25 +1392,25 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                   <div className="absolute inset-y-0 right-0 w-[17%] bg-white/[0.055]" />
                   <div className="absolute inset-y-0 left-[28%] w-[12%] bg-[#f4d58a]/[0.075]" />
                   <div className="absolute inset-y-0 right-[28%] w-[12%] bg-[#f4d58a]/[0.075]" />
-                  <span className="absolute bottom-[17%] left-1/2 hidden -translate-x-1/2 text-[10px] font-black uppercase tracking-[0.22em] text-white/35 sm:block">
+                  <span className="absolute bottom-[17%] left-1/2 hidden -translate-x-1/2 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/35 sm:block">
                     Defensive
                   </span>
-                  <span className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 text-[10px] font-black uppercase tracking-[0.22em] text-white/35 sm:block">
+                  <span className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/35 sm:block">
                     Midfield
                   </span>
-                  <span className="absolute left-1/2 top-[15%] hidden -translate-x-1/2 text-[10px] font-black uppercase tracking-[0.22em] text-[#f4d58a]/45 sm:block">
+                  <span className="absolute left-1/2 top-[15%] hidden -translate-x-1/2 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#f4d58a]/45 sm:block">
                     Attacking
                   </span>
-                  <span className="absolute left-[8%] top-1/2 hidden -translate-y-1/2 rotate-[-90deg] text-[9px] font-black uppercase tracking-[0.2em] text-white/30 sm:block">
+                  <span className="absolute left-[8%] top-1/2 hidden -translate-y-1/2 rotate-[-90deg] text-[9px] font-semibold uppercase tracking-[0.2em] text-white/30 sm:block">
                     Wide
                   </span>
-                  <span className="absolute right-[8%] top-1/2 hidden -translate-y-1/2 rotate-90 text-[9px] font-black uppercase tracking-[0.2em] text-white/30 sm:block">
+                  <span className="absolute right-[8%] top-1/2 hidden -translate-y-1/2 rotate-90 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/30 sm:block">
                     Wide
                   </span>
-                  <span className="absolute left-[34%] top-[46%] hidden -translate-x-1/2 rotate-[-90deg] text-[8px] font-black uppercase tracking-[0.16em] text-[#f4d58a]/35 sm:block">
+                  <span className="absolute left-[34%] top-[46%] hidden -translate-x-1/2 rotate-[-90deg] text-[8px] font-semibold uppercase tracking-[0.16em] text-[#f4d58a]/35 sm:block">
                     Half Space
                   </span>
-                  <span className="absolute right-[34%] top-[46%] hidden translate-x-1/2 rotate-90 text-[8px] font-black uppercase tracking-[0.16em] text-[#f4d58a]/35 sm:block">
+                  <span className="absolute right-[34%] top-[46%] hidden translate-x-1/2 rotate-90 text-[8px] font-semibold uppercase tracking-[0.16em] text-[#f4d58a]/35 sm:block">
                     Half Space
                   </span>
                 </div>
@@ -1484,11 +1484,11 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                             src={member.photo_url}
                           />
                         ) : member ? (
-                          <span className="text-xs font-black text-[#f4d58a] sm:text-sm">
+                          <span className="text-xs font-semibold text-[#f4d58a] sm:text-sm">
                             {initials(getMemberDisplayName(member))}
                           </span>
                         ) : (
-                          <span className="text-xs font-black text-white/85">{position.label}</span>
+                          <span className="text-xs font-semibold text-white/85">{position.label}</span>
                         )}
                       </div>
                       <span
@@ -1499,7 +1499,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                         }`}
                       />
                     </button>
-                    <div className="mt-0.5 flex max-w-[58px] flex-col items-center gap-0.5 text-[9px] font-black leading-none sm:hidden">
+                    <div className="mt-0.5 flex max-w-[58px] flex-col items-center gap-0.5 text-[9px] font-semibold leading-none sm:hidden">
                       {member ? (
                         <>
                           <span className="rounded-full border border-[#d8ad45]/35 bg-[#061426]/90 px-1.5 py-0.5 text-[#f4d58a] shadow-md shadow-black/20">
@@ -1515,14 +1515,14 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                         </span>
                       )}
                     </div>
-                    <div className="mt-1 hidden max-w-[88px] rounded-md border border-black/10 bg-[#061426]/90 px-1.5 py-1 text-[10px] font-black leading-tight text-white shadow-lg shadow-black/20 sm:block sm:max-w-[112px] sm:text-xs">
+                    <div className="mt-1 hidden max-w-[88px] rounded-md border border-black/10 bg-[#061426]/90 px-1.5 py-1 text-[10px] font-semibold leading-tight text-white shadow-lg shadow-black/20 sm:block sm:max-w-[112px] sm:text-xs">
                       {member ? (
                         <>
                           {member.shirt_number ? (
                             <span className="block text-[#f4d58a]">#{member.shirt_number}</span>
                           ) : null}
                           <span className="line-clamp-2">{getMemberDisplayName(member)}</span>
-                          <span className="mt-1 inline-flex rounded-full border border-[#d8ad45]/25 bg-white/10 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-[0.08em] text-white sm:text-[10px]">
+                          <span className="mt-1 inline-flex rounded-full border border-[#d8ad45]/25 bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-white sm:text-[10px]">
                             Age {age ?? "-"}
                           </span>
                           <span className="mt-0.5 block text-[9px] uppercase tracking-[0.12em] text-slate-300 sm:text-[10px]">

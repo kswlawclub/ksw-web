@@ -41,7 +41,7 @@ function MemberGrid({ profiles, ratings, showRole = false }: {
                   width={130}
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-[#f8f3e7] text-xl font-black text-[#061426]">KSW</div>
+                <div className="flex h-full w-full items-center justify-center bg-[#f8f3e7] text-xl font-semibold text-[#061426]">KSW</div>
               )}
             </div>
         );
@@ -114,18 +114,18 @@ export default async function TeamPage() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.2),transparent_34%),linear-gradient(135deg,#061426,#0b2745_58%,#071b31)]" />
         <div className="relative mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-10">
           <Link
-            className="inline-flex text-sm font-black text-[#f4d58a] transition-colors hover:text-white"
+            className="inline-flex text-sm font-semibold text-[#f4d58a] transition-colors hover:text-white"
             href="/"
           >
             Home {">"} Team
           </Link>
-          <p className="mt-8 text-xs font-black uppercase tracking-[0.24em] text-[#d8ad45]">
+          <p className="mt-8 text-xs font-semibold uppercase tracking-[0.24em] text-[#d8ad45]">
             KSW L.C.
           </p>
-          <h1 className="mt-3 text-4xl font-black tracking-tight text-white sm:text-6xl">
+          <h1 className="mt-3 text-4xl font-semibold tracking-tight text-white sm:text-6xl">
             KSW Team Members
           </h1>
-          <p className="mt-4 text-xl font-black uppercase tracking-wide text-[#f4d58a]">
+          <p className="mt-4 text-xl font-semibold uppercase tracking-wide text-[#f4d58a]">
             Different roles. One club.
           </p>
           <p className="mt-5 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">
@@ -140,19 +140,19 @@ export default async function TeamPage() {
           </div>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <Link
-              className="inline-flex items-center justify-center rounded-md bg-gradient-to-r from-[#d8ad45] to-[#f4d58a] px-5 py-3 text-sm font-black text-[#061426] shadow-lg shadow-[#d8ad45]/15 transition-transform hover:scale-[1.02]"
+              className="inline-flex items-center justify-center rounded-md bg-gradient-to-r from-[#d8ad45] to-[#f4d58a] px-5 py-3 text-sm font-semibold text-[#061426] shadow-lg shadow-[#d8ad45]/15 transition-transform hover:scale-[1.02]"
               href="/gallery"
             >
               View Gallery
             </Link>
             <Link
-              className="inline-flex items-center justify-center rounded-md border border-[#d8ad45]/50 bg-white/[0.03] px-5 py-3 text-sm font-black text-[#f4d58a] backdrop-blur transition-colors hover:bg-[#d8ad45]/10"
+              className="inline-flex items-center justify-center rounded-md border border-[#d8ad45]/50 bg-white/[0.03] px-5 py-3 text-sm font-semibold text-[#f4d58a] backdrop-blur transition-colors hover:bg-[#d8ad45]/10"
               href="/partners"
             >
               Partner With KSW
             </Link>
             <a
-              className="inline-flex items-center justify-center gap-2 rounded-md border border-[#d8ad45]/50 bg-white/[0.03] px-5 py-3 text-sm font-black text-[#f4d58a] backdrop-blur transition-colors hover:bg-[#d8ad45]/10"
+              className="inline-flex items-center justify-center gap-2 rounded-md border border-[#d8ad45]/50 bg-white/[0.03] px-5 py-3 text-sm font-semibold text-[#f4d58a] backdrop-blur transition-colors hover:bg-[#d8ad45]/10"
               href={facebookUrl}
               rel="noopener noreferrer"
               target="_blank"
@@ -186,10 +186,10 @@ export default async function TeamPage() {
 
       <section className="bg-[#f6f2ea]">
         <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-          <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9b1c1f]">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#9b1c1f]">
             CLUB OPERATIONS
           </p>
-          <h2 className="mt-3 text-3xl font-black text-[#061426]">Coaching Staff</h2>
+          <h2 className="mt-3 text-3xl font-semibold text-[#061426]">Coaching Staff</h2>
 
           {groups.coaching.length ? (
             <div className="mt-7"><MemberGrid profiles={groups.coaching} ratings={ratings} showRole /></div>
@@ -204,23 +204,23 @@ export default async function TeamPage() {
               <div className="flex flex-wrap justify-center gap-2">
                 {["KSW L.C.", "Team Operations", "Season 6"].map((badge) => (
                   <span
-                    className="rounded-full border border-[#d8ad45]/35 bg-white/[0.06] px-3 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-[#f4d58a]"
+                    className="rounded-full border border-[#d8ad45]/35 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#f4d58a]"
                     key={badge}
                   >
                     {badge}
                   </span>
                 ))}
               </div>
-              <div className="mt-8 flex size-20 items-center justify-center rounded-full border border-[#d8ad45]/35 bg-[#d8ad45]/10 text-sm font-black tracking-[0.16em] text-[#f4d58a] shadow-lg shadow-[#d8ad45]/15">
+              <div className="mt-8 flex size-20 items-center justify-center rounded-full border border-[#d8ad45]/35 bg-[#d8ad45]/10 text-sm font-semibold tracking-[0.16em] text-[#f4d58a] shadow-lg shadow-[#d8ad45]/15">
                 KSW
               </div>
-              <p className="mt-8 text-xs font-black uppercase tracking-[0.26em] text-[#d8ad45]">
+              <p className="mt-8 text-xs font-semibold uppercase tracking-[0.26em] text-[#d8ad45]">
                 CLUB OPERATIONS
               </p>
-              <h3 className="mt-3 text-4xl font-black tracking-tight text-white sm:text-6xl">
+              <h3 className="mt-3 text-4xl font-semibold tracking-tight text-white sm:text-6xl">
                 Coming Soon
               </h3>
-              <p className="mt-4 text-lg font-black text-[#f4d58a] sm:text-xl">
+              <p className="mt-4 text-lg font-semibold text-[#f4d58a] sm:text-xl">
                 Coaching staff information is being updated.
               </p>
               <p className="mt-4 max-w-2xl text-sm font-semibold leading-7 text-slate-300 sm:text-base">
