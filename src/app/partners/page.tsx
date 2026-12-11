@@ -1,4 +1,4 @@
-import { Flag, Mail, Megaphone, UsersRound } from "lucide-react";
+import { Handshake, Mail, Megaphone, Network } from "lucide-react";
 import Image from "next/image";
 import atelier from "./partners.module.css";
 import styles from "@/components/public-signature.module.css";
@@ -19,18 +19,26 @@ type Sponsor = {
 };
 
 const valueCards = [
-  { icon: Megaphone, title: "Brand Visibility",
-    body: "โลโก้และแบรนด์ของท่านปรากฏบนเว็บไซต์ทางการ สื่อกิจกรรม และพื้นที่ประชาสัมพันธ์ของทีม" },
-  { icon: UsersRound, title: "Legal Community Network",
-    body: "เข้าถึงเครือข่ายนักกฎหมาย ผู้บริหาร ผู้ประกอบการ และผู้สนับสนุนในแวดวงวิชาชีพ" },
-  { icon: Flag, title: "Matchday & Community Presence",
-    body: "เชื่อมแบรนด์เข้ากับกิจกรรมการแข่งขัน การพบปะ และกิจกรรมเพื่อสังคมของชมรม" },
+  {
+    icon: Megaphone, title: "Brand Presence", thaiTitle: "การสร้างการรับรู้แบรนด์",
+    body: "สร้างการมองเห็นแบรนด์ผ่านเว็บไซต์ สื่อประชาสัมพันธ์ และกิจกรรมของชมรม",
+  },
+  {
+    icon: Network, title: "Professional Network", thaiTitle: "เครือข่ายวิชาชีพ",
+    body: "เชื่อมโยงแบรนด์กับชุมชนนักกฎหมาย ผู้ประกอบการ และเครือข่ายทางธุรกิจ",
+  },
+  {
+    icon: Handshake, title: "Community Engagement", thaiTitle: "การมีส่วนร่วมกับชุมชน",
+    body: "ร่วมเป็นส่วนหนึ่งของกิจกรรมกีฬา มิตรภาพ และการสร้างความสัมพันธ์ในชุมชนวิชาชีพ",
+  },
 ];
 
 const tiers = [
   {
     name: "Main Partner",
-    accent: atelier.main,
+    thaiTitle: "พันธมิตรหลักของชมรม",
+    description: "เหมาะกับองค์กรที่ต้องการสร้างการรับรู้แบรนด์ในระดับสูงสุดผ่านกิจกรรมของชมรม",
+    featured: true,
     benefits: [
       "ตำแหน่งโลโก้เด่นที่สุด",
       "พื้นที่ผู้สนับสนุนขนาดใหญ่ที่สุด",
@@ -41,7 +49,8 @@ const tiers = [
   },
   {
     name: "Official Partner",
-    accent: atelier.official,
+    thaiTitle: "พันธมิตรอย่างเป็นทางการ",
+    description: "สร้างการรับรู้แบรนด์และความสัมพันธ์กับชุมชน KSW อย่างต่อเนื่อง",
     benefits: [
       "แสดงโลโก้บน Sponsor Wall",
       "ปรากฏบนหน้า Gallery และหน้ากิจกรรม",
@@ -51,7 +60,8 @@ const tiers = [
   },
   {
     name: "Matchday Partner",
-    accent: atelier.matchday,
+    thaiTitle: "พันธมิตรกิจกรรมการแข่งขัน",
+    description: "สนับสนุนการแข่งขันหรือกิจกรรมกีฬาเฉพาะรายการ",
     benefits: [
       "ปรากฏในคอนเทนต์วันแข่งขัน",
       "กล่าวถึงในโพสต์โปรแกรมและผลการแข่งขัน",
@@ -61,7 +71,8 @@ const tiers = [
   },
   {
     name: "Community Supporter",
-    accent: atelier.community,
+    thaiTitle: "ผู้สนับสนุนชุมชน",
+    description: "ร่วมสนับสนุนกิจกรรมและการเติบโตของชมรม",
     benefits: [
       "พื้นที่แสดงโลโก้ผู้สนับสนุน",
       "ได้รับการกล่าวถึงในกิจกรรมชุมชน",
@@ -238,10 +249,13 @@ export default async function PartnersPage() {
       <section className={`${atelier.wrap} ${atelier.benefits}`} aria-labelledby="partner-benefits">
         <h2 className={atelier.heading} id="partner-benefits">ประโยชน์ของการเป็นพันธมิตร</h2>
         <div className={atelier.values}>
-          {valueCards.map(({ title, body, icon: Icon }) => (
+          {valueCards.map(({ title, thaiTitle, body, icon: Icon }) => (
             <article key={title}>
               <Icon size={21} strokeWidth={1.6} aria-hidden="true" />
-              <div><h3 lang="en">{title}</h3><p>{body}</p></div>
+              <div>
+                <h3><span lang="en">{title}</span> {thaiTitle}</h3>
+                <p>{body}</p>
+              </div>
             </article>
           ))}
         </div>
@@ -253,9 +267,12 @@ export default async function PartnersPage() {
           <p className={atelier.note}>เลือกแนวทางการสนับสนุนที่เหมาะกับองค์กรของท่าน โดยพูดคุยเรื่องราคาเป็นการส่วนตัว</p>
           <div className={atelier.cards}>
             {tiers.map((tier, index) => (
-              <article className={`${atelier.card} ${tier.accent}`} key={tier.name}>
-                <div className={atelier.cardTitle}><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                  <h3 lang="en">{tier.name}</h3></div>
+              <article className={atelier.card} data-featured={tier.featured || undefined} key={tier.name}>
+                <h3 className={atelier.cardTitle}>
+                  <span className={atelier.ordinal} aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                  <span lang="en">{tier.name}</span> {tier.thaiTitle}
+                </h3>
+                <p className={atelier.positioning}>{tier.description}</p>
                 <ul>{tier.benefits.map(benefit => <li key={benefit}>{benefit}</li>)}</ul>
               </article>
             ))}
