@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AnalyticsPageView } from "@/components/analytics-page-view";
 import { GalleryGrid, type GalleryImage } from "@/components/gallery-grid";
-import { getSupabase } from "@/lib/supabase";
+import { getSupabase, getSupabaseConfig } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -15,6 +15,8 @@ const categoryLabels: Record<string, string> = {
   training: "Training",
   other: "Other",
 };
+
+const teamTalkFallback = "/images/gallery/team-spirit-01.jpg";
 
 const fallbackGalleryImages: GalleryImage[] = [
   {
@@ -43,7 +45,7 @@ const fallbackGalleryImages: GalleryImage[] = [
     category: "Matchday",
   },
   {
-    src: "/images/gallery/team-spirit-01.jpg",
+    src: teamTalkFallback,
     title: "Team Talk",
     category: "Team Spirit",
   },
@@ -101,6 +103,20 @@ function mergeGalleryImages(primaryImages: GalleryImage[], secondaryImages: Gall
   });
 }
 
+function isManagedTeamTalk(source: string) {
+  const { supabaseUrl } = getSupabaseConfig();
+  if (!supabaseUrl) return false;
+
+  try {
+    const url = new URL(source);
+    // The existing uploader writes this exact source filename under full/ with a timestamp.
+    return url.origin === new URL(supabaseUrl).origin &&
+      /^\/storage\/v1\/object\/public\/gallery-images\/full\/\d+-team-spirit-01\.webp$/.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
 async function getGalleryImages(): Promise<GalleryImage[]> {
   const supabase = getSupabase();
 
@@ -129,7 +145,11 @@ async function getGalleryImages(): Promise<GalleryImage[]> {
       category: categoryLabels[item.category ?? ""] ?? "Other",
     }));
 
-  return mergeGalleryImages(supabaseImages, fallbackGalleryImages);
+  const hasManagedTeamTalk = supabaseImages.some(({ fullSrc }) => isManagedTeamTalk(fullSrc));
+  return mergeGalleryImages(
+    supabaseImages,
+    hasManagedTeamTalk ? fallbackGalleryImages.filter(({ src }) => src !== teamTalkFallback) : fallbackGalleryImages,
+  );
 }
 
 export default async function GalleryPage() {
