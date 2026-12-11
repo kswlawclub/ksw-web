@@ -1,5 +1,7 @@
 # Decision log
 
+11 Dec 2026: [#69](https://github.com/kswlawclub/ksw-web/issues/69) adopts a desktop editorial photograph and text-led mobile header for Gallery only, following Owner acceptance of #67. Prefer the first Matchday photo, then the first other photo in public display order, avoiding the Home Team Talk image when an alternative exists. An empty or unavailable list supplies no header photo. No new query, record, Featured flag, upload, service or change to Home.
+
 11 Dec 2026: [#67](https://github.com/kswlawclub/ksw-web/issues/67) supersedes the old Team header-height exception after #61 acceptance. Use A / The Club Portrait with the Owner-selected active Gallery record, its full image and a responsive CSS crop. No replacement photo on missing/inactive/error. The three figures use the existing unique active-member counts; the roster and ratings are unchanged. Master Policy now records the standing requirement to finish design choices before issuing one short Thai instruction for the approved issue.
 
 11 Dec 2026: [#61 typography correction](https://github.com/kswlawclub/ksw-web/issues/61#issuecomment-7612042126). Share Home's local loopless Thai 400/600/700 and Latin 400/600 faces across the six page bodies, with font synthesis disabled. Use the actual bold Thai face for primary Thai titles and semibold for labels and controls; the Team hero keeps its original spacing, not its legacy font. Check actual rendered glyphs in Chromium, not just computed family names. Keep Finance evidence synthetic.

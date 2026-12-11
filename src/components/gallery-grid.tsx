@@ -35,14 +35,14 @@ export function GalleryGrid({ images }: GalleryGridProps) {
 
   return (
     <>
-      <div role="group" aria-label="หมวดหมู่ภาพ" className="flex gap-2 overflow-x-auto px-1 pb-2">
+      <div role="group" aria-label="หมวดหมู่ภาพ" className="flex gap-1 overflow-x-auto border-b border-[#d7d5ca]">
         {filters.map((filter) => (
           <button
             aria-pressed={activeFilter === filter}
-            className={`min-h-11 shrink-0 rounded-md border px-3 py-2 text-sm font-semibold transition-colors ${
+            className={`min-h-11 min-w-11 shrink-0 border-b-2 px-3 text-sm transition-colors focus-visible:-outline-offset-2! ${
               activeFilter === filter
-                ? "border-[#13283a] bg-[#13283a] text-white"
-                : "border-[#d7d5ca] bg-white text-[#13283a] hover:border-[#a67d32]"
+                ? "border-[#99712c] bg-[#efeada] font-semibold text-[#102c46]"
+                : "border-transparent text-[#465663] hover:bg-[#efeee8] hover:text-[#102c46]"
             }`}
             key={filter}
             onClick={() => setActiveFilter(filter)}
@@ -53,7 +53,7 @@ export function GalleryGrid({ images }: GalleryGridProps) {
         ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {filteredImages.length > 0 ? (
           filteredImages.map((image) => (
             <button
@@ -65,11 +65,11 @@ export function GalleryGrid({ images }: GalleryGridProps) {
               <div className="aspect-video overflow-hidden bg-[#edf0ea]">
                 <img alt={image.title} className="size-full object-cover motion-safe:transition-transform motion-safe:group-hover:scale-[1.025]" src={image.src} />
               </div>
-              <div className="min-h-18 p-3">
-                <span className="text-xs font-semibold uppercase text-[#725826]">
+              <div className="px-3 py-2.5">
+                <span className="block text-xs leading-4 text-[#725826]">
                   {image.category}
                 </span>
-                <h3 className="mt-1 break-words text-base font-semibold text-[#13283a]">
+                <h3 className="mt-0.5 break-words text-base font-semibold leading-snug text-[#13283a]">
                   {image.title}
                 </h3>
               </div>
