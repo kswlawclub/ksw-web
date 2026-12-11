@@ -1,5 +1,7 @@
 # Current handoff
 
+**Desktop Hero alignment follow-up: [Issue #54](https://github.com/kswlawclub/ksw-web/issues/54#issuecomment-7609200195).** The existing lockup shifts left only where a wide desktop can keep a sensible gutter. Mobile, tablet, Team Talk framing and the rest of Home stay unchanged. The prior Home acceptance remains closed; evidence for this follow-up is on #54.
+
 **Home delivered: [Issue #54](https://github.com/kswlawclub/ksw-web/issues/54#issuecomment-7608856028).** The Owner accepted PR #59 at `d244161`. The follow-up moves only the Team Talk crop; the identity lockup, approved overlay, Gallery selection and journal order are unchanged. New crop evidence is tracked on #54 separately from the accepted Home release.
 
 **Home Hero UAT follow-up: [Issue #54](https://github.com/kswlawclub/ksw-web/issues/54).** Team Talk stays Gallery-managed. The cover shows more of the left-side players and the existing crest is three times the previous size on phones and wide desktops, with an intermediate tablet size. Outside the Hero, the approved Home presentation is unchanged. Production verification and after images are tracked on #54.

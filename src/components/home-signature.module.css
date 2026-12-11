@@ -204,6 +204,10 @@
   .hero .motto { font-size: 1.26rem; }
 }
 
+@media (min-width: 82rem) {
+  .heroInner { margin-inline-start: max(4rem, calc((100% - 74rem) / 2 - 6rem)); }
+}
+
 @media (hover: hover) {
   .shortcuts a:hover { background: #ffffff15; }
   .story:hover strong, .textLink:hover { text-decoration: underline; }
