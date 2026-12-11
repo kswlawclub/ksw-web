@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopy } from "@/i18n/public-client";
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { TeamLogo } from "@/components/team-logo";
@@ -12,6 +13,7 @@ export type CompletedParticipantTeam = {
 };
 
 export function CompletedParticipatingTeamsGrid({ teams }: { teams: CompletedParticipantTeam[] }) {
+  const tr = useCopy();
   const [expanded, setExpanded] = useState(false);
   const visibleTeams = expanded ? teams : teams.slice(0, 12);
 
@@ -28,7 +30,7 @@ export function CompletedParticipatingTeamsGrid({ teams }: { teams: CompletedPar
       {teams.length > 12 ? (
         <button aria-expanded={expanded} className="mt-3 inline-flex items-center gap-1.5 text-sm font-black text-[#8a6418] underline underline-offset-4" onClick={() => setExpanded((current) => !current)} type="button">
           {expanded ? <ChevronUp aria-hidden="true" className="size-4 shrink-0" /> : <ChevronDown aria-hidden="true" className="size-4 shrink-0" />}
-          {expanded ? "ซ่อนทีมเพิ่มเติม" : "แสดงทีมทั้งหมด"}
+          {expanded ? tr("ซ่อนทีมเพิ่มเติม") : tr("แสดงทีมทั้งหมด")}
         </button>
       ) : null}
     </>

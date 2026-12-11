@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopy } from "@/i18n/admin-client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { clubRoleLabel, getMemberDisplayName, membershipTypeLabel, type ClubMember } from "@/lib/club-members";
@@ -165,6 +166,7 @@ function exportFileName() {
 }
 
 export default function MemberRegistrationPage() {
+  const tr = useCopy();
   const [members, setMembers] = useState<ClubMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -286,19 +288,19 @@ export default function MemberRegistrationPage() {
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
           <div className="flex flex-wrap gap-3">
             <Link className="text-sm font-bold text-[#f4d58a] hover:text-white" href="/admin">
-              Back to Admin
+              {tr("Back to Admin")}
             </Link>
             <Link className="text-sm font-bold text-[#f4d58a] hover:text-white" href="/admin/members">
-              Manage Members
+              {tr("Manage Members")}
             </Link>
           </div>
           <div>
             <p className="text-xs font-black uppercase tracking-[0.24em] text-[#d8ad45]">
-              KSW Admin
+              {tr("KSW Admin")}
             </p>
-            <h1 className="mt-3 text-4xl font-black tracking-tight">Member Registration</h1>
+            <h1 className="mt-3 text-4xl font-black tracking-tight">{tr("Member Registration")}</h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
-              Internal registration view for competition records.
+              {tr("Internal registration view for competition records.")}
             </p>
           </div>
         </div>
@@ -314,7 +316,7 @@ export default function MemberRegistrationPage() {
               onClick={() => setActiveOnly(true)}
               type="button"
             >
-              Active Members
+              {tr("Active Members")}
             </button>
             <button
               className={`rounded-md px-4 py-2 text-sm font-black ${
@@ -323,12 +325,12 @@ export default function MemberRegistrationPage() {
               onClick={() => setActiveOnly(false)}
               type="button"
             >
-              All Members
+              {tr("All Members")}
             </button>
           </div>
 
           <label className="grid gap-2 text-sm font-black text-[#061426] sm:min-w-[220px]">
-            Sort By
+            {tr("Sort By")}
             <select
               className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
               onChange={(event) => setSortBy(event.target.value as SortOption)}
@@ -336,7 +338,7 @@ export default function MemberRegistrationPage() {
             >
               {sortOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {tr(option.label)}
                 </option>
               ))}
             </select>
@@ -347,9 +349,9 @@ export default function MemberRegistrationPage() {
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-              <h2 className="text-xl font-black">Excel Export</h2>
+              <h2 className="text-xl font-black">{tr("Excel Export")}</h2>
               <p className="mt-1 text-sm font-bold text-slate-500">
-                Export the currently filtered and sorted registration table as UTF-8 CSV.
+                {tr("Export the currently filtered and sorted registration table as UTF-8 CSV.")}
               </p>
             </div>
             <button
@@ -357,7 +359,7 @@ export default function MemberRegistrationPage() {
               onClick={exportCsv}
               type="button"
             >
-              Export Excel
+              {tr("Export Excel")}
             </button>
           </div>
 
@@ -370,7 +372,7 @@ export default function MemberRegistrationPage() {
               }}
               type="button"
             >
-              Select All
+              {tr("Select All")}
             </button>
             <button
               className="rounded-md border border-[#061426]/15 px-3 py-2 text-xs font-black text-[#061426] hover:bg-slate-50"
@@ -380,14 +382,14 @@ export default function MemberRegistrationPage() {
               }}
               type="button"
             >
-              Clear All
+              {tr("Clear All")}
             </button>
             <button
               className="rounded-md border border-[#d8ad45]/50 bg-[#fff8e3] px-3 py-2 text-xs font-black text-[#061426] hover:bg-[#f4d58a]/30"
               onClick={setDefaultExportColumns}
               type="button"
             >
-              Default Registration Fields
+              {tr("Default Registration Fields")}
             </button>
           </div>
 
@@ -403,7 +405,7 @@ export default function MemberRegistrationPage() {
                   onChange={() => toggleExportColumn(column.key)}
                   type="checkbox"
                 />
-                {column.label}
+                {tr(column.label)}
               </label>
             ))}
           </div>
@@ -417,32 +419,32 @@ export default function MemberRegistrationPage() {
 
         <div className="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl shadow-slate-900/10">
           {loading ? (
-            <p className="p-5 text-sm font-bold text-slate-600">Loading registration data...</p>
+            <p className="p-5 text-sm font-bold text-slate-600">{tr("Loading registration data...")}</p>
           ) : error ? (
-            <p className="p-5 text-sm font-bold text-[#9b1c1f]">{error}</p>
+            <p className="p-5 text-sm font-bold text-[#9b1c1f]">{tr(error)}</p>
           ) : visibleMembers.length ? (
             <div className="w-full overflow-x-auto">
               <table className="w-full min-w-[1200px] border-collapse text-left text-sm">
                 <thead className="bg-[#061426] text-xs uppercase tracking-[0.14em] text-[#f4d58a]">
                   <tr>
-                    <th className="px-4 py-3">No.</th>
-                    <th className="min-w-[220px] px-4 py-3">Full Name</th>
-                    <th className="px-4 py-3">Lawyer License No.</th>
-                    <th className="px-4 py-3">Birth Date (B.E.)</th>
+                    <th className="px-4 py-3">{tr("No.")}</th>
+                    <th className="min-w-[220px] px-4 py-3">{tr("Full Name")}</th>
+                    <th className="px-4 py-3">{tr("Lawyer License No.")}</th>
+                    <th className="px-4 py-3">{tr("Birth Date (B.E.)")}</th>
                     <th className="min-w-[110px] border-l border-[#d8ad45]/20 px-4 py-3 text-center">
-                      Exact Age
+                      {tr("Exact Age")}
                     </th>
                     <th className="min-w-[120px] border-l border-[#d8ad45]/20 px-4 py-3 text-center">
-                      Display Age
+                      {tr("Display Age")}
                     </th>
                     <th className="min-w-[100px] border-l border-[#d8ad45]/20 px-4 py-3 text-center">
-                      Shirt No.
+                      {tr("Shirt No.")}
                     </th>
-                    <th className="px-4 py-3">Nickname</th>
-                    <th className="px-4 py-3">ประเภทสมาชิก</th>
-                    <th className="px-4 py-3">บทบาทในสโมสร</th>
-                    <th className="px-4 py-3">Phone</th>
-                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">{tr("Nickname")}</th>
+                    <th className="px-4 py-3">{tr("ประเภทสมาชิก")}</th>
+                    <th className="px-4 py-3">{tr("บทบาทในสโมสร")}</th>
+                    <th className="px-4 py-3">{tr("Phone")}</th>
+                    <th className="px-4 py-3">{tr("Status")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -467,8 +469,8 @@ export default function MemberRegistrationPage() {
                         {member.nickname}
                         <p className="mt-1 text-xs text-slate-500">{getMemberDisplayName(member)}</p>
                       </td>
-                      <td className="px-4 py-3"><span className="whitespace-nowrap rounded-md bg-amber-50 px-2 py-1 text-xs font-bold text-amber-900">{membershipTypeLabel(member.membership_type)}</span></td>
-                      <td className="px-4 py-3"><span className="whitespace-nowrap rounded-md bg-slate-100 px-2 py-1 text-xs font-bold text-slate-700">{clubRoleLabel(member.club_role)}</span></td>
+                      <td className="px-4 py-3"><span className="whitespace-nowrap rounded-md bg-amber-50 px-2 py-1 text-xs font-bold text-amber-900">{tr(membershipTypeLabel(member.membership_type))}</span></td>
+                      <td className="px-4 py-3"><span className="whitespace-nowrap rounded-md bg-slate-100 px-2 py-1 text-xs font-bold text-slate-700">{tr(clubRoleLabel(member.club_role))}</span></td>
                       <td className="px-4 py-3">{member.phone ?? "-"}</td>
                       <td className="px-4 py-3">
                         <span
@@ -478,7 +480,7 @@ export default function MemberRegistrationPage() {
                               : "bg-slate-100 text-slate-600"
                           }`}
                         >
-                          {member.is_active ? "Active" : "Inactive"}
+                          {member.is_active ? tr("Active") : tr("Inactive")}
                         </span>
                       </td>
                     </tr>
@@ -487,7 +489,7 @@ export default function MemberRegistrationPage() {
               </table>
             </div>
           ) : (
-            <p className="p-5 text-sm font-bold text-slate-600">No registration data found.</p>
+            <p className="p-5 text-sm font-bold text-slate-600">{tr("No registration data found.")}</p>
           )}
         </div>
       </section>

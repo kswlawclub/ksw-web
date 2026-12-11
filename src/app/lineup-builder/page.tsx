@@ -1,9 +1,15 @@
+import { getCopy } from "@/i18n/public-server";
 import { getSupabase } from "@/lib/supabase";
 import { getPublicMemberFootballRatings } from "@/lib/public-member-football-ratings";
 import { LineupBuilderClient, type LineupMember, type OpponentTeam } from "./lineup-builder-client";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+
+export async function generateMetadata() {
+  const tr = await getCopy();
+  return { title: tr("กระดานแท็กติก KSW") + " | KSW L.C.", description: tr("วางแผนการเล่นและจัดตัวผู้เล่นของ KSW") };
+}
 
 async function getLineupData() {
   const supabase = getSupabase();

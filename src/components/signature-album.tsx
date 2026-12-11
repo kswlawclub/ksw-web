@@ -1,12 +1,14 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- Serve the Gallery's existing full and thumbnail variants. */
+import { useCopy } from "@/i18n/public-client";
 import { useRef, useState } from "react";
 import { ArrowDownRight, ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { HomeGalleryPhoto } from "@/lib/home-gallery";
 import styles from "./home-signature.module.css";
 
 export function SignatureAlbum({ photos }: { photos: HomeGalleryPhoto[] }) {
+  const tr = useCopy();
   const [activeIndex, select] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -46,7 +48,7 @@ export function SignatureAlbum({ photos }: { photos: HomeGalleryPhoto[] }) {
       <dialog
         ref={dialog}
         className={styles.dialog}
-        aria-label="ภาพกิจกรรมชมรม"
+        aria-label={tr("ภาพกิจกรรมชมรม")}
         onClose={() => {
           select(null);
           trigger.current?.focus();
@@ -64,7 +66,7 @@ export function SignatureAlbum({ photos }: { photos: HomeGalleryPhoto[] }) {
         <div className={styles.dialogBody}>
           <div className={styles.dialogHead}>
             <p lang="en">LIFE AT KSW</p>
-            <button type="button" aria-label="ปิดภาพ" onClick={() => dialog.current?.close()}><X aria-hidden="true" /></button>
+            <button type="button" aria-label={tr("ปิดภาพ")} onClick={() => dialog.current?.close()}><X aria-hidden="true" /></button>
           </div>
           {active && (
             <img
@@ -76,8 +78,8 @@ export function SignatureAlbum({ photos }: { photos: HomeGalleryPhoto[] }) {
           <div className={styles.dialogHead}>
             {active && activeIndex !== null && <p aria-live="polite"><strong>{active.title}</strong><br />{activeIndex + 1} / {photos.length}</p>}
             {photos.length > 1 && <span className={styles.arrows}>
-              <button type="button" aria-label="ภาพก่อนหน้า" onClick={() => shift(-1)}><ChevronLeft aria-hidden="true" /></button>
-              <button type="button" aria-label="ภาพถัดไป" onClick={() => shift(1)}><ChevronRight aria-hidden="true" /></button>
+              <button type="button" aria-label={tr("ภาพก่อนหน้า")} onClick={() => shift(-1)}><ChevronLeft aria-hidden="true" /></button>
+              <button type="button" aria-label={tr("ภาพถัดไป")} onClick={() => shift(1)}><ChevronRight aria-hidden="true" /></button>
             </span>}
           </div>
         </div>

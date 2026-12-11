@@ -1,15 +1,16 @@
 "use client";
 
+import { useCopy } from "@/i18n/public-client";
 import { useMemo, useState } from "react";
 import { TeamLogo } from "@/components/team-logo";
 import { matchTime, Row, text } from "@/lib/competition-data";
 
-function formatDate(value: unknown) {
+function formatDate(value: unknown, locale: string) {
   if (typeof value !== "string" || !value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "long",
     timeZone: "Asia/Bangkok",
@@ -112,6 +113,7 @@ function TeamCell({ align = "left", logoKey, match, nameKey, shortKey }: {
 }
 
 function ResultRow({ dateFallback = "Date TBC", match }: { dateFallback?: string; match: Row }) {
+  const tr = useCopy();
   const matchDate = match.match_date ?? match.date ?? match.kickoff_at;
   const venue = text(match, ["venue"], "");
   const badge = kswResultBadge(match);
@@ -119,7 +121,7 @@ function ResultRow({ dateFallback = "Date TBC", match }: { dateFallback?: string
 
   return (
     <tr className={`transition-colors hover:bg-[#fff8e8] ${kswMatch ? "border-l-4 border-l-[#d8ad45] bg-[#fff9ea]" : ""}`}>
-      <td className="px-4 py-3 text-xs font-bold text-slate-500">{formatDate(matchDate) || dateFallback}</td>
+      <td className="px-4 py-3 text-xs font-bold text-slate-500">{formatDate(matchDate, tr.locale) || tr(dateFallback)}</td>
       <td className="px-4 py-3">
         <TeamCell logoKey="home_team_logo_url" match={match} nameKey="home_team_name" shortKey="home_team_short_name" />
       </td>
@@ -144,6 +146,7 @@ function ResultRow({ dateFallback = "Date TBC", match }: { dateFallback?: string
 }
 
 function MobileResultRow({ dateFallback = "Date TBC", match }: { dateFallback?: string; match: Row }) {
+  const tr = useCopy();
   const matchDate = match.match_date ?? match.date ?? match.kickoff_at;
   const venue = text(match, ["venue"], "");
   const badge = kswResultBadge(match);
@@ -153,7 +156,7 @@ function MobileResultRow({ dateFallback = "Date TBC", match }: { dateFallback?: 
     <article className={`rounded-xl border bg-white p-3 shadow-sm ${kswMatch ? "border-[#d8ad45]/55 bg-[#fff9ea]" : "border-slate-200"}`}>
       <div className="mb-3 flex items-center justify-between gap-3">
         <span className="text-[11px] font-black uppercase tracking-[0.12em] text-slate-500">
-          {formatDate(matchDate) || dateFallback}
+          {formatDate(matchDate, tr.locale) || tr(dateFallback)}
         </span>
         {badge ? (
           <span className={`inline-flex size-7 items-center justify-center rounded-full border text-xs font-black ${badge.className}`}>
@@ -168,7 +171,7 @@ function MobileResultRow({ dateFallback = "Date TBC", match }: { dateFallback?: 
         </span>
         <TeamCell align="right" logoKey="away_team_logo_url" match={match} nameKey="away_team_name" shortKey="away_team_short_name" />
       </div>
-      {venue ? <p className="mt-3 text-xs font-bold text-slate-500">Field {venue}</p> : null}
+      {venue ? <p className="mt-3 text-xs font-bold text-slate-500">{tr("Field")} {venue}</p> : null}
     </article>
   );
 }
@@ -190,6 +193,7 @@ export function CompetitionResultsTable({
   subtitle?: string;
   title?: string;
 }) {
+  const tr = useCopy();
   const groups = useMemo(
     () =>
       resultGroups([...matches].sort((a, b) => matchTime(b) - matchTime(a))).map((group) => ({
@@ -238,11 +242,11 @@ export function CompetitionResultsTable({
                 <table className="w-full border-collapse text-left">
                   <thead>
                     <tr className="bg-[#09213b] text-xs font-black uppercase tracking-[0.14em] text-[#f4d58a]">
-                      <th className="px-4 py-3">Date</th>
-                      <th className="px-4 py-3">Home Team</th>
-                      <th className="px-4 py-3 text-center">Score</th>
-                      <th className="px-4 py-3 text-right">Away Team</th>
-                      <th className="px-4 py-3">Venue</th>
+                      <th className="px-4 py-3">{tr("Date")}</th>
+                      <th className="px-4 py-3">{tr("Home Team")}</th>
+                      <th className="px-4 py-3 text-center">{tr("Score")}</th>
+                      <th className="px-4 py-3 text-right">{tr("Away Team")}</th>
+                      <th className="px-4 py-3">{tr("Venue")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -268,12 +272,12 @@ export function CompetitionResultsTable({
                       type="button"
                     >
                       <span>
-                        <span className="block text-xs font-black uppercase tracking-[0.18em] text-[#f4d58a]">Results</span>
-                        <span className="mt-1 block text-sm font-black">{formatDate(group.date) || dateFallback}</span>
+                        <span className="block text-xs font-black uppercase tracking-[0.18em] text-[#f4d58a]">{tr("Results")}</span>
+                        <span className="mt-1 block text-sm font-black">{formatDate(group.date, tr.locale) || tr(dateFallback)}</span>
                       </span>
                       <span className="flex shrink-0 items-center gap-3">
                         <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-black">
-                          {group.matches.length} Matches
+                          {group.matches.length} {tr("Matches")}
                         </span>
                         <span className={`text-lg font-black transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true">
                           ˅
@@ -287,11 +291,11 @@ export function CompetitionResultsTable({
                           <table className="w-full border-collapse text-left">
                             <thead>
                               <tr className="bg-[#09213b] text-xs font-black uppercase tracking-[0.14em] text-[#f4d58a]">
-                                <th className="px-4 py-3">Date</th>
-                                <th className="px-4 py-3">Home Team</th>
-                                <th className="px-4 py-3 text-center">Score</th>
-                                <th className="px-4 py-3 text-right">Away Team</th>
-                                <th className="px-4 py-3">Venue</th>
+                                <th className="px-4 py-3">{tr("Date")}</th>
+                                <th className="px-4 py-3">{tr("Home Team")}</th>
+                                <th className="px-4 py-3 text-center">{tr("Score")}</th>
+                                <th className="px-4 py-3 text-right">{tr("Away Team")}</th>
+                                <th className="px-4 py-3">{tr("Venue")}</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">

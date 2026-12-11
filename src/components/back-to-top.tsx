@@ -1,11 +1,13 @@
 "use client";
 
+import { useCopy } from "@/i18n/shell-client";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
 const visibilityThreshold = 500;
 
 export function BackToTop() {
+  const tr = useCopy();
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
 
@@ -29,7 +31,7 @@ export function BackToTop() {
 
   return (
     <button
-      aria-label="Back to top"
+      aria-label={tr("Back to top")}
       aria-hidden={!visible}
       className={`fixed right-4 z-40 inline-flex size-12 items-center justify-center rounded-full border border-[#d8ad45]/55 bg-[#061426] text-[#f4d58a] shadow-2xl shadow-[#d8ad45]/20 transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#f4d58a] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f4d58a] motion-reduce:transition-none sm:right-6 ${
         visible

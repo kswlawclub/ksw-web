@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopy } from "@/i18n/admin-client";
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
@@ -242,14 +243,14 @@ function toSeasonStatus(value: string | null): SeasonStatus {
   return value && isSeasonStatus(value) ? value : "active";
 }
 
-function formatDate(value: string) {
+function formatDate(value: string, locale: string) {
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
     return value;
   }
 
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -281,6 +282,7 @@ function nullableNumber(value: string) {
 }
 
 export default function AdminCompetitionsPage() {
+  const tr = useCopy();
   const { runAction } = useActionFeedback();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -350,7 +352,7 @@ export default function AdminCompetitionsPage() {
   }
 
   async function setPublication(competition: Competition, published: boolean) {
-    if (!published && competition.is_published && !window.confirm(`ต้องการซ่อน “${competition.name}” จากเว็บไซต์ใช่หรือไม่`)) return;
+    if (!published && competition.is_published && !window.confirm(tr("ต้องการซ่อน “{name}” จากเว็บไซต์ใช่หรือไม่", {name:competition.name}))) return;
     const result = await runAction({
       errorMessage: (value) => !value.ok ? value.error ?? "ไม่สามารถอัปเดตสถานะการเผยแพร่ได้" : null,
       id: `competition-publication:${competition.id}`,
@@ -603,7 +605,7 @@ export default function AdminCompetitionsPage() {
   }
 
   async function deleteCompetition(competition: Competition) {
-    const confirmed = window.confirm(`ลบรายการ “${competition.name}” พร้อมโปรแกรมแข่งขัน กลุ่ม และข้อมูลจัดสายทั้งหมดหรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้`);
+    const confirmed = window.confirm(tr("ลบรายการ “{name}” พร้อมโปรแกรมแข่งขัน กลุ่ม และข้อมูลจัดสายทั้งหมดหรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้",{name:competition.name}));
 
     if (!confirmed) {
       return;
@@ -648,17 +650,17 @@ export default function AdminCompetitionsPage() {
       <section className="bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.16),transparent_34%),linear-gradient(135deg,#061426,#091f39)] px-4 py-12 text-white sm:px-6 lg:px-10">
         <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-5">
           <Link className="text-sm font-bold text-[#f4d58a] hover:text-white" href="/admin">
-            Back to Admin
+            {tr("Back to Admin")}
           </Link>
           <div>
             <p className="text-xs font-black uppercase tracking-[0.24em] text-[#d8ad45]">
-              KSW Admin
+              {tr("KSW Admin")}
             </p>
             <h1 className="mt-3 text-4xl font-black tracking-tight">
-              Manage Competitions
+              {tr("Manage Competitions")}
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
-              Manage league, cup, friendly, and tournament records from the leagues table.
+              {tr("Manage league, cup, friendly, and tournament records from the leagues table.")}
             </p>
           </div>
         </div>
@@ -674,12 +676,12 @@ export default function AdminCompetitionsPage() {
             <div className="min-w-0">
               <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
               <h2 className="text-2xl font-black">
-                {form.id ? "Edit Competition" : "Add Competition"}
+                {form.id ? tr("Edit Competition") : tr("Add Competition")}
               </h2>
             </div>
             {form.id ? (
               <button className="text-sm font-black text-[#9b1c1f]" onClick={resetForm} type="button">
-                Cancel
+                {tr("Cancel")}
               </button>
             ) : null}
           </div>
@@ -687,11 +689,11 @@ export default function AdminCompetitionsPage() {
           <div className="grid gap-4">
             {isCompletedCompetition ? (
               <p className="rounded-md border border-amber-200 bg-[#fff7e6] px-3 py-2 text-sm font-semibold text-[#6f5115]">
-                รายการแข่งขันจบแล้ว แก้ไขได้เฉพาะข้อมูลนำเสนอและข้อมูลประวัติ โครงสร้าง สถานะ และผลการแข่งขันถูกล็อก
+                {tr("รายการแข่งขันจบแล้ว แก้ไขได้เฉพาะข้อมูลนำเสนอและข้อมูลประวัติ โครงสร้าง สถานะ และผลการแข่งขันถูกล็อก")}
               </p>
             ) : null}
             <label className="grid min-w-0 gap-2 text-sm font-black">
-              Name
+              {tr("Name")}
               <input
                 className="w-full min-w-0 max-w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) => updateName(event.target.value)}
@@ -702,7 +704,7 @@ export default function AdminCompetitionsPage() {
             </label>
 
             <label className="grid min-w-0 gap-2 text-sm font-black">
-              Season
+              {tr("Season")}
               <input
                 className="w-full min-w-0 max-w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) => setForm((current) => ({ ...current, season: event.target.value }))}
@@ -711,7 +713,7 @@ export default function AdminCompetitionsPage() {
             </label>
 
             <label className="grid min-w-0 gap-2 text-sm font-black">
-              Slug
+              {tr("Slug")}
               <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
                 <input
                   className="w-full min-w-0 max-w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
@@ -727,14 +729,14 @@ export default function AdminCompetitionsPage() {
                   onClick={generateSlugFromCurrentName}
                   type="button"
                 >
-                  Regenerate from name
+                  {tr("Regenerate from name")}
                 </button>
               </div>
               <span className="break-words text-xs font-semibold text-slate-500">
-                Lowercase English letters, numbers, and hyphens only.
+                {tr("Lowercase English letters, numbers, and hyphens only.")}
               </span>
               <span className="break-words text-xs font-semibold text-slate-500">
-                Slug is used in the public URL. Changing it may break existing links.
+                {tr("Slug is used in the public URL. Changing it may break existing links.")}
               </span>
               <span className="block max-w-full break-all rounded-md bg-slate-50 px-3 py-2 font-mono text-xs font-bold text-slate-600">
                 {form.slug ? `/competitions/${form.slug}` : "/competitions/[slug]"}
@@ -742,7 +744,7 @@ export default function AdminCompetitionsPage() {
             </label>
 
             <label className="grid min-w-0 gap-2 text-sm font-black">
-              Short Description
+              {tr("Short Description")}
               <input
                 className="w-full min-w-0 max-w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) =>
@@ -753,7 +755,7 @@ export default function AdminCompetitionsPage() {
             </label>
 
             <label className="grid min-w-0 gap-2 text-sm font-black">
-              Description
+              {tr("Description")}
               <textarea
                 className="min-h-28 w-full min-w-0 max-w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
@@ -763,39 +765,39 @@ export default function AdminCompetitionsPage() {
 
             <div className="grid min-w-0 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
               <div>
-                <p className="text-sm font-black">Cover Image</p>
+                <p className="text-sm font-black">{tr("Cover Image")}</p>
                 <p className="mt-1 text-xs font-semibold text-slate-500">
-                  Upload PNG, JPG, JPEG, or WebP. Max 6MB. Uploaded files are resized and converted to WebP.
+                  {tr("Upload PNG, JPG, JPEG, or WebP. Max 6MB. Uploaded files are resized and converted to WebP.")}
                 </p>
               </div>
 
               {displayedCoverUrl ? (
                 <div
-                  aria-label="Competition cover preview"
+                  aria-label={tr("Competition cover preview")}
                   className="aspect-video w-full min-w-0 max-w-full overflow-hidden rounded-md border border-[#d8ad45]/30 bg-white bg-cover bg-center"
                   role="img"
                   style={{ backgroundImage: `url("${displayedCoverUrl}")` }}
                 />
               ) : (
                 <div className="flex aspect-video w-full min-w-0 max-w-full items-center justify-center rounded-md border border-dashed border-slate-300 bg-white text-center text-xs font-black uppercase tracking-[0.18em] text-slate-400">
-                  No Cover Image
+                  {tr("No Cover Image")}
                 </div>
               )}
 
               {coverFile ? (
                 <p className="break-words text-xs font-bold text-emerald-700">
-                  New file selected: {coverFile.name}
+                  {tr("New file selected:")} {coverFile.name}
                 </p>
               ) : null}
 
               {removeCoverImage ? (
                 <p className="rounded-md border border-[#d8ad45]/30 bg-[#fff7e6] px-3 py-2 text-xs font-bold text-[#8a6418]">
-                  Cover image will be removed when you save.
+                  {tr("Cover image will be removed when you save.")}
                 </p>
               ) : null}
 
               <label className="grid min-w-0 gap-2 text-sm font-black">
-                Upload Cover Image
+                {tr("Upload Cover Image")}
                 <input
                   accept="image/jpeg,image/png,image/webp"
                   className="w-full min-w-0 max-w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm file:mr-2 file:rounded-md file:border-0 file:bg-[#061426] file:px-3 file:py-2 file:text-xs file:font-black file:text-white file:hover:bg-[#0d2745]"
@@ -805,7 +807,7 @@ export default function AdminCompetitionsPage() {
               </label>
 
               <label className="grid min-w-0 gap-2 text-sm font-black">
-                Cover Image URL <span className="text-xs font-semibold text-slate-500">Advanced / optional fallback</span>
+                {tr("Cover Image URL")} <span className="text-xs font-semibold text-slate-500">{tr("Advanced / optional fallback")}</span>
                 <input
                   className="w-full min-w-0 max-w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                   onChange={(event) => {
@@ -824,13 +826,13 @@ export default function AdminCompetitionsPage() {
                   onClick={markCoverForRemoval}
                   type="button"
                 >
-                  Remove Cover Image
+                  {tr("Remove Cover Image")}
                 </button>
               ) : null}
             </div>
 
             <label className="grid min-w-0 gap-2 text-sm font-black">
-              Edition Number
+              {tr("Edition Number")}
               <input
                 className="w-full min-w-0 max-w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 min="1"
@@ -844,17 +846,17 @@ export default function AdminCompetitionsPage() {
 
             <div className="w-full min-w-0 max-w-full space-y-5">
               <div className="w-full min-w-0 max-w-full">
-                <p className="mb-2 text-sm font-black">Start Date</p>
+                <p className="mb-2 text-sm font-black">{tr("Start Date")}</p>
                 <div className="grid w-full min-w-0 max-w-full grid-cols-2 gap-2">
                   <label className="grid min-w-0 gap-1 text-xs font-black text-slate-600">
-                    วัน
+                    {tr("วัน")}
                     <select
-                      aria-label="วันเริ่มการแข่งขัน"
+                      aria-label={tr("วันเริ่มการแข่งขัน")}
                       className="h-12 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 text-base outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20 sm:text-sm"
                       onChange={(event) => updateThaiDatePart("startDate", "day", event.target.value)}
                       value={startDateParts.day}
                     >
-                      <option value="">วัน</option>
+                      <option value="">{tr("วัน")}</option>
                       {startDayOptions.map((day) => (
                         <option key={day} value={day}>
                           {day}
@@ -863,30 +865,30 @@ export default function AdminCompetitionsPage() {
                     </select>
                   </label>
                   <label className="grid min-w-0 gap-1 text-xs font-black text-slate-600">
-                    เดือน
+                    {tr("เดือน")}
                     <select
-                      aria-label="เดือนเริ่มการแข่งขัน"
+                      aria-label={tr("เดือนเริ่มการแข่งขัน")}
                       className="h-12 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 text-base outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20 sm:text-sm"
                       onChange={(event) => updateThaiDatePart("startDate", "month", event.target.value)}
                       value={startDateParts.month}
                     >
-                      <option value="">เดือน</option>
+                      <option value="">{tr("เดือน")}</option>
                       {thaiMonths.map((month) => (
                         <option key={month.value} value={month.value}>
-                          {month.label}
+                          {tr(month.label)}
                         </option>
                       ))}
                     </select>
                   </label>
                   <label className="col-span-2 grid min-w-0 gap-1 text-xs font-black text-slate-600 sm:col-span-1">
-                    ปี พ.ศ.
+                    {tr("ปี พ.ศ.")}
                     <select
-                      aria-label="ปีเริ่มการแข่งขัน"
+                      aria-label={tr("ปีเริ่มการแข่งขัน")}
                       className="h-12 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 text-base outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20 sm:text-sm"
                       onChange={(event) => updateThaiDatePart("startDate", "buddhistYear", event.target.value)}
                       value={startDateParts.buddhistYear}
                     >
-                      <option value="">ปี พ.ศ.</option>
+                      <option value="">{tr("ปี พ.ศ.")}</option>
                       {yearOptions.map((year) => (
                         <option key={year} value={year}>
                           {year}
@@ -898,17 +900,17 @@ export default function AdminCompetitionsPage() {
               </div>
 
               <div className="w-full min-w-0 max-w-full">
-                <p className="mb-2 text-sm font-black">End Date</p>
+                <p className="mb-2 text-sm font-black">{tr("End Date")}</p>
                 <div className="grid w-full min-w-0 max-w-full grid-cols-2 gap-2">
                   <label className="grid min-w-0 gap-1 text-xs font-black text-slate-600">
-                    วัน
+                    {tr("วัน")}
                     <select
-                      aria-label="วันสิ้นสุดการแข่งขัน"
+                      aria-label={tr("วันสิ้นสุดการแข่งขัน")}
                       className="h-12 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 text-base outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20 sm:text-sm"
                       onChange={(event) => updateThaiDatePart("endDate", "day", event.target.value)}
                       value={endDateParts.day}
                     >
-                      <option value="">วัน</option>
+                      <option value="">{tr("วัน")}</option>
                       {endDayOptions.map((day) => (
                         <option key={day} value={day}>
                           {day}
@@ -917,30 +919,30 @@ export default function AdminCompetitionsPage() {
                     </select>
                   </label>
                   <label className="grid min-w-0 gap-1 text-xs font-black text-slate-600">
-                    เดือน
+                    {tr("เดือน")}
                     <select
-                      aria-label="เดือนสิ้นสุดการแข่งขัน"
+                      aria-label={tr("เดือนสิ้นสุดการแข่งขัน")}
                       className="h-12 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 text-base outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20 sm:text-sm"
                       onChange={(event) => updateThaiDatePart("endDate", "month", event.target.value)}
                       value={endDateParts.month}
                     >
-                      <option value="">เดือน</option>
+                      <option value="">{tr("เดือน")}</option>
                       {thaiMonths.map((month) => (
                         <option key={month.value} value={month.value}>
-                          {month.label}
+                          {tr(month.label)}
                         </option>
                       ))}
                     </select>
                   </label>
                   <label className="col-span-2 grid min-w-0 gap-1 text-xs font-black text-slate-600 sm:col-span-1">
-                    ปี พ.ศ.
+                    {tr("ปี พ.ศ.")}
                     <select
-                      aria-label="ปีสิ้นสุดการแข่งขัน"
+                      aria-label={tr("ปีสิ้นสุดการแข่งขัน")}
                       className="h-12 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 text-base outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20 sm:text-sm"
                       onChange={(event) => updateThaiDatePart("endDate", "buddhistYear", event.target.value)}
                       value={endDateParts.buddhistYear}
                     >
-                      <option value="">ปี พ.ศ.</option>
+                      <option value="">{tr("ปี พ.ศ.")}</option>
                       {yearOptions.map((year) => (
                         <option key={year} value={year}>
                           {year}
@@ -953,7 +955,7 @@ export default function AdminCompetitionsPage() {
             </div>
 
             <label className="grid min-w-0 gap-2 text-sm font-black">
-              สถานที่แข่งขัน
+              {tr("สถานที่แข่งขัน")}
               <input
                 className="w-full min-w-0 max-w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) => setForm((current) => ({ ...current, location: event.target.value }))}
@@ -963,7 +965,7 @@ export default function AdminCompetitionsPage() {
 
             <div className="grid min-w-0 gap-2 text-sm font-black">
               <label className="grid min-w-0 gap-2">
-                Google Maps URL
+                {tr("Google Maps URL")}
                 <input
                   className="w-full min-w-0 max-w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                   onChange={(event) => setForm((current) => ({ ...current, locationMapsUrl: event.target.value }))}
@@ -972,12 +974,12 @@ export default function AdminCompetitionsPage() {
                   value={form.locationMapsUrl}
                 />
               </label>
-              <p className="text-xs font-semibold leading-5 text-slate-500">วางลิงก์แชร์จาก Google Maps เพื่อให้ผู้ชมเปิดตำแหน่งที่ถูกต้อง</p>
-              {normalizeMapsUrl(form.locationMapsUrl) ? <a className="inline-flex min-h-11 w-fit items-center rounded-md border border-[#d8ad45]/45 px-3 py-2 text-sm font-black text-[#8a6418] hover:bg-[#fff7e6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8a6418]" href={normalizeMapsUrl(form.locationMapsUrl)!} rel="noopener noreferrer" target="_blank">ทดสอบเปิดแผนที่</a> : null}
+              <p className="text-xs font-semibold leading-5 text-slate-500">{tr("วางลิงก์แชร์จาก Google Maps เพื่อให้ผู้ชมเปิดตำแหน่งที่ถูกต้อง")}</p>
+              {normalizeMapsUrl(form.locationMapsUrl) ? <a className="inline-flex min-h-11 w-fit items-center rounded-md border border-[#d8ad45]/45 px-3 py-2 text-sm font-black text-[#8a6418] hover:bg-[#fff7e6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8a6418]" href={normalizeMapsUrl(form.locationMapsUrl)!} rel="noopener noreferrer" target="_blank">{tr("ทดสอบเปิดแผนที่")}</a> : null}
             </div>
 
             <label className="grid min-w-0 gap-2 text-sm font-black">
-              Display Order
+              {tr("Display Order")}
               <input
                 className="w-full min-w-0 max-w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) =>
@@ -988,12 +990,12 @@ export default function AdminCompetitionsPage() {
                 value={form.displayOrder}
               />
               <span className="break-words text-xs font-semibold text-slate-500">
-                Lower numbers appear first within the same section.
+                {tr("Lower numbers appear first within the same section.")}
               </span>
             </label>
 
             <label className="grid min-w-0 gap-2 text-sm font-black">
-              Type
+              {tr("Type")}
               <select
                 className="w-full min-w-0 max-w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 disabled={isCompletedCompetition}
@@ -1007,14 +1009,14 @@ export default function AdminCompetitionsPage() {
               >
                 {COMPETITION_TYPES.map((type) => (
                   <option key={type} value={type}>
-                    {getCompetitionTypeLabel(type)} ({type})
+                    {tr(getCompetitionTypeLabel(type))} ({type})
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="grid min-w-0 gap-2 text-sm font-black">
-              Season Status
+              {tr("Season Status")}
               <select
                 className="w-full min-w-0 max-w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 disabled={isCompletedCompetition}
@@ -1026,9 +1028,9 @@ export default function AdminCompetitionsPage() {
                 }
                 value={form.seasonStatus}
               >
-                <option value="upcoming">Upcoming — ยังไม่เริ่ม</option>
-                <option value="active">Active — กำลังแข่งขัน</option>
-                <option value="completed">Completed — จบฤดูกาลแล้ว</option>
+                <option value="upcoming">{tr("Upcoming — ยังไม่เริ่ม")}</option>
+                <option value="active">{tr("Active — กำลังแข่งขัน")}</option>
+                <option value="completed">{tr("Completed — จบฤดูกาลแล้ว")}</option>
               </select>
             </label>
 
@@ -1042,7 +1044,7 @@ export default function AdminCompetitionsPage() {
                 }
                 type="checkbox"
               />
-              Active
+              {tr("Active")}
             </label>
 
             <label className="flex min-w-0 items-center gap-3 rounded-md border border-slate-200 px-3 py-3 text-sm font-black">
@@ -1055,7 +1057,7 @@ export default function AdminCompetitionsPage() {
                 }
                 type="checkbox"
               />
-              Featured
+              {tr("Featured")}
             </label>
 
             <label className="flex min-w-0 items-center gap-3 rounded-md border border-slate-200 px-3 py-3 text-sm font-black">
@@ -1068,17 +1070,17 @@ export default function AdminCompetitionsPage() {
                 }
                 type="checkbox"
               />
-              Published
+              {tr("Published")}
             </label>
 
             {error ? (
               <p className="break-words rounded-md border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-3 py-2 text-sm font-bold text-[#9b1c1f]">
-                {error}
+                {tr(error)}
               </p>
             ) : null}
             {message ? (
               <p className="break-words rounded-md border border-emerald-700/20 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">
-                {message}
+                {tr(message)}
               </p>
             ) : null}
 
@@ -1087,7 +1089,7 @@ export default function AdminCompetitionsPage() {
               disabled={saving}
               type="submit"
             >
-              {saving ? "Saving..." : form.id ? "Update Competition" : "Add Competition"}
+              {saving ? tr("Saving...") : form.id ? tr("Update Competition") : tr("Add Competition")}
             </button>
           </div>
         </form>
@@ -1096,30 +1098,30 @@ export default function AdminCompetitionsPage() {
           <div className="flex min-w-0 flex-col gap-2 border-b border-slate-200 p-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
               <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-              <h2 className="text-2xl font-black">Competition List</h2>
+              <h2 className="text-2xl font-black">{tr("Competition List")}</h2>
             </div>
-            <div className="flex flex-wrap items-center gap-2"><div className="flex rounded border p-0.5 text-xs font-bold">{([['all', 'ทั้งหมด'], ['published', 'เผยแพร่แล้ว'], ['hidden', 'ซ่อนอยู่']] as const).map(([value, label]) => <button className={`rounded px-2 py-1 ${publicationFilter === value ? "bg-[#061426] text-[#f4d58a]" : "text-slate-600"}`} key={value} onClick={() => setPublicationFilter(value)} type="button">{label}</button>)}</div><p className="break-words text-sm font-bold text-slate-500">{visibleCompetitions.length} competitions</p></div>
+            <div className="flex flex-wrap items-center gap-2"><div className="flex rounded border p-0.5 text-xs font-bold">{([['all', 'ทั้งหมด'], ['published', 'เผยแพร่แล้ว'], ['hidden', 'ซ่อนอยู่']] as const).map(([value, label]) => <button className={`rounded px-2 py-1 ${publicationFilter === value ? "bg-[#061426] text-[#f4d58a]" : "text-slate-600"}`} key={value} onClick={() => setPublicationFilter(value)} type="button">{tr(label)}</button>)}</div><p className="break-words text-sm font-bold text-slate-500">{visibleCompetitions.length} {tr("competitions")}</p></div>
           </div>
 
           {loading ? (
-            <p className="p-5 text-sm font-bold text-slate-600">Loading competitions...</p>
+            <p className="p-5 text-sm font-bold text-slate-600">{tr("Loading competitions...")}</p>
           ) : (
             <div className="w-full max-w-full overflow-x-auto">
               <table className="w-full min-w-[1080px] border-collapse text-left text-sm">
                 <thead className="bg-[#061426] text-xs uppercase tracking-[0.14em] text-[#f4d58a]">
                   <tr>
-                    <th className="px-4 py-3">Name</th>
-                    <th className="px-4 py-3">Slug</th>
-                    <th className="px-4 py-3">Season</th>
-                    <th className="px-4 py-3">Dates</th>
-                    <th className="px-4 py-3">Location</th>
-                    <th className="px-4 py-3 text-center">Display Order</th>
-                    <th className="px-4 py-3">Type</th>
-                    <th className="px-4 py-3">Season Status</th>
-                    <th className="px-4 py-3">Competition</th>
-                    <th className="px-4 py-3">Public</th>
-                    <th className="px-4 py-3">Created At</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3">{tr("Name")}</th>
+                    <th className="px-4 py-3">{tr("Slug")}</th>
+                    <th className="px-4 py-3">{tr("Season")}</th>
+                    <th className="px-4 py-3">{tr("Dates")}</th>
+                    <th className="px-4 py-3">{tr("Location")}</th>
+                    <th className="px-4 py-3 text-center">{tr("Display Order")}</th>
+                    <th className="px-4 py-3">{tr("Type")}</th>
+                    <th className="px-4 py-3">{tr("Season Status")}</th>
+                    <th className="px-4 py-3">{tr("Competition")}</th>
+                    <th className="px-4 py-3">{tr("Public")}</th>
+                    <th className="px-4 py-3">{tr("Created At")}</th>
+                    <th className="px-4 py-3 text-right">{tr("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1133,7 +1135,7 @@ export default function AdminCompetitionsPage() {
                         {competition.slug ? (
                           <span className="font-mono text-xs font-bold text-slate-600">{competition.slug}</span>
                         ) : (
-                          <span className="text-xs font-bold text-slate-400">Preparing</span>
+                          <span className="text-xs font-bold text-slate-400">{tr("Preparing")}</span>
                         )}
                       </td>
                       <td className="px-4 py-3">{competition.season ?? "-"}</td>
@@ -1144,7 +1146,7 @@ export default function AdminCompetitionsPage() {
                       <td className="px-4 py-3 text-center font-black">{competition.display_order ?? 0}</td>
                       <td className="px-4 py-3">
                         <span className="rounded-full border border-[#d8ad45]/40 bg-[#d8ad45]/10 px-3 py-1 text-xs font-black text-[#061426]">
-                          {getCompetitionTypeLabel(competition.competition_type)}
+                          {tr(getCompetitionTypeLabel(competition.competition_type))}
                         </span>
                       </td>
                       <td className="px-4 py-3">
@@ -1152,32 +1154,32 @@ export default function AdminCompetitionsPage() {
                           {competition.season_status}
                         </span>
                       </td>
-                      <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-xs font-black ${competition.season_status === "completed" ? "bg-emerald-100 text-emerald-800" : competition.season_status === "upcoming" ? "bg-amber-100 text-amber-900" : "bg-blue-100 text-blue-800"}`}>{competition.season_status === "completed" ? "Completed" : competition.season_status === "upcoming" ? "Upcoming" : "Ongoing"}</span></td>
-                      <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-xs font-black ${competition.is_published ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{competition.is_published ? "Published" : competition.season_status === "completed" ? "Completed · Hidden" : "Hidden"}</span></td>
-                      <td className="px-4 py-3">{formatDate(competition.created_at)}</td>
+                      <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-xs font-black ${competition.season_status === "completed" ? "bg-emerald-100 text-emerald-800" : competition.season_status === "upcoming" ? "bg-amber-100 text-amber-900" : "bg-blue-100 text-blue-800"}`}>{competition.season_status === "completed" ? tr("Completed") : competition.season_status === "upcoming" ? tr("Upcoming") : tr("Ongoing")}</span></td>
+                      <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-xs font-black ${competition.is_published ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{competition.is_published ? tr("Published") : competition.season_status === "completed" ? tr("Completed · Hidden") : tr("Hidden")}</span></td>
+                      <td className="px-4 py-3">{formatDate(competition.created_at, tr.locale)}</td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex flex-wrap justify-end gap-2">
                           <Link
                             className="rounded-md border border-[#d8ad45]/45 px-3 py-2 text-xs font-black text-[#061426] hover:bg-[#fff4dc]"
                             href={`/admin/competitions/${competition.id}`}
                           >
-                            Open Workspace
+                            {tr("Open Workspace")}
                           </Link>
                           <button
                             className="rounded-md border border-slate-200 px-3 py-2 text-xs font-black text-[#061426] hover:border-[#d8ad45]"
                             onClick={() => editCompetition(competition)}
                             type="button"
                           >
-                            Edit
+                            {tr("Edit")}
                           </button>
-                          <ActionButton actionId={`competition-publication:${competition.id}`} className={`rounded-md border px-3 py-2 text-xs font-black ${competition.is_published ? "border-amber-300 text-amber-950" : "border-emerald-300 text-emerald-800"}`} loadingLabel={competition.is_published ? "กำลังซ่อน…" : "กำลังเผยแพร่…"} onClick={() => void setPublication(competition, !competition.is_published)} successLabel={competition.is_published ? "ซ่อนแล้ว" : "เผยแพร่แล้ว"} type="button">{competition.is_published ? "ซ่อนจากเว็บไซต์" : "เผยแพร่สู่เว็บไซต์"}</ActionButton>
+                          <ActionButton actionId={`competition-publication:${competition.id}`} className={`rounded-md border px-3 py-2 text-xs font-black ${competition.is_published ? "border-amber-300 text-amber-950" : "border-emerald-300 text-emerald-800"}`} loadingLabel={competition.is_published ? tr("กำลังซ่อน…") : tr("กำลังเผยแพร่…")} onClick={() => void setPublication(competition, !competition.is_published)} successLabel={competition.is_published ? tr("ซ่อนแล้ว") : tr("เผยแพร่แล้ว")} type="button">{competition.is_published ? tr("ซ่อนจากเว็บไซต์") : tr("เผยแพร่สู่เว็บไซต์")}</ActionButton>
                           <button
                             className="rounded-md border border-[#9b1c1f]/30 px-3 py-2 text-xs font-black text-[#9b1c1f] hover:bg-[#9b1c1f]/10"
                             disabled={deletingCompetitionId === competition.id}
                             onClick={() => void deleteCompetition(competition)}
                             type="button"
                           >
-                            {deletingCompetitionId === competition.id ? "Deleting..." : "Delete"}
+                            {deletingCompetitionId === competition.id ? tr("Deleting...") : tr("Delete")}
                           </button>
                         </div>
                       </td>
@@ -1187,7 +1189,7 @@ export default function AdminCompetitionsPage() {
               </table>
               {visibleCompetitions.length === 0 ? (
                 <p className="p-5 text-sm font-bold text-slate-600">
-                  No competitions found.
+                  {tr("No competitions found.")}
                 </p>
               ) : null}
             </div>

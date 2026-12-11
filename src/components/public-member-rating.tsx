@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopy } from "@/i18n/public-client";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { MemberFootballCard } from "@/components/member-football-card";
@@ -8,6 +9,7 @@ import type { MemberFootballRating } from "@/lib/member-football-rating";
 export function PublicMemberRating({ children, name, photoUrl, rating }: {
   children: ReactNode; name: string; photoUrl: string | null; rating: MemberFootballRating;
 }) {
+  const tr = useCopy();
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -68,19 +70,19 @@ export function PublicMemberRating({ children, name, photoUrl, rating }: {
 
   return (
     <div className="relative mx-auto size-[130px] shrink-0">
-      <button ref={trigger} type="button" popoverTarget={id} popoverTargetAction="show" aria-label={`ดู Football Rating ${name}`} aria-expanded={open} aria-controls={id} aria-haspopup="dialog"
+      <button ref={trigger} type="button" popoverTarget={id} popoverTargetAction="show" aria-label={tr("ดู Football Rating {name}", {name})} aria-expanded={open} aria-controls={id} aria-haspopup="dialog"
         className="block rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9b1c1f]"
         onPointerEnter={(event) => { if (event.pointerType === "mouse") show(); }} onPointerLeave={scheduleClose}
         onFocus={() => { if (!suppressFocus.current) show(); }} onBlur={scheduleClose}
         onClick={() => { suppressFocus.current = false; pinned.current = true; show(); }}>
         {children}
       </button>
-      <div ref={panel} id={id} popover="auto" role="dialog" aria-label={`Football Rating ${name}`}
+      <div ref={panel} id={id} popover="auto" role="dialog" aria-label={tr("ค่าความสามารถของ {name}", {name})}
         className="fixed m-0 max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] max-w-sm overflow-y-auto rounded-lg border border-[#d8ad45]/60 bg-[#061426] p-5 text-white shadow-2xl"
         onBeforeToggle={(event) => { if (event.newState === "closed") suppressFocus.current = true; }}
         onToggle={(event) => { setOpen(event.newState === "open"); suppressFocus.current = false; if (event.newState === "closed") pinned.current = false; }}
         onPointerEnter={keepOpen} onPointerLeave={scheduleClose} onFocus={keepOpen} onBlur={scheduleClose}>
-        <div className="mb-2 flex justify-end"><button type="button" aria-label="ปิด Football Rating" onClick={() => close(true)} className="flex size-11 items-center justify-center rounded-md border border-white/25 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[#f4d58a]"><X aria-hidden="true" className="size-5" /></button></div>
+        <div className="mb-2 flex justify-end"><button type="button" aria-label={tr("ปิด Football Rating")} onClick={() => close(true)} className="flex size-11 items-center justify-center rounded-md border border-white/25 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[#f4d58a]"><X aria-hidden="true" className="size-5" /></button></div>
         <MemberFootballCard name={name} photoUrl={photoUrl} rating={rating} />
       </div>
     </div>

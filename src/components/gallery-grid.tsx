@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopy } from "@/i18n/public-client";
 import { useState } from "react";
 
 export type GalleryImage = {
@@ -25,6 +26,7 @@ const filters = [
 ];
 
 export function GalleryGrid({ images }: GalleryGridProps) {
+  const tr = useCopy();
   const [activeFilter, setActiveFilter] = useState("All");
   const [activeImage, setActiveImage] = useState<GalleryImage | null>(null);
 
@@ -35,7 +37,7 @@ export function GalleryGrid({ images }: GalleryGridProps) {
 
   return (
     <>
-      <div role="group" aria-label="หมวดหมู่ภาพ" className="flex gap-1 overflow-x-auto border-b border-[#d7d5ca]">
+      <div role="group" aria-label={tr("หมวดหมู่ภาพ")} className="flex gap-1 overflow-x-auto border-b border-[#d7d5ca]">
         {filters.map((filter) => (
           <button
             aria-pressed={activeFilter === filter}
@@ -48,7 +50,7 @@ export function GalleryGrid({ images }: GalleryGridProps) {
             onClick={() => setActiveFilter(filter)}
             type="button"
           >
-            {filter}
+            {tr(filter)}
           </button>
         ))}
       </div>
@@ -67,7 +69,7 @@ export function GalleryGrid({ images }: GalleryGridProps) {
               </div>
               <div className="px-3 py-2.5">
                 <span className="block text-xs leading-4 text-[#725826]">
-                  {image.category}
+                  {tr(image.category)}
                 </span>
                 <h3 className="mt-0.5 break-words text-base font-semibold leading-snug text-[#13283a]">
                   {image.title}
@@ -77,7 +79,7 @@ export function GalleryGrid({ images }: GalleryGridProps) {
           ))
         ) : (
           <div className="col-span-full border-y border-[#dad6ca] py-8 text-center text-slate-600">
-            {activeFilter === "All" ? "ยังไม่มีภาพในแกลเลอรี" : "ยังไม่มีภาพในหมวดหมู่นี้"}
+            {activeFilter === "All" ? tr("ยังไม่มีภาพในแกลเลอรี") : tr("ยังไม่มีภาพในหมวดหมู่นี้")}
           </div>
         )}
       </div>
@@ -89,7 +91,7 @@ export function GalleryGrid({ images }: GalleryGridProps) {
           aria-modal="true"
         >
           <button
-            aria-label="Close gallery image"
+            aria-label={tr("Close gallery image")}
             className="absolute inset-0"
             onClick={() => setActiveImage(null)}
             type="button"
@@ -100,7 +102,7 @@ export function GalleryGrid({ images }: GalleryGridProps) {
               onClick={() => setActiveImage(null)}
               type="button"
             >
-              Close
+              {tr("Close")}
             </button>
             <img
               alt={activeImage.title}
@@ -109,7 +111,7 @@ export function GalleryGrid({ images }: GalleryGridProps) {
             />
             <div className="border-t border-white/10 p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#d8ad45]">
-                {activeImage.category}
+                {tr(activeImage.category)}
               </p>
               <h2 className="mt-1 text-xl font-semibold text-white">{activeImage.title}</h2>
             </div>

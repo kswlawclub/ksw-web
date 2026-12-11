@@ -46,22 +46,25 @@ export function groupPublicCupV2Rounds(nodes: PublicCupV2Node[], partitionKey = 
   return rounds;
 }
 
-export function publicCupV2SourceLabel(source: PublicCupV2Source) {
+type BracketText = (key: string, fields?: Record<string,string|number>) => string;
+
+export function publicCupV2SourceLabel(source: PublicCupV2Source, tr?: BracketText) {
   if (source.team) return source.team.name;
-  if (source.type === "group_rank") return `อันดับ ${source.rank ?? "?"} ${source.groupLabel ?? "จากกลุ่ม"}`;
-  if (source.type === "best_ranked") return `ทีมอันดับเพิ่มเติม #${source.bestOrder ?? "?"}`;
-  if (source.type === "node_winner") return "รอผู้ชนะจากคู่ก่อนหน้า";
-  if (source.type === "bye") return "Bye";
-  return "รอการยืนยันทีม";
+  if (source.type === "group_rank") return tr ? tr("อันดับ {rank} {group}", {rank:source.rank ?? "?",group:source.groupLabel ?? tr("จากกลุ่ม")}) : `อันดับ ${source.rank ?? "?"} ${source.groupLabel ?? "จากกลุ่ม"}`;
+  if (source.type === "best_ranked") return tr ? tr("ทีมอันดับเพิ่มเติม #{order}", {order:source.bestOrder ?? "?"}) : `ทีมอันดับเพิ่มเติม #${source.bestOrder ?? "?"}`;
+  if (source.type === "node_winner") return tr?.("รอผู้ชนะจากคู่ก่อนหน้า") ?? "รอผู้ชนะจากคู่ก่อนหน้า";
+  if (source.type === "bye") return tr?.("Bye") ?? "Bye";
+  return tr?.("รอการยืนยันทีม") ?? "รอการยืนยันทีม";
 }
 
-export function publicCupV2SourcePresentation(source: PublicCupV2Source, nodes: PublicCupV2Node[]) {
+export function publicCupV2SourcePresentation(source: PublicCupV2Source, nodes: PublicCupV2Node[], tr?: BracketText) {
   if (source.team) return source.team.name;
   if (source.type === "node_winner" && source.winnerNodeId) {
     const sourceNode = nodes.find((node) => node.id === source.winnerNodeId);
+    if (sourceNode && tr) return tr("ผู้ชนะ{round} คู่ที่ {order}", {round:tr(publicCupV2RoundLabel(sourceNode.roundLabel)),order:sourceNode.matchOrder});
     if (sourceNode) return `ผู้ชนะ${publicCupV2RoundLabel(sourceNode.roundLabel)} คู่ที่ ${sourceNode.matchOrder}`;
   }
-  return publicCupV2SourceLabel(source);
+  return publicCupV2SourceLabel(source, tr);
 }
 
 function publicCupV2RoundLabel(label: string) {
@@ -72,12 +75,12 @@ function publicCupV2RoundLabel(label: string) {
   return label;
 }
 
-export function publicCupV2ScoreLabel(node: PublicCupV2Node) {
+export function publicCupV2ScoreLabel(node: PublicCupV2Node, penalties = "จุดโทษ") {
   const match = node.linkedMatch;
   if (!match || match.homeScore === null || match.awayScore === null) return "VS";
   const normalTime = `${match.homeScore}-${match.awayScore}`;
   if (match.homePenaltyScore === null || match.awayPenaltyScore === null) return normalTime;
-  return `${normalTime} (จุดโทษ ${match.homePenaltyScore}-${match.awayPenaltyScore})`;
+  return `${normalTime} (${penalties} ${match.homePenaltyScore}-${match.awayPenaltyScore})`;
 }
 
 export function isPublicCupKswMatch(node: PublicCupV2Node) {

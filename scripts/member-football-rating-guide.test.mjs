@@ -58,14 +58,14 @@ test("Player/GK guide follows the existing stat contract and updates all six row
     assert.deepEqual(terms.map((node) => text(node.props.children[0])), ratingContract.footballStats[type].map((stat) => stat.label));
     for (const { name } of ratingContract.footballStats[type]) assert.ok(text(h.render(type)).includes(name));
     assert.equal(h.elements(type, (node) => node.type === "section")[0].props.hidden, false);
-    assert.match(text(h.render(type)), new RegExp(`เกณฑ์รายด้าน: ${type === "player" ? "Player" : "Goalkeeper"}`));
+    assert.match(text(h.render(type)), new RegExp(`เกณฑ์รายด้าน: ${type === "player" ? "ผู้เล่น" : "ผู้รักษาประตู"}`));
   }
   const player = text(h.render("player"));
   for (const criterion of ["การเร่งตัวช่วงแรก", "ความเร็วสูงสุด", "การเลือกมุม", "ให้เพื่อนเล่นต่อได้ง่าย", "First touch", "พื้นที่แคบ", "การหนีแรงกดดัน", "การรักษาบอล", "จังหวะเข้าสกัด", "การตัดสินใจเข้า/ถอย", "Balance", "ความอึด", "รูปร่างใหญ่ไม่เท่ากับ PHY", "อย่าดูเฉพาะวิ่งทางตรง", "ไม่ควรได้สูงเพราะแรงอย่างเดียว", "ไม่จำเป็นต้องมีท่าเลี้ยงสวย", "อย่าให้คะแนนจากการสไลด์"]) assert.ok(player.includes(criterion), criterion);
   const gk = text(h.render("goalkeeper"));
   for (const criterion of ["ระยะเอื้อม", "เทคนิคการพุ่ง", "ออกห่างตัว", "รับบอลอยู่มือ", "ลดการกระฉอก", "ลูกกลางอากาศ", "การเปิดเกมจากประตู", "น้ำหนักบอล", "เซฟระยะใกล้", "ลูกเปลี่ยนทาง", "Reaction speed", "ออกมาปิดมุม", "วิ่งตัดบอล", "ออกจากเส้น", "ไม่ใช่ Pace แบบผู้เล่นสนาม", "การตัดสินใจออก/อยู่", "ความสม่ำเสมอในการอยู่ถูกที่"]) assert.ok(gk.includes(criterion), criterion);
-  assert.ok(!gk.includes("เกณฑ์รายด้าน: Player"));
-  assert.ok(!player.includes("เกณฑ์รายด้าน: Goalkeeper"));
+  assert.ok(!gk.includes("เกณฑ์รายด้าน: ผู้เล่น"));
+  assert.ok(!player.includes("เกณฑ์รายด้าน: ผู้รักษาประตู"));
 });
 
 test("KSW standards, exact bands, calibration and equal-weight note remain presentation content only", () => {

@@ -1,3 +1,4 @@
+import { getCopy } from "@/i18n/public-server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AnalyticsPageView } from "@/components/analytics-page-view";
@@ -18,21 +19,22 @@ type PageProps = {
 };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const tr = await getCopy();
   const { slug } = await params;
   const competition = await loadCompetitionBySlug(slug);
 
   if (!competition) {
     return {
-      title: "Competition Not Found | KSW L.C.",
+      title: tr("ไม่พบรายการแข่งขัน") + " | KSW L.C.",
     };
   }
 
   return {
-    title: `${text(competition, ["name"], "Competition")} | KSW L.C.`,
+    title: `${text(competition, ["name"], tr("การแข่งขัน"))} | KSW L.C.`,
     description: text(
       competition,
       ["short_description", "description"],
-      "KSW L.C. competition archive and match history.",
+      tr("รวบรวมฤดูกาล ผลการแข่งขัน และช่วงเวลาสำคัญของชมรม"),
     ),
   };
 }

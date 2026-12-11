@@ -1,7 +1,10 @@
+"use client";
+import { useCopy } from "@/i18n/public-client";
 import Image from "next/image";
 import { footballRadarPoint, footballStats, type MemberFootballRating } from "@/lib/member-football-rating";
 
 export function MemberFootballCard({ name, photoUrl, rating }: { name: string; photoUrl: string | null; rating: MemberFootballRating }) {
+  const tr = useCopy();
   const stats = footballStats[rating.rating_type];
   const polygon = (scale: number) => stats.map((_, index) => {
     const point = footballRadarPoint(index, scale);
@@ -18,7 +21,7 @@ export function MemberFootballCard({ name, photoUrl, rating }: { name: string; p
         <div className="size-16 shrink-0 overflow-hidden rounded-full border border-[#d8ad45] bg-white/10">
           {photoUrl ? <Image unoptimized src={photoUrl} alt="" width={64} height={64} className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-sm font-semibold">KSW</span>}
         </div>
-        <div className="min-w-0 flex-1"><h2 className="break-words text-xl font-semibold leading-tight">{name}</h2><p className="mt-1 text-sm text-slate-300">{rating.rating_type === "player" ? "Player" : "Goalkeeper"}</p></div>
+        <div className="min-w-0 flex-1"><h2 className="break-words text-xl font-semibold leading-tight">{name}</h2><p className="mt-1 text-sm text-slate-300">{rating.rating_type === "player" ? tr("Player") : tr("Goalkeeper")}</p></div>
         <div className="shrink-0 text-center text-[#f4d58a]"><p className="text-4xl font-semibold tabular-nums">{rating.overall}</p><p className="text-xs font-bold">OVR</p></div>
       </div>
       <svg aria-hidden="true" viewBox="0 0 240 220" className="mx-auto mt-3 block w-full max-w-[260px]">
@@ -32,7 +35,7 @@ export function MemberFootballCard({ name, photoUrl, rating }: { name: string; p
         <polygon data-rating-radar="true" points={points} fill="#d8ad45" fillOpacity="0.3" stroke="#f4d58a" strokeWidth="2" />
       </svg>
       <dl className="grid grid-cols-3 gap-x-4 gap-y-3 border-t border-white/15 pt-4">
-        {stats.map(({ field, label, name: statName }) => <div key={field} className="flex items-baseline justify-between gap-2"><dt className="text-xs font-bold text-slate-300" title={statName}>{label}</dt><dd className="text-xl font-semibold tabular-nums">{rating[field]}</dd></div>)}
+        {stats.map(({ field, label, name: statName }) => <div key={field} className="flex items-baseline justify-between gap-2"><dt className="text-xs font-bold text-slate-300" title={tr(statName)}>{label}</dt><dd className="text-xl font-semibold tabular-nums">{rating[field]}</dd></div>)}
       </dl>
     </div>
   );

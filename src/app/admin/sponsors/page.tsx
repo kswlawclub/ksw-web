@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopy } from "@/i18n/admin-client";
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
@@ -52,14 +53,14 @@ const emptyForm: SponsorForm = {
 const maxLogoSize = 2 * 1024 * 1024;
 const allowedLogoTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/svg+xml"];
 
-function formatDate(value: string) {
+function formatDate(value: string, locale: string) {
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
     return value;
   }
 
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -113,12 +114,20 @@ function sortOrderValue(value: string) {
 }
 
 export default function AdminSponsorsPage() {
+  const tr = useCopy();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [sponsors, setSponsors] = useState<Sponsor[]>([]);
   const [form, setForm] = useState<SponsorForm>(emptyForm);
-  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoFile, selectLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState("");
+  const previewRef = useRef("");
+  function setLogoFile(file: File | null) {
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    previewRef.current = file ? URL.createObjectURL(file) : "";
+    setLogoPreview(previewRef.current);
+    selectLogoFile(file);
+  }
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
@@ -129,19 +138,9 @@ export default function AdminSponsorsPage() {
     void loadData();
   }, []);
 
-  useEffect(() => {
-    if (!logoFile) {
-      setLogoPreview("");
-      return;
-    }
-
-    const previewUrl = URL.createObjectURL(logoFile);
-    setLogoPreview(previewUrl);
-
-    return () => {
-      URL.revokeObjectURL(previewUrl);
-    };
-  }, [logoFile]);
+  useEffect(() => () => {
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+  }, []);
 
   async function loadData() {
     const supabase = getSupabase();
@@ -304,7 +303,7 @@ export default function AdminSponsorsPage() {
   }
 
   async function deleteSponsor(sponsor: Sponsor) {
-    const confirmed = window.confirm(`Delete ${sponsor.name}?`);
+    const confirmed = window.confirm(tr("ลบ {name} หรือไม่?", {name:sponsor.name}));
 
     if (!confirmed) {
       return;
@@ -326,15 +325,15 @@ export default function AdminSponsorsPage() {
       <section className="bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.16),transparent_34%),linear-gradient(135deg,#061426,#091f39)] px-4 py-12 text-white sm:px-6 lg:px-10">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
           <Link className="text-sm font-bold text-[#f4d58a] hover:text-white" href="/admin">
-            Back to Admin
+            {tr("Back to Admin")}
           </Link>
           <div>
             <p className="text-xs font-black uppercase tracking-[0.24em] text-[#d8ad45]">
-              KSW Admin
+              {tr("KSW Admin")}
             </p>
-            <h1 className="mt-3 text-4xl font-black tracking-tight">Manage Sponsors</h1>
+            <h1 className="mt-3 text-4xl font-black tracking-tight">{tr("Manage Sponsors")}</h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
-              Add, edit, and organize KSW partners and supporters.
+              {tr("Add, edit, and organize KSW partners and supporters.")}
             </p>
           </div>
         </div>
@@ -350,19 +349,19 @@ export default function AdminSponsorsPage() {
             <div>
               <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
               <h2 className="text-2xl font-black">
-                {form.id ? "Edit Sponsor" : "Add Sponsor"}
+                {form.id ? tr("Edit Sponsor") : tr("Add Sponsor")}
               </h2>
             </div>
             {form.id ? (
               <button className="text-sm font-black text-[#9b1c1f]" onClick={resetForm} type="button">
-                Cancel
+                {tr("Cancel")}
               </button>
             ) : null}
           </div>
 
           <div className="grid gap-4">
             <label className="grid gap-2 text-sm font-black">
-              Name
+              {tr("Name")}
               <input
                 className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
@@ -373,7 +372,7 @@ export default function AdminSponsorsPage() {
             </label>
 
             <label className="grid gap-2 text-sm font-black">
-              Tier
+              {tr("Tier")}
               <select
                 className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) =>
@@ -394,20 +393,20 @@ export default function AdminSponsorsPage() {
             </label>
 
             <label className="grid gap-2 text-sm font-black">
-              Logo URL
+              {tr("Logo URL")}
               <input
                 className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) => setForm((current) => ({ ...current, logoUrl: event.target.value }))}
-                placeholder="https://... or leave blank for no logo"
+                placeholder={tr("https://... or leave blank for no logo")}
                 value={form.logoUrl}
               />
               <span className="text-xs font-bold leading-5 text-slate-500">
-                Manual URL is used unless a new logo file is selected.
+                {tr("Manual URL is used unless a new logo file is selected.")}
               </span>
             </label>
 
             <label className="grid gap-2 text-sm font-black">
-              Upload Logo
+              {tr("Upload Logo")}
               <input
                 accept="image/png,image/jpeg,image/jpg,image/webp,image/svg+xml"
                 className="rounded-md border border-dashed border-[#d8ad45]/50 bg-[#f8f3e7] px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-[#061426] file:px-3 file:py-2 file:text-xs file:font-black file:text-[#f4d58a]"
@@ -416,7 +415,7 @@ export default function AdminSponsorsPage() {
                 type="file"
               />
               <span className="text-xs font-bold leading-5 text-slate-500">
-                A selected upload replaces the current or manual Logo URL when saved.
+                {tr("A selected upload replaces the current or manual Logo URL when saved.")}
               </span>
             </label>
 
@@ -424,7 +423,7 @@ export default function AdminSponsorsPage() {
               <div className="rounded-md border border-slate-200 bg-[#f8f3e7] p-3">
                 <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-xs font-black uppercase tracking-[0.14em] text-slate-500">
-                    {logoPreview ? "Replacement Logo Preview" : form.id ? "Current Logo" : "Logo Preview"}
+                    {logoPreview ? tr("Replacement Logo Preview") : form.id ? tr("Current Logo") : tr("Logo Preview")}
                   </p>
                   {form.id && form.logoUrl && !logoPreview ? (
                     <button
@@ -432,13 +431,13 @@ export default function AdminSponsorsPage() {
                       onClick={removeCurrentLogo}
                       type="button"
                     >
-                      Remove current logo
+                      {tr("Remove current logo")}
                     </button>
                   ) : null}
                 </div>
                 <div className="flex h-28 items-center justify-center rounded-md bg-white p-4">
                   <img
-                    alt="Sponsor logo preview"
+                    alt={tr("Sponsor logo preview")}
                     className="max-h-full max-w-full object-contain"
                     src={logoPreview || form.logoUrl}
                   />
@@ -447,7 +446,7 @@ export default function AdminSponsorsPage() {
             ) : null}
 
             <label className="grid gap-2 text-sm font-black">
-              Website URL
+              {tr("Website URL")}
               <input
                 className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) => setForm((current) => ({ ...current, websiteUrl: event.target.value }))}
@@ -457,7 +456,7 @@ export default function AdminSponsorsPage() {
             </label>
 
             <label className="grid gap-2 text-sm font-black">
-              Display Order
+              {tr("Display Order")}
               <input
                 className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))}
@@ -465,7 +464,7 @@ export default function AdminSponsorsPage() {
                 value={form.sortOrder}
               />
               <span className="text-xs font-bold leading-5 text-slate-500">
-                เลขน้อยแสดงก่อนใน Tier เดียวกัน เช่น 1, 2, 3
+                {tr("เลขน้อยแสดงก่อนใน Tier เดียวกัน เช่น 1, 2, 3")}
               </span>
             </label>
 
@@ -478,17 +477,17 @@ export default function AdminSponsorsPage() {
                 }
                 type="checkbox"
               />
-              Active
+              {tr("Active")}
             </label>
 
             {error ? (
               <p className="rounded-md border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-3 py-2 text-sm font-bold text-[#9b1c1f]">
-                {error}
+                {tr(error)}
               </p>
             ) : null}
             {message ? (
               <p className="rounded-md border border-emerald-700/20 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">
-                {message}
+                {tr(message)}
               </p>
             ) : null}
 
@@ -497,7 +496,7 @@ export default function AdminSponsorsPage() {
               disabled={saving}
               type="submit"
             >
-              {saving ? "Saving..." : form.id ? "Update Sponsor" : "Add Sponsor"}
+              {saving ? tr("Saving...") : form.id ? tr("Update Sponsor") : tr("Add Sponsor")}
             </button>
           </div>
         </form>
@@ -506,26 +505,26 @@ export default function AdminSponsorsPage() {
           <div className="flex flex-col gap-2 border-b border-slate-200 p-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-              <h2 className="text-2xl font-black">Sponsor List</h2>
+              <h2 className="text-2xl font-black">{tr("Sponsor List")}</h2>
             </div>
-            <p className="text-sm font-bold text-slate-500">{sponsors.length} sponsors</p>
+            <p className="text-sm font-bold text-slate-500">{sponsors.length} {tr("sponsors")}</p>
           </div>
 
           {loading ? (
-            <p className="p-5 text-sm font-bold text-slate-600">Loading sponsors...</p>
+            <p className="p-5 text-sm font-bold text-slate-600">{tr("Loading sponsors...")}</p>
           ) : (
             <div className="w-full max-w-full overflow-x-auto">
               <table className="w-full min-w-[920px] border-collapse text-left text-sm">
                 <thead className="bg-[#061426] text-xs uppercase tracking-[0.14em] text-[#f4d58a]">
                   <tr>
-                    <th className="px-4 py-3">Logo</th>
-                    <th className="px-4 py-3">Name</th>
-                    <th className="px-4 py-3">Tier</th>
-                    <th className="px-4 py-3">Website URL</th>
-                    <th className="px-4 py-3">Display Order</th>
-                    <th className="px-4 py-3">Active</th>
-                    <th className="px-4 py-3">Created At</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3">{tr("Logo")}</th>
+                    <th className="px-4 py-3">{tr("Name")}</th>
+                    <th className="px-4 py-3">{tr("Tier")}</th>
+                    <th className="px-4 py-3">{tr("Website URL")}</th>
+                    <th className="px-4 py-3">{tr("Display Order")}</th>
+                    <th className="px-4 py-3">{tr("Active")}</th>
+                    <th className="px-4 py-3">{tr("Created At")}</th>
+                    <th className="px-4 py-3 text-right">{tr("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -540,7 +539,7 @@ export default function AdminSponsorsPage() {
                               src={sponsor.logo_url}
                             />
                           ) : (
-                            <span className="text-[10px] font-black text-slate-400">NO LOGO</span>
+                            <span className="text-[10px] font-black text-slate-400">{tr("NO LOGO")}</span>
                           )}
                         </div>
                       </td>
@@ -554,8 +553,8 @@ export default function AdminSponsorsPage() {
                         {sponsor.website_url ?? "-"}
                       </td>
                       <td className="px-4 py-3">{sponsor.sort_order ?? "-"}</td>
-                      <td className="px-4 py-3">{sponsor.is_active ? "Yes" : "No"}</td>
-                      <td className="px-4 py-3">{formatDate(sponsor.created_at)}</td>
+                      <td className="px-4 py-3">{sponsor.is_active ? tr("Yes") : tr("No")}</td>
+                      <td className="px-4 py-3">{formatDate(sponsor.created_at, tr.locale)}</td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-2">
                           <button
@@ -563,14 +562,14 @@ export default function AdminSponsorsPage() {
                             onClick={() => editSponsor(sponsor)}
                             type="button"
                           >
-                            Edit
+                            {tr("Edit")}
                           </button>
                           <button
                             className="rounded-md border border-[#9b1c1f]/30 px-3 py-2 text-xs font-black text-[#9b1c1f] hover:bg-[#9b1c1f]/10"
                             onClick={() => void deleteSponsor(sponsor)}
                             type="button"
                           >
-                            Delete
+                            {tr("Delete")}
                           </button>
                         </div>
                       </td>
@@ -579,7 +578,7 @@ export default function AdminSponsorsPage() {
                 </tbody>
               </table>
               {sponsors.length === 0 ? (
-                <p className="p-5 text-sm font-bold text-slate-600">No sponsors found.</p>
+                <p className="p-5 text-sm font-bold text-slate-600">{tr("No sponsors found.")}</p>
               ) : null}
             </div>
           )}

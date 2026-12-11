@@ -1,3 +1,4 @@
+import { getCopy } from "@/i18n/public-server";
 import { Handshake, Mail, Megaphone, Network } from "lucide-react";
 import Image from "next/image";
 import atelier from "./partners.module.css";
@@ -199,6 +200,7 @@ async function loadSponsors() {
 }
 
 export default async function PartnersPage() {
+  const tr = await getCopy();
   const sponsorGroups = groupSponsorsByTier(await loadSponsors());
   const wall = [
     { label: "Main Partner", group: "main", slots: 3 },
@@ -213,19 +215,19 @@ export default async function PartnersPage() {
   })).filter(({ items }) => items.length > 0);
 
   return (
-    <main className={`${styles.surface} ${atelier.page}`} lang="th">
+    <main className={`${styles.surface} ${atelier.page}`}>
       <header className={atelier.opening}>
         <div className={`${atelier.wrap} ${atelier.introGrid} ${sections.length ? atelier.withWall : ""}`}>
           <div className={atelier.copy}>
-            <p className={atelier.kicker} lang="en">KSW PARTNERSHIP</p>
-            <h1>พันธมิตรของชมรม</h1>
-            <p className={atelier.motto} lang="en">Stronger together.</p>
-            <p className={atelier.lead}>ร่วมสนับสนุนชมรมทนายความคลองสามวาและชุมชนฟุตบอลนักกฎหมาย</p>
+            <p className={atelier.kicker}>{tr("KSW PARTNERSHIP")}</p>
+            <h1>{tr("พันธมิตรของชมรม")}</h1>
+            <p className={atelier.motto}>{tr("Stronger together.")}</p>
+            <p className={atelier.lead}>{tr("ร่วมสนับสนุนชมรมทนายความคลองสามวาและชุมชนฟุตบอลนักกฎหมาย")}</p>
           </div>
-          {sections.length > 0 && <section aria-label="พันธมิตรปัจจุบัน" className={atelier.wall}>
+          {sections.length > 0 && <section aria-label={tr("พันธมิตรปัจจุบัน")} className={atelier.wall}>
             {sections.map(({ group, label, items }) => (
               <div className={atelier.tier} data-tier={group} key={group}>
-                <h2 className={atelier.tierLabel} lang="en">{label}</h2>
+                <h2 className={atelier.tierLabel}>{tr(label)}</h2>
                 <ul className={atelier.marks}>
                   {items.map((sponsor, index) => {
                     const name = sponsor.name ?? "KSW partner";
@@ -247,14 +249,14 @@ export default async function PartnersPage() {
       </header>
 
       <section className={`${atelier.wrap} ${atelier.benefits}`} aria-labelledby="partner-benefits">
-        <h2 className={atelier.heading} id="partner-benefits">ประโยชน์ของการเป็นพันธมิตร</h2>
+        <h2 className={atelier.heading} id="partner-benefits">{tr("ประโยชน์ของการเป็นพันธมิตร")}</h2>
         <div className={atelier.values}>
           {valueCards.map(({ title, thaiTitle, body, icon: Icon }) => (
             <article key={title}>
               <Icon size={21} strokeWidth={1.6} aria-hidden="true" />
               <div>
-                <h3><span lang="en">{title}</span> {thaiTitle}</h3>
-                <p>{body}</p>
+                <h3>{tr(thaiTitle) === title ? title : <><span lang="en">{title}</span> {tr(thaiTitle)}</>}</h3>
+                <p>{tr(body)}</p>
               </div>
             </article>
           ))}
@@ -263,17 +265,17 @@ export default async function PartnersPage() {
 
       <section className={atelier.offers} aria-labelledby="opportunity-heading">
         <div className={atelier.wrap}>
-          <h2 id="opportunity-heading" className={atelier.heading}>รูปแบบความร่วมมือ</h2>
-          <p className={atelier.note}>เลือกแนวทางการสนับสนุนที่เหมาะกับองค์กรของท่าน โดยพูดคุยเรื่องราคาเป็นการส่วนตัว</p>
+          <h2 id="opportunity-heading" className={atelier.heading}>{tr("รูปแบบความร่วมมือ")}</h2>
+          <p className={atelier.note}>{tr("เลือกแนวทางการสนับสนุนที่เหมาะกับองค์กรของท่าน โดยพูดคุยเรื่องราคาเป็นการส่วนตัว")}</p>
           <div className={atelier.cards}>
             {tiers.map((tier, index) => (
               <article className={atelier.card} data-featured={tier.featured || undefined} key={tier.name}>
                 <h3 className={atelier.cardTitle}>
                   <span className={atelier.ordinal} aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                  <span lang="en">{tier.name}</span> {tier.thaiTitle}
+                  {tr(tier.thaiTitle) === tier.name ? tier.name : <><span lang="en">{tier.name}</span> {tr(tier.thaiTitle)}</>}
                 </h3>
-                <p className={atelier.positioning}>{tier.description}</p>
-                <ul>{tier.benefits.map(benefit => <li key={benefit}>{benefit}</li>)}</ul>
+                <p className={atelier.positioning}>{tr(tier.description)}</p>
+                <ul>{tier.benefits.map(benefit => <li key={benefit}>{tr(benefit)}</li>)}</ul>
               </article>
             ))}
           </div>
@@ -281,10 +283,14 @@ export default async function PartnersPage() {
       </section>
 
       <section aria-labelledby="partner-contact" className={`${atelier.wrap} ${atelier.contact}`}>
-        <div><h2 id="partner-contact" className={atelier.heading}>ร่วมเป็นส่วนหนึ่งของ KSW L.C.</h2>
-          <p className={atelier.note}>ติดต่อทีมงาน KSW เพื่อหารือรูปแบบความร่วมมือที่เหมาะสม</p></div>
-        <a href="mailto:kswlawclub@gmail.com"><Mail size={18} aria-hidden="true" />ติดต่อ KSW ทางอีเมล</a>
+        <div><h2 id="partner-contact" className={atelier.heading}>{tr("ร่วมเป็นส่วนหนึ่งของ KSW L.C.")}</h2>
+          <p className={atelier.note}>{tr("ติดต่อทีมงาน KSW เพื่อหารือรูปแบบความร่วมมือที่เหมาะสม")}</p></div>
+        <a href="mailto:kswlawclub@gmail.com"><Mail size={18} aria-hidden="true" />{tr("ติดต่อ KSW ทางอีเมล")}</a>
       </section>
     </main>
   );
+}
+export async function generateMetadata() {
+  const tr = await getCopy();
+  return { title: tr("พันธมิตรของชมรม") + " | KSW L.C.", description: tr("ร่วมสนับสนุนชมรมทนายความคลองสามวาและชุมชนฟุตบอลนักกฎหมาย") };
 }

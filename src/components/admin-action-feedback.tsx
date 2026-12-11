@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopy } from "@/i18n/admin-client";
 import {
   createContext,
   useCallback,
@@ -46,6 +47,7 @@ function actionResultError(value: unknown) {
 }
 
 export function AdminActionFeedbackProvider({ children }: { children: ReactNode }) {
+  const tr = useCopy();
   const [statuses, setStatuses] = useState<Record<string, ActionStatus>>({});
   const [notice, setNotice] = useState<FeedbackNotice | null>(null);
   const timers = useRef(new Map<string, number>());
@@ -115,8 +117,8 @@ export function AdminActionFeedbackProvider({ children }: { children: ReactNode 
           <div className={`pointer-events-auto rounded-lg border px-4 py-3 shadow-xl ${notice.tone === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-950" : "border-red-200 bg-red-50 text-red-950"}`}>
             <div className="flex items-start gap-3">
               <span aria-hidden="true" className="mt-0.5 text-base font-black">{notice.tone === "success" ? "✓" : "✕"}</span>
-              <div className="min-w-0 flex-1"><p className="text-sm font-black">{notice.title}</p><p className="mt-0.5 text-sm font-semibold">{notice.message}</p></div>
-              {notice.tone === "error" ? <button aria-label="ปิดข้อความแจ้งเตือน" className="min-h-8 min-w-8 rounded text-lg leading-none" onClick={() => setNotice(null)} type="button">×</button> : null}
+              <div className="min-w-0 flex-1"><p className="text-sm font-black">{tr(notice.title)}</p><p className="mt-0.5 text-sm font-semibold">{tr(notice.message)}</p></div>
+              {notice.tone === "error" ? <button aria-label={tr("ปิดข้อความแจ้งเตือน")} className="min-h-8 min-w-8 rounded text-lg leading-none" onClick={() => setNotice(null)} type="button">×</button> : null}
             </div>
           </div>
         </div>
@@ -139,8 +141,9 @@ type ActionButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children
 };
 
 export function ActionButton({ actionId, children, className, disabled, loadingLabel, successLabel = "บันทึกแล้ว", ...props }: ActionButtonProps) {
+  const tr = useCopy();
   const { getStatus } = useActionFeedback();
   const status = getStatus(actionId);
-  const label = status === "pending" ? loadingLabel : status === "success" ? successLabel : children;
+  const label = status === "pending" ? tr(loadingLabel) : status === "success" ? tr(successLabel) : children;
   return <button {...props} aria-busy={status === "pending" || undefined} className={className} disabled={disabled || status === "pending"} type={props.type ?? "button"}>{status === "pending" ? <span aria-hidden="true" className="mr-2 inline-block size-3 animate-spin rounded-full border-2 border-current border-t-transparent align-[-0.1em]" /> : null}{status === "success" ? <span aria-hidden="true" className="mr-1">✓</span> : null}{label}</button>;
 }

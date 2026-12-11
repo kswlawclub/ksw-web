@@ -4,7 +4,13 @@ import ts from "typescript";
 import * as React from "react";
 import * as jsx from "react/jsx-runtime";
 import * as icons from "lucide-react";
+import { indexCatalog, translator } from "../../src/i18n/locale.ts";
+import publicRows from "../../src/i18n/public.json" with {type:"json"};
+import adminRows from "../../src/i18n/admin.json" with {type:"json"};
 import * as members from "../../src/lib/club-members.ts";
+
+export const publicCopy = translator(indexCatalog(publicRows), "th");
+export const adminCopy = translator(indexCatalog(adminRows), "th");
 
 export function loadRatingModule(path, imports = {}) {
   const source = readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -13,6 +19,9 @@ export function loadRatingModule(path, imports = {}) {
   } });
   const loaded = { exports: {} };
   new Function("require", "module", "exports", outputText)((name) => {
+    if (name === "@/i18n/public-client") return {useCopy:()=>publicCopy};
+    if (name === "@/i18n/public-server") return {getCopy:async()=>publicCopy};
+    if (name === "@/i18n/admin-client") return {useCopy:()=>adminCopy};
     assert.ok(Object.hasOwn(imports, name), `Unmocked import blocked: ${name}`);
     return imports[name];
   }, loaded, loaded.exports);

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopy } from "@/i18n/admin-client";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -257,6 +258,7 @@ export function AdminCompetitionKnockoutManager({
   schemaReady: boolean;
   teams: AdminCompetitionGroupTeam[];
 }) {
+  const tr = useCopy();
   const router = useRouter();
   const hasSavedSetup = initialMatches.length > 0;
   const [bracketSize, setBracketSize] = useState(initialMatches[0]?.bracketSize || 8);
@@ -415,7 +417,7 @@ export function AdminCompetitionKnockoutManager({
   }
 
   async function repairSavedMapping() {
-    if (!window.confirm("Repair saved bracket mapping now? This only updates progression source references and keeps first-round pairing, match details, and results unchanged.")) {
+    if (!window.confirm(tr("Repair saved bracket mapping now? This only updates progression source references and keeps first-round pairing, match details, and results unchanged."))) {
       return;
     }
 
@@ -521,6 +523,7 @@ export function AdminCompetitionKnockoutManager({
   }
 
   function SlotTeamPreview({ source }: { source: KnockoutSlotSource }) {
+  const tr = useCopy();
     const groupRankTeam = resolvedGroupRankTeam(source);
     const manualTeam = source.type === "manual_team" ? teamsById.get(source.teamId ?? "") : undefined;
     const resolvedTeam = source.type === "group_rank" ? groupRankTeam : manualTeam;
@@ -537,7 +540,7 @@ export function AdminCompetitionKnockoutManager({
           <div className="min-w-0">
             <p className="break-words text-sm font-black text-[#061426]">{resolvedTeam.name}</p>
             <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[#8a6418]">
-              {source.type === "group_rank" ? "Current team" : "Manual team"}
+              {source.type === "group_rank" ? tr("Current team") : tr("Manual team")}
             </p>
           </div>
         </div>
@@ -547,7 +550,7 @@ export function AdminCompetitionKnockoutManager({
     if (source.type === "group_rank") {
       return (
         <p className="rounded-md border border-[#d8ad45]/30 bg-[#fff7e6] px-3 py-2 text-xs font-bold text-[#8a6418]">
-          Waiting for group standings
+          {tr("Waiting for group standings")}
         </p>
       );
     }
@@ -555,7 +558,7 @@ export function AdminCompetitionKnockoutManager({
     if (source.type === "manual_team") {
       return (
         <p className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-500">
-          Select a manual team
+          {tr("Select a manual team")}
         </p>
       );
     }
@@ -563,7 +566,7 @@ export function AdminCompetitionKnockoutManager({
     if (source.type === "match_winner") {
       return (
         <p className="rounded-md border border-[#d8ad45]/30 bg-[#fff7e6] px-3 py-2 text-xs font-bold text-[#8a6418]">
-          Waiting for {sourceLabel(source, groupsById, teamsById)}
+          {tr("Waiting for")} {sourceLabel(source, groupsById, teamsById)}
         </p>
       );
     }
@@ -595,6 +598,7 @@ export function AdminCompetitionKnockoutManager({
     side: "away" | "home";
     source: KnockoutSlotSource;
   }) {
+  const tr = useCopy();
     const selectedGroupTeamCount = source.groupId
       ? teams.filter((team) => team.group_id === source.groupId).length
       : teams.length;
@@ -610,7 +614,7 @@ export function AdminCompetitionKnockoutManager({
         </div>
         <SlotTeamPreview source={source} />
         <label className="grid min-w-0 gap-1 text-xs font-black text-slate-600">
-          Source
+          {tr("Source")}
           <select
             className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-[#061426]"
             onChange={(event) => updateSlot(match, side, normalizeSourceType(event.target.value as KnockoutSourceType))}
@@ -624,20 +628,20 @@ export function AdminCompetitionKnockoutManager({
         {source.type === "group_rank" ? (
           <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_110px]">
             <label className="grid min-w-0 gap-1 text-xs font-black text-slate-600">
-              Group
+              {tr("Group")}
               <select
                 className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-[#061426]"
                 onChange={(event) => updateSlot(match, side, { ...source, groupId: event.target.value || undefined })}
                 value={source.groupId ?? ""}
               >
-                <option value="">Select group</option>
+                <option value="">{tr("Select group")}</option>
                 {groupsForSelect.map((group) => (
                   <option key={group.id} value={group.id}>{groupDisplayName(group)}</option>
                 ))}
               </select>
             </label>
             <label className="grid min-w-0 gap-1 text-xs font-black text-slate-600">
-              Rank
+              {tr("Rank")}
               <input
                 className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-[#061426]"
                 min="1"
@@ -652,13 +656,13 @@ export function AdminCompetitionKnockoutManager({
         ) : null}
         {source.type === "manual_team" ? (
           <label className="grid min-w-0 gap-1 text-xs font-black text-slate-600">
-            Team
+            {tr("Team")}
             <select
               className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-[#061426]"
               onChange={(event) => updateSlot(match, side, { ...source, teamId: event.target.value || undefined })}
               value={source.teamId ?? ""}
             >
-              <option value="">Select team</option>
+              <option value="">{tr("Select team")}</option>
               {teamsForSelect.map((team) => (
                 <option key={team.team_id} value={team.team_id}>{team.name}</option>
               ))}
@@ -668,7 +672,7 @@ export function AdminCompetitionKnockoutManager({
         {source.type === "match_winner" ? (
           <div className="grid min-w-0 gap-2 sm:grid-cols-2">
             <label className="grid min-w-0 gap-1 text-xs font-black text-slate-600">
-              Round
+              {tr("Round")}
               <input
                 className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-[#061426]"
                 min="1"
@@ -679,7 +683,7 @@ export function AdminCompetitionKnockoutManager({
               />
             </label>
             <label className="grid min-w-0 gap-1 text-xs font-black text-slate-600">
-              Match
+              {tr("Match")}
               <input
                 className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-[#061426]"
                 min="1"
@@ -696,6 +700,7 @@ export function AdminCompetitionKnockoutManager({
   }
 
   function KnockoutMatchCard({ setup }: { setup: KnockoutMatchSlot }) {
+  const tr = useCopy();
     const cardId = knockoutCardId(competitionId, setup);
     const realMatch = setup.matchId ? knockoutMatchesById.get(setup.matchId) : undefined;
     const form = realMatch ? resultForms[realMatch.id] ?? knockoutFormFromMatch(realMatch) : undefined;
@@ -722,17 +727,17 @@ export function AdminCompetitionKnockoutManager({
       return (
         <article className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-4" id={cardId}>
           <p className="text-xs font-black uppercase tracking-[0.16em] text-[#8a6418]">
-            Match {setup.matchOrder}
+            {tr("Match")} {setup.matchOrder}
           </p>
           <div className="mt-3 grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-center">
             <SlotSummary source={setup.home} />
             <span className="rounded-md border border-[#d8ad45]/35 bg-white px-3 py-2 text-center text-xs font-black uppercase tracking-[0.12em] text-[#8a6418]">
-              vs
+              {tr("vs")}
             </span>
             <SlotSummary source={setup.away} />
           </div>
           <p className="mt-3 rounded-md border border-[#d8ad45]/35 bg-[#fff7e6] px-3 py-2 text-xs font-bold text-[#8a6418]">
-            Waiting for resolved teams or bye advancement.
+            {tr("Waiting for resolved teams or bye advancement.")}
           </p>
         </article>
       );
@@ -752,15 +757,15 @@ export function AdminCompetitionKnockoutManager({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.16em] text-[#8a6418]">
-              Match {setup.matchOrder}
+              {tr("Match")} {setup.matchOrder}
             </p>
             <p className="mt-1 text-xs font-bold text-slate-500">
-              {nextRound ? `Winner advances to ${nextRound.roundLabel} Match ${nextRound.matchOrder}` : "Winner completes bracket"}
+              {nextRound ? `Winner advances to ${nextRound.roundLabel} Match ${nextRound.matchOrder}` : tr("Winner completes bracket")}
             </p>
           </div>
           {winner ? (
             <span className="rounded-full border border-emerald-700/20 bg-emerald-50 px-3 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-emerald-800">
-              Winner: {winner.name}
+              {tr("Winner:")} {winner.name}
             </span>
           ) : null}
         </div>
@@ -795,7 +800,7 @@ export function AdminCompetitionKnockoutManager({
           <form className="mt-4 grid min-w-0 gap-3 rounded-lg border border-white bg-white p-3" onSubmit={(event) => void saveResult(event, setup, realMatch)}>
             <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <label className="grid min-w-0 gap-1 text-xs font-black text-slate-600">
-                Date & Time
+                {tr("Date & Time")}
                 <input
                   className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 px-3 py-2 text-sm font-bold"
                   onChange={(event) =>
@@ -806,7 +811,7 @@ export function AdminCompetitionKnockoutManager({
                 />
               </label>
               <label className="grid min-w-0 gap-1 text-xs font-black text-slate-600">
-                Venue
+                {tr("Venue")}
                 <input
                   className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 px-3 py-2 text-sm font-bold"
                   onChange={(event) =>
@@ -816,7 +821,7 @@ export function AdminCompetitionKnockoutManager({
                 />
               </label>
               <label className="grid min-w-0 gap-1 text-xs font-black text-slate-600">
-                Status
+                {tr("Status")}
                 <select
                   className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 px-3 py-2 text-sm font-bold"
                   onChange={(event) =>
@@ -835,8 +840,8 @@ export function AdminCompetitionKnockoutManager({
                   }
                   value={form.status}
                 >
-                  <option value="scheduled">scheduled</option>
-                  <option value="finished">finished</option>
+                  <option value="scheduled">{tr("scheduled")}</option>
+                  <option value="finished">{tr("finished")}</option>
                 </select>
               </label>
             </div>
@@ -864,7 +869,7 @@ export function AdminCompetitionKnockoutManager({
             {normalScoresAreDrawn ? (
               <div className="grid min-w-0 gap-3 rounded-md border border-[#d8ad45]/35 bg-[#fff7e6] p-3 sm:grid-cols-2">
                 <p className="min-w-0 break-words text-xs font-bold text-[#8a6418] sm:col-span-2">
-                  Drawn knockout matches require penalty scores or a special decision.
+                  {tr("Drawn knockout matches require penalty scores or a special decision.")}
                 </p>
                 {[
                   ["Home Penalties", "penaltyHomeScore"],
@@ -900,7 +905,7 @@ export function AdminCompetitionKnockoutManager({
               {advancedDecisionOpen ? (
                 <div className="grid min-w-0 gap-3 rounded-md border border-slate-200 bg-slate-50 p-3">
                   <p className="min-w-0 break-words text-xs font-bold text-slate-600">
-                    Use penalties for a drawn knockout score. Use a special winner override only for exceptional decisions.
+                    {tr("Use penalties for a drawn knockout score. Use a special winner override only for exceptional decisions.")}
                   </p>
                   <label className="flex min-w-0 items-start gap-2 text-xs font-black text-slate-600">
                     <input
@@ -915,11 +920,11 @@ export function AdminCompetitionKnockoutManager({
                       }}
                       type="checkbox"
                     />
-                    Special winner override
+                    {tr("Special winner override")}
                   </label>
                   {specialDecisionOpen ? (
                     <label className="grid min-w-0 gap-1 text-xs font-black text-slate-600">
-                      Manual Winner
+                      {tr("Manual Winner")}
                       <select
                         className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-bold"
                         onChange={(event) =>
@@ -927,7 +932,7 @@ export function AdminCompetitionKnockoutManager({
                         }
                         value={form.manualWinnerTeamId}
                       >
-                        <option value="">Select special winner</option>
+                        <option value="">{tr("Select special winner")}</option>
                         <option value={realMatch.home_team_id}>{homeTeam?.name ?? "Home"}</option>
                         <option value={realMatch.away_team_id}>{awayTeam?.name ?? "Away"}</option>
                       </select>
@@ -942,7 +947,7 @@ export function AdminCompetitionKnockoutManager({
                 disabled={savingResultId === realMatch.id}
                 type="submit"
               >
-                {savingResultId === realMatch.id ? "Saving..." : "Save Match"}
+                {savingResultId === realMatch.id ? tr("Saving...") : tr("Save Match")}
               </button>
             </div>
             {cardErrors[cardId] ? (
@@ -962,10 +967,10 @@ export function AdminCompetitionKnockoutManager({
         <div className="mb-4 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
-            <p className="text-xs font-black uppercase tracking-[0.18em] text-[#8a6418]">Cup Workspace</p>
-            <h2 className="mt-2 text-2xl font-black">Knockout Bracket Management</h2>
+            <p className="text-xs font-black uppercase tracking-[0.18em] text-[#8a6418]">{tr("Cup Workspace")}</p>
+            <h2 className="mt-2 text-2xl font-black">{tr("Knockout Bracket Management")}</h2>
             <p className="mt-1 text-sm font-semibold text-slate-600">
-              Manage pairing, match details, results, and winner progression in one workspace.
+              {tr("Manage pairing, match details, results, and winner progression in one workspace.")}
             </p>
           </div>
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
@@ -976,14 +981,14 @@ export function AdminCompetitionKnockoutManager({
                   onClick={startPairingEdit}
                   type="button"
                 >
-                  Edit Pairing
+                  {tr("Edit Pairing")}
                 </button>
                 <button
                   className="min-h-11 rounded-md border border-slate-200 px-4 py-2 text-sm font-black hover:border-[#d8ad45]"
                   onClick={startPairingEdit}
                   type="button"
                 >
-                  Rebuild Bracket
+                  {tr("Rebuild Bracket")}
                 </button>
                 <button
                   className="min-h-11 rounded-md bg-[#061426] px-4 py-2 text-sm font-black text-[#f4d58a] hover:bg-[#091f39] disabled:cursor-not-allowed disabled:opacity-60"
@@ -991,13 +996,13 @@ export function AdminCompetitionKnockoutManager({
                   onClick={() => void createMatchesFromSetup()}
                   type="button"
                 >
-                  {creatingMatches ? "Creating..." : "Create Knockout Matches"}
+                  {creatingMatches ? tr("Creating...") : tr("Create Knockout Matches")}
                 </button>
               </>
             ) : (
               <>
                 <label className="grid min-w-0 gap-1 text-xs font-black text-slate-600 sm:w-36">
-                  Bracket size
+                  {tr("Bracket size")}
                   <select
                     className="min-h-11 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-black text-[#061426]"
                     onChange={(event) => setBracketSize(Number(event.target.value))}
@@ -1012,7 +1017,7 @@ export function AdminCompetitionKnockoutManager({
                   onClick={() => void loadSuggested()}
                   type="button"
                 >
-                  Suggested Pairing
+                  {tr("Suggested Pairing")}
                 </button>
                 <button
                   className="min-h-11 rounded-md border border-slate-200 px-4 py-2 text-sm font-black hover:border-[#d8ad45] disabled:cursor-not-allowed disabled:opacity-60"
@@ -1020,7 +1025,7 @@ export function AdminCompetitionKnockoutManager({
                   onClick={() => void loadBlank()}
                   type="button"
                 >
-                  Custom Blank
+                  {tr("Custom Blank")}
                 </button>
               </>
             )}
@@ -1029,7 +1034,7 @@ export function AdminCompetitionKnockoutManager({
 
         {!schemaReady ? (
           <p className="mt-5 rounded-lg border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-4 py-3 text-sm font-bold text-[#9b1c1f]">
-            Knockout data could not be loaded. Apply the M13F migration before saving knockout setup.
+            {tr("Knockout data could not be loaded. Apply the M13F migration before saving knockout setup.")}
           </p>
         ) : null}
         {hasManualEdits ? (
@@ -1040,17 +1045,17 @@ export function AdminCompetitionKnockoutManager({
               onChange={(event) => setOverwriteManualEdits(event.target.checked)}
               type="checkbox"
             />
-            Existing knockout setup has manual edits. Check this before saving generated changes over it.
+            {tr("Existing knockout setup has manual edits. Check this before saving generated changes over it.")}
           </label>
         ) : null}
-        {error ? <p className="mt-4 rounded-md border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-3 py-2 text-sm font-bold text-[#9b1c1f]">{error}</p> : null}
-        {message ? <p className="mt-4 rounded-md border border-emerald-700/20 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">{message}</p> : null}
+        {error ? <p className="mt-4 rounded-md border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-3 py-2 text-sm font-bold text-[#9b1c1f]">{tr(error)}</p> : null}
+        {message ? <p className="mt-4 rounded-md border border-emerald-700/20 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">{tr(message)}</p> : null}
         {staleProgressionMatches.length ? (
           <div className="mt-4 flex flex-col gap-3 rounded-lg border border-[#d8ad45]/35 bg-[#fff7e6] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <p className="text-sm font-black text-[#8a6418]">Saved bracket mapping is outdated</p>
+              <p className="text-sm font-black text-[#8a6418]">{tr("Saved bracket mapping is outdated")}</p>
               <p className="mt-1 break-words text-xs font-bold text-[#8a6418]">
-                {staleProgressionMatches.length} downstream match source{staleProgressionMatches.length === 1 ? "" : "s"} need repair. First-round pairing and entered match details will be preserved.
+                {staleProgressionMatches.length} {tr("downstream match source")}{staleProgressionMatches.length === 1 ? "" : "s"} {tr("need repair. First-round pairing and entered match details will be preserved.")}
               </p>
             </div>
             <button
@@ -1059,7 +1064,7 @@ export function AdminCompetitionKnockoutManager({
               onClick={() => void repairSavedMapping()}
               type="button"
             >
-              {repairingMapping ? "Repairing..." : "Repair Bracket Mapping"}
+              {repairingMapping ? tr("Repairing...") : tr("Repair Bracket Mapping")}
             </button>
           </div>
         ) : null}
@@ -1075,7 +1080,7 @@ export function AdminCompetitionKnockoutManager({
 
         {!initialMatches.length && pairingMode === "summary" ? (
           <p className="mt-5 rounded-lg border border-slate-100 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-600">
-            No knockout setup yet. Generate a suggested pairing or start a custom blank bracket.
+            {tr("No knockout setup yet. Generate a suggested pairing or start a custom blank bracket.")}
           </p>
         ) : null}
 
@@ -1083,15 +1088,15 @@ export function AdminCompetitionKnockoutManager({
           <div className="mt-6 grid gap-5">
             <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">Bracket size</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">{tr("Bracket size")}</p>
                 <p className="mt-1 text-xl font-black text-[#061426]">{initialMatches[0]?.bracketSize ?? bracketSize}</p>
               </div>
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">Rounds</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">{tr("Rounds")}</p>
                 <p className="mt-1 text-xl font-black text-[#061426]">{groupedSavedMatches.length}</p>
               </div>
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">Pairs</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">{tr("Pairs")}</p>
                 <p className="mt-1 text-xl font-black text-[#061426]">{initialMatches.length}</p>
               </div>
             </div>
@@ -1112,7 +1117,7 @@ export function AdminCompetitionKnockoutManager({
                   >
                     <span className="text-lg font-black text-[#061426]">{roundLabel}</span>
                     <span className="rounded-full border border-slate-200 px-3 py-1 text-xs font-black uppercase tracking-[0.12em] text-slate-600">
-                      {roundMatches.length} total / {unfinishedCount} unfinished
+                      {roundMatches.length} {tr("total /")} {unfinishedCount} {tr("unfinished")}
                     </span>
                   </button>
                   {isOpen ? (
@@ -1132,7 +1137,7 @@ export function AdminCompetitionKnockoutManager({
           <div className="mt-6 grid gap-5">
             {!draftMatches.length ? (
               <p className="rounded-lg border border-slate-100 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-600">
-                No knockout setup yet. Generate a suggested pairing or start a custom blank bracket.
+                {tr("No knockout setup yet. Generate a suggested pairing or start a custom blank bracket.")}
               </p>
             ) : null}
             {groupedDraftMatches.map(([roundLabel, roundMatches]) => (
@@ -1140,14 +1145,14 @@ export function AdminCompetitionKnockoutManager({
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                   <h3 className="text-lg font-black text-[#061426]">{roundLabel}</h3>
                   <p className="text-xs font-black uppercase tracking-[0.14em] text-slate-500">
-                    {roundMatches.length} match{roundMatches.length === 1 ? "" : "es"}
+                    {roundMatches.length} {tr("match")}{roundMatches.length === 1 ? "" : "es"}
                   </p>
                 </div>
                 <div className="mt-4 grid gap-3">
                   {roundMatches.map((match) => (
                     <article className="min-w-0 rounded-lg border border-white bg-white p-3 shadow-sm" key={`${match.roundIndex}-${match.matchOrder}`}>
                       <p className="text-xs font-black uppercase tracking-[0.16em] text-[#8a6418]">
-                        Match {match.matchOrder}
+                        {tr("Match")} {match.matchOrder}
                       </p>
                       <div className="mt-3 grid min-w-0 gap-3 lg:grid-cols-2">
                         <SlotEditor match={match} side="home" source={match.home} />
@@ -1165,7 +1170,7 @@ export function AdminCompetitionKnockoutManager({
                   onClick={cancelPairingEdit}
                   type="button"
                 >
-                  Cancel
+                  {tr("Cancel")}
                 </button>
               ) : null}
               <button
@@ -1174,7 +1179,7 @@ export function AdminCompetitionKnockoutManager({
                 onClick={() => void saveSetup()}
                 type="button"
               >
-                {saving ? "Saving..." : "Save Knockout Setup"}
+                {saving ? tr("Saving...") : tr("Save Knockout Setup")}
               </button>
             </div>
           </div>

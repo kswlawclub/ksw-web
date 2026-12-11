@@ -1,3 +1,5 @@
+import { use } from "react";
+import { getCopy } from "@/i18n/public-server";
 import Image from "next/image";
 import Link from "next/link";
 import { BookOpen, CalendarDays, ChevronDown, CircleDot, FileText, History, ListOrdered, MapPin, ScrollText, Swords, TableProperties, Trophy, Users } from "lucide-react";
@@ -52,12 +54,12 @@ type CompetitionDetailData = {
   teams: Row[];
 };
 
-function formatDate(value: unknown) {
+function formatDate(value: unknown, locale: string) {
   if (typeof value !== "string" || !value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "long",
     timeZone: "Asia/Bangkok",
@@ -65,12 +67,12 @@ function formatDate(value: unknown) {
   }).format(date);
 }
 
-function formatDateTime(value: unknown) {
+function formatDateTime(value: unknown, locale: string) {
   if (typeof value !== "string" || !value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     hour: "2-digit",
     hour12: false,
@@ -158,17 +160,18 @@ function latestStandingSnapshotRows(rows: Row[]) {
   return latestCreatedAt ? rows.filter((row) => text(row, ["created_at"], "") === latestCreatedAt) : [];
 }
 
-function dateRange(competition: Row) {
-  const startDate = formatDate(text(competition, ["start_date"], ""));
-  const endDate = formatDate(text(competition, ["end_date"], ""));
+function dateRange(competition: Row, locale: string) {
+  const startDate = formatDate(text(competition, ["start_date"], ""), locale);
+  const endDate = formatDate(text(competition, ["end_date"], ""), locale);
 
   if (startDate && endDate && startDate !== endDate) return `${startDate} - ${endDate}`;
   return startDate || endDate;
 }
 
-function editionLabel(competition: Row) {
+function editionLabel(competition: Row, tr: Awaited<ReturnType<typeof getCopy>>) {
   const edition = number(competition, ["edition_number"]);
   if (!edition) return "";
+  if (tr.locale !== "en") return tr("ครั้งที่ {edition}", { edition });
 
   const suffix =
     edition % 100 >= 11 && edition % 100 <= 13
@@ -262,6 +265,7 @@ function sponsorSlots(sponsors: Row[], minimumSlots: number) {
 }
 
 function ResultCard({ match }: { match: Row }) {
+  const tr = use(getCopy());
   const matchDate = match.match_date ?? match.date ?? match.kickoff_at;
   const homeName = text(match, ["home_team_name"], "Home team unavailable");
   const awayName = text(match, ["away_team_name"], "Away team unavailable");
@@ -300,8 +304,8 @@ function ResultCard({ match }: { match: Row }) {
           )}
         </div>
         <div className="flex flex-wrap justify-center gap-2 text-xs font-black text-[#061426]">
-          <span className="rounded-full bg-slate-100 px-3 py-1.5">{formatDateTime(matchDate) || "รอกำหนดวันและเวลา"}</span>
-          {venue ? <span className="rounded-full bg-[#fff4dc] px-3 py-1.5">สนาม {venue}</span> : null}
+          <span className="rounded-full bg-slate-100 px-3 py-1.5">{formatDateTime(matchDate, tr.locale) || tr("รอกำหนดวันและเวลา")}</span>
+          {venue ? <span className="rounded-full bg-[#fff4dc] px-3 py-1.5">{tr("สนาม")} {venue}</span> : null}
         </div>
       </div>
 
@@ -317,6 +321,7 @@ function ResultCard({ match }: { match: Row }) {
 }
 
 function SponsorsSection({ sponsors }: { sponsors: Row[] }) {
+  const tr = use(getCopy());
   const sponsorGroups = groupSponsorsByTier(sponsors);
   const sponsorSections = [
     ["Main Partner", sponsorSlots(sponsorGroups.main, 3), "h-24 w-full max-w-48 sm:h-28 sm:max-w-64 lg:h-32 lg:max-w-72"],
@@ -331,12 +336,12 @@ function SponsorsSection({ sponsors }: { sponsors: Row[] }) {
       <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
         <div className="rounded-lg border border-[#d8ad45]/25 bg-white/[0.08] p-6 shadow-2xl shadow-black/30 backdrop-blur sm:p-8">
           <p className="text-xs font-black uppercase tracking-[0.22em] text-[#d8ad45]">KSW Partnership</p>
-          <h2 className="mt-3 text-3xl font-black text-white">Partners & Supporters</h2>
+          <h2 className="mt-3 text-3xl font-black text-white">{tr("Partners & Supporters")}</h2>
           <div className="mt-8 space-y-8 rounded-[24px] border border-white/60 bg-[#fafafa] p-6 shadow-xl shadow-black/15 sm:p-8">
             {sponsorSections.map(([label, items, logoSlotSize]) => (
               <div key={label}>
                 <p className="mb-4 text-center text-[10px] font-black uppercase tracking-[0.24em] text-[#061426]/60">
-                  {label}
+                  {tr(label)}
                 </p>
                 <div className="mx-auto grid w-full grid-cols-2 place-items-center gap-x-6 gap-y-4 lg:grid-cols-3">
                   {items.map((sponsor, index) => {
@@ -399,8 +404,9 @@ function HeroCover({ competition, completed }: { competition: Row; completed: bo
 }
 
 function ActiveCouncilHero({ competition, presentation }: { competition: Row; presentation: PublicCouncilCupPresentation }) {
+  const tr = use(getCopy());
   const coverImageUrl = text(competition, ["cover_image_url"], "");
-  const tournamentMetadata = [dateRange(competition), text(competition, ["location"], "")].filter(Boolean);
+  const tournamentMetadata = [dateRange(competition, tr.locale), text(competition, ["location"], "")].filter(Boolean);
   const awaitingCompletion = presentation.state === "awaiting_completion";
 
   return (
@@ -409,12 +415,12 @@ function ActiveCouncilHero({ competition, presentation }: { competition: Row; pr
       <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(6,20,38,0.98),rgba(6,20,38,0.82),rgba(6,20,38,0.9)),radial-gradient(circle_at_85%_10%,rgba(216,173,69,0.24),transparent_28%)]" />
       <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-10">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.22em] text-[#f4d58a]"><CircleDot aria-hidden="true" className="size-4 shrink-0" />Council Cup · {awaitingCompletion ? "Results Confirmed" : "Live Tournament Center"}</p>
-          <h1 className="mt-4 max-w-4xl break-words text-4xl font-black leading-tight sm:text-5xl lg:text-6xl">{text(competition, ["name"], "Competition")}</h1>
-          <div className="mt-5 flex flex-wrap gap-2"><span className="rounded-full border border-[#d8ad45]/45 bg-[#d8ad45]/15 px-3 py-1.5 text-xs font-black uppercase tracking-[0.14em] text-[#f4d58a]">{awaitingCompletion ? "RESULTS CONFIRMED" : "ACTIVE"}</span>{tournamentMetadata.map((item) => <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-slate-100" key={item}>{item}</span>)}</div>
-          {awaitingCompletion ? <p className="mt-4 max-w-2xl text-base font-bold leading-7 text-[#f4d58a]">ผลการแข่งขันครบแล้ว · รอผู้ดูแลยืนยันปิดการแข่งขัน</p> : null}
+          <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.22em] text-[#f4d58a]"><CircleDot aria-hidden="true" className="size-4 shrink-0" />Council Cup · {tr(awaitingCompletion ? "Results Confirmed" : "Live Tournament Center")}</p>
+          <h1 className="mt-4 max-w-4xl break-words text-4xl font-black leading-tight sm:text-5xl lg:text-6xl">{text(competition, ["name"], tr("Competition"))}</h1>
+          <div className="mt-5 flex flex-wrap gap-2"><span className="rounded-full border border-[#d8ad45]/45 bg-[#d8ad45]/15 px-3 py-1.5 text-xs font-black uppercase tracking-[0.14em] text-[#f4d58a]">{tr(awaitingCompletion ? "Results Confirmed" : "ACTIVE")}</span>{tournamentMetadata.map((item) => <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-slate-100" key={item}>{item}</span>)}</div>
+          {awaitingCompletion ? <p className="mt-4 max-w-2xl text-base font-bold leading-7 text-[#f4d58a]">{tr("ผลการแข่งขันครบแล้ว · รอผู้ดูแลยืนยันปิดการแข่งขัน")}</p> : null}
           {text(competition, ["short_description"], "") ? <p className="mt-5 max-w-2xl text-base leading-7 text-slate-200">{text(competition, ["short_description"], "")}</p> : null}
-          <div className="mt-7 flex flex-wrap gap-3"><Link className="inline-flex items-center justify-center gap-2 rounded-md bg-[#d8ad45] px-4 py-3 text-sm font-black text-[#061426] shadow-sm shadow-black/30 transition-colors hover:bg-[#f4d58a]" href="#tournament-timeline"><CalendarDays aria-hidden="true" className="size-4 shrink-0" />ดูเส้นทางการแข่งขัน</Link></div>
+          <div className="mt-7 flex flex-wrap gap-3"><Link className="inline-flex items-center justify-center gap-2 rounded-md bg-[#d8ad45] px-4 py-3 text-sm font-black text-[#061426] shadow-sm shadow-black/30 transition-colors hover:bg-[#f4d58a]" href="#tournament-timeline"><CalendarDays aria-hidden="true" className="size-4 shrink-0" />{tr("ดูเส้นทางการแข่งขัน")}</Link></div>
         </div>
       </div>
     </section>
@@ -422,11 +428,12 @@ function ActiveCouncilHero({ competition, presentation }: { competition: Row; pr
 }
 
 function ActiveCouncilParticipants({ cupV2, teams }: { cupV2: PublicCupV2Data; teams: Row[] }) {
+  const tr = use(getCopy());
   const participantTeams = teams.length
     ? teams.map((team) => ({ id: text(team, ["id"], text(team, ["name"], "team")), logoUrl: text(team, ["logo_url"], ""), name: text(team, ["name"], "ทีมไม่ทราบชื่อ"), seed: text(team, ["seed"], ""), shortName: text(team, ["short_name"], "") }))
     : cupV2.teams.map((team) => ({ id: team.id, logoUrl: team.logoUrl ?? "", name: team.name, seed: "", shortName: team.shortName ?? "" }));
   if (!participantTeams.length) return null;
-  return <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10" id="participating-teams"><div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-900/10 sm:p-5"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em] text-[#8a6418]"><Users aria-hidden="true" className="size-4 shrink-0" />Participating teams</p><h2 className="mt-1 text-2xl font-black text-[#061426]">ทีมที่เข้าร่วมการแข่งขัน</h2></div><span className="text-sm font-bold text-slate-500">{participantTeams.length} ทีม</span></div><ActiveCouncilParticipantsGrid teams={participantTeams} /></div></section>;
+  return <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10" id="participating-teams"><div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-900/10 sm:p-5"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em] text-[#8a6418]"><Users aria-hidden="true" className="size-4 shrink-0" />{tr("Participating teams")}</p><h2 className="mt-1 text-2xl font-black text-[#061426]">{tr("ทีมที่เข้าร่วมการแข่งขัน")}</h2></div><span className="text-sm font-bold text-slate-500">{participantTeams.length} {tr("ทีม")}</span></div><ActiveCouncilParticipantsGrid teams={participantTeams} /></div></section>;
 }
 
 function HonorChampion({ accent, initials, label, logoUrl, name }: { accent: "gold" | "green"; initials: string; label: string; logoUrl: string; name: string }) {
@@ -455,21 +462,22 @@ function TournamentOverview({
   scheduledMatches: Row[];
   teams: Row[];
 }) {
+  const tr = use(getCopy());
   const description = text(competition, ["description"], "");
   const stats = [
-    ["Edition", editionLabel(competition)],
-    ["Dates", dateRange(competition)],
+    ["Edition", editionLabel(competition, tr)],
+    ["Dates", dateRange(competition, tr.locale)],
     ["Location", text(competition, ["location"], "")],
     ["Teams", teams.length ? String(teams.length) : ""],
     ["Matches", String(matches.length + scheduledMatches.length)],
-    ["Status", statusLabel(text(competition, ["season_status"], "active"), competitionType)],
+    ["Status", tr(statusLabel(text(competition, ["season_status"], "active"), competitionType))],
   ].filter(([, value]) => value);
 
   return (
     <section className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-10" id="overview">
       <div className="rounded-2xl border border-[#d8ad45]/30 bg-white p-5 shadow-xl shadow-slate-900/10 sm:p-6">
-        <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9b1c1f]">Competition Overview</p>
-        <h2 className="mt-3 text-2xl font-black text-[#061426]">About the Competition</h2>
+        <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9b1c1f]">{tr("Competition Overview")}</p>
+        <h2 className="mt-3 text-2xl font-black text-[#061426]">{tr("About the Competition")}</h2>
         {description ? (
           <p className="mt-4 max-w-4xl whitespace-pre-line text-sm leading-7 text-slate-700 sm:text-base">
             {description}
@@ -479,7 +487,7 @@ function TournamentOverview({
           <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {stats.map(([label, value]) => (
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4" key={label}>
-                <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">{label}</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">{tr(label)}</p>
                 <p className="mt-2 text-lg font-black text-[#061426]">{value}</p>
               </div>
             ))}
@@ -491,6 +499,7 @@ function TournamentOverview({
 }
 
 function TournamentJourneyCard({ chronicle = false, highlightKsw = false, match }: { chronicle?: boolean; highlightKsw?: boolean; match: Row }) {
+  const tr = use(getCopy());
   const matchDate = match.match_date ?? match.date ?? match.kickoff_at;
   const homeName = text(match, ["home_team_name"], "Home team unavailable");
   const awayName = text(match, ["away_team_name"], "Away team unavailable");
@@ -504,7 +513,7 @@ function TournamentJourneyCard({ chronicle = false, highlightKsw = false, match 
     <article className={chronicle ? `rounded-lg border px-3 py-3 shadow-none ${highlightKsw && (isKswMatchByFlag(match) || isKswMatch(match)) ? "border-[#d8ad45]/55 bg-[#fffaf0]" : "border-slate-200 bg-white"}` : "rounded-xl border border-[#d8ad45]/30 bg-white p-4 shadow-lg shadow-slate-900/5"}>
       <div className={chronicle ? "mb-2 flex flex-wrap items-center justify-end gap-2" : "mb-3 flex flex-wrap items-center justify-between gap-2"}>
         {!chronicle ? <p className="text-xs font-black uppercase tracking-[0.14em] text-slate-500">
-          {formatDateTime(matchDate) || "รอกำหนดวันและเวลา"}
+          {formatDateTime(matchDate, tr.locale) || tr("รอกำหนดวันและเวลา")}
         </p> : null}
         <div className="flex items-center gap-2">
           {badge ? (
@@ -514,7 +523,7 @@ function TournamentJourneyCard({ chronicle = false, highlightKsw = false, match 
           ) : null}
           {status ? (
             <span className={chronicle ? "text-[10px] font-black uppercase tracking-[0.12em] text-slate-500" : "rounded-full border border-[#d8ad45]/35 bg-[#fff4dc] px-3 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-[#061426]"}>
-              {publicMatchStatusLabel(status)}
+              {tr(publicMatchStatusLabel(status))}
             </span>
           ) : null}
         </div>
@@ -532,20 +541,21 @@ function TournamentJourneyCard({ chronicle = false, highlightKsw = false, match 
           <TeamLogo className="!size-8 shrink-0" initials={awayShortName} logoUrl={text(match, ["away_team_logo_url"], "")} teamName={awayName} />
         </div>
       </div>
-      {chronicle ? <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-slate-100 pt-2 text-xs font-bold text-slate-500"><CalendarDays aria-hidden="true" className="size-3.5 shrink-0" /><span>{formatDateTime(matchDate) || "รอกำหนดวันและเวลา"}</span>{venue ? <><span aria-hidden="true">·</span><MapPin aria-hidden="true" className="size-3.5 shrink-0" /><span>Field {venue}</span></> : null}</div> : venue ? <p className="mt-3 text-xs font-bold text-slate-500">Field {venue}</p> : null}
+      {chronicle ? <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-slate-100 pt-2 text-xs font-bold text-slate-500"><CalendarDays aria-hidden="true" className="size-3.5 shrink-0" /><span>{formatDateTime(matchDate, tr.locale) || tr("รอกำหนดวันและเวลา")}</span>{venue ? <><span aria-hidden="true">·</span><MapPin aria-hidden="true" className="size-3.5 shrink-0" /><span>{tr("Field")} {venue}</span></> : null}</div> : venue ? <p className="mt-3 text-xs font-bold text-slate-500">{tr("Field")} {venue}</p> : null}
     </article>
   );
 }
 
 function TournamentJourney({ matches }: { matches: Row[] }) {
+  const tr = use(getCopy());
   if (!matches.length) return null;
 
   return (
     <section className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6 lg:px-10" id="ksw-journey">
       <div className="rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-900/10">
         <div className="border-b border-slate-200 px-4 py-5 sm:px-6">
-          <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9b1c1f]">KSW Match Journey</p>
-          <h2 className="mt-2 text-2xl font-black">KSW Match Journey</h2>
+          <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9b1c1f]">{tr("KSW Match Journey")}</p>
+          <h2 className="mt-2 text-2xl font-black">{tr("KSW Match Journey")}</h2>
         </div>
         <div className="grid gap-3 bg-slate-100 px-4 py-5 sm:px-6">
           {matches.map((match) => (
@@ -558,6 +568,7 @@ function TournamentJourney({ matches }: { matches: Row[] }) {
 }
 
 function UpcomingFixtures({ matches, title = "Upcoming Fixtures" }: { matches: Row[]; title?: string }) {
+  const tr = use(getCopy());
   if (!matches.length) return null;
 
   return (
@@ -566,7 +577,7 @@ function UpcomingFixtures({ matches, title = "Upcoming Fixtures" }: { matches: R
         <div className="border-b border-slate-200 px-4 py-5 sm:px-6">
           <h2 className="text-2xl font-black">{title}</h2>
           <p className="mt-1 text-sm font-semibold text-slate-600">
-            Scheduled matches for this competition.
+            {tr("Scheduled matches for this competition.")}
           </p>
         </div>
         <div className="grid gap-3 bg-slate-100 px-4 py-5 sm:px-6">
@@ -578,6 +589,7 @@ function UpcomingFixtures({ matches, title = "Upcoming Fixtures" }: { matches: R
 }
 
 function StandardLeagueMatchweeks({ matches, scheduledMatches }: { matches: Row[]; scheduledMatches: Row[] }) {
+  const tr = use(getCopy());
   const fixtures = [...matches, ...scheduledMatches];
   const structuralMax = Math.max(0, ...fixtures.map((match) => number(match, ["matchweek"])));
   const weeks = new Map<number, Row[]>();
@@ -595,7 +607,7 @@ function StandardLeagueMatchweeks({ matches, scheduledMatches }: { matches: Row[
     <section className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6 lg:px-10" id="fixtures">
       <div className="rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-900/10">
         <div className="border-b border-slate-200 px-4 py-5 sm:px-6">
-          <h2 className="text-2xl font-black">โปรแกรมและผลการแข่งขัน</h2>
+          <h2 className="text-2xl font-black">{tr("โปรแกรมและผลการแข่งขัน")}</h2>
         </div>
         <div className="grid gap-5 bg-slate-100 p-4 sm:p-6">
           {groupedWeeks.map(([matchweek, weekMatches]) => {
@@ -607,7 +619,7 @@ function StandardLeagueMatchweeks({ matches, scheduledMatches }: { matches: Row[
                   <h3 className="text-base font-black text-[#061426]">
                     {supplemental ? "นัดตกค้าง / สัปดาห์เพิ่มเติม" : `Matchweek ${matchweek}`}
                   </h3>
-                  {supplemental ? <span className="rounded-full bg-[#fff4dc] px-2.5 py-1 text-xs font-black text-[#8a6418]">Matchweek {matchweek}</span> : null}
+                  {supplemental ? <span className="rounded-full bg-[#fff4dc] px-2.5 py-1 text-xs font-black text-[#8a6418]">{tr("Matchweek")} {matchweek}</span> : null}
                 </header>
                 <div className="divide-y divide-slate-100">
                   {weekMatches.sort((left, right) => matchTime(left) - matchTime(right)).map((match) => {
@@ -616,7 +628,7 @@ function StandardLeagueMatchweeks({ matches, scheduledMatches }: { matches: Row[
                     const finished = ["finished", "completed"].includes(text(match, ["status"], "").toLowerCase());
                     const originalMatchweek = number(match, ["matchweek"]);
                     const rescheduled = originalMatchweek > 0 && originalMatchweek !== matchweek;
-                    const matchDate = formatDateTime(match.match_date);
+                    const matchDate = formatDateTime(match.match_date, tr.locale);
                     const venue = text(match, ["venue"], "");
 
                     return (
@@ -630,11 +642,11 @@ function StandardLeagueMatchweeks({ matches, scheduledMatches }: { matches: Row[
                           ) : (
                             <span className="whitespace-nowrap rounded-md bg-slate-100 px-3 py-1 text-sm font-black text-slate-600">VS</span>
                           )}
-                          {rescheduled ? <span className="rounded-full bg-[#fff4dc] px-2 py-1 text-[11px] font-black text-[#8a6418]">เลื่อนมาจาก Matchweek {originalMatchweek}</span> : null}
+                          {rescheduled ? <span className="rounded-full bg-[#fff4dc] px-2 py-1 text-[11px] font-black text-[#8a6418]">{tr("เลื่อนมาจาก Matchweek")} {originalMatchweek}</span> : null}
                         </div>
                         <p className="min-w-0 text-sm font-black text-[#061426] sm:text-left">{awayName}</p>
                         <p className="text-xs font-semibold text-slate-500 sm:col-span-3 sm:text-center">
-                          {finished ? "จบการแข่งขัน" : matchDate || "รอกำหนด"}{!finished && venue ? ` · ${venue}` : ""}
+                          {finished ? tr("จบการแข่งขัน") : matchDate || tr("รอกำหนด")}{!finished && venue ? ` · ${venue}` : ""}
                         </p>
                       </article>
                     );
@@ -650,13 +662,14 @@ function StandardLeagueMatchweeks({ matches, scheduledMatches }: { matches: Row[
 }
 
 function TournamentTeams({ teams }: { teams: Row[] }) {
+  const tr = use(getCopy());
   if (!teams.length) return null;
 
   return (
     <section className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6 lg:px-10" id="participating-teams">
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10 sm:p-6">
-        <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9b1c1f]">Participating Teams</p>
-        <h2 className="mt-2 text-2xl font-black">Teams in This Competition</h2>
+        <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9b1c1f]">{tr("Participating Teams")}</p>
+        <h2 className="mt-2 text-2xl font-black">{tr("Teams in This Competition")}</h2>
         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {teams.map((team) => {
             const teamName = text(team, ["name"], "Team unavailable");
@@ -685,6 +698,7 @@ function TournamentTeams({ teams }: { teams: Row[] }) {
 }
 
 function PublicCupGroupStandings({ collapsible = false, matches, standings }: { collapsible?: boolean; matches: Row[]; standings: CupGroupStanding[] }) {
+  const tr = use(getCopy());
   const visibleStandings = standings.filter((group) => group.team_count > 0);
   const matchesByGroup = new Map<string, Row[]>();
   matches.forEach((match) => {
@@ -709,10 +723,10 @@ function PublicCupGroupStandings({ collapsible = false, matches, standings }: { 
     return (
       <section className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6 lg:px-10" id="group-standings">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10 sm:p-6">
-          <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9b1c1f]">Group Standings</p>
-          <h2 className="mt-2 text-2xl font-black">Group Standings</h2>
+          <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9b1c1f]">{tr("Group Standings")}</p>
+          <h2 className="mt-2 text-2xl font-black">{tr("Group Standings")}</h2>
           <p className="mt-4 rounded-lg border border-slate-100 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-600">
-            ยังไม่มีทีมในรอบแบ่งกลุ่ม
+            {tr("ยังไม่มีทีมในรอบแบ่งกลุ่ม")}
           </p>
         </div>
       </section>
@@ -723,10 +737,10 @@ function PublicCupGroupStandings({ collapsible = false, matches, standings }: { 
     <section className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6 lg:px-10" id="group-standings">
       <details className="rounded-xl border border-slate-200 bg-white shadow-sm shadow-slate-900/10" open={!collapsible}>
         <summary className="cursor-pointer list-none border-b border-slate-200 px-4 py-5 sm:px-6">
-          <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9b1c1f]">Group Standings</p>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl font-black">Group Standings</h2>{collapsible ? <span className="inline-flex items-center gap-1.5 text-xs font-black text-[#8a6418]"><ChevronDown aria-hidden="true" className="size-4 shrink-0" />เปิดตารางคะแนน</span> : null}</div>
+          <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9b1c1f]">{tr("Group Standings")}</p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl font-black">{tr("Group Standings")}</h2>{collapsible ? <span className="inline-flex items-center gap-1.5 text-xs font-black text-[#8a6418]"><ChevronDown aria-hidden="true" className="size-4 shrink-0" />{tr("เปิดตารางคะแนน")}</span> : null}</div>
           <p className="mt-1 text-sm font-semibold text-slate-600">
-            Tables are calculated from finished group-stage matches only.
+            {tr("Tables are calculated from finished group-stage matches only.")}
           </p>
         </summary>
         <div className="grid gap-4 bg-slate-100 px-4 py-5 sm:px-6">
@@ -737,23 +751,23 @@ function PublicCupGroupStandings({ collapsible = false, matches, standings }: { 
                 <header className="flex flex-col gap-3 border-b border-slate-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <h3 className="break-words text-lg font-black text-[#061426]">{group.group_label}</h3>
-                    <p className="mt-1 text-xs font-bold text-slate-500">{group.is_complete ? "แข่งครบแล้ว" : "สถานะชั่วคราว"} · {group.finished_matches}/{group.total_required_matches} results</p>
+                    <p className="mt-1 text-xs font-bold text-slate-500">{group.is_complete ? tr("แข่งครบแล้ว") : tr("สถานะชั่วคราว")} · {group.finished_matches}/{group.total_required_matches} results</p>
                   </div>
                   <div className="grid shrink-0 grid-cols-3 gap-2 text-center">
-                    <span className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2"><span className="block text-[9px] font-black uppercase tracking-[0.1em] text-slate-500">Teams</span><span className="font-black">{group.team_count}</span></span>
-                    <span className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2"><span className="block text-[9px] font-black uppercase tracking-[0.1em] text-slate-500">Qualify</span><span className="font-black">{group.qualifiers_count}</span></span>
-                    <span className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2"><span className="block text-[9px] font-black uppercase tracking-[0.1em] text-slate-500">Played</span><span className="font-black">{group.finished_matches}</span></span>
+                    <span className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2"><span className="block text-[9px] font-black uppercase tracking-[0.1em] text-slate-500">{tr("Teams")}</span><span className="font-black">{group.team_count}</span></span>
+                    <span className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2"><span className="block text-[9px] font-black uppercase tracking-[0.1em] text-slate-500">{tr("Qualify")}</span><span className="font-black">{group.qualifiers_count}</span></span>
+                    <span className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2"><span className="block text-[9px] font-black uppercase tracking-[0.1em] text-slate-500">{tr("Played")}</span><span className="font-black">{group.finished_matches}</span></span>
                   </div>
                 </header>
                 <div className="overflow-x-auto border-b border-slate-100">
                   <table className="w-full min-w-[660px] border-separate border-spacing-0 text-left text-xs">
-                    <thead className="bg-[#061426] text-white"><tr>{["#", "Team", "P", "W", "D", "L", "GF", "GA", "GD", "Pts", "Status"].map((label) => <th className="px-3 py-2 font-black" key={label}>{label}</th>)}</tr></thead>
-                    <tbody>{group.rows.map((row) => <tr className={row.qualifies ? "bg-[#fff7e6]" : "bg-white"} key={row.team_id}><td className="border-b border-slate-100 px-3 py-2 font-black">{row.position}</td><td className="min-w-48 border-b border-slate-100 px-3 py-2 font-black"><span className="break-words">{row.team_name}</span>{row.tie_unresolved ? <span className="mt-1 block text-[10px] font-bold text-[#8a6418]">อันดับยังเสมอกัน</span> : null}</td>{[row.played, row.won, row.drawn, row.lost, row.goals_for, row.goals_against, row.goal_difference, row.points].map((value, valueIndex) => <td className="border-b border-slate-100 px-3 py-2 font-bold" key={valueIndex}>{value}</td>)}<td className="border-b border-slate-100 px-3 py-2">{row.qualifies ? <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-black text-emerald-700">ผ่านเข้ารอบ</span> : null}</td></tr>)}</tbody>
+                    <thead className="bg-[#061426] text-white"><tr>{["#", "Team", "P", "W", "D", "L", "GF", "GA", "GD", "Pts", "Status"].map((label) => <th className="px-3 py-2 font-black" key={label}>{tr(label)}</th>)}</tr></thead>
+                    <tbody>{group.rows.map((row) => <tr className={row.qualifies ? "bg-[#fff7e6]" : "bg-white"} key={row.team_id}><td className="border-b border-slate-100 px-3 py-2 font-black">{row.position}</td><td className="min-w-48 border-b border-slate-100 px-3 py-2 font-black"><span className="break-words">{row.team_name}</span>{row.tie_unresolved ? <span className="mt-1 block text-[10px] font-bold text-[#8a6418]">{tr("อันดับยังเสมอกัน")}</span> : null}</td>{[row.played, row.won, row.drawn, row.lost, row.goals_for, row.goals_against, row.goal_difference, row.points].map((value, valueIndex) => <td className="border-b border-slate-100 px-3 py-2 font-bold" key={valueIndex}>{value}</td>)}<td className="border-b border-slate-100 px-3 py-2">{row.qualifies ? <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-black text-emerald-700">{tr("ผ่านเข้ารอบ")}</span> : null}</td></tr>)}</tbody>
                   </table>
                 </div>
                 <div className="px-4 py-4" id={index === 0 ? "fixtures" : undefined}>
-                  <p className="text-xs font-black uppercase tracking-[0.16em] text-[#8a6418]">ผลการแข่งขันของ{group.group_label}</p>
-                  {groupMatches.length ? <div className="mt-3 grid gap-2" id={index === 0 ? "tournament-results" : undefined}>{groupMatches.map((match) => <TournamentJourneyCard chronicle highlightKsw key={text(match, ["id"])} match={match} />)}</div> : <p className="mt-3 text-sm font-semibold text-slate-500">ยังไม่มีโปรแกรมการแข่งขันของกลุ่มนี้</p>}
+                  <p className="text-xs font-black uppercase tracking-[0.16em] text-[#8a6418]">{tr("ผลการแข่งขันของ")}{group.group_label}</p>
+                  {groupMatches.length ? <div className="mt-3 grid gap-2" id={index === 0 ? "tournament-results" : undefined}>{groupMatches.map((match) => <TournamentJourneyCard chronicle highlightKsw key={text(match, ["id"])} match={match} />)}</div> : <p className="mt-3 text-sm font-semibold text-slate-500">{tr("ยังไม่มีโปรแกรมการแข่งขันของกลุ่มนี้")}</p>}
                 </div>
               </article>
             );
@@ -765,6 +779,7 @@ function PublicCupGroupStandings({ collapsible = false, matches, standings }: { 
 }
 
 function TournamentLegacy({ competition }: { competition: Row }) {
+  const tr = use(getCopy());
   const copy =
     text(competition, ["short_description"], "") ||
     text(competition, ["description"], "") ||
@@ -775,8 +790,8 @@ function TournamentLegacy({ competition }: { competition: Row }) {
       <details className="overflow-hidden rounded-xl border border-[#d8ad45]/30 bg-[#061426] text-white">
         <summary className="cursor-pointer list-none px-5 py-5 sm:px-6 sm:py-6">
           <div className="border-l-2 border-[#d8ad45] pl-4">
-          <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.22em] text-[#d8ad45]"><BookOpen aria-hidden="true" className="size-4 shrink-0" />บันทึกการแข่งขัน</p>
-          <h2 className="mt-2 text-2xl font-black">เรื่องราวในความทรงจำของ KSW</h2>
+          <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.22em] text-[#d8ad45]"><BookOpen aria-hidden="true" className="size-4 shrink-0" />{tr("บันทึกการแข่งขัน")}</p>
+          <h2 className="mt-2 text-2xl font-black">{tr("เรื่องราวในความทรงจำของ KSW")}</h2>
           </div>
         </summary>
         <p className="max-w-4xl border-t border-white/10 px-5 pb-6 pt-5 whitespace-pre-line text-sm leading-8 text-slate-300 sm:px-6 sm:pb-7 sm:text-base">{copy}</p>
@@ -785,19 +800,21 @@ function TournamentLegacy({ competition }: { competition: Row }) {
   );
 }
 
-function publicArchiveGroupLabel(label: string) {
+function publicArchiveGroupLabel(label: string, tr: Awaited<ReturnType<typeof getCopy>>) {
   const normalized = label.trim();
   const match = normalized.match(/^group\s*(.+)$/i);
-  return match ? `กลุ่ม ${match[1].trim()}` : normalized;
+  return match ? tr("กลุ่ม {group}", { group: match[1].trim() }) : normalized;
 }
 
 function ArchiveStandingTable({ chronicle = false, standing }: { chronicle?: boolean; standing: CupGroupStanding | undefined }) {
-  if (!standing) return <p className="text-sm font-bold text-amber-800">ตารางคะแนนยังไม่สมบูรณ์</p>;
-  return <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-xs"><thead className="bg-[#061426] text-white"><tr>{["#", "ทีม", "แข่ง", "ชนะ", "เสมอ", "แพ้", "ได้", "เสีย", "ผลต่าง", "คะแนน"].map((label) => <th className={chronicle ? "px-2 py-1.5 font-black" : "px-2 py-2 font-black"} key={label}>{label}</th>)}</tr></thead><tbody>{standing.rows.map((row) => <tr className="border-b border-slate-100" key={row.team_id}><td className={chronicle ? "px-2 py-1.5 font-black" : "px-2 py-2 font-black"}>{row.position}</td><td className={chronicle ? "px-2 py-1.5 font-black" : "px-2 py-2 font-black"}>{row.team_name}</td>{[row.played, row.won, row.drawn, row.lost, row.goals_for, row.goals_against, row.goal_difference, row.points].map((value, index) => <td className={chronicle ? "px-2 py-1.5" : "px-2 py-2"} key={index}>{value}</td>)}</tr>)}</tbody></table>{!standing.is_complete ? <p className="px-2 py-2 text-xs font-bold text-amber-800">ตารางคะแนนยังไม่สมบูรณ์</p> : null}</div>;
+  const tr = use(getCopy());
+  if (!standing) return <p className="text-sm font-bold text-amber-800">{tr("ตารางคะแนนยังไม่สมบูรณ์")}</p>;
+  return <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-xs"><thead className="bg-[#061426] text-white"><tr>{["#", "ทีม", "แข่ง", "ชนะ", "เสมอ", "แพ้", "ได้", "เสีย", "ผลต่าง", "คะแนน"].map((label) => <th className={chronicle ? "px-2 py-1.5 font-black" : "px-2 py-2 font-black"} key={label}>{tr(label)}</th>)}</tr></thead><tbody>{standing.rows.map((row) => <tr className="border-b border-slate-100" key={row.team_id}><td className={chronicle ? "px-2 py-1.5 font-black" : "px-2 py-2 font-black"}>{row.position}</td><td className={chronicle ? "px-2 py-1.5 font-black" : "px-2 py-2 font-black"}>{row.team_name}</td>{[row.played, row.won, row.drawn, row.lost, row.goals_for, row.goals_against, row.goal_difference, row.points].map((value, index) => <td className={chronicle ? "px-2 py-1.5" : "px-2 py-2"} key={index}>{value}</td>)}</tr>)}</tbody></table>{!standing.is_complete ? <p className="px-2 py-2 text-xs font-bold text-amber-800">{tr("ตารางคะแนนยังไม่สมบูรณ์")}</p> : null}</div>;
 }
 
 function CompletedMatchArchive({ cupGroups = [], cupV2 = null, error = null, matches, standings = [] }: { cupGroups?: Row[]; cupV2?: PublicCupV2Data | null; error?: string | null; matches: Row[]; standings?: CupGroupStanding[] }) {
-  if (error) return <section className="mx-auto w-full max-w-7xl px-4 pb-8 sm:px-6 lg:px-10" id="match-archive"><div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">{error}</div></section>;
+  const tr = use(getCopy());
+  if (error) return <section className="mx-auto w-full max-w-7xl px-4 pb-8 sm:px-6 lg:px-10" id="match-archive"><div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">{tr(error)}</div></section>;
   const archive = buildPublicCupArchive({ matches: matches.filter((match) => ["finished", "completed"].includes(text(match, ["status"], "").toLowerCase())), nodes: cupV2?.nodes ?? [] });
   const chronicleArchive = cupV2?.templateKey === "council_two_division";
   const groupById = new Map(cupGroups.map((group) => [text(group, ["id"], ""), group]));
@@ -809,14 +826,14 @@ function CompletedMatchArchive({ cupGroups = [], cupV2 = null, error = null, mat
   return (
     <section className="mx-auto w-full max-w-7xl px-4 pb-8 sm:px-6 lg:px-10" id="match-archive">
       <div className="mb-4 border-l-2 border-[#d8ad45] pl-4">
-        <p className="text-xs font-black uppercase tracking-[0.2em] text-[#8a6418]">บันทึกฤดูกาล</p>
-        <h2 className="flex items-center gap-2 text-2xl font-black text-[#061426]"><TableProperties aria-hidden="true" className="size-5 shrink-0 text-[#8a6418]" />ประวัติการแข่งขัน</h2>
-        <p className="mt-1 text-sm text-slate-600">เรียงตามรอบการแข่งขันและกลุ่ม</p>
+        <p className="text-xs font-black uppercase tracking-[0.2em] text-[#8a6418]">{tr("บันทึกฤดูกาล")}</p>
+        <h2 className="flex items-center gap-2 text-2xl font-black text-[#061426]"><TableProperties aria-hidden="true" className="size-5 shrink-0 text-[#8a6418]" />{tr("ประวัติการแข่งขัน")}</h2>
+        <p className="mt-1 text-sm text-slate-600">{tr("เรียงตามรอบการแข่งขันและกลุ่ม")}</p>
       </div>
       <div className="grid gap-4 border-t border-slate-200/80 pt-5">
         {groupMatches.length ? (
           <section className="grid gap-3">
-            <h3 className="flex items-center gap-2 text-lg font-black text-[#061426]"><Users aria-hidden="true" className="size-4 shrink-0 text-[#8a6418]" />รอบแบ่งกลุ่ม</h3>
+            <h3 className="flex items-center gap-2 text-lg font-black text-[#061426]"><Users aria-hidden="true" className="size-4 shrink-0 text-[#8a6418]" />{tr("รอบแบ่งกลุ่ม")}</h3>
             {Array.from(groupMatchesById.entries())
               .sort(([left], [right]) => {
                 const leftGroup = groupById.get(left);
@@ -827,22 +844,22 @@ function CompletedMatchArchive({ cupGroups = [], cupV2 = null, error = null, mat
               })
               .map(([groupId, entries]) => {
                 const group = groupById.get(groupId);
-                const label = group ? publicArchiveGroupLabel(text(group, ["label", "name"], "ไม่ระบุกลุ่ม")) : "ไม่ระบุกลุ่ม";
+                const label = group ? publicArchiveGroupLabel(text(group, ["label", "name"], tr("ไม่ระบุกลุ่ม")), tr) : tr("ไม่ระบุกลุ่ม");
                 const standing = standings.find((item) => item.group_id === groupId);
                 return (
                   <details className="group overflow-hidden rounded-xl border border-slate-200 bg-white" key={groupId || "unknown"}>
                     <summary className={chronicleArchive ? "flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3" : "flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4"}>
                       <span className="flex min-w-0 items-center gap-2"><ChevronDown aria-hidden="true" className="size-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180" /><span className="text-sm font-black text-[#061426]">{label}</span></span>
-                      <span className="shrink-0 text-xs font-bold text-slate-500">{entries.length} คู่</span>
+                      <span className="shrink-0 text-xs font-bold text-slate-500">{entries.length} {tr("คู่")}</span>
                     </summary>
                     {chronicleArchive ? (
                       <div className="grid gap-4 border-t border-slate-100 bg-[#f8f9fb] p-3">
                         <div>
-                          <p className="mb-2 flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.14em] text-[#8a6418]"><ListOrdered aria-hidden="true" className="size-3.5 shrink-0" />ตารางคะแนนของกลุ่ม</p>
+                          <p className="mb-2 flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.14em] text-[#8a6418]"><ListOrdered aria-hidden="true" className="size-3.5 shrink-0" />{tr("ตารางคะแนนของกลุ่ม")}</p>
                           <ArchiveStandingTable chronicle standing={standing} />
                         </div>
                         <div className="grid gap-2">
-                          <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.14em] text-[#8a6418]"><Swords aria-hidden="true" className="size-3.5 shrink-0" />ผลการแข่งขันของกลุ่ม</p>
+                          <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.14em] text-[#8a6418]"><Swords aria-hidden="true" className="size-3.5 shrink-0" />{tr("ผลการแข่งขันของกลุ่ม")}</p>
                           {entries.sort((left, right) => matchTime(left.match) - matchTime(right.match) || left.matchId.localeCompare(right.matchId)).map((entry) => <TournamentJourneyCard chronicle key={entry.matchId} match={entry.match} />)}
                         </div>
                       </div>
@@ -879,6 +896,7 @@ function CompletedChampionSummary({
   standings: Row[];
   teams: Row[];
 }) {
+  const tr = use(getCopy());
   const championName = standardChampion
     ? text(standardChampion, ["name"], "")
     : cupV2?.champions.main?.name ?? null;
@@ -892,11 +910,11 @@ function CompletedChampionSummary({
     : undefined;
   const totalGoals = matches.reduce((total, match) => total + number(match, ["home_score"]) + number(match, ["away_score"]), 0);
   const metadata = [
-    teams.length ? `${teams.length} ทีม` : "",
-    matches.length ? `${matches.length} แมตช์` : "",
-    dateRange(competition),
+    teams.length ? tr("{count} ทีม", { count: teams.length }) : "",
+    matches.length ? tr("{count} แมตช์", { count: matches.length }) : "",
+    dateRange(competition, tr.locale),
     text(competition, ["location"], ""),
-    totalGoals ? `${totalGoals} ประตูรวม` : "",
+    totalGoals ? tr("{count} ประตูรวม", { count: totalGoals }) : "",
   ].filter(Boolean);
   const hasChampionContract = Boolean(standardLeague) || cupV2?.templateKey === "ksw_standard" || cupV2?.templateKey === "council_two_division";
   const missingChampion = cupV2?.templateKey === "council_two_division"
@@ -906,31 +924,31 @@ function CompletedChampionSummary({
   return (
     <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-9 lg:px-10" id="champion-summary">
       <div className="rounded-2xl border border-[#d8ad45]/35 bg-[#fffefb] px-5 py-8 shadow-lg shadow-slate-900/10 sm:px-8 sm:py-9">
-        <p className="text-xs font-black uppercase tracking-[0.22em] text-[#8a6418]">การแข่งขันเสร็จสิ้น</p>
-        <h2 className="mt-3 flex items-center gap-3 text-3xl font-black tracking-tight text-[#061426] sm:text-4xl"><Trophy aria-hidden="true" className="size-6 shrink-0 text-[#8a6418] sm:size-7" />บทสรุปของฤดูกาล</h2>
+        <p className="text-xs font-black uppercase tracking-[0.22em] text-[#8a6418]">{tr("การแข่งขันเสร็จสิ้น")}</p>
+        <h2 className="mt-3 flex items-center gap-3 text-3xl font-black tracking-tight text-[#061426] sm:text-4xl"><Trophy aria-hidden="true" className="size-6 shrink-0 text-[#8a6418] sm:size-7" />{tr("บทสรุปของฤดูกาล")}</h2>
         {cupV2?.templateKey === "council_two_division" ? (
           <div className="mt-7 grid gap-7 sm:grid-cols-2 sm:gap-8">
-            <HonorChampion accent="gold" initials={(council?.division1?.shortName ?? council?.division1?.name ?? "?").slice(0, 3).toUpperCase()} label="แชมป์ Division 1" logoUrl={council?.division1?.logoUrl ?? ""} name={council?.division1?.name ?? "ผลสรุปกำลังจัดเตรียม"} />
-            <HonorChampion accent="green" initials={(council?.division2?.shortName ?? council?.division2?.name ?? "?").slice(0, 3).toUpperCase()} label="แชมป์ Division 2" logoUrl={council?.division2?.logoUrl ?? ""} name={council?.division2?.name ?? "ผลสรุปกำลังจัดเตรียม"} />
+            <HonorChampion accent="gold" initials={(council?.division1?.shortName ?? council?.division1?.name ?? "?").slice(0, 3).toUpperCase()} label={tr("แชมป์ Division 1")} logoUrl={council?.division1?.logoUrl ?? ""} name={council?.division1?.name ?? tr("ผลสรุปกำลังจัดเตรียม")} />
+            <HonorChampion accent="green" initials={(council?.division2?.shortName ?? council?.division2?.name ?? "?").slice(0, 3).toUpperCase()} label={tr("แชมป์ Division 2")} logoUrl={council?.division2?.logoUrl ?? ""} name={council?.division2?.name ?? tr("ผลสรุปกำลังจัดเตรียม")} />
           </div>
         ) : hasChampionContract ? (
           <div className="mt-7 border-l-2 border-[#d8ad45] pl-4 sm:pl-5">
-            <p className="text-xs font-black uppercase tracking-[0.18em] text-[#8a6418]">แชมป์</p>
+            <p className="text-xs font-black uppercase tracking-[0.18em] text-[#8a6418]">{tr("แชมป์")}</p>
             <div className="mt-3 flex min-w-0 items-center gap-3">
-              <TeamLogo className="!size-11 shrink-0" initials={standardChampion ? teamInitials(standardChampion) : (cupV2?.champions.main?.shortName ?? championName ?? "?").slice(0, 3).toUpperCase()} logoUrl={standardChampion ? text(standardChampion, ["logo_url"], "") : cupV2?.champions.main?.logoUrl ?? ""} teamName={championName ?? "ผลสรุปกำลังจัดเตรียม"} />
-              <p className="min-w-0 break-words text-3xl font-black leading-tight text-[#061426] sm:text-4xl">{championName ?? "ผลสรุปกำลังจัดเตรียม"}</p>
+              <TeamLogo className="!size-11 shrink-0" initials={standardChampion ? teamInitials(standardChampion) : (cupV2?.champions.main?.shortName ?? championName ?? "?").slice(0, 3).toUpperCase()} logoUrl={standardChampion ? text(standardChampion, ["logo_url"], "") : cupV2?.champions.main?.logoUrl ?? ""} teamName={championName ?? tr("ผลสรุปกำลังจัดเตรียม")} />
+              <p className="min-w-0 break-words text-3xl font-black leading-tight text-[#061426] sm:text-4xl">{championName ?? tr("ผลสรุปกำลังจัดเตรียม")}</p>
             </div>
-            {runnerUp ? <p className="mt-3 text-sm font-bold text-slate-600">รองชนะเลิศ: {text(runnerUp, ["team_name"], "-")}{thirdPlace ? ` · อันดับ 3: ${text(thirdPlace, ["team_name"], "-")}` : ""}</p> : null}
+            {runnerUp ? <p className="mt-3 text-sm font-bold text-slate-600">{tr("รองชนะเลิศ:")} {text(runnerUp, ["team_name"], "-")}{thirdPlace ? ` · อันดับ 3: ${text(thirdPlace, ["team_name"], "-")}` : ""}</p> : null}
           </div>
-        ) : <p className="mt-5 text-lg font-black text-[#061426]">การแข่งขันเสร็จสิ้น</p>}
-        {missingChampion ? <p className="mt-5 text-sm font-bold text-amber-800">ผลสรุปกำลังจัดเตรียม</p> : null}
+        ) : <p className="mt-5 text-lg font-black text-[#061426]">{tr("การแข่งขันเสร็จสิ้น")}</p>}
+        {missingChampion ? <p className="mt-5 text-sm font-bold text-amber-800">{tr("ผลสรุปกำลังจัดเตรียม")}</p> : null}
         {metadata.length ? <p className="mt-8 border-t border-slate-200/80 pt-4 text-sm font-bold leading-6 text-slate-600">{metadata.join(" · ")}</p> : null}
       </div>
     </section>
   );
 }
 
-function completedCompetitionStory({ competition, competitionType, cupV2, matchCount, teamCount }: {
+function completedCompetitionStory(tr: Awaited<ReturnType<typeof getCopy>>, { competition, competitionType, cupV2, matchCount, teamCount }: {
   competition: Row;
   competitionType: CompetitionType;
   cupV2: PublicCupV2Data | null;
@@ -951,7 +969,7 @@ function completedCompetitionStory({ competition, competitionType, cupV2, matchC
       ? "แข่งขันในรูปแบบฟุตบอลถ้วย"
       : "แข่งขันตามรูปแบบของรายการ";
 
-  return `${competitionName} เป็น${type} มี ${teamCount} ทีม แข่งขันทั้งหมด ${matchCount} นัด ${format}`;
+  return tr("{name} เป็น{type} มี {teams} ทีม แข่งขันทั้งหมด {matches} นัด {format}", {name:competitionName,type:tr(type),teams:teamCount,matches:matchCount,format:tr(format)});
 }
 
 function CompletedSeasonStory({ competition, competitionType, cupV2, matches, standings, teams }: {
@@ -962,6 +980,7 @@ function CompletedSeasonStory({ competition, competitionType, cupV2, matches, st
   standings: Row[];
   teams: Row[];
 }) {
+  const tr = use(getCopy());
   const teamCount = teams.length || cupV2?.teams.length || (competitionType === "league" ? standings.length : 0);
   const matchCount = matches.length || cupV2?.linkedMatches.length || 0;
   if (!teamCount && !matchCount) return null;
@@ -969,9 +988,9 @@ function CompletedSeasonStory({ competition, competitionType, cupV2, matches, st
   return (
     <section className="mx-auto w-full max-w-7xl px-4 pb-6 pt-7 sm:px-6 lg:px-10" id="season-story">
       <div className="max-w-4xl border-l-2 border-[#d8ad45] pl-4 sm:pl-5">
-        <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-[#8a6418]"><ScrollText aria-hidden="true" className="size-4 shrink-0" />ภาพรวมการแข่งขัน</p>
+        <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-[#8a6418]"><ScrollText aria-hidden="true" className="size-4 shrink-0" />{tr("ภาพรวมการแข่งขัน")}</p>
         <p className="mt-2 text-sm font-semibold leading-7 text-slate-700 sm:text-base">
-          {completedCompetitionStory({ competition, competitionType, cupV2, matchCount, teamCount })}
+          {completedCompetitionStory(tr, { competition, competitionType, cupV2, matchCount, teamCount })}
         </p>
       </div>
     </section>
@@ -1003,6 +1022,7 @@ function CompletedKswTournamentSummary({ cupV2, groupStandings, league = false, 
   standings: Row[];
   teams: Row[];
 }) {
+  const tr = use(getCopy());
   const kswTeam = teams.find(isKswRow) ?? cupV2?.teams.find((team) => `${team.name} ${team.shortName ?? ""}`.toLowerCase().includes("ksw"));
   const kswTeamId = kswTeam && typeof kswTeam.id === "string" ? kswTeam.id : "";
   const kswGroupRow = groupStandings.flatMap((standing) => standing.rows).find((row) => row.team_id === kswTeamId || row.is_ksw);
@@ -1052,10 +1072,10 @@ function CompletedKswTournamentSummary({ cupV2, groupStandings, league = false, 
   return (
     <section className="mx-auto w-full max-w-7xl px-4 pb-8 sm:px-6 lg:px-10" id="ksw-tournament-summary">
       <div className="rounded-xl border border-[#d8ad45]/30 bg-[#fffdf8] px-5 py-5 shadow-sm shadow-slate-900/10 sm:px-6 sm:py-6">
-        <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-[#8a6418]"><FileText aria-hidden="true" className="size-4 shrink-0" />{league ? "KSW League Summary" : "KSW Tournament Summary"}</p><h2 className="mt-2 text-2xl font-black text-[#061426]">ผลงานของ KSW</h2></div>{partition ? <span className="rounded-full bg-[#fff0c8] px-3 py-1 text-xs font-black text-[#8a6418]">{partition.label}</span> : null}</div>
+        <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-[#8a6418]"><FileText aria-hidden="true" className="size-4 shrink-0" />{league ? tr("KSW League Summary") : tr("KSW Tournament Summary")}</p><h2 className="mt-2 text-2xl font-black text-[#061426]">{tr("ผลงานของ KSW")}</h2></div>{partition ? <span className="rounded-full bg-[#fff0c8] px-3 py-1 text-xs font-black text-[#8a6418]">{partition.label}</span> : null}</div>
         <div className={cupV2 ? "mt-5 grid gap-5 lg:grid-cols-2" : "mt-5"}>
-          <div className={league ? "grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" : "grid grid-cols-3 gap-2 sm:grid-cols-5"}>{statItems.map(([label, value]) => { const StatIcon = label === "แข่ง" ? CalendarDays : label === "ได้" ? CircleDot : null; return <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-center" key={label}><p className="flex items-center justify-center gap-1 text-[10px] font-black text-slate-500">{StatIcon ? <StatIcon aria-hidden="true" className="size-3 shrink-0" /> : null}{label}</p><p className="mt-1 text-lg font-black text-[#061426]">{value}</p></div>; })}</div>
-          {cupV2 ? <div className="border-l-2 border-[#d8ad45] pl-4"><p className="text-sm font-black text-[#061426]">เส้นทางในฟุตบอลถ้วย</p><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{stages.map((stage) => <div className={`rounded-md px-3 py-2 text-center text-xs font-black ${stage.reached ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`} key={stage.label}>{stage.reached ? "✓" : "✕"} {stage.label}</div>)}</div></div> : null}
+          <div className={league ? "grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" : "grid grid-cols-3 gap-2 sm:grid-cols-5"}>{statItems.map(([label, value]) => { const StatIcon = label === "แข่ง" ? CalendarDays : label === "ได้" ? CircleDot : null; return <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-center" key={label}><p className="flex items-center justify-center gap-1 text-[10px] font-black text-slate-500">{StatIcon ? <StatIcon aria-hidden="true" className="size-3 shrink-0" /> : null}{tr(label)}</p><p className="mt-1 text-lg font-black text-[#061426]">{value}</p></div>; })}</div>
+          {cupV2 ? <div className="border-l-2 border-[#d8ad45] pl-4"><p className="text-sm font-black text-[#061426]">{tr("เส้นทางในฟุตบอลถ้วย")}</p><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{stages.map((stage) => <div className={`rounded-md px-3 py-2 text-center text-xs font-black ${stage.reached ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`} key={stage.label}>{stage.reached ? "✓" : "✕"} {tr(stage.label)}</div>)}</div></div> : null}
         </div>
       </div>
     </section>
@@ -1063,13 +1083,14 @@ function CompletedKswTournamentSummary({ cupV2, groupStandings, league = false, 
 }
 
 function ChronicleSeasonSummary({ competition }: { competition: Row }) {
+  const tr = use(getCopy());
   const description = text(competition, ["description"], "") || text(competition, ["short_description"], "");
   if (!description) return null;
   return (
     <section className="mx-auto w-full max-w-7xl px-4 pb-8 sm:px-6 lg:px-10" id="season-summary">
       <div className="max-w-4xl border-l-2 border-[#d8ad45] pl-5">
-        <p className="text-xs font-black uppercase tracking-[0.2em] text-[#8a6418]">สรุปฤดูกาล</p>
-        <h2 className="mt-2 text-2xl font-black text-[#061426]">เรื่องราวของการแข่งขัน</h2>
+        <p className="text-xs font-black uppercase tracking-[0.2em] text-[#8a6418]">{tr("สรุปฤดูกาล")}</p>
+        <h2 className="mt-2 text-2xl font-black text-[#061426]">{tr("เรื่องราวของการแข่งขัน")}</h2>
         <p className="mt-4 whitespace-pre-line text-sm leading-7 text-slate-700 sm:text-base">{description}</p>
       </div>
     </section>
@@ -1077,6 +1098,7 @@ function ChronicleSeasonSummary({ competition }: { competition: Row }) {
 }
 
 function CompletedParticipatingTeams({ championTeamId = null, cupV2, standings, teams }: { championTeamId?: string | null; cupV2: PublicCupV2Data | null; standings: Row[]; teams: Row[] }) {
+  const tr = use(getCopy());
   const nullableNumber = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? value : typeof value === "string" && value.trim() && Number.isFinite(Number(value)) ? Number(value) : null;
   const toDisplayTeam = (team: { display_order?: unknown; id: string; is_ksw?: unknown; logoUrl?: string | null; logo_url?: unknown; name?: unknown; seed?: unknown; shortName?: string | null; short_name?: unknown }): CompletedParticipantTeam & { displayOrder: number | null; isKsw: boolean; seed: number | null } => ({
     displayOrder: nullableNumber(team.display_order),
@@ -1097,15 +1119,16 @@ function CompletedParticipatingTeams({ championTeamId = null, cupV2, standings, 
   return (
     <section className="mx-auto w-full max-w-7xl px-4 pb-8 sm:px-6 lg:px-10" id="participating-teams">
       <div className="border-t border-slate-200/80 pt-5">
-        <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-[#8a6418]"><Users aria-hidden="true" className="size-4 shrink-0" />ทีมที่เข้าร่วม</p>
-        <h2 className="mt-2 text-2xl font-black text-[#061426]">ทีมที่เข้าร่วมการแข่งขัน</h2>
-        <div className="mt-5"><p className="mb-3 text-sm font-bold text-slate-500">{allTeams.length} ทีม</p><CompletedParticipatingTeamsGrid teams={allTeams} /></div>
+        <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-[#8a6418]"><Users aria-hidden="true" className="size-4 shrink-0" />{tr("ทีมที่เข้าร่วม")}</p>
+        <h2 className="mt-2 text-2xl font-black text-[#061426]">{tr("ทีมที่เข้าร่วมการแข่งขัน")}</h2>
+        <div className="mt-5"><p className="mb-3 text-sm font-bold text-slate-500">{allTeams.length} {tr("ทีม")}</p><CompletedParticipatingTeamsGrid teams={allTeams} /></div>
       </div>
     </section>
   );
 }
 
 export function CompetitionDetailPage({ data }: { data: CompetitionDetailData }) {
+  const tr = use(getCopy());
   const { competition, cupGroups = [], cupGroupTeams = [], matches, scheduledMatches, snapshots, sponsors, publicCupV2 = null, publicCupGroupData, standardLeague = null, standings, teams } = data;
   const competitionType = normalizeCompetitionType(text(competition, ["competition_type"], ""));
   const seasonStatus = text(competition, ["season_status"], "active").toLowerCase();
@@ -1121,7 +1144,7 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
   const kswMatchesNewest = matches.filter(isKswMatch).sort((a, b) => matchTime(b) - matchTime(a));
   const kswMatchesOldest = [...kswMatchesNewest].reverse();
   const allFixtures = [...scheduledMatches, ...matches].sort((a, b) => matchTime(a) - matchTime(b));
-  const summaryStats = kswStanding
+  const summaryStats: [string, string | number][] = kswStanding
     ? [
         [seasonStatus === "completed" ? "Final Position" : "Current Position", `${kswIndex + 1} / ${sortedStandings.length}`],
         ["Played", number(kswStanding, ["played", "p"])],
@@ -1134,7 +1157,7 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
   const metadata = [
     text(competition, ["season"], ""),
     text(competition, ["edition_number"], "") ? `Edition ${text(competition, ["edition_number"], "")}` : "",
-    dateRange(competition),
+    dateRange(competition, tr.locale),
     text(competition, ["location"], ""),
   ].filter(Boolean);
   const standardChampion = standardLeague?.championTeamId ? teams.find((team) => text(team, ["id"], "") === standardLeague.championTeamId) : undefined;
@@ -1163,9 +1186,9 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
   if (isTournamentArchive) {
     const completedTournament = seasonStatus === "completed";
     const tournamentMetadata = [
-      editionLabel(competition),
+      editionLabel(competition, tr),
       text(competition, ["season"], ""),
-      dateRange(competition),
+      dateRange(competition, tr.locale),
       text(competition, ["location"], ""),
     ].filter(Boolean);
     const tournamentCtas = seasonStatus === "completed"
@@ -1204,14 +1227,14 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
             <div className={completedTournament ? "flex min-w-0 flex-col justify-center" : ""}>
               <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.24em] text-[#d8ad45]">
                 {completedTournament ? <Trophy aria-hidden="true" className="size-4 shrink-0" /> : null}
-                {typeLabel(competitionType)}
+                {tr(typeLabel(competitionType))}
               </p>
               <h1 className={completedTournament ? "mt-4 max-w-4xl break-words text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl" : "mt-4 max-w-4xl text-4xl font-black tracking-tight sm:text-5xl"}>
-                {text(competition, ["name"], "Competition")}
+                {text(competition, ["name"], tr("Competition"))}
               </h1>
               <div className="mt-4 flex flex-wrap gap-2">
                 <span className="rounded-full border border-[#d8ad45]/35 bg-[#d8ad45]/10 px-3 py-1.5 text-xs font-black uppercase tracking-[0.16em] text-[#f4d58a]">
-                  {statusLabel(seasonStatus, competitionType)}
+                  {tr(statusLabel(seasonStatus, competitionType))}
                 </span>
                 {tournamentMetadata.map((item) => (
                   <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-slate-200" key={item}>
@@ -1241,7 +1264,7 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
                       key={href}
                     >
                       {CtaIcon ? <CtaIcon aria-hidden="true" className="size-4 shrink-0" /> : null}
-                      {label}
+                      {tr(label)}
                     </Link>
                   })}
               </div>
@@ -1256,7 +1279,7 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
             <CompletedChampionSummary competition={competition} cupV2={cupV2} matches={completedArchiveMatches} standardChampion={standardChampion} standardLeague={standardLeague} standings={standings} teams={teams} />
             <CompletedKswTournamentSummary cupV2={cupV2} groupStandings={legacyCupGroupStandings} matches={matches} standings={standings} teams={teams} />
             <CompletedParticipatingTeams cupV2={cupV2} standings={standings} teams={teams} />
-            {kswStandardV2 ? <PublicKnockoutBracket championLabel="แชมป์" compact data={kswStandardV2} eyebrow="การแข่งขันที่จบแล้ว" localized sectionId="full-knockout-bracket" seasonCompleted title="สายการแข่งขันทั้งหมด" /> : null}
+            {kswStandardV2 ? <PublicKnockoutBracket championLabel="แชมป์" compact data={kswStandardV2} eyebrow={tr("การแข่งขันที่จบแล้ว")} localized sectionId="full-knockout-bracket" seasonCompleted title={tr("สายการแข่งขันทั้งหมด")} /> : null}
             {councilV2 ? <PublicCouncilCupBrackets compact data={councilV2} localized seasonCompleted showOverview={false} /> : null}
             <CompletedMatchArchive cupGroups={canonicalCupGroups} cupV2={cupV2} error={publicCupGroupData?.status === "error" ? publicCupGroupData.error : null} matches={completedArchiveMatches} standings={legacyCupGroupStandings} />
             <ChronicleSeasonSummary competition={competition} />
@@ -1282,7 +1305,7 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
                 matches={legacyMatches}
                 sectionId="tournament-results"
                 subtitle="Complete results from every match in this competition."
-                title={isCup ? "Cup Results" : "Tournament Results"}
+                title={isCup ? tr("Cup Results") : tr("Tournament Results")}
               />
             ) : null}
             <TournamentTeams teams={teams} />
@@ -1299,14 +1322,14 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
         <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.72fr)] lg:px-10">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.24em] text-[#d8ad45]">
-              {typeLabel(competitionType)}
+              {tr(typeLabel(competitionType))}
             </p>
             <h1 className="mt-4 max-w-4xl text-4xl font-black tracking-tight sm:text-5xl">
-              {text(competition, ["name"], "Competition")}
+              {text(competition, ["name"], tr("Competition"))}
             </h1>
             <div className="mt-4 flex flex-wrap gap-2">
               <span className="rounded-full border border-[#d8ad45]/35 bg-[#d8ad45]/10 px-3 py-1.5 text-xs font-black uppercase tracking-[0.16em] text-[#f4d58a]">
-                {statusLabel(seasonStatus, competitionType)}
+                {tr(statusLabel(seasonStatus, competitionType))}
               </span>
               {metadata.map((item) => (
                 <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-slate-200" key={item}>
@@ -1327,17 +1350,17 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               {showLeagueStandings && kswStanding ? (
                 <Link className="inline-flex items-center justify-center rounded-md bg-gradient-to-r from-[#d8ad45] to-[#f4d58a] px-5 py-3 text-sm font-black text-[#061426] shadow-lg shadow-[#d8ad45]/15 transition-transform hover:scale-[1.02]" href="#season-summary">
-                  Season Summary
+                  {tr("Season Summary")}
                 </Link>
               ) : null}
               {showLeagueStandings && sortedStandings.length ? (
                 <Link className="inline-flex items-center justify-center rounded-md border border-[#d8ad45]/50 bg-white/[0.03] px-5 py-3 text-sm font-black text-[#f4d58a] backdrop-blur transition-colors hover:bg-[#d8ad45]/10" href="#table">
-                  League Table
+                  {tr("League Table")}
                 </Link>
               ) : null}
               {teams.length ? (
                 <Link className="inline-flex items-center justify-center rounded-md border border-[#d8ad45]/50 bg-white/[0.03] px-5 py-3 text-sm font-black text-[#f4d58a] backdrop-blur transition-colors hover:bg-[#d8ad45]/10" href="#participating-teams">
-                  Participating Teams
+                  {tr("Participating Teams")}
                 </Link>
               ) : null}
             </div>
@@ -1353,7 +1376,7 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
       {standardCompleted ? (
         <><CompletedChampionSummary competition={competition} cupV2={null} matches={matches} standardChampion={standardChampion} standardLeague={standardLeague} standings={standings} teams={teams} /><CompletedKswTournamentSummary cupV2={null} groupStandings={[]} league matches={matches} standings={standings} teams={teams} /><CompletedParticipatingTeams championTeamId={standardLeague?.championTeamId} cupV2={null} standings={standings} teams={teams} /></>
       ) : standardLeague ? (
-        <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10"><div className="grid gap-3 sm:grid-cols-3"><div className="rounded-xl border border-[#d8ad45]/35 bg-white p-4"><p className="text-xs font-black text-[#8a6418]">ตารางคะแนนล่าสุด</p><p className="mt-2 text-xl font-black">{standardChampion ? text(standardChampion, ["name"], "-") : "รอยืนยันแชมป์"}</p></div><div className="rounded-xl border bg-white p-4"><p className="text-xs font-black text-slate-500">Runner-up</p><p className="mt-2 text-lg font-black">{text(standings[1], ["team_name"], "-")}</p></div><div className="rounded-xl border bg-white p-4"><p className="text-xs font-black text-slate-500">Third Place</p><p className="mt-2 text-lg font-black">{text(standings[2], ["team_name"], "-")}</p></div></div></section>
+        <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10"><div className="grid gap-3 sm:grid-cols-3"><div className="rounded-xl border border-[#d8ad45]/35 bg-white p-4"><p className="text-xs font-black text-[#8a6418]">{tr("ตารางคะแนนล่าสุด")}</p><p className="mt-2 text-xl font-black">{standardChampion ? text(standardChampion, ["name"], "-") : tr("รอยืนยันแชมป์")}</p></div><div className="rounded-xl border bg-white p-4"><p className="text-xs font-black text-slate-500">{tr("Runner-up")}</p><p className="mt-2 text-lg font-black">{text(standings[1], ["team_name"], "-")}</p></div><div className="rounded-xl border bg-white p-4"><p className="text-xs font-black text-slate-500">{tr("Third Place")}</p><p className="mt-2 text-lg font-black">{text(standings[2], ["team_name"], "-")}</p></div></div></section>
       ) : null}
 
       {completedLeague && !standardLeague ? <CompletedKswTournamentSummary cupV2={null} groupStandings={[]} league matches={matches} standings={standings} teams={teams} /> : null}
@@ -1361,11 +1384,11 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
       {showLeagueStandings && kswStanding && !standardCompleted && !completedLeague ? (
         <section className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-10" id="season-summary">
           <div className="rounded-2xl border border-[#d8ad45]/30 bg-white p-5 shadow-xl shadow-slate-900/10 sm:p-6">
-            <h2 className="text-2xl font-black">KSW Season Summary</h2>
+            <h2 className="text-2xl font-black">{tr("KSW Season Summary")}</h2>
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               {summaryStats.map(([label, value]) => (
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center" key={label}>
-                  <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">{label}</p>
+                  <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">{tr(label)}</p>
                   <p className="mt-2 text-2xl font-black text-[#061426]">{value}</p>
                 </div>
               ))}
@@ -1378,8 +1401,8 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
         <section className={`mx-auto w-full max-w-7xl px-4 ${showLeagueStandings && kswStanding ? "pb-10" : "py-10"} sm:px-6 lg:px-10`} id="ksw-results">
           <div className="rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-900/10">
             <div className="border-b border-slate-200 px-4 py-5 sm:px-6">
-              <h2 className="text-2xl font-black">KSW Match Results</h2>
-              <p className="mt-1 text-sm font-semibold text-slate-600">KSW results from this competition.</p>
+              <h2 className="text-2xl font-black">{tr("KSW Match Results")}</h2>
+              <p className="mt-1 text-sm font-semibold text-slate-600">{tr("KSW results from this competition.")}</p>
             </div>
             <div className="grid gap-3 bg-slate-100 px-4 py-5 sm:px-6">
               {kswMatchesOldest.map((match) => <ResultCard key={text(match, ["id"])} match={match} />)}
@@ -1391,7 +1414,7 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
       {showLeagueStandings && sortedStandings.length ? (
         <section className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6 lg:px-10" id="table">
           <LeagueTable
-            competitionName={text(competition, ["name"], "Competition")}
+            competitionName={text(competition, ["name"], tr("Competition"))}
             finishedMatches={matches}
             previousSnapshot={latestStandingSnapshotRows(snapshots)}
             seasonCompleted={seasonStatus === "completed"}
@@ -1402,13 +1425,13 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
         </section>
       ) : null}
 
-      {completedLeague ? <>{matches.length ? <CompetitionResultsTable countLabel="นัด" dateFallback="รอกำหนดวันและเวลา" isLeague matches={matches} sectionId="match-history" subtitle="ผลการแข่งขันทั้งหมดของฤดูกาลนี้" title="ประวัติผลการแข่งขันลีก" /> : null}<ChronicleSeasonSummary competition={competition} /></> : null}
+      {completedLeague ? <>{matches.length ? <CompetitionResultsTable countLabel="นัด" dateFallback={tr("รอกำหนดวันและเวลา")} isLeague matches={matches} sectionId="match-history" subtitle="ผลการแข่งขันทั้งหมดของฤดูกาลนี้" title={tr("ประวัติผลการแข่งขันลีก")} /> : null}<ChronicleSeasonSummary competition={competition} /></> : null}
 
       {isFriendly && allFixtures.length && seasonStatus !== "completed" ? (
         <section className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6 lg:px-10" id="match">
           <div className="rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-900/10">
             <div className="border-b border-slate-200 px-4 py-5 sm:px-6">
-              <h2 className="text-2xl font-black">Match</h2>
+              <h2 className="text-2xl font-black">{tr("Match")}</h2>
             </div>
             <div className="grid gap-3 bg-slate-100 px-4 py-5 sm:px-6">
               {allFixtures.map((match) => <ResultCard key={text(match, ["id"])} match={match} />)}
@@ -1426,7 +1449,7 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
       {teams.length && seasonStatus !== "completed" ? (
         <section className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6 lg:px-10" id="participating-teams">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10 sm:p-6">
-            <h2 className="text-2xl font-black">Participating Teams</h2>
+            <h2 className="text-2xl font-black">{tr("Participating Teams")}</h2>
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
               {teams.map((team) => (
                 <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-4 shadow-sm" key={text(team, ["id"])}>

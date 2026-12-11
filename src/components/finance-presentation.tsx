@@ -7,11 +7,11 @@ const metrics = {
   closing: { label: "ยอดคงเหลือ", Icon: Wallet, tone: "bg-white/10 text-amber-200" },
 };
 
-export function FinanceMetric({kind,value}: {kind:keyof typeof metrics; value:string}) {
+export function FinanceMetric({kind,value,translate}: {kind:keyof typeof metrics; value:string; translate?:(label:string)=>string}) {
   const {label,Icon,tone}=metrics[kind];
   const closing=kind==="closing";
   return <div className={"min-w-0 rounded-md border px-4 py-3 sm:px-5 sm:py-4 "+(closing?"border-[#102c46] bg-[#102c46] text-white":"border-slate-200 bg-white text-[#102c46]")}>
-    <dt className="flex items-center gap-2 text-sm font-medium"><span className={"grid size-7 shrink-0 place-items-center rounded "+tone}><Icon size={16} aria-hidden/></span>{label}</dt>
+    <dt className="flex items-center gap-2 text-sm font-medium"><span className={"grid size-7 shrink-0 place-items-center rounded "+tone}><Icon size={16} aria-hidden/></span>{translate ? translate(label) : label}</dt>
     <dd className="mt-2 break-all text-xl font-bold tabular-nums sm:text-2xl">฿{value}</dd>
   </div>;
 }

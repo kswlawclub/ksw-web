@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopy } from "@/i18n/admin-client";
 import Link from "next/link";
 import { Pencil, UserCheck, UserMinus } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -8,7 +9,7 @@ import type { MemberFootballRating } from "@/lib/member-football-rating";
 import { listMemberFootballRatings } from "./rating-actions";
 import {
   clubRoles, clubRoleLabel, defaultMemberClassification, getMemberDisplayName,
-  getMemberListView, memberStatusTabs, memberDeactivationMessage, membershipTypes, membershipTypeLabel,
+  getMemberListView, memberStatusTabs, membershipTypes, membershipTypeLabel,
   type ClubMember, type ClubRole, type MemberFilters, type MembershipType, type MemberStatusTab,
 } from "@/lib/club-members";
 import {
@@ -276,6 +277,7 @@ async function compressMemberPhoto(file: File) {
 }
 
 export default function AdminMembersPage() {
+  const tr = useCopy();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [removingPhoto, setRemovingPhoto] = useState(false);
@@ -385,7 +387,7 @@ export default function AdminMembersPage() {
     event.preventDefault();
     if (mutationInFlight.current) return;
     const existing = members.find((member) => member.id === form.id);
-    if (existing?.is_active && !form.isActive && !window.confirm(memberDeactivationMessage(existing))) return;
+    if (existing?.is_active && !form.isActive && !window.confirm(tr("ปิดใช้งาน {name} หรือไม่? ระบบจะเก็บข้อมูล รูป และการตั้งค่า Lineup Builder ไว้", {name:getMemberDisplayName(existing)}))) return;
     mutationInFlight.current = true;
     setSaving(true);
     setMessage("");
@@ -475,7 +477,7 @@ export default function AdminMembersPage() {
 
   async function changeMemberStatus(member: ClubMember) {
     if (mutationInFlight.current) return;
-    if (member.is_active && !window.confirm(memberDeactivationMessage(member))) return;
+    if (member.is_active && !window.confirm(tr("ปิดใช้งาน {name} หรือไม่? ระบบจะเก็บข้อมูล รูป และการตั้งค่า Lineup Builder ไว้", {name:getMemberDisplayName(member)}))) return;
     mutationInFlight.current = true;
     setChangingStatusId(member.id);
     setError("");
@@ -503,7 +505,7 @@ export default function AdminMembersPage() {
       return;
     }
 
-    const confirmed = window.confirm("Remove this member photo?");
+    const confirmed = window.confirm(tr("Remove this member photo?"));
 
     if (!confirmed) {
       return;
@@ -545,23 +547,23 @@ export default function AdminMembersPage() {
       <section className="bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.16),transparent_34%),linear-gradient(135deg,#061426,#091f39)] px-4 py-12 text-white sm:px-6 lg:px-10">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
           <Link className="text-sm font-bold text-[#f4d58a] hover:text-white" href="/admin">
-            Back to Admin
+            {tr("Back to Admin")}
           </Link>
           <div>
             <p className="text-xs font-black uppercase tracking-[0.24em] text-[#d8ad45]">
-              KSW Admin
+              {tr("KSW Admin")}
             </p>
-            <h1 className="mt-3 text-4xl font-black tracking-tight">Manage Members</h1>
+            <h1 className="mt-3 text-4xl font-black tracking-tight">{tr("Manage Members")}</h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
-              Manage KSW club members shown on the public Team page.
+              {tr("Manage KSW club members shown on the public Team page.")}
             </p>
             <Link
               className="mt-5 inline-flex rounded-md border border-[#d8ad45]/50 bg-white/[0.03] px-4 py-2 text-sm font-black text-[#f4d58a] transition-colors hover:bg-[#d8ad45]/10"
               href="/admin/members/registration"
             >
-              Member Registration
+              {tr("Member Registration")}
             </Link>
-            <Link href="/admin/members/access" prefetch={false} className="ml-3 inline-block py-3 text-sm font-bold text-[#f4d58a] underline">สิทธิ์เข้าใช้งานสมาชิก</Link>
+            <Link href="/admin/members/access" prefetch={false} className="ml-3 inline-block py-3 text-sm font-bold text-[#f4d58a] underline">{tr("สิทธิ์เข้าใช้งานสมาชิก")}</Link>
           </div>
         </div>
       </section>
@@ -575,11 +577,11 @@ export default function AdminMembersPage() {
           <div className="mb-5 flex items-start justify-between gap-4">
             <div>
               <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-              <h2 className="text-2xl font-black">{form.id ? "Edit Member" : "Add Member"}</h2>
+              <h2 className="text-2xl font-black">{form.id ? tr("Edit Member") : tr("Add Member")}</h2>
             </div>
             {form.id ? (
               <button className="text-sm font-black text-[#9b1c1f]" disabled={saving || changingStatusId !== null} onClick={resetForm} type="button">
-                Cancel
+                {tr("Cancel")}
               </button>
             ) : null}
           </div>
@@ -587,31 +589,31 @@ export default function AdminMembersPage() {
           <fieldset className="grid min-w-0 gap-4" disabled={saving || changingStatusId !== null || removingPhoto}>
             <div className="grid gap-3 sm:grid-cols-2" aria-describedby="member-classification-help">
               <label className="grid gap-2 text-sm font-black">
-                ประเภทสมาชิก
+                {tr("ประเภทสมาชิก")}
                 <select
                   className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 px-3 py-2 focus-visible:outline-2 focus-visible:outline-[#d8ad45]"
                   onChange={(event) => setForm((current) => ({ ...current, membershipType: event.target.value as MembershipType }))}
                   value={form.membershipType}
                 >
-                  {membershipTypes.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  {membershipTypes.map((option) => <option key={option.value} value={option.value}>{tr(option.label)}</option>)}
                 </select>
               </label>
               <label className="grid gap-2 text-sm font-black">
-                บทบาทในสโมสร
+                {tr("บทบาทในสโมสร")}
                 <select
                   className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 px-3 py-2 focus-visible:outline-2 focus-visible:outline-[#d8ad45]"
                   onChange={(event) => setForm((current) => ({ ...current, clubRole: event.target.value as ClubRole }))}
                   value={form.clubRole}
                 >
-                  {clubRoles.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  {clubRoles.map((option) => <option key={option.value} value={option.value}>{tr(option.label)}</option>)}
                 </select>
               </label>
             </div>
             <p className="text-xs leading-5 text-slate-500" id="member-classification-help">
-              สามัญ = ทนายความ · วิสามัญ = ผู้ร่วมกิจกรรม/สนับสนุนที่ไม่ใช่ทนายความ ทั้งสองประเภทมีบทบาทเป็นโค้ชหรือทีมงานได้
+              {tr("สามัญ = ทนายความ · วิสามัญ = ผู้ร่วมกิจกรรม/สนับสนุนที่ไม่ใช่ทนายความ ทั้งสองประเภทมีบทบาทเป็นโค้ชหรือทีมงานได้")}
             </p>
             <label className="grid gap-2 text-sm font-black">
-              First Name
+              {tr("First Name")}
               <input
                 className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) => setForm((current) => ({ ...current, firstName: event.target.value }))}
@@ -621,7 +623,7 @@ export default function AdminMembersPage() {
             </label>
 
             <label className="grid gap-2 text-sm font-black">
-              Last Name
+              {tr("Last Name")}
               <input
                 className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) => setForm((current) => ({ ...current, lastName: event.target.value }))}
@@ -630,9 +632,9 @@ export default function AdminMembersPage() {
             </label>
 
             <label className="grid gap-2 text-sm font-black">
-              Nickname
+              {tr("Nickname")}
               <span className="text-xs font-semibold text-slate-500">
-                กรอกเฉพาะชื่อเล่น ไม่ต้องใส่คำว่า ทนาย
+                {tr("กรอกเฉพาะชื่อเล่น ไม่ต้องใส่คำว่า ทนาย")}
               </span>
               <input
                 className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
@@ -644,7 +646,7 @@ export default function AdminMembersPage() {
 
             <div className="rounded-md border border-slate-200 bg-[#f8f3e7] px-3 py-2">
               <p className="text-xs font-black uppercase tracking-[0.14em] text-slate-500">
-                Public Display
+                {tr("Public Display")}
               </p>
               <p className="mt-1 text-base font-black text-[#061426]">
                 {getMemberDisplayName({ nickname: form.nickname, membership_type: form.membershipType })}
@@ -653,7 +655,7 @@ export default function AdminMembersPage() {
 
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="grid gap-2 text-sm font-black">
-                Birth Day
+                {tr("Birth Day")}
                 <select
                   className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                   onChange={(event) => setForm((current) => ({ ...current, birthDay: event.target.value }))}
@@ -669,7 +671,7 @@ export default function AdminMembersPage() {
               </label>
 
               <label className="grid gap-2 text-sm font-black">
-                Birth Month
+                {tr("Birth Month")}
                 <select
                   className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                   onChange={(event) => setForm((current) => ({ ...current, birthMonth: event.target.value }))}
@@ -678,14 +680,14 @@ export default function AdminMembersPage() {
                   <option value="">-</option>
                   {birthMonths.map((month) => (
                     <option key={month.value} value={month.value}>
-                      {month.label}
+                      {tr(month.label)}
                     </option>
                   ))}
                 </select>
               </label>
 
               <label className="grid gap-2 text-sm font-black">
-                Birth Year (B.E.)
+                {tr("Birth Year (B.E.)")}
                 <select
                   className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                   onChange={(event) => setForm((current) => ({ ...current, birthYearBe: event.target.value }))}
@@ -704,7 +706,7 @@ export default function AdminMembersPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-md border border-slate-200 bg-[#f8f3e7] px-3 py-2">
                 <p className="text-xs font-black uppercase tracking-[0.14em] text-slate-500">
-                  Exact Age
+                  {tr("Exact Age")}
                 </p>
                 <p className="mt-1 text-base font-black text-[#061426]">
                   {calculatedAge(form.birthYearBe, form.birthMonth, form.birthDay)}
@@ -712,7 +714,7 @@ export default function AdminMembersPage() {
               </div>
               <div className="rounded-md border border-slate-200 bg-[#f8f3e7] px-3 py-2">
                 <p className="text-xs font-black uppercase tracking-[0.14em] text-slate-500">
-                  Display Age
+                  {tr("Display Age")}
                 </p>
                 <p className="mt-1 text-base font-black text-[#061426]">
                   {displayAge(form.birthYearBe)}
@@ -721,7 +723,7 @@ export default function AdminMembersPage() {
             </div>
 
             <label className="grid gap-2 text-sm font-black">
-              Shirt Number
+              {tr("Shirt Number")}
               <input
                 className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 inputMode="numeric"
@@ -732,7 +734,7 @@ export default function AdminMembersPage() {
             </label>
 
             <label className="grid gap-2 text-sm font-black">
-              Lawyer License No. (optional)
+              {tr("Lawyer License No. (optional)")}
               <input
                 className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) => setForm((current) => ({ ...current, lawyerLicenseNo: event.target.value }))}
@@ -741,7 +743,7 @@ export default function AdminMembersPage() {
             </label>
 
             <label className="grid gap-2 text-sm font-black">
-              Phone
+              {tr("Phone")}
               <input
                 className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))}
@@ -750,9 +752,9 @@ export default function AdminMembersPage() {
             </label>
 
             <label className="grid gap-2 text-sm font-black">
-              Upload Photo
+              {tr("Upload Photo")}
               <span className="text-xs font-semibold text-slate-500">
-                รองรับ JPG, JPEG, PNG, WEBP และระบบจะย่อขนาดรูปอัตโนมัติก่อนอัปโหลด
+                {tr("รองรับ JPG, JPEG, PNG, WEBP และระบบจะย่อขนาดรูปอัตโนมัติก่อนอัปโหลด")}
               </span>
               <input
                 accept="image/png,image/jpeg,image/jpg,image/webp"
@@ -787,12 +789,12 @@ export default function AdminMembersPage() {
             {photoPreview || form.photoUrl ? (
               <div className="rounded-md border border-slate-200 bg-[#f8f3e7] p-3">
                 <p className="mb-2 text-xs font-black uppercase tracking-[0.14em] text-slate-500">
-                  {photoPreview ? "Replacement Photo Preview" : "Current Photo"}
+                  {photoPreview ? tr("Replacement Photo Preview") : tr("Current Photo")}
                 </p>
                 <div className="flex flex-wrap items-end gap-4">
                   <div className="flex size-28 items-center justify-center overflow-hidden rounded-full border-2 border-[#d8ad45] bg-white">
                     <img
-                      alt="Member photo preview"
+                      alt={tr("Member photo preview")}
                       className="h-full w-full object-cover object-center"
                       src={photoPreview || form.photoUrl}
                     />
@@ -804,7 +806,7 @@ export default function AdminMembersPage() {
                       onClick={() => void removeCurrentPhoto()}
                       type="button"
                     >
-                      {removingPhoto ? "Removing..." : "Remove Photo"}
+                      {removingPhoto ? tr("Removing...") : tr("Remove Photo")}
                     </button>
                   ) : null}
                 </div>
@@ -818,7 +820,7 @@ export default function AdminMembersPage() {
                 onChange={(event) => setForm((current) => ({ ...current, isActive: event.target.checked }))}
                 type="checkbox"
               />
-              Active
+              {tr("Active")}
             </label>
 
             <label className="flex items-center gap-3 rounded-md border border-slate-200 px-3 py-3 text-sm font-black">
@@ -828,17 +830,17 @@ export default function AdminMembersPage() {
                 onChange={(event) => setForm((current) => ({ ...current, lineupEnabled: event.target.checked }))}
                 type="checkbox"
               />
-              Available for Lineup Builder
+              {tr("Available for Lineup Builder")}
             </label>
 
             {error ? (
               <p role="alert" className="rounded-md border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-3 py-2 text-sm font-bold text-[#9b1c1f]">
-                {error}
+                {tr(error)}
               </p>
             ) : null}
             {message ? (
               <p role="status" className="rounded-md border border-emerald-700/20 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">
-                {message}
+                {tr(message)}
               </p>
             ) : null}
 
@@ -847,7 +849,7 @@ export default function AdminMembersPage() {
               disabled={saving}
               type="submit"
             >
-              {saving ? "Saving..." : form.id ? "Update Member" : "Add Member"}
+              {saving ? tr("Saving...") : form.id ? tr("Update Member") : tr("Add Member")}
             </button>
           </fieldset>
         </form>
@@ -856,11 +858,11 @@ export default function AdminMembersPage() {
           <div className="flex flex-col gap-4 border-b border-slate-200 p-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-              <h2 className="text-2xl font-black">รายชื่อ KSW</h2>
-              <p aria-live="polite" className="mt-1 text-sm font-bold text-slate-500">{loading ? "กำลังโหลดรายชื่อ..." : listView.summary}</p>
+              <h2 className="text-2xl font-black">{tr("รายชื่อ KSW")}</h2>
+              <p aria-live="polite" className="mt-1 text-sm font-bold text-slate-500">{loading ? tr("กำลังโหลดรายชื่อ...") : filters.membershipType !== "all" || filters.clubRole !== "all" ? tr(statusTab === "active" ? "แสดง {shown} จาก {total} คน" : "แสดง {shown} จาก {total} รายการ", {shown:listView.rows.length,total:listView.baseCount}) : tr(statusTab === "active" ? "สมาชิกปัจจุบัน {count} คน" : "รายชื่อที่ไม่ใช้งาน {count} รายการ",{count:listView.baseCount})}</p>
             </div>
             <label className="grid gap-2 text-sm font-black text-[#061426] sm:min-w-[220px]">
-              Sort By
+              {tr("Sort By")}
               <select
                 className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
                 onChange={(event) => setSortBy(event.target.value as SortOption)}
@@ -868,14 +870,14 @@ export default function AdminMembersPage() {
               >
                 {sortOptions.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {tr(option.label)}
                   </option>
                 ))}
               </select>
             </label>
           </div>
 
-          <div aria-label="สถานะรายชื่อ KSW" className="grid grid-cols-2 gap-2 border-b border-slate-200 p-4 sm:p-5" role="tablist">
+          <div aria-label={tr("สถานะรายชื่อ KSW")} className="grid grid-cols-2 gap-2 border-b border-slate-200 p-4 sm:p-5" role="tablist">
             {memberStatusTabs.map((tab, index) => (
               <button
                 aria-controls="member-list-panel"
@@ -898,7 +900,7 @@ export default function AdminMembersPage() {
                 tabIndex={statusTab === tab.value ? 0 : -1}
                 type="button"
               >
-                <span>{tab.label}</span>
+                <span>{tr(tab.label)}</span>
                 <span className="rounded-full bg-slate-500/15 px-2 py-0.5 text-xs tabular-nums">{loading ? "..." : listView.counts[tab.value]}</span>
               </button>
             ))}
@@ -906,49 +908,49 @@ export default function AdminMembersPage() {
 
           <div className="grid gap-3 border-b border-slate-200 p-5 sm:grid-cols-2">
             <label className="grid gap-2 text-sm font-bold">
-              ประเภทสมาชิก
+              {tr("ประเภทสมาชิก")}
               <select className="min-h-11 min-w-0 rounded-md border border-slate-200 px-3 py-2 focus-visible:outline-2 focus-visible:outline-[#d8ad45]" value={filters.membershipType} onChange={(event) => setFilters((current) => ({ ...current, membershipType: event.target.value as MemberFilters["membershipType"] }))}>
-                <option value="all">ทุกประเภท</option>
-                {membershipTypes.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                <option value="all">{tr("ทุกประเภท")}</option>
+                {membershipTypes.map((option) => <option key={option.value} value={option.value}>{tr(option.label)}</option>)}
               </select>
             </label>
             <label className="grid gap-2 text-sm font-bold">
-              บทบาทในสโมสร
+              {tr("บทบาทในสโมสร")}
               <select className="min-h-11 min-w-0 rounded-md border border-slate-200 px-3 py-2 focus-visible:outline-2 focus-visible:outline-[#d8ad45]" value={filters.clubRole} onChange={(event) => setFilters((current) => ({ ...current, clubRole: event.target.value as MemberFilters["clubRole"] }))}>
-                <option value="all">ทุกบทบาท</option>
-                {clubRoles.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                <option value="all">{tr("ทุกบทบาท")}</option>
+                {clubRoles.map((option) => <option key={option.value} value={option.value}>{tr(option.label)}</option>)}
               </select>
             </label>
           </div>
 
           <div aria-labelledby={`member-tab-${statusTab}`} id="member-list-panel" role="tabpanel" tabIndex={0} className="min-w-0 focus-visible:outline-2 focus-visible:outline-[#d8ad45]">
-          {ratingError ? <div role="alert" className="flex flex-wrap items-center gap-3 p-5 text-sm text-red-700"><p>{ratingError}</p><button type="button" disabled={loading} onClick={() => void loadData()} className="min-h-11 rounded-md border border-slate-300 px-3 font-bold focus-visible:outline-2 focus-visible:outline-[#d8ad45] disabled:opacity-50">โหลด Rating ใหม่</button></div> : null}
+          {ratingError ? <div role="alert" className="flex flex-wrap items-center gap-3 p-5 text-sm text-red-700"><p>{ratingError}</p><button type="button" disabled={loading} onClick={() => void loadData()} className="min-h-11 rounded-md border border-slate-300 px-3 font-bold focus-visible:outline-2 focus-visible:outline-[#d8ad45] disabled:opacity-50">{tr("โหลด Rating ใหม่")}</button></div> : null}
           {loading ? (
-            <p className="p-5 text-sm font-bold text-slate-600">Loading members...</p>
+            <p className="p-5 text-sm font-bold text-slate-600">{tr("Loading members...")}</p>
           ) : sortedMembers.length ? (
             <div className="w-full overflow-x-auto">
               <table className="w-full min-w-[1560px] border-collapse text-left text-sm">
                 <thead className="bg-[#061426] text-xs uppercase tracking-[0.14em] text-[#f4d58a]">
                   <tr>
-                    <th className="px-4 py-3">Photo</th>
-                    <th className="min-w-[220px] px-4 py-3">Full Name</th>
-                    <th className="px-4 py-3">Nickname</th>
-                    <th className="px-4 py-3">Public Display</th>
-                    <th className="px-4 py-3">Birth Date (B.E.)</th>
+                    <th className="px-4 py-3">{tr("Photo")}</th>
+                    <th className="min-w-[220px] px-4 py-3">{tr("Full Name")}</th>
+                    <th className="px-4 py-3">{tr("Nickname")}</th>
+                    <th className="px-4 py-3">{tr("Public Display")}</th>
+                    <th className="px-4 py-3">{tr("Birth Date (B.E.)")}</th>
                     <th className="min-w-[110px] border-l border-[#d8ad45]/20 px-4 py-3 text-center">
-                      Exact Age
+                      {tr("Exact Age")}
                     </th>
                     <th className="min-w-[120px] border-l border-[#d8ad45]/20 px-4 py-3 text-center">
-                      Display Age
+                      {tr("Display Age")}
                     </th>
                     <th className="min-w-[100px] border-l border-[#d8ad45]/20 px-4 py-3 text-center">
-                      Shirt No.
+                      {tr("Shirt No.")}
                     </th>
-                    <th className="px-4 py-3">License No.</th>
-                    <th className="px-4 py-3">Phone</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Lineup</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3">{tr("License No.")}</th>
+                    <th className="px-4 py-3">{tr("Phone")}</th>
+                    <th className="px-4 py-3">{tr("Status")}</th>
+                    <th className="px-4 py-3">{tr("Lineup")}</th>
+                    <th className="px-4 py-3 text-right">{tr("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -974,8 +976,8 @@ export default function AdminMembersPage() {
                       <td className="px-4 py-3 font-black text-[#061426]">
                         {getMemberDisplayName(member)}
                         <div className="mt-2 flex flex-wrap gap-1.5">
-                          <span className="whitespace-nowrap rounded-md bg-amber-50 px-2 py-1 text-xs font-bold text-amber-900">{membershipTypeLabel(member.membership_type)}</span>
-                          <span className="whitespace-nowrap rounded-md bg-slate-100 px-2 py-1 text-xs font-bold text-slate-700">{clubRoleLabel(member.club_role)}</span>
+                          <span className="whitespace-nowrap rounded-md bg-amber-50 px-2 py-1 text-xs font-bold text-amber-900">{tr(membershipTypeLabel(member.membership_type))}</span>
+                          <span className="whitespace-nowrap rounded-md bg-slate-100 px-2 py-1 text-xs font-bold text-slate-700">{tr(clubRoleLabel(member.club_role))}</span>
                         </div>
                       </td>
                       <td className="px-4 py-3 text-slate-600">
@@ -1000,7 +1002,7 @@ export default function AdminMembersPage() {
                               : "bg-slate-100 text-slate-600"
                           }`}
                         >
-                          {member.is_active ? "Active" : "Inactive"}
+                          {member.is_active ? tr("Active") : tr("Inactive")}
                         </span>
                       </td>
                       <td className="px-4 py-3">
@@ -1011,7 +1013,7 @@ export default function AdminMembersPage() {
                               : "bg-slate-100 text-slate-600"
                           }`}
                         >
-                          {member.lineup_enabled ? "Available" : "Hidden"}
+                          {member.lineup_enabled ? tr("Available") : tr("Hidden")}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -1022,7 +1024,7 @@ export default function AdminMembersPage() {
                             onClick={() => editMember(member)}
                             type="button"
                           >
-                            <Pencil aria-hidden="true" className="size-4" />Edit
+                            <Pencil aria-hidden="true" className="size-4" />{tr("Edit")}
                           </button>
                           <button
                             className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-xs font-black text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#d8ad45] disabled:opacity-50"
@@ -1031,7 +1033,7 @@ export default function AdminMembersPage() {
                             type="button"
                           >
                             {member.is_active ? <UserMinus aria-hidden="true" className="size-4" /> : <UserCheck aria-hidden="true" className="size-4" />}
-                            {changingStatusId === member.id ? "Saving..." : member.is_active ? "Deactivate" : "Reactivate"}
+                            {changingStatusId === member.id ? tr("Saving...") : member.is_active ? tr("Deactivate") : tr("Reactivate")}
                           </button>
                         </div>
                       </td>
@@ -1042,7 +1044,7 @@ export default function AdminMembersPage() {
             </div>
           ) : (
             <p className="p-5 text-sm font-bold text-slate-600">
-              {statusTab === "active" ? "ไม่พบสมาชิกปัจจุบันตามตัวกรองที่เลือก" : "ไม่พบรายชื่อที่ไม่ใช้งานตามตัวกรองที่เลือก"}
+              {tr(statusTab === "active" ? "ไม่พบสมาชิกปัจจุบันตามตัวกรองที่เลือก" : "ไม่พบรายชื่อที่ไม่ใช้งานตามตัวกรองที่เลือก")}
             </p>
           )}
           </div>

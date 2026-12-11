@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { FacebookIcon } from "@/components/facebook-icon";
 import { useMemberNavigation } from "@/components/member-navigation-provider";
+import { LanguageSelector } from "@/i18n/document";
+import { useCopy } from "@/i18n/shell-client";
 
 const navItems = [
   ["Home", "/"],
@@ -17,6 +19,7 @@ const navItems = [
 const facebookUrl = "https://web.facebook.com/KlongSamWaLawyers";
 
 export function SiteHeader() {
+  const copy = useCopy();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const visibleNavItems = [...navItems, ...useMemberNavigation().header];
@@ -28,7 +31,7 @@ export function SiteHeader() {
       <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
         <Link className="flex items-center gap-3" href="/" onClick={() => setOpen(false)}>
           <span className="flex size-12 items-center justify-center drop-shadow-[0_10px_24px_rgba(216,173,69,0.18)]">
-            <img alt="KSW L.C. logo" className="max-h-full max-w-full object-contain" src="/team-logos/ksw-lc.png" />
+            <img alt={copy("KSW L.C. logo")} className="max-h-full max-w-full object-contain" src="/team-logos/ksw-lc.png" />
           </span>
           <span className="text-sm font-black tracking-wide text-[#f4d58a]">KSW L.C.</span>
         </Link>
@@ -45,14 +48,15 @@ export function SiteHeader() {
               prefetch={["/club-finance","/member","/admin"].includes(href) ? false : undefined}
               key={href}
             >
-              {label}
+              {copy(label)}
             </Link>
           ))}
         </nav>
 
+        <div className="flex shrink-0 items-center gap-2"><LanguageSelector />
         <button
           aria-expanded={open}
-          aria-label="Toggle navigation"
+          aria-label={copy("Toggle navigation")}
           className="inline-flex size-10 items-center justify-center rounded-md border border-[#d8ad45]/35 text-[#f4d58a] xl:hidden"
           onClick={() => setOpen((value) => !value)}
           type="button"
@@ -62,7 +66,7 @@ export function SiteHeader() {
             <span className={`block h-0.5 w-5 bg-current transition-opacity ${open ? "opacity-0" : ""}`} />
             <span className={`block h-0.5 w-5 bg-current transition-transform ${open ? "-translate-y-1.5 -rotate-45" : ""}`} />
           </span>
-        </button>
+        </button></div>
       </div>
 
       {open ? (
@@ -80,7 +84,7 @@ export function SiteHeader() {
                 key={href}
                 onClick={() => setOpen(false)}
               >
-                {label}
+                {copy(label)}
               </Link>
             ))}
             <a

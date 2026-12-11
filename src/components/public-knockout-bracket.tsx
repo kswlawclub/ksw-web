@@ -1,3 +1,5 @@
+import { use } from "react";
+import { getCopy } from "@/i18n/public-server";
 import { TeamLogo } from "@/components/team-logo";
 import { CalendarDays, ChevronDown, GitBranch, MapPin, Trophy } from "lucide-react";
 import {
@@ -38,11 +40,11 @@ function teamInitials(team: PublicCupV2Team | null, fallback: string) {
   return name.split(/\s+/).map((part) => part[0]).join("").slice(0, 3).toUpperCase();
 }
 
-function formatDateTime(value: string | null) {
-  if (!value) return "รอกำหนดวันและเวลา";
+function formatDateTime(value: string | null, locale: string) {
+  if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("th-TH", {
+  return new Intl.DateTimeFormat(locale, {
     day: "numeric",
     hour: "2-digit",
     hour12: false,
@@ -54,7 +56,8 @@ function formatDateTime(value: string | null) {
 }
 
 function MatchTeamRow({ align, fallbackName, team, winner }: { align: "left" | "right"; fallbackName?: string; team: PublicCupV2Team | null; winner: boolean }) {
-  const name = team?.name || fallbackName || "รอผู้ชนะจากคู่ก่อนหน้า";
+  const tr = use(getCopy());
+  const name = team?.name || fallbackName || tr("รอผู้ชนะจากคู่ก่อนหน้า");
   return (
     <div className={`flex min-w-0 items-center gap-2 ${align === "right" ? "justify-end text-right" : ""}`}>
       {align === "right" ? <p className={`min-w-0 max-w-full break-words whitespace-normal [overflow-wrap:anywhere] text-sm leading-5 ${winner ? "font-black text-emerald-700" : "font-bold text-[#061426]"}`}>{name}</p> : null}
@@ -65,6 +68,7 @@ function MatchTeamRow({ align, fallbackName, team, winner }: { align: "left" | "
 }
 
 function PublicKnockoutMatchCard({ chronicle = false, compact, liveCenter = false, node, placeholder = false, sourceLabels }: { chronicle?: boolean; compact: boolean; liveCenter?: boolean; node: PublicCupV2Node; placeholder?: boolean; sourceLabels?: { away: string; home: string } }) {
+  const tr = use(getCopy());
   const match = node.linkedMatch;
   const home = match?.homeTeam ?? node.homeSource.team;
   const away = match?.awayTeam ?? node.awaySource.team;
@@ -77,23 +81,23 @@ function PublicKnockoutMatchCard({ chronicle = false, compact, liveCenter = fals
 
   return (
     <article className={`min-w-0 border ${placeholder ? `rounded-lg border-dashed border-slate-300 bg-slate-50 shadow-none ${compact ? "p-2.5" : "p-3"}` : chronicle ? "rounded-md px-3 py-3 shadow-none" : `rounded-lg shadow-sm ${compact ? "p-2.5" : "p-3"}`} ${placeholder ? "" : liveCenter && finished ? "border-emerald-200 bg-emerald-50/40" : liveCenter && isLive ? "border-[#d8ad45]/70 bg-[#fffaf0] shadow-[#d8ad45]/15" : isKswMatch ? "border-[#d8ad45]/80 bg-[#fffaf0] shadow-[#d8ad45]/15" : "border-slate-200 bg-white"}`}>
-      {isKswMatch ? <span className={`mb-2 inline-flex rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.12em] text-[#8a6418] ${chronicle ? "bg-[#fff7df]" : "bg-[#fff0c8]"}`}>KSW Match</span> : null}
-      {liveCenter && match ? <div className="mb-2 flex justify-end"><span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.12em] ${finished ? "bg-emerald-100 text-emerald-800" : isLive ? "bg-[#fff0c8] text-[#8a6418]" : "bg-slate-100 text-slate-600"}`}>{finished ? "FT" : isLive ? "LIVE" : "Scheduled"}</span></div> : null}
+      {isKswMatch ? <span className={`mb-2 inline-flex rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.12em] text-[#8a6418] ${chronicle ? "bg-[#fff7df]" : "bg-[#fff0c8]"}`}>{tr("KSW Match")}</span> : null}
+      {liveCenter && match ? <div className="mb-2 flex justify-end"><span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.12em] ${finished ? "bg-emerald-100 text-emerald-800" : isLive ? "bg-[#fff0c8] text-[#8a6418]" : "bg-slate-100 text-slate-600"}`}>{finished ? tr("FT") : isLive ? tr("LIVE") : tr("Scheduled")}</span></div> : null}
       <div className={`grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center ${chronicle ? "gap-3" : "gap-2"}`}>
         <MatchTeamRow align="left" fallbackName={sourceLabels?.home} team={home} winner={homeWinner} />
         <span className="whitespace-nowrap rounded-md bg-[#061426] px-2.5 py-1 text-xs font-black text-white">
-          {publicCupV2ScoreLabel(node)}
+          {publicCupV2ScoreLabel(node, tr("จุดโทษ"))}
         </span>
         <MatchTeamRow align="right" fallbackName={sourceLabels?.away} team={away} winner={awayWinner} />
       </div>
-      {waitingForTeam || placeholder ? <p className="mt-1.5 text-xs font-bold text-slate-500">{sourceLabels?.home ?? publicCupV2SourceLabel(node.homeSource)} · {sourceLabels?.away ?? publicCupV2SourceLabel(node.awaySource)}</p> : null}
+      {waitingForTeam || placeholder ? <p className="mt-1.5 text-xs font-bold text-slate-500">{sourceLabels?.home ?? publicCupV2SourceLabel(node.homeSource, tr)} · {sourceLabels?.away ?? publicCupV2SourceLabel(node.awaySource, tr)}</p> : null}
       {match ? (
         <div className={`flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-500 ${chronicle ? "mt-2 border-t border-slate-100 pt-2" : "mt-1.5"}`}>
-          <span className="flex min-w-0 items-center gap-1.5">{chronicle ? <CalendarDays aria-hidden="true" className="size-3.5 shrink-0" /> : null}{formatDateTime(match.matchDate)}{match.venue ? <><span aria-hidden="true">·</span>{chronicle ? <MapPin aria-hidden="true" className="size-3.5 shrink-0" /> : null}{match.venue}</> : null}</span>
-          <span className={finished ? "font-black text-emerald-700" : "font-black text-[#8a6418]"}>{finished ? "จบการแข่งขัน" : "รอแข่งขัน"}</span>
+          <span className="flex min-w-0 items-center gap-1.5">{chronicle ? <CalendarDays aria-hidden="true" className="size-3.5 shrink-0" /> : null}{formatDateTime(match.matchDate, tr.locale) || tr("รอกำหนดวันและเวลา")}{match.venue ? <><span aria-hidden="true">·</span>{chronicle ? <MapPin aria-hidden="true" className="size-3.5 shrink-0" /> : null}{match.venue}</> : null}</span>
+          <span className={finished ? "font-black text-emerald-700" : "font-black text-[#8a6418]"}>{finished ? tr("จบการแข่งขัน") : tr("รอแข่งขัน")}</span>
         </div>
-      ) : placeholder ? <div className="mt-2 flex justify-end"><span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-black text-slate-600">{node.homeSource.team && node.awaySource.team ? "รอประกาศโปรแกรม" : "รอผลการแข่งขัน"}</span></div> : null}
-      {match?.winner ? <p className="mt-1.5 flex items-center gap-1.5 text-xs font-black text-emerald-700">{chronicle || liveCenter ? <Trophy aria-hidden="true" className="size-3.5 shrink-0" /> : null}ผู้ชนะ: {match.winner.name}</p> : null}
+      ) : placeholder ? <div className="mt-2 flex justify-end"><span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-black text-slate-600">{node.homeSource.team && node.awaySource.team ? tr("รอประกาศโปรแกรม") : tr("รอผลการแข่งขัน")}</span></div> : null}
+      {match?.winner ? <p className="mt-1.5 flex items-center gap-1.5 text-xs font-black text-emerald-700">{chronicle || liveCenter ? <Trophy aria-hidden="true" className="size-3.5 shrink-0" /> : null}{tr("ผู้ชนะ:")} {match.winner.name}</p> : null}
     </article>
   );
 }
@@ -147,6 +151,7 @@ export function PublicKnockoutBracket({
   theme?: BracketTheme;
   title?: string;
 }) {
+  const tr = use(getCopy());
   const resolvedRounds = groupPublicCupV2Rounds(data.nodes, partitionKey);
   const resolvedByIndex = new Map(resolvedRounds.map((round) => [round.roundIndex, round]));
   const topologyRounds = Array.from(new Map(data.nodes.filter((node) => node.partitionKey === partitionKey).map((node) => [node.roundIndex, [] as PublicCupV2Node[]])).entries())
@@ -172,7 +177,7 @@ export function PublicKnockoutBracket({
             <p className={`text-xs font-black uppercase tracking-[0.18em] ${palette.eyebrow}`}>{eyebrow}</p>
             <h2 className="mt-1 text-2xl font-black text-[#061426]">{title}</h2>
           </div>
-          <span className={`rounded-full px-3 py-1.5 text-xs font-black ${seasonCompleted ? "bg-emerald-50 text-emerald-700" : palette.badge}`}>{seasonCompleted ? "จบการแข่งขัน" : partitionStatusLabel(partition?.status ?? "draft")}</span>
+          <span className={`rounded-full px-3 py-1.5 text-xs font-black ${seasonCompleted ? "bg-emerald-50 text-emerald-700" : palette.badge}`}>{seasonCompleted ? tr("จบการแข่งขัน") : tr(partitionStatusLabel(partition?.status ?? "draft"))}</span>
         </div>
         {champion ? (
           <div className={`border-b border-slate-200 px-4 sm:px-6 ${palette.champion} ${compact ? "py-3" : "py-4"}`}>
@@ -188,9 +193,9 @@ export function PublicKnockoutBracket({
             <details className="overflow-hidden rounded-lg border border-slate-200 bg-white" key={round.roundIndex} open={openAllRounds || round.current}>
               <summary className={`cursor-pointer list-none hover:bg-[#fffaf0] ${compact ? "px-3 py-2.5" : "px-4 py-3"}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-base font-black text-[#061426]">{localizedRoundLabel(round.roundLabel, localized)}</h3>
+                  <h3 className="text-base font-black text-[#061426]">{tr(localizedRoundLabel(round.roundLabel, localized))}</h3>
                   <span className={`rounded-full px-2.5 py-1 text-xs font-black ${round.completed ? "bg-emerald-50 text-emerald-700" : round.current ? "bg-[#fff4dc] text-[#8a6418]" : "bg-slate-100 text-slate-600"}`}>
-                    {round.completed ? `จบแล้ว ${round.finishedCount}/${round.nodes.length} คู่` : round.current ? "กำลังแข่งขัน" : "รอผลรอบก่อน"}
+                    {round.completed ? tr("จบแล้ว {done}/{total} คู่", { done: round.finishedCount, total: round.nodes.length }) : round.current ? tr("กำลังแข่งขัน") : tr("รอผลรอบก่อน")}
                   </span>
                 </div>
               </summary>
@@ -213,6 +218,7 @@ function CouncilDivisionBracket({ data, localized, partitionKey, seasonCompleted
   theme: Extract<BracketTheme, "division_1" | "division_2">;
   title: string;
 }) {
+  const tr = use(getCopy());
   const resolvedRounds = groupPublicCupV2Rounds(data.nodes, partitionKey);
   const rounds = seasonCompleted ? resolvedRounds : derivePublicCouncilTopologyRounds(data, partitionKey);
   const partition = data.partitions.find((entry) => entry.key === partitionKey);
@@ -227,14 +233,14 @@ function CouncilDivisionBracket({ data, localized, partitionKey, seasonCompleted
       <div className={`overflow-hidden rounded-xl border bg-white shadow-sm shadow-slate-900/10 ${palette.accent}`}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
           <div>
-            <p className={`flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em] ${palette.eyebrow}`}><GitBranch aria-hidden="true" className="size-4 shrink-0" />คัพสภาทนายความ</p>
+            <p className={`flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em] ${palette.eyebrow}`}><GitBranch aria-hidden="true" className="size-4 shrink-0" />{tr("คัพสภาทนายความ")}</p>
             <h2 className="mt-1 text-2xl font-black text-[#061426]">{title}</h2>
           </div>
-          <span className={`rounded-full px-3 py-1.5 text-xs font-black ${seasonCompleted ? "bg-emerald-50 text-emerald-700" : palette.badge}`}>{seasonCompleted ? "จบการแข่งขัน" : partitionStatusLabel(partition?.status ?? "draft")}</span>
+          <span className={`rounded-full px-3 py-1.5 text-xs font-black ${seasonCompleted ? "bg-emerald-50 text-emerald-700" : palette.badge}`}>{seasonCompleted ? tr("จบการแข่งขัน") : tr(partitionStatusLabel(partition?.status ?? "draft"))}</span>
         </div>
         {seasonCompleted && champion ? (
           <div className={`border-b border-slate-200 px-4 py-3 sm:px-5 ${palette.champion}`}>
-            <p className={`text-xs font-black ${palette.eyebrow}`}>แชมป์ {title}</p>
+            <p className={`text-xs font-black ${palette.eyebrow}`}>{tr("แชมป์")} {title}</p>
             <div className="mt-2 flex min-w-0 items-center gap-3">
               <TeamLogo className="!size-10" initials={teamInitials(champion, "?")} logoUrl={champion.logoUrl ?? ""} teamName={champion.name} />
               <p className="min-w-0 text-wrap text-xl font-black text-[#061426]">{champion.name}</p>
@@ -247,22 +253,23 @@ function CouncilDivisionBracket({ data, localized, partitionKey, seasonCompleted
               <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-[#fffaf0]">
                 <div className="flex min-w-0 items-center gap-2">
                   <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180" />
-                  <h3 className="min-w-0 text-base font-black text-[#061426]">{localizedRoundLabel(round.roundLabel, localized)}</h3>
+                  <h3 className="min-w-0 text-base font-black text-[#061426]">{tr(localizedRoundLabel(round.roundLabel, localized))}</h3>
                 </div>
-                <span className="text-xs font-bold text-slate-500">{seasonCompleted || round.completed ? `จบแล้ว ${round.finishedCount}/${round.nodes.length} คู่` : round.current ? "กำลังแข่งขัน" : "รอผลรอบก่อน"}</span>
+                <span className="text-xs font-bold text-slate-500">{seasonCompleted || round.completed ? tr("จบแล้ว {done}/{total} คู่", { done: round.finishedCount, total: round.nodes.length }) : round.current ? tr("กำลังแข่งขัน") : tr("รอผลรอบก่อน")}</span>
               </summary>
               <div className="grid gap-2 border-t border-slate-100 bg-[#fffdf8] p-3">
-                {round.nodes.map((node) => <PublicKnockoutMatchCard chronicle compact key={node.id} node={node} placeholder={!seasonCompleted && !node.linkedMatch} sourceLabels={{ away: publicCupV2SourcePresentation(node.awaySource, data.nodes), home: publicCupV2SourcePresentation(node.homeSource, data.nodes) }} />)}
+                {round.nodes.map((node) => <PublicKnockoutMatchCard chronicle compact key={node.id} node={node} placeholder={!seasonCompleted && !node.linkedMatch} sourceLabels={{ away: publicCupV2SourcePresentation(node.awaySource, data.nodes, tr), home: publicCupV2SourcePresentation(node.homeSource, data.nodes, tr) }} />)}
               </div>
             </details>
           ))}
-        </div> : <div className="bg-slate-50 px-4 py-5 text-sm font-semibold text-slate-600 sm:px-5">{waitingMessage}</div>}
+        </div> : <div className="bg-slate-50 px-4 py-5 text-sm font-semibold text-slate-600 sm:px-5">{tr(waitingMessage)}</div>}
       </div>
     </section>
   );
 }
 
 export function PublicCouncilCupBrackets({ compact = false, data, localized = false, seasonCompleted, showOverview = true }: { compact?: boolean; data: PublicCupV2Data; localized?: boolean; seasonCompleted: boolean; showOverview?: boolean }) {
+  const tr = use(getCopy());
   const division1 = data.partitions.find((partition) => partition.key === "division_1");
   const division2 = data.partitions.find((partition) => partition.key === "division_2");
   const hasDivision1 = Boolean(division1) || data.nodes.some((node) => node.partitionKey === "division_1");
@@ -276,16 +283,16 @@ export function PublicCouncilCupBrackets({ compact = false, data, localized = fa
         <div className="border-y border-slate-200 bg-white px-4 py-5 shadow-xl shadow-slate-900/10 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-500">Council Cup</p>
-              <h2 className="mt-1 text-2xl font-black text-[#061426]">สายการแข่งขันสองดิวิชั่น</h2>
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-500">{tr("Council Cup")}</p>
+              <h2 className="mt-1 text-2xl font-black text-[#061426]">{tr("สายการแข่งขันสองดิวิชั่น")}</h2>
             </div>
-            {completedWithTwoChampions ? <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-black text-emerald-700">จบการแข่งขัน · 2 Champions</span> : null}
+            {completedWithTwoChampions ? <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-black text-emerald-700">{tr("จบการแข่งขัน · 2 Champions")}</span> : null}
           </div>
         </div>
       </section> : null}
       <div className={`mx-auto grid w-full max-w-7xl gap-4 px-4 ${compact ? "pb-8" : "pb-10"} sm:px-6 xl:grid-cols-2 xl:gap-5 lg:px-10`}>
-        {hasDivision1 ? <CouncilDivisionBracket data={data} localized={localized} partitionKey="division_1" seasonCompleted={seasonCompleted} theme="division_1" title="Division 1" /> : null}
-        {hasDivision2 ? <CouncilDivisionBracket data={data} localized={localized} partitionKey="division_2" seasonCompleted={seasonCompleted} theme="division_2" title="Division 2" /> : null}
+        {hasDivision1 ? <CouncilDivisionBracket data={data} localized={localized} partitionKey="division_1" seasonCompleted={seasonCompleted} theme="division_1" title={tr("Division 1")} /> : null}
+        {hasDivision2 ? <CouncilDivisionBracket data={data} localized={localized} partitionKey="division_2" seasonCompleted={seasonCompleted} theme="division_2" title={tr("Division 2")} /> : null}
       </div>
     </>
   );
