@@ -1,3 +1,4 @@
+import { knockoutRoundText } from "@/i18n/knockout-round";
 import { use } from "react";
 import { getCopy } from "@/i18n/public-server";
 import { TeamLogo } from "@/components/team-logo";
@@ -109,40 +110,27 @@ function partitionStatusLabel(status: string) {
   return "รอจัดสาย";
 }
 
-function localizedRoundLabel(label: string, localized: boolean) {
-  if (!localized) return label;
-  const normalized = label.toLowerCase();
-  if (normalized.includes("quarter")) return "รอบก่อนรองชนะเลิศ";
-  if (normalized.includes("semi")) return "รอบรองชนะเลิศ";
-  if (normalized.includes("final")) return "รอบชิงชนะเลิศ";
-  if (normalized.includes("group")) return "รอบแบ่งกลุ่ม";
-  if (normalized.includes("round")) return "รอบน็อกเอาต์ก่อนหน้า";
-  return label;
-}
-
 function isFinishedMatch(match: PublicCupV2Node["linkedMatch"]) {
   return Boolean(match && ["finished", "completed"].includes(match.status));
 }
 
 export function PublicKnockoutBracket({
-  championLabel = "Champion",
+  championLabel,
   compact = false,
   data,
   eyebrow = "KSW Standard",
-  localized = false,
   openAllRounds = false,
   partitionKey = "main",
   roundOrder = "ascending",
   sectionId = "knockout-bracket",
   seasonCompleted,
   theme = "main",
-  title = "สายการแข่งขันรอบน็อกเอาต์",
+  title,
 }: {
   championLabel?: string;
   compact?: boolean;
   data: PublicCupV2Data;
   eyebrow?: string;
-  localized?: boolean;
   openAllRounds?: boolean;
   partitionKey?: string;
   roundOrder?: "ascending" | "descending";
@@ -175,13 +163,13 @@ export function PublicKnockoutBracket({
         <div className={`flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 sm:px-6 ${compact ? "py-3" : "py-5"}`}>
           <div>
             <p className={`text-xs font-black uppercase tracking-[0.18em] ${palette.eyebrow}`}>{eyebrow}</p>
-            <h2 className="mt-1 text-2xl font-black text-[#061426]">{title}</h2>
+            <h2 className="mt-1 text-2xl font-black text-[#061426]">{title ?? tr("สายการแข่งขันรอบน็อกเอาต์")}</h2>
           </div>
           <span className={`rounded-full px-3 py-1.5 text-xs font-black ${seasonCompleted ? "bg-emerald-50 text-emerald-700" : palette.badge}`}>{seasonCompleted ? tr("จบการแข่งขัน") : tr(partitionStatusLabel(partition?.status ?? "draft"))}</span>
         </div>
         {champion ? (
           <div className={`border-b border-slate-200 px-4 sm:px-6 ${palette.champion} ${compact ? "py-3" : "py-4"}`}>
-            <p className={`text-xs font-black ${palette.eyebrow}`}>{championLabel}</p>
+            <p className={`text-xs font-black ${palette.eyebrow}`}>{championLabel ?? tr("แชมป์")}</p>
             <div className="mt-2 flex min-w-0 items-center gap-3">
               <TeamLogo className="!size-10" initials={teamInitials(champion, "?")} logoUrl={champion.logoUrl ?? ""} teamName={champion.name} />
               <p className="min-w-0 text-wrap text-xl font-black text-[#061426]">{champion.name}</p>
@@ -193,7 +181,7 @@ export function PublicKnockoutBracket({
             <details className="overflow-hidden rounded-lg border border-slate-200 bg-white" key={round.roundIndex} open={openAllRounds || round.current}>
               <summary className={`cursor-pointer list-none hover:bg-[#fffaf0] ${compact ? "px-3 py-2.5" : "px-4 py-3"}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-base font-black text-[#061426]">{tr(localizedRoundLabel(round.roundLabel, localized))}</h3>
+                  <h3 className="text-base font-black text-[#061426]">{knockoutRoundText(round.roundLabel, tr)}</h3>
                   <span className={`rounded-full px-2.5 py-1 text-xs font-black ${round.completed ? "bg-emerald-50 text-emerald-700" : round.current ? "bg-[#fff4dc] text-[#8a6418]" : "bg-slate-100 text-slate-600"}`}>
                     {round.completed ? tr("จบแล้ว {done}/{total} คู่", { done: round.finishedCount, total: round.nodes.length }) : round.current ? tr("กำลังแข่งขัน") : tr("รอผลรอบก่อน")}
                   </span>
@@ -210,9 +198,8 @@ export function PublicKnockoutBracket({
   );
 }
 
-function CouncilDivisionBracket({ data, localized, partitionKey, seasonCompleted, theme, title }: {
+function CouncilDivisionBracket({ data, partitionKey, seasonCompleted, theme, title }: {
   data: PublicCupV2Data;
-  localized: boolean;
   partitionKey: "division_1" | "division_2";
   seasonCompleted: boolean;
   theme: Extract<BracketTheme, "division_1" | "division_2">;
@@ -253,7 +240,7 @@ function CouncilDivisionBracket({ data, localized, partitionKey, seasonCompleted
               <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-[#fffaf0]">
                 <div className="flex min-w-0 items-center gap-2">
                   <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180" />
-                  <h3 className="min-w-0 text-base font-black text-[#061426]">{tr(localizedRoundLabel(round.roundLabel, localized))}</h3>
+                  <h3 className="min-w-0 text-base font-black text-[#061426]">{knockoutRoundText(round.roundLabel, tr)}</h3>
                 </div>
                 <span className="text-xs font-bold text-slate-500">{seasonCompleted || round.completed ? tr("จบแล้ว {done}/{total} คู่", { done: round.finishedCount, total: round.nodes.length }) : round.current ? tr("กำลังแข่งขัน") : tr("รอผลรอบก่อน")}</span>
               </summary>
@@ -268,7 +255,7 @@ function CouncilDivisionBracket({ data, localized, partitionKey, seasonCompleted
   );
 }
 
-export function PublicCouncilCupBrackets({ compact = false, data, localized = false, seasonCompleted, showOverview = true }: { compact?: boolean; data: PublicCupV2Data; localized?: boolean; seasonCompleted: boolean; showOverview?: boolean }) {
+export function PublicCouncilCupBrackets({ compact = false, data, seasonCompleted, showOverview = true }: { compact?: boolean; data: PublicCupV2Data; seasonCompleted: boolean; showOverview?: boolean }) {
   const tr = use(getCopy());
   const division1 = data.partitions.find((partition) => partition.key === "division_1");
   const division2 = data.partitions.find((partition) => partition.key === "division_2");
@@ -291,8 +278,8 @@ export function PublicCouncilCupBrackets({ compact = false, data, localized = fa
         </div>
       </section> : null}
       <div className={`mx-auto grid w-full max-w-7xl gap-4 px-4 ${compact ? "pb-8" : "pb-10"} sm:px-6 xl:grid-cols-2 xl:gap-5 lg:px-10`}>
-        {hasDivision1 ? <CouncilDivisionBracket data={data} localized={localized} partitionKey="division_1" seasonCompleted={seasonCompleted} theme="division_1" title={tr("Division 1")} /> : null}
-        {hasDivision2 ? <CouncilDivisionBracket data={data} localized={localized} partitionKey="division_2" seasonCompleted={seasonCompleted} theme="division_2" title={tr("Division 2")} /> : null}
+        {hasDivision1 ? <CouncilDivisionBracket data={data} partitionKey="division_1" seasonCompleted={seasonCompleted} theme="division_1" title={tr("Division 1")} /> : null}
+        {hasDivision2 ? <CouncilDivisionBracket data={data} partitionKey="division_2" seasonCompleted={seasonCompleted} theme="division_2" title={tr("Division 2")} /> : null}
       </div>
     </>
   );

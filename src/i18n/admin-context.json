@@ -1,0 +1,10 @@
+{
+  "finance.column.date": ["วันที่","Date"],
+  "finance.column.description": ["รายการ","Description"],
+  "finance.column.actions": ["จัดการ","Actions"],
+  "competition.dates": ["วันที่","Dates"],
+  "competition.count.one": ["{count} รายการ","{count} competition"],
+  "competition.count.other": ["{count} รายการ","{count} competitions"],
+  "match.status.finished": ["จบการแข่งขัน","Finished"],
+  "match.status.scheduled": ["รอแข่งขัน","Scheduled"]
+}

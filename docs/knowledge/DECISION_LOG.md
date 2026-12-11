@@ -1,5 +1,7 @@
 # Decision log
 
+[#79 candidate review](https://github.com/kswlawclub/ksw-web/pull/79#issuecomment-7628589895): Disambiguate finance and competition labels by explicit keys; interpolate knockout copy around original names. Never translate arbitrary titles through the UI dictionary. Correction decisions and ledger values remain the responsibility of the existing domain logic.
+
 [#3 localization](https://github.com/kswlawclub/ksw-web/issues/3): Localize authored presentation on stable URLs with separate public and Admin language preferences. Thai is the default; Chinese is public only. Keep stored names, financial values, permissions, member sessions and analytics identifiers unchanged. Use local catalogs and system Chinese fonts, not a translation service. #75 is accepted; Member Hub, profile, RSVP and benefits are deferred pending real usage. Candidate only; no production authorization.
 
 11 Dec 2026: Following [Owner acceptance of Tactical Studio #74](https://github.com/kswlawclub/ksw-web/issues/74#issuecomment-7625963135), [#75](https://github.com/kswlawclub/ksw-web/issues/75) keeps Admin Gallery filters in the client and preserves the existing server order and write actions. Featured plus Active makes an image eligible for Home; sort order is priority, not a slot assignment. The same responsive list exposes edit and confirmed delete without horizontal scrolling. No change to public image selection, authorization, storage, or schema.

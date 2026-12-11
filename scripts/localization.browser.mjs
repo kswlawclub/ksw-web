@@ -8,6 +8,9 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import next from "next";
 import sharp from "sharp";
+import { knockoutFixture, runReview } from "./localization-review-fixture.mjs";
+
+const review = process.argv.includes("--review");
 
 const fixture = "http://127.0.0.1:49517", password = randomUUID();
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: fixture, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"fixture-only",
@@ -42,6 +45,7 @@ const db=createServer((req,res)=>{
   if(table==="leagues"){
     rows=leagues.filter(r=>["id","slug","name","season","competition_type"].every(k=>!u.searchParams.has(k)||u.searchParams.get(k)==="eq."+r[k]));
   }
+  if (review) rows = knockoutFixture(table, u, leagues[5].id) ?? rows;
   res.end(JSON.stringify(req.headers.accept?.includes("vnd.pgrst.object") ? rows[0]??null : rows));
 });
 let app,server,browser;
@@ -83,6 +87,9 @@ try{
     await mkdir(process.env.KSW_QA_OUTPUT,{recursive:true});await p.evaluate(()=>document.fonts.ready);
     await sharp(await p.screenshot()).webp({quality:83}).toFile(join(process.env.KSW_QA_OUTPUT,name+".webp"));
   }
+  if (review) {
+    await runReview({ p, ctx, base, fixture, leagues, financeHistory, password, visit, choose, capture });
+  } else {
   await visit("/","th");await choose("en");await visit("/","en");
   assert.equal(await p.locator("main h1").innerText(),"Khlong Sam Wa Lawyers Club");
   for(const [lang,width] of [["en",1440],["zh-Hans",390],["th",320]]){
@@ -141,8 +148,10 @@ try{
   await visit("/club-finance","th");assert.equal(await p.locator("header select").count(),0);
   await visit("/","zh-Hans");await visit("/member","th");assert.equal(await p.locator("header select").count(),0);
   await ctx.addCookies([{url:base,name:"ksw-public-language",value:"invalid"}]);await visit("/","th");
-  assert.deepEqual(errors,[],"Browser errors");await ctx.close();
+
   console.log("PASS locale persistence, protected routes, invalid-cookie fallback and browser error checks");
+  }
+  assert.deepEqual(errors,[],"Browser errors");await ctx.close();
 }catch(error){console.error(error);process.exitCode=1;}finally{
   await browser?.close();
   if(server){server.closeAllConnections();await new Promise(r=>server.close(r));}

@@ -10,10 +10,11 @@ export function scopeForPath(path: string): Scope | null {
   return "public";
 }
 export type Catalog = Readonly<Record<string, readonly string[]>>;
-export function indexCatalog(rows: readonly (readonly string[])[]): Catalog {
+export function indexCatalog(rows: readonly (readonly string[])[], contextual: Catalog = {}): Catalog {
   const keys: Record<string, readonly string[]> = Object.create(null);
   for (const row of rows) for (const key of row.slice(0, 2)) keys[key] ??= row;
-  return keys;
+  // Explicit context keys are not aliases for their translated text.
+  return Object.assign(keys, contextual);
 }
 export function translator(catalog: Catalog, language: Locale | null) {
   const translate = (key: string, values?: Readonly<Record<string, string | number>>) => {

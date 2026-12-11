@@ -1,3 +1,5 @@
+import { knockoutRoundText } from "@/i18n/knockout-round";
+import { translator } from "@/i18n/locale";
 import type { PublicCupV2Node, PublicCupV2Source } from "@/lib/public-cup-v2-types";
 import { hasResolvedBracketPairing } from "@/lib/knockout-template-switching";
 
@@ -61,18 +63,12 @@ export function publicCupV2SourcePresentation(source: PublicCupV2Source, nodes: 
   if (source.team) return source.team.name;
   if (source.type === "node_winner" && source.winnerNodeId) {
     const sourceNode = nodes.find((node) => node.id === source.winnerNodeId);
-    if (sourceNode && tr) return tr("ผู้ชนะ{round} คู่ที่ {order}", {round:tr(publicCupV2RoundLabel(sourceNode.roundLabel)),order:sourceNode.matchOrder});
-    if (sourceNode) return `ผู้ชนะ${publicCupV2RoundLabel(sourceNode.roundLabel)} คู่ที่ ${sourceNode.matchOrder}`;
+    if (sourceNode) {
+      const copy = tr ?? translator({}, "th");
+      return copy("ผู้ชนะ{round} คู่ที่ {order}", { round: knockoutRoundText(sourceNode.roundLabel, copy), order: sourceNode.matchOrder });
+    }
   }
   return publicCupV2SourceLabel(source, tr);
-}
-
-function publicCupV2RoundLabel(label: string) {
-  const normalized = label.toLowerCase();
-  if (normalized.includes("quarter")) return "รอบก่อนรองชนะเลิศ";
-  if (normalized.includes("semi")) return "รอบรองชนะเลิศ";
-  if (normalized.includes("final")) return "รอบชิงชนะเลิศ";
-  return label;
 }
 
 export function publicCupV2ScoreLabel(node: PublicCupV2Node, penalties = "จุดโทษ") {

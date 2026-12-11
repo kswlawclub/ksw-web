@@ -1214,7 +1214,7 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
         <main className="min-h-screen overflow-x-hidden bg-slate-100 text-[#061426]">
           <ActiveCouncilHero competition={competition} presentation={councilPresentation!} />
           <ActiveCouncilParticipants cupV2={councilV2} teams={teams} />
-          <section id="tournament-timeline"><ActiveCouncilGroupStandings matches={canonicalCupGroupMatches} standings={legacyCupGroupStandings} /><PublicCouncilCupBrackets data={councilV2} localized seasonCompleted={false} showOverview /></section>
+          <section id="tournament-timeline"><ActiveCouncilGroupStandings matches={canonicalCupGroupMatches} standings={legacyCupGroupStandings} /><PublicCouncilCupBrackets data={councilV2} seasonCompleted={false} showOverview /></section>
           <SponsorsSection sponsors={sponsors} />
         </main>
       );
@@ -1279,8 +1279,8 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
             <CompletedChampionSummary competition={competition} cupV2={cupV2} matches={completedArchiveMatches} standardChampion={standardChampion} standardLeague={standardLeague} standings={standings} teams={teams} />
             <CompletedKswTournamentSummary cupV2={cupV2} groupStandings={legacyCupGroupStandings} matches={matches} standings={standings} teams={teams} />
             <CompletedParticipatingTeams cupV2={cupV2} standings={standings} teams={teams} />
-            {kswStandardV2 ? <PublicKnockoutBracket championLabel="แชมป์" compact data={kswStandardV2} eyebrow={tr("การแข่งขันที่จบแล้ว")} localized sectionId="full-knockout-bracket" seasonCompleted title={tr("สายการแข่งขันทั้งหมด")} /> : null}
-            {councilV2 ? <PublicCouncilCupBrackets compact data={councilV2} localized seasonCompleted showOverview={false} /> : null}
+            {kswStandardV2 ? <PublicKnockoutBracket compact data={kswStandardV2} eyebrow={tr("การแข่งขันที่จบแล้ว")} sectionId="full-knockout-bracket" seasonCompleted title={tr("สายการแข่งขันทั้งหมด")} /> : null}
+            {councilV2 ? <PublicCouncilCupBrackets compact data={councilV2} seasonCompleted showOverview={false} /> : null}
             <CompletedMatchArchive cupGroups={canonicalCupGroups} cupV2={cupV2} error={publicCupGroupData?.status === "error" ? publicCupGroupData.error : null} matches={completedArchiveMatches} standings={legacyCupGroupStandings} />
             <ChronicleSeasonSummary competition={competition} />
             <TournamentLegacy competition={competition} />
@@ -1298,7 +1298,7 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
             <TournamentJourney matches={legacyKswJourney} />
             {isCup ? <PublicCupGroupStandings matches={canonicalCupGroupMatches} standings={legacyCupGroupStandings} /> : null}
             {kswStandardV2 ? <PublicKnockoutBracket data={kswStandardV2} seasonCompleted={false} /> : null}
-            {councilV2 ? <PublicCouncilCupBrackets data={councilV2} localized seasonCompleted={false} /> : null}
+            {councilV2 ? <PublicCouncilCupBrackets data={councilV2} seasonCompleted={false} /> : null}
             {!isCup && legacyMatches.length ? (
               <CompetitionResultsTable
                 isLeague={false}

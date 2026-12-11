@@ -136,7 +136,7 @@
   ["บทสรุปของฤดูกาล","Season recap","赛季回顾"],
   ["แชมป์ Division 1","Division 1 champions","第一组别冠军"],
   ["แชมป์ Division 2","Division 2 champions","第二组别冠军"],
-  ["แชมป์","Champions","冠军"],
+  ["ทำเนียบแชมป์","Champions","历届冠军"],
   ["รองชนะเลิศ:","Runners-up:","亚军："],
   ["ผลสรุปกำลังจัดเตรียม","Summary in preparation","赛事总结正在整理"],
   ["ผลงานของ KSW","KSW performance","KSW 战绩"],
@@ -404,5 +404,8 @@
   ["ครั้งที่ {edition}","Edition {edition}","第 {edition} 届"],
   ["กลุ่ม {group}","Group {group}","{group} 组"],
   ["ไม่ระบุกลุ่ม","Unassigned group","未分组"],
-  ["กำหนดการแข่งขันแล้ว","Scheduled","已排赛"]
+  ["กำหนดการแข่งขันแล้ว","Scheduled","已排赛"],
+  ["รอบ {count} ทีม","Round of {count}","{count} 强赛"],
+  ["รอบที่ {round}","Round {round}","第 {round} 轮"],
+  ["รอบคัดเลือก","Preliminary round","预选赛"]
 ]

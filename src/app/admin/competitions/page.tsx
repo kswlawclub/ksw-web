@@ -209,12 +209,12 @@ function thaiPartsToIsoDate(parts: ThaiDateParts) {
   return `${buddhistYearNumber - 543}-${padDatePart(monthNumber)}-${padDatePart(dayNumber)}`;
 }
 
-function validateThaiDateParts(label: string, parts: ThaiDateParts) {
+function validateThaiDateParts(incompleteMessage: string, parts: ThaiDateParts) {
   const isoDate = thaiPartsToIsoDate(parts);
 
   if (isoDate === null) {
     return {
-      error: `กรุณาเลือกวัน เดือน และปีของ${label}ให้ครบถ้วน`,
+      error: incompleteMessage,
       isoDate: "",
     };
   }
@@ -428,8 +428,8 @@ export default function AdminCompetitionsPage() {
   async function saveCompetition(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const startDateValidation = validateThaiDateParts("วันเริ่มการแข่งขัน", startDateParts);
-    const endDateValidation = validateThaiDateParts("วันสิ้นสุดการแข่งขัน", endDateParts);
+    const startDateValidation = validateThaiDateParts("กรุณาเลือกวัน เดือน และปีของวันเริ่มการแข่งขันให้ครบถ้วน", startDateParts);
+    const endDateValidation = validateThaiDateParts("กรุณาเลือกวัน เดือน และปีของวันสิ้นสุดการแข่งขันให้ครบถ้วน", endDateParts);
 
     if (startDateValidation.error || endDateValidation.error) {
       setError(startDateValidation.error || endDateValidation.error);
@@ -1100,7 +1100,7 @@ export default function AdminCompetitionsPage() {
               <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
               <h2 className="text-2xl font-black">{tr("Competition List")}</h2>
             </div>
-            <div className="flex flex-wrap items-center gap-2"><div className="flex rounded border p-0.5 text-xs font-bold">{([['all', 'ทั้งหมด'], ['published', 'เผยแพร่แล้ว'], ['hidden', 'ซ่อนอยู่']] as const).map(([value, label]) => <button className={`rounded px-2 py-1 ${publicationFilter === value ? "bg-[#061426] text-[#f4d58a]" : "text-slate-600"}`} key={value} onClick={() => setPublicationFilter(value)} type="button">{tr(label)}</button>)}</div><p className="break-words text-sm font-bold text-slate-500">{visibleCompetitions.length} {tr("competitions")}</p></div>
+            <div className="flex flex-wrap items-center gap-2"><div className="flex rounded border p-0.5 text-xs font-bold">{([['all', 'ทั้งหมด'], ['published', 'เผยแพร่แล้ว'], ['hidden', 'ซ่อนอยู่']] as const).map(([value, label]) => <button className={`rounded px-2 py-1 ${publicationFilter === value ? "bg-[#061426] text-[#f4d58a]" : "text-slate-600"}`} key={value} onClick={() => setPublicationFilter(value)} type="button">{tr(label)}</button>)}</div><p className="break-words text-sm font-bold text-slate-500">{tr(visibleCompetitions.length === 1 ? "competition.count.one" : "competition.count.other", {count:visibleCompetitions.length})}</p></div>
           </div>
 
           {loading ? (
@@ -1113,7 +1113,7 @@ export default function AdminCompetitionsPage() {
                     <th className="px-4 py-3">{tr("Name")}</th>
                     <th className="px-4 py-3">{tr("Slug")}</th>
                     <th className="px-4 py-3">{tr("Season")}</th>
-                    <th className="px-4 py-3">{tr("Dates")}</th>
+                    <th className="px-4 py-3">{tr("competition.dates")}</th>
                     <th className="px-4 py-3">{tr("Location")}</th>
                     <th className="px-4 py-3 text-center">{tr("Display Order")}</th>
                     <th className="px-4 py-3">{tr("Type")}</th>
