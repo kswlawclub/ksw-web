@@ -20,10 +20,12 @@ export function SignatureOpening({ hero }: { hero?: HomeGalleryPhoto }) {
         <div className={`${styles.wrap} ${styles.heroInner}`}>
           <div className={styles.signature}>
             <img src="/team-logos/ksw-lc.png" alt="ตราสโมสร KSW L.C." width={88} height={88} />
-            <span lang="en">KSW L.C.<br />KHLONG SAM WA</span>
+            <div className={styles.signatureCopy}>
+              <p className={styles.identity} lang="en">KSW L.C. <span>KHLONG SAM WA</span></p>
+              <h1 id="signature-title" lang="th" tabIndex={-1}>ชมรมทนายความคลองสามวา</h1>
+              <p className={styles.motto} lang="en">Where lawyers play <em>beyond the courtroom.</em></p>
+            </div>
           </div>
-          <h1 id="signature-title" lang="th" tabIndex={-1}>ชมรมทนายความคลองสามวา</h1>
-          <p className={styles.motto} lang="en">Where lawyers play <em>beyond the courtroom.</em></p>
         </div>
       </section>
       <nav aria-label="ทางลัดหน้าแรก" className={styles.shortcuts}>
