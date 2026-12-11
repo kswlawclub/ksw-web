@@ -1,6 +1,14 @@
 # KSW Localization V1.0
 
-[Issue #3](https://github.com/kswlawclub/ksw-web/issues/3) is a presentation change for review, not a production release.
+[Issue #3](https://github.com/kswlawclub/ksw-web/issues/3) shipped via [PR #79](https://github.com/kswlawclub/ksw-web/pull/79). Owner acceptance is pending.
+
+## Production handoff
+
+Main and KSW Production reached READY at `ad7e464028b5462868cab422e53831650ccea2c7`. The rollback baseline is `de82cb636cef4c80d16c67d69acea88dc7179471`.
+
+[Production smoke and Owner UAT](https://github.com/kswlawclub/ksw-web/issues/3#issuecomment-7630914067): Home, competition archive and Tactical Studio served matching visible copy, document language and selector values for all three public locales. Admin Login served TH/EN. Opposing preference cookies stayed independent, repeat reads retained the supplied preference, and the signed-out finance routes led to the appropriate login. The designated KSW browser profile was unavailable: selector interaction, browser-saved persistence and authenticated Admin remain for Owner UAT. Use [direct HTTPS Production](https://ksw-web-rho.vercel.app/) for that check.
+
+## Local evidence
 
 | Surface | Supported languages | Local review |
 | --- | --- | --- |
@@ -15,7 +23,7 @@
 
 **Content intentionally retained.** The club name, crest, official English motto and proper brand names retain their identity. Member, team, sponsor and venue names, tournament titles, editorial descriptions, photo titles/captions and ledger descriptions are not machine translated. Football position codes, formation numbers, conventional stat abbreviations and URLs keep their meaning. No member or financial records are included in the evidence.
 
-**Testing.** `scripts/localization.test.mjs` checks scope, lookup coverage, interpolation and tactical guides. `scripts/localization.browser.mjs` requires a production build pointed at the loopback fixture, local Playwright and Chromium; it does not use a live Supabase account. The browser checks initial HTML, both preferences, a narrow viewport, mobile, desktop, and the unchanged protected routes. [Synthetic screenshots](../evidence/issue-3/) are review evidence, not Production UAT. No deployment is part of this candidate.
+**Testing.** `scripts/localization.test.mjs` checks scope, lookup coverage, interpolation and tactical guides. `scripts/localization.browser.mjs` requires a production build pointed at the loopback fixture, local Playwright and Chromium; it does not use a live Supabase account. The browser checks initial HTML, both preferences, a narrow viewport, mobile, desktop, and the unchanged protected routes. [Synthetic screenshots](../evidence/issue-3/) are review evidence, not Production UAT.
 
 ## Candidate review
 
