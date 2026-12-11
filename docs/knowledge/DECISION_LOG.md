@@ -1,5 +1,7 @@
 # Decision log
 
+11 Dec 2026: [#54 Owner UAT follow-up](https://github.com/kswlawclub/ksw-web/issues/54) adjusts only the Team Talk cover placement and crest size for the existing Home Hero. Keep Design C, type, overlay, copy, navigation, shortcuts and all Gallery data unchanged.
+
 11 Dec 2026: [#54 final visual approval](https://github.com/kswlawclub/ksw-web/issues/54#issuecomment-7607827935) adopts the existing Team Talk photo through Admin Gallery, not a hardcoded Home asset. Keep the original public photo available as a Gallery fallback only when the matching managed image is absent. Home-only visual polish and real sponsor marks do not revive the integrated release or change competition, sponsor, or Gallery management systems.
 
 11 Dec 2026: [Owner UAT correction for #54](https://github.com/kswlawclub/ksw-web/issues/54#issuecomment-7603929581) removes all live competition cards/details from Home and moves Home image selection to the existing active/featured Gallery. No bundled-image fallback, schema/RLS, new service, paid upgrade or revival of #53. Only the five previous Home photos are eligible for the one-time existing Admin Gallery import/reuse; keep unrelated records and competition routes unchanged.
