@@ -8,8 +8,8 @@ import { SignatureAlbum } from "./signature-album";
 import styles from "./home-signature.module.css";
 
 const shortcuts = [
-  { href: "/gallery", label: "แกลเลอรี", Icon: Images },
-  { href: "/team", label: "ทีมของเรา", Icon: Users },
+  { href: "/gallery", label: "คลังภาพ", Icon: Images },
+  { href: "/team", label: "สมาชิกชมรม", Icon: Users },
   { href: "/competitions", label: "บันทึกการแข่งขัน", Icon: BookOpen },
 ] as const;
 

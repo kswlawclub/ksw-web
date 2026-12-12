@@ -69,7 +69,7 @@ export function LanguageMenu({ scope, locale }: { scope: Scope; locale: Locale }
         : <ChevronDown size={14} aria-hidden="true" className={open ? "rotate-180" : undefined} />}
     </button>
     <span className="sr-only" role="status">{pending ? copy.busy : ""}</span>
-    {failed && <span role="alert" className="absolute right-0 top-full z-10 w-48 rounded border border-amber-300/40 bg-[#10263c] p-3 text-sm text-white shadow-lg">{copy.error}</span>}
+    {failed && <span role="alert" className="absolute right-0 top-full z-10 w-48 rounded border border-amber-300/40 bg-[#10263c] p-3 text-sm font-normal text-white shadow-lg">{copy.error}</span>}
     {open && <div className="absolute right-0 top-full z-20 mt-1 w-48 max-w-[calc(100vw-4.5rem)] rounded-md border border-[#d8ad45]/40 bg-[#0c2035] p-1.5 text-white shadow-lg">
       <div id={id + '-heading'} className="flex items-center gap-2 border-b border-white/10 px-2 pb-2 pt-1.5 text-xs font-semibold uppercase text-[#f4d58a]">
         <Globe size={14} aria-hidden="true" />{copy.heading}<span className="ml-auto tabular-nums">{options.length}</span>
@@ -77,7 +77,7 @@ export function LanguageMenu({ scope, locale }: { scope: Scope; locale: Locale }
       <div id={id} role="menu" aria-labelledby={id + '-heading'} className="pt-1">
         {options.map((value, i) => <button key={value} type="button" role="menuitemradio" aria-checked={value === locale}
           ref={el => { items.current[i] = el; }} lang={value} tabIndex={-1}
-          className="flex min-h-11 w-full items-center gap-3 rounded px-2 text-left text-sm hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#f4d58a]"
+          className="flex min-h-11 w-full items-center gap-3 rounded px-2 text-left text-sm font-semibold hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#f4d58a]"
           onClick={() => select(value)} onKeyDown={e => navigate(e, i)}>
           <LanguageFlag locale={value} />{languages[value].name}
           {locale === value && <Check aria-hidden="true" size={15} className="ml-auto text-[#f4d58a]" />}

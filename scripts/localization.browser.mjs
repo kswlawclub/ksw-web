@@ -13,6 +13,7 @@ import { checkSelector } from "./localization-selector-fixture.mjs";
 
 const review = process.argv.includes("--review");
 const selectorOnly = process.argv.includes("--selector");
+const typographyOnly = process.argv.includes("--navigation-type");
 
 const fixture = "http://127.0.0.1:49517", password = randomUUID();
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: fixture, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"fixture-only",
@@ -95,7 +96,10 @@ try{
     assert.equal(await p.getByRole("menuitemradio").count(),2);
     await p.keyboard.press("Escape");
   }
-  if (selectorOnly) {
+  if (typographyOnly) {
+    const { checkNavigationType } = await import("./navigation-typography.mjs");
+    await checkNavigationType({p,ctx,visit,choose,password,base});
+  } else if (selectorOnly) {
     await checkSelector({p,base,password,visit,choose,capture});
   } else if (review) {
     await runReview({ p, ctx, base, fixture, leagues, financeHistory, password, visit, choose, capture });
@@ -104,7 +108,7 @@ try{
   assert.equal(await p.locator("main h1").innerText(),"Khlong Sam Wa Lawyers Club");
   for(const [lang,width] of [["en",1440],["zh-Hans",390],["th",320]]){
     await p.setViewportSize({width,height:width===1440?900:844});await choose(lang);
-    for(const path of ["/","/team","/gallery","/partners","/lineup-builder","/competitions",...leagues.map(l=>"/competitions/"+l.slug)]){
+    for(const path of ["/","/team","/gallery","/partners","/competitions",...leagues.map(l=>"/competitions/"+l.slug)]){
       const main=await visit(path,lang);await audit(main,path,lang);
       if(lang!=="th")assert.doesNotMatch(await main.innerText(),/ยืนยันสายแล้ว|ยังไม่มีโปรแกรมรอบน็อกเอาต์|สรุปแชมป์|ผลสรุปกำลังจัดเตรียม/,path);
       if(path==="/gallery"){assert((await main.innerText()).includes("Home"),"Original image title");await capture("gallery-"+lang);}
@@ -114,19 +118,22 @@ try{
         const {fonts}=await cdp.send("CSS.getPlatformFontsForNode",{nodeId});assert(fonts.some(f=>f.glyphCount>0&&/pingfang|cjk|heiti|yahei|hiragino|songti/i.test(f.postScriptName+" "+f.familyName)),"CJK glyph fallback: "+JSON.stringify(fonts));await cdp.detach();
       }
       if(path.includes("/competitions/"))assert((await main.innerText()).includes("Fixture "+path.split("-").at(-1)),path);
-      if(path==="/lineup-builder"){
-        const name={en:"Formation Guide",th:"คู่มือแผนการเล่น","zh-Hans":"阵型指南"}[lang];
-        await main.getByRole("button",{name,exact:true}).click();await p.getByRole("dialog").waitFor();await p.keyboard.press("Escape");
-      }
     }
     await visit("/seasons/thai-lawyers-league-season-6",lang,"/competitions/fixture-league");
-    console.log("PASS public routes/competition variants, archive redirect, tactics dialog and width:",lang,width);
+    console.log("PASS public routes/competition variants, archive redirect and width:",lang,width);
   }
   await choose("zh-Hans");await visit("/admin/gallery","th","/admin/login");
   await checkAdminChoices();
   await choose("en");await p.locator('input[type=password]').fill("wrong");await p.locator("form button").click();
   await p.getByText("Wrong password. Please try again.").waitFor();
   await p.locator('input[type=password]').fill(password);await p.locator("form button").click();await p.waitForURL(base+"/admin");
+  // The Studio still uses the public language preference, but now requires access.
+  await visit("/lineup-builder","zh-Hans");
+  for(const [lang,label] of [["th","คู่มือแผนการเล่น"],["en","Formation Guide"],["zh-Hans","阵型指南"]]){
+    await choose(lang);await p.getByRole("button",{name:label,exact:true}).click();
+    await p.getByRole("dialog").waitFor();await p.keyboard.press("Escape");
+  }
+  await visit("/admin","en");
   for(const [lang,width] of [["en",1440],["th",390]]){
     await p.setViewportSize({width,height:width===1440?900:844});await choose(lang);
     for(const path of ["/admin","/admin/teams","/admin/members","/admin/members/access","/admin/members/registration","/admin/gallery","/admin/sponsors","/admin/analytics","/admin/system/competition-test","/admin/competitions",...leagues.map(l=>"/admin/competitions/"+l.id),"/admin/finance"]){

@@ -1,14 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_SESSION_COOKIE, isValidAdminSessionValue } from "@/lib/admin-auth";
-import { memberAccess, memberAccessEnabled, memberCookie } from "@/lib/member-access";
+import { canUseTacticalStudio, memberAccess, memberAccessEnabled, memberCookie, tacticalLoginPath } from "@/lib/member-access";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const session = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
   const authenticated = await isValidAdminSessionValue(session);
 
-  if (["/club-finance","/member","/admin/members/access"].includes(pathname.replace(/\/$/,""))) {
+  if (["/lineup-builder","/club-finance","/member","/admin/members/access"].includes(pathname.replace(/\/$/,""))) {
     let response = NextResponse.next();
+    if (pathname.startsWith("/lineup-builder") &&
+        !await canUseTacticalStudio(authenticated, request.cookies.get(memberCookie)?.value)) {
+      response = NextResponse.redirect(new URL(tacticalLoginPath(), request.url));
+    }
     if (pathname.startsWith("/club-finance") && !authenticated &&
         !(await memberAccess(request.cookies.get(memberCookie)?.value))?.finance) {
       response = NextResponse.redirect(new URL(memberAccessEnabled() ? "/member" : "/admin/login", request.url));
@@ -35,5 +39,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*", "/club-finance", "/member"],
+  matcher: ["/admin", "/admin/:path*", "/club-finance", "/member", "/lineup-builder"],
 };

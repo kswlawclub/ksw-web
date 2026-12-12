@@ -21,6 +21,19 @@ export async function currentMemberAccess() {
   return memberAccess((await cookies()).get(memberCookie)?.value);
 }
 
+export async function canUseTacticalStudio(admin: boolean, value: string | undefined) {
+  if (admin) return true;
+  if (!memberAccessEnabled() || !value || !/^[0-9a-f]{64}$/.test(value)) return false;
+  try {
+    const result = await getSupabaseAdmin()?.rpc("club_access_tactical", { p_digest: digest(value) });
+    return !result?.error && result?.data === true;
+  } catch { return false; }
+}
+
+export function tacticalLoginPath() {
+  return memberAccessEnabled() ? "/member?step=tactical" : "/admin/login";
+}
+
 // Only invoked with the Auth provider response to a successful server-side verifyOtp.
 // No provider token (including the refresh token) is sent to the browser.
 export async function issueMemberSession(user: string, email: string, token: string, expiry: number) {

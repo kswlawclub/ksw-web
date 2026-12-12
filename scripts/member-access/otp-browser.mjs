@@ -142,9 +142,7 @@ async function menu(page, mobile, signedIn, finance, {admin=false,visit=false,ca
   if (mobile) await toggle.tap();
   const nav = header.getByRole("navigation");
   await nav.getByRole("link",named("Home")).waitFor();
-  const hub = nav.getByRole("link",named("Member Hub"));
-  if (signedIn) assert.equal(await hub.getAttribute("href"),"/member");
-  assert.equal(await nav.locator('a[href="/member"]').count(),Number(signedIn));
+  assert.equal(await nav.locator('a[href="/member"]').count(),0,"account entry stays in footer");
   for (const [label,visible] of [["Admin",admin],["Club Finance",finance || admin]]) {
     const link=nav.getByRole("link",named(label));
     await link.waitFor({state:visible ? "visible" : "detached"});

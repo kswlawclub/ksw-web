@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { usePathname } from "next/navigation";
 import { memberNavigation } from "@/lib/member-navigation";
 
-const unknown = {admin:false, member:false, finance:false, enabled:false};
+const unknown = {admin:false, member:false, finance:false, tactical:false, enabled:false};
 const Navigation = createContext(memberNavigation(unknown));
 
 export function useMemberNavigation() {
@@ -30,10 +30,10 @@ export function MemberNavigationProvider({children}:{children:ReactNode}) {
           throw new Error("Session check failed.");
         }
 
-        const data = (await response.json()) as { authenticated?: boolean; member?: boolean; finance?: boolean; memberAccessEnabled?:boolean };
+        const data = (await response.json()) as { authenticated?: boolean; member?: boolean; finance?: boolean; tactical?: boolean; memberAccessEnabled?:boolean };
 
         if (active && run === generation) {
-          setAccess({admin:data.authenticated === true, member:data.member === true, finance:data.finance === true, enabled:data.memberAccessEnabled === true});
+          setAccess({admin:data.authenticated === true, member:data.member === true, finance:data.finance === true, tactical:data.tactical === true, enabled:data.memberAccessEnabled === true});
         }
       } catch {
         if (active && run === generation) {

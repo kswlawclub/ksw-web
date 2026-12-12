@@ -9,7 +9,7 @@ const presentation = loadRatingModule("src/lib/lineup-rating-presentation.ts");
 const member = (index, overrides = {}) => ({ id: fixtureId(index), nickname: `Member ${index}`, photo_url: null, shirt_number: index, birth_year_be: 2540,
   membership_type: "ordinary", is_active: true, lineup_enabled: true, ...overrides });
 
-function harness({ members = [], ratings = [], failure = false, unavailable = false } = {}) {
+function harness({ members = [], ratings = [], failure = false, unavailable = false, authorized = true } = {}) {
   const calls = [];
   const client = { from(table) {
     calls.push(["from", table]);
@@ -32,12 +32,21 @@ function harness({ members = [], ratings = [], failure = false, unavailable = fa
   } };
   const page = loadRatingModule("src/app/lineup-builder/page.tsx", {
     "react/jsx-runtime": jsx,
-    "@/lib/supabase": { getSupabase: () => unavailable ? null : client },
+    "next/headers": { cookies: async () => ({ get: () => undefined }) },
+    "next/navigation": { redirect: path => { assert.equal(path,"/member?step=tactical"); throw Error("Denied"); } },
+    "@/lib/admin-server-auth": { getAdminSession: async () => false },
+    "@/lib/member-access": { canUseTacticalStudio: async () => authorized, tacticalLoginPath: () => "/member?step=tactical" },
+    "@/lib/supabase": { getSupabase: () => { assert(authorized,"authorization before client creation"); return unavailable ? null : client; } },
     "@/lib/public-member-football-ratings": loader,
     "./lineup-builder-client": { LineupBuilderClient: () => null },
   });
   return { client, calls, load: async () => (await page.default()).props };
 }
+
+test("page independently denies before opening the tactical data client", async () => {
+  const h = harness({authorized:false});
+  await assert.rejects(h.load(),/Denied/);assert.deepEqual(h.calls,[]);
+});
 
 test("real Lineup loader retains public-safe membership SELECT, active + lineup eligibility, and original ordering", async () => {
   const rows = [member(1), member(2, { membership_type: "extraordinary" }), member(3, { is_active: false }), member(4, { lineup_enabled: false })];

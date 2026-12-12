@@ -20,6 +20,7 @@ export default async function MemberPage({searchParams}:{searchParams:Promise<{s
       <span aria-hidden className="mb-3 block h-1 w-8 bg-[#b58938]" />
       <h1 className="text-2xl font-bold text-[#102c46] sm:text-3xl">{access ? "บัญชีสมาชิก" : "เข้าสู่ระบบสมาชิก"}</h1>
     </header>
+    {step === "tactical" && <p role="status" className="mb-4 border-l-2 border-[#b58938] pl-3 text-sm">วางแผนการเล่นสงวนไว้สำหรับบัญชีที่เชื่อมกับสมาชิกปัจจุบันของชมรมและผู้ดูแลระบบ</p>}
     {step === "logout-error" && <p role="alert" className={alert}>ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง</p>}
     {flow && step === "retry" && <p role="alert" className={alert}>ไม่สามารถยืนยันรหัสได้ กรุณาตรวจรหัสแล้วลองอีกครั้ง หรือขอรหัสใหม่</p>}
     {!access && !flow && ["code","retry","expired"].includes(step ?? "") && <p role="status" className="mb-4 text-sm text-slate-700">คำขอรหัสเดิมหมดอายุหรือไม่พร้อมใช้งาน กรุณาเริ่มใหม่ด้วยอีเมลของคุณ</p>}
