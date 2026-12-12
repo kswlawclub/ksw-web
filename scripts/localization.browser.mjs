@@ -17,6 +17,7 @@ const typographyOnly = process.argv.includes("--navigation-type");
 const freshness = process.argv.includes("--performance-freshness");
 const perf = freshness || process.argv.includes("--performance") ? await import("./performance-fixture.mjs") : null;
 
+const management = process.argv.includes("--admin-center") ? await import("./admin-center.browser.mjs") : null;
 const fixture = "http://127.0.0.1:49517", password = randomUUID();
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: fixture, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"fixture-only",
   SUPABASE_SERVICE_ROLE_KEY:"fixture-only", KSW_MEMBER_ACCESS_ENABLED:"true", KSW_ADMIN_PASSWORD:password, KSW_ADMIN_SESSION_SECRET:randomUUID(), NEXT_TELEMETRY_DISABLED:"1" });
@@ -36,6 +37,7 @@ const financeHistory=[];
 const db=createServer(async (req,res)=>{
   const u=new URL(req.url,fixture), table=u.pathname.split("/").at(-1);
   res.setHeader("Content-Type","application/json");
+  if (management && await management.handleFixture({ req, res, u, table, leagues })) return;
   if (perf?.shouldFail(table)) {res.statusCode=503;return res.end(JSON.stringify({message:"Fixture unavailable"}));}
   if (perf && req.method==="POST" && table==="analytics_events") {
     let body="";for await (const chunk of req) body+=chunk;
@@ -70,7 +72,7 @@ try{
   const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:selectorOnly,serviceWorkers:"block",reducedMotion:"reduce"});
   ctx.setDefaultTimeout(8000);
   await ctx.route("**/api/analytics/events",r=>r.fulfill({status:204}));
-  await ctx.route("**/*",r=>new URL(r.request().url()).origin===base ? r.fallback() : r.abort());
+  await ctx.route("**/*",r=>new URL(r.request().url()).origin===base || (management && new URL(r.request().url()).origin===fixture) ? r.fallback() : r.abort());
   const p=await ctx.newPage(), errors=[];
   p.on("pageerror",e=>errors.push(e.message));
   async function visit(path,locale,expected=path){
@@ -104,7 +106,9 @@ try{
     assert.equal(await p.getByRole("menuitemradio").count(),2);
     await p.keyboard.press("Escape");
   }
-  if (perf) {
+  if (management) {
+    await management.checkAdminCenter({p,ctx,base,password,leagues,visit,choose,capture});
+  } else if (perf) {
     if (freshness) await perf.verifyFreshness({ browser, base });
     else await perf.measureRoutes({ browser, base, password });
   } else if (typographyOnly) {

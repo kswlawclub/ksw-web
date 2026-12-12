@@ -1,7 +1,9 @@
+import { AdminShell } from "@/components/admin-shell";
+import "./admin.css";
 import { AdminActionFeedbackProvider } from "@/components/admin-action-feedback";
 
 export default function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <AdminActionFeedbackProvider>{children}</AdminActionFeedbackProvider>;
+  return <AdminShell><AdminActionFeedbackProvider>{children}</AdminActionFeedbackProvider></AdminShell>;
 }
 import { getCopy } from "@/i18n/admin-server";
 

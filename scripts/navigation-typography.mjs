@@ -63,7 +63,8 @@ export async function checkNavigationType({p,ctx,visit,choose,password,base}) {
   }
   try {
     // Cold direct entry: no Home/public page stylesheet has been loaded.
-    await visit("/admin/login","th");await nav(1280,false);await menu("th",2);
+    await visit("/admin/login","th");await measure("direct Admin login selector",'.mc-top [aria-haspopup="menu"] span',"en");
+    assert.equal(await p.locator(head+","+foot).count(),0);
     await visit("/","th");await nav(1440,false);await nav(320,false);
     await measure("footer primary Thai",foot+' nav a[href="/team"]',"th");
     await measure("footer member access",foot+' nav a[href="/member"]',"th");
@@ -71,7 +72,8 @@ export async function checkNavigationType({p,ctx,visit,choose,password,base}) {
     if(out)await sharp(await p.locator(foot).screenshot()).webp({quality:90}).toFile(join(out,"typography-footer-320.webp"));
     await visit("/admin/login","th");await p.locator('input[type=password]').fill(password);
     await p.locator("form button").click();await p.waitForURL(base+"/admin");
-    await visit("/admin","th");await nav(1280,true);
+    await visit("/admin","th");await p.setViewportSize({width:1280,height:900});
+    await measure("Admin competition navigation",'.mc-side a[href="/admin/competitions"] span',"th");
     await visit("/lineup-builder","th");
     for(const width of [320,390,1280,1440]) {await nav(width,true);if([390,1440].includes(width))await menu("th",3,true);}
     for(const [locale,s] of [["en","en"],["zh-Hans","zh"]]){

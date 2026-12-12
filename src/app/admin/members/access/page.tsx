@@ -1,3 +1,4 @@
+import { AdminPageHeading } from "@/components/admin-page-heading";
 import { getCopy } from "@/i18n/admin-server";
 import { requireAdminSession } from "@/lib/admin-server-auth";
 import { memberAccessEnabled } from "@/lib/member-access";
@@ -49,7 +50,7 @@ export default async function AccessPage() {
       .is("retired_at", null).returns<GrantMetadata[]>(),
   ]);
   return <main className="mx-auto grid w-full min-w-0 max-w-4xl gap-5 px-4 py-8 text-slate-900 sm:px-6">
-    <h1 className="text-2xl font-bold">{tr("สิทธิ์เข้าใช้งานสมาชิก")}</h1>
+    <AdminPageHeading title={tr("mc.access")}/>
     {!db || !members?.data || !Array.isArray(grants?.data)
       ? <p role="alert">{tr("โหลดทะเบียนสิทธิ์ไม่ได้")}</p>
       : <AccessEditor members={members.data} rows={await withCancelCandidates(db, grants.data, fresh?.error ? [] : fresh?.data ?? [])} />}

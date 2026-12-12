@@ -2,7 +2,8 @@
   "git": {
     "deploymentEnabled": {
       "codex/navigation-v1": false,
-      "codex/performance-v1": false
+      "codex/performance-v1": false,
+      "codex/admin-management-center-v1": false
     }
   }
 }

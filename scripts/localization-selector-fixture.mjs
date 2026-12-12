@@ -10,7 +10,7 @@ export async function checkSelector({p,base,password,visit,choose,capture}) {
     assert(triggerBox.width >= 44 && triggerBox.height >= 44);
     assert.equal(await trigger.locator("svg[viewBox='0 0 30 20']").count(),1);
     assert.equal(await trigger.locator(".lucide-globe").count(),0);
-    const hamburger=p.locator("header button[aria-expanded]").last();
+    const hamburger=p.locator('header button[aria-expanded]:not([aria-haspopup])').last();
     if(await hamburger.isVisible()) assert(triggerBox.x+triggerBox.width <= (await hamburger.boundingBox()).x);
     const nav=p.locator("header nav").first();
     if(width===1440 && await nav.isVisible()) assert((await nav.boundingBox()).x+(await nav.boundingBox()).width <= triggerBox.x);

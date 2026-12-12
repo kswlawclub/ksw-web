@@ -1,7 +1,8 @@
 "use client";
 
+import { AdminPageHeading } from "@/components/admin-page-heading";
+
 import { useCopy } from "@/i18n/admin-client";
-import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import {
@@ -322,22 +323,7 @@ export default function AdminSponsorsPage() {
 
   return (
     <main className="min-h-screen overflow-x-auto bg-[#f6f2ea] text-[#061426]">
-      <section className="bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.16),transparent_34%),linear-gradient(135deg,#061426,#091f39)] px-4 py-12 text-white sm:px-6 lg:px-10">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
-          <Link className="text-sm font-bold text-[#f4d58a] hover:text-white" href="/admin">
-            {tr("Back to Admin")}
-          </Link>
-          <div>
-            <p className="text-xs font-black uppercase tracking-[0.24em] text-[#d8ad45]">
-              {tr("KSW Admin")}
-            </p>
-            <h1 className="mt-3 text-4xl font-black tracking-tight">{tr("Manage Sponsors")}</h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
-              {tr("Add, edit, and organize KSW partners and supporters.")}
-            </p>
-          </div>
-        </div>
-      </section>
+      <div className="mc-outer"><AdminPageHeading title={tr("mc.sponsors")}/></div>
 
       <section className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:px-10">
         <form

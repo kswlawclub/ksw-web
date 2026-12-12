@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminPageHeading } from "@/components/admin-page-heading";
+
 import { useCopy } from "@/i18n/admin-client";
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -12,6 +14,8 @@ import {
   updateTeam,
   uploadTeamLogo,
 } from "./actions";
+import { seasonStatusLabel } from "@/lib/admin-competition-labels";
+import { isCompetitionType, getCompetitionTypeLabel } from "@/lib/competition-format";
 import { sortTeamsByName } from "@/lib/team-sort";
 
 type Competition = {
@@ -595,22 +599,8 @@ export default function AdminTeamsPage() {
 
   return (
     <main className="min-h-screen overflow-x-auto bg-[#f6f2ea] text-[#061426]">
-      <section className="bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.16),transparent_34%),linear-gradient(135deg,#061426,#091f39)] px-4 py-12 text-white sm:px-6 lg:px-10">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
-          <Link
-            className="text-sm font-bold text-[#f4d58a] hover:text-white"
-            href={contextCompetition ? `/admin/competitions/${contextCompetition.id}` : "/admin"}
-          >
-            {contextCompetition ? tr("Back to Workspace") : tr("Back to Admin")}
-          </Link>
-          <div>
-            <p className="text-xs font-black uppercase tracking-[0.24em] text-[#d8ad45]">
-              {tr("KSW Admin")}
-            </p>
-            <h1 className="mt-3 text-4xl font-black tracking-tight">{tr("Manage Teams")}</h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
-              {tr("Manage canonical teams and competition participant relationships.")}
-            </p>
+      <div className="mc-outer"><AdminPageHeading title={tr("mc.teams")}/></div>
+      {(contextCompetition || contextIsInvalid) && <section className="bg-[#10263b] px-5 py-2 text-white">
             {contextCompetition ? (
               <div className="mt-5 rounded-lg border border-[#d8ad45]/35 bg-white/[0.08] p-4">
                 <p className="text-xs font-black uppercase tracking-[0.22em] text-[#d8ad45]">
@@ -625,12 +615,12 @@ export default function AdminTeamsPage() {
                   ) : null}
                   {contextCompetition.competition_type ? (
                     <span className="rounded-full border border-white/15 bg-white/[0.08] px-3 py-1 text-xs font-black uppercase text-slate-100">
-                      {contextCompetition.competition_type}
+                      {isCompetitionType(contextCompetition.competition_type) ? tr(getCompetitionTypeLabel(contextCompetition.competition_type)) : contextCompetition.competition_type}
                     </span>
                   ) : null}
                   {contextCompetition.season_status ? (
                     <span className="rounded-full border border-white/15 bg-white/[0.08] px-3 py-1 text-xs font-black uppercase text-slate-100">
-                      {contextCompetition.season_status}
+                      {tr(seasonStatusLabel(contextCompetition.season_status))}
                     </span>
                   ) : null}
                 </div>
@@ -664,9 +654,7 @@ export default function AdminTeamsPage() {
                 </div>
               </div>
             ) : null}
-          </div>
-        </div>
-      </section>
+      </section>}
 
       <section className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:px-10">
         <form

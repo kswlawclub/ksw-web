@@ -1,3 +1,5 @@
+import { seasonStatusLabel } from "@/lib/admin-competition-labels";
+import { AdminPageHeading } from "@/components/admin-page-heading";
 import { use } from "react";
 import { getCopy } from "@/i18n/admin-server";
 import Link from "next/link";
@@ -91,10 +93,6 @@ function formatDate(value: unknown, locale: string) {
     year: "numeric",
     timeZone: "Asia/Bangkok",
   }).format(date);
-}
-
-function statusLabel(value: string) {
-  return value ? value : "Not set";
 }
 
 function booleanLabel(value: unknown) {
@@ -599,7 +597,7 @@ function DetailCard({ items, title }: { items: Array<[string, string]>; title: s
       <dl className="mt-4 grid gap-3">
         {items.map(([label, value]) => (
           <div className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2" key={label}>
-            <dt className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">{label}</dt>
+            <dt className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">{tr(label)}</dt>
             <dd className="mt-1 break-words text-sm font-black text-[#061426]">{value || tr("Not set")}</dd>
           </div>
         ))}
@@ -653,34 +651,35 @@ export default async function AdminCompetitionWorkspacePage({
 
   const detailItems: Array<[string, string]> = [
     ["Type", competitionTypeLabel],
-    ["Status", statusLabel(seasonStatus)],
-    ["Season", season || "Not set"],
-    ["Edition", text(competition, ["edition_number"], "Not set")],
-    ["Start date", formatDate(competition.start_date, tr.locale)],
-    ["End date", formatDate(competition.end_date, tr.locale)],
-    ["Location", text(competition, ["location"], "Not set")],
+    ["Status", tr(seasonStatusLabel(seasonStatus))],
+    ["Season", season || tr("Not set")],
+    ["Edition Number", text(competition, ["edition_number"], tr("Not set"))],
+    ["Start Date", competition.start_date ? formatDate(competition.start_date, tr.locale) : tr("Not set")],
+    ["End Date", competition.end_date ? formatDate(competition.end_date, tr.locale) : tr("Not set")],
+    ["Location", text(competition, ["location"], tr("Not set"))],
   ];
   const publishingItems: Array<[string, string]> = [
-    ["Published", booleanLabel(isPublished)],
-    ["Featured", booleanLabel(isFeatured)],
-    ["Display order", String(displayOrder)],
-    ["Active flag", booleanLabel(isActive)],
+    ["Published", tr(booleanLabel(isPublished))],
+    ["Featured", tr(booleanLabel(isFeatured))],
+    ["Display Order", String(displayOrder)],
+    ["Active", tr(booleanLabel(isActive))],
   ];
   const contentItems: Array<[string, string]> = [
-    ["Cover image", coverImageUrl ? "Available" : "Not set"],
-    ["Short description", shortDescription ? "Available" : "Not set"],
-    ["Full description", text(competition, ["description"], "") ? "Available" : "Not set"],
-    ["Public slug", slug || "Not set"],
+    ["Cover Image", tr(coverImageUrl ? "Available" : "Not set")],
+    ["Short Description", tr(shortDescription ? "Available" : "Not set")],
+    ["Description", tr(text(competition, ["description"], "") ? "Available" : "Not set")],
+    ["Slug", slug || tr("Not set")],
   ];
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#f6f2ea] text-[#061426]">
+      {!isStandardLeague && <div className="mc-outer"><AdminPageHeading title={competitionName}/></div>}
       {!isStandardLeague ? <section className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10">
         <details className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
           <summary className="cursor-pointer text-xl font-black text-[#061426]">{tr("ข้อมูลรายการแข่งขัน")}</summary>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <StatCard label={tr("ชื่อรายการ")} value={competitionName} />
             <StatCard label={tr("ประเภท")} value={competitionTypeLabel} />
-            <StatCard label={tr("สถานะ")} value={seasonStatus} />
+            <StatCard label={tr("สถานะ")} value={tr(seasonStatusLabel(seasonStatus))} />
           </div>
         </details>
       </section> : null}
@@ -789,7 +788,7 @@ export default async function AdminCompetitionWorkspacePage({
             <dl className="mt-4 grid gap-3">
               {contentItems.map(([label, value]) => (
                 <div className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2" key={label}>
-                  <dt className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">{label}</dt>
+                  <dt className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">{tr(label)}</dt>
                   <dd className="mt-1 break-words text-sm font-black text-[#061426]">{value || tr("Not set")}</dd>
                 </div>
               ))}
