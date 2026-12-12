@@ -1,5 +1,15 @@
 # Decision log
 
+12 Dec 2026: [PR #89 visual review](https://github.com/kswlawclub/ksw-web/pull/89#issuecomment-7649785291). Tint existing registry accents for sidebar icons on navy, not the neutral menu text. Use separate labeled season and publication badges; retain the existing status predicates. Verify just this presentation with the loopback harness in `--admin-colors` mode; retain the accepted #88 workflow evidence.
+
+12 Dec 2026: [#88](https://github.com/kswlawclub/ksw-web/issues/88) authorizes an Admin-only shell and register-first rollout. Keep the existing session and locale authorities, centralize module navigation and accents, preserve all competition actions. [Evidence and boundaries](ADMIN_CENTER.md). Keep #87 bronze routing separate; consolidate #86 documentation without standalone deployment. Draft review, not release approval.
+
+12 Dec 2026: [Owner ends performance work for now](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-7648847817); retain `29b73c1` on iad1. Mixed measured results, no formal UAT pass claimed. Next priorities are Lawyers Cup readiness and Admin usability, subject to scoped work orders. No additional region experiment or paid service.
+
+12 Dec 2026: [#84 final region experiment](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-7648075553). Keep the existing free single-region `iad1` release. Paired tests on protected immutable hosts with Production configuration confirmed Sydney executed and improved all public document TTFBs, but Gallery's repeated +29.3% click-to-content regression failed the keep gate. Reverted the config key on PR #86 without ever moving the canonical alias. [Full results](PERFORMANCE.md#final-region-experiment-retain-iad1); no second trial, billing change, migration or new approval for routine cleanup.
+
+12 Dec 2026: [Owner authorized the exact #85 candidate](https://github.com/kswlawclub/ksw-web/pull/85#issuecomment-7646883278). Released `9109cf6` as main `29b73c1` with the same Git tree; one READY Production deployment. Preserve [the hosted comparison for nine routes](PERFORMANCE.md#hosted-beforeafter), including slower medians, separately from isolated fixture tests. No new cache, service, paid plan or access changes. Keep the guarded `824988e` rollback point and [#84](https://github.com/kswlawclub/ksw-web/issues/84) open pending Owner UAT.
+
 12 Dec 2026: [Chronicle fallback review](https://github.com/kswlawclub/ksw-web/pull/85#issuecomment-7644514786). Keep the participant/team join on the healthy path. If the join fails, retry the same active participant scope; resolve only outstanding team IDs. If recovery also errors, keep the original empty Chronicle fallback, not a partial result.
 
 12 Dec 2026: [#84](https://github.com/kswlawclub/ksw-web/issues/84) removes duplicate public reads and reduces initial image transfer. Keep permissions, locale and member data fresh per request. No shared response cache, region move or new service. Compare [matched mobile builds separately from the deployed baseline](PERFORMANCE.md); defer release until independent review and explicit authorization.

@@ -1,9 +1,10 @@
 "use client";
 
+import { AdminPageHeading } from "@/components/admin-page-heading";
+
 import { useCopy } from "@/i18n/admin-client";
 import Image from "next/image";
-import Link from "next/link";
-import { ArrowLeft, ImagePlus, Pencil, RotateCcw, Search, Star, Trash2 } from "lucide-react";
+import { ImagePlus, Pencil, RotateCcw, Search, Star, Trash2 } from "lucide-react";
 import signature from "@/components/public-signature.module.css";
 import css from "./gallery.module.css";
 import { allFilters, categories, categoryNames, matchesGalleryFilters, type GalleryCategory } from "./gallery-filters";
@@ -265,10 +266,7 @@ export default function AdminGalleryPage() {
 
   return (
     <main className={`${signature.surface} ${css.page}`}>
-      <header className={css.header}><div>
-        <Link href="/admin"><ArrowLeft size={15} /> {tr("กลับหน้า Admin")}</Link>
-        <h1>{tr("จัดการแกลเลอรี")}</h1>
-      </div></header>
+      <div className="mc-outer"><AdminPageHeading title={tr("mc.gallery")} /></div>
       <div className={css.workspace}>
         <form id="gallery-editor" className={css.editor} data-open={editorOpen} onSubmit={saveItem} ref={formRef}>
           <div className={css.heading}>

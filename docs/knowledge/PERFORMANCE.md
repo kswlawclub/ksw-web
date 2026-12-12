@@ -1,6 +1,66 @@
-# Navigation performance: review candidate (#84)
+# Navigation performance (#84)
 
-**Decision: Draft only.** Measured the deployed baseline before changing application code. The comparison below is between two local production builds, not a claim about a released improvement. No new cache, dependency, hosted service, region change, schema or permission. [Issue #84](https://github.com/kswlawclub/ksw-web/issues/84).
+**Owner decision:** [Stop further performance work for now](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-7648847817); retain `29b73c1` on iad1. No formal Owner UAT pass claimed, and no site-wide speedup claim. No further experiments.
+
+**Status: released; Owner UAT pending.** Hosted evidence below is separate from the historical isolated mobile-build comparison.
+
+## Final region experiment: retain iad1
+
+[Owner's decision rule](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-7648075553): choose one region at no additional cost; keep Sydney only with a clear gain and no material, repeatable regression. **Decision: do not promote Sydney.** The real Gallery link slowed in four of five matched pairs: median 962 → 1,244 ms (+282 ms, +29.3%). Home, Chronicle and the detail link improved. Sydney won all 18 paired document TTFB comparisons, including Gallery; faster delivery of HTML was not the same as faster navigation to rendered content. This is a bounded experiment, not a field SLA or proof of the cause of the Gallery slowdown.
+
+The canonical guarded release `29b73c1` stayed READY in `iad1` throughout. Verified Sydney for the unchanged database and single-region entitlement/headroom on the existing free plan before building. No route-level region override. PR #86 candidate `d1cb630` added only `regions: ["syd1"]` to the existing config. Used one protected staged build with **Production configuration** and no domain assignment; the reviewed upload contained only tracked files. Deployment metadata **and actual Function invocation records** showed `iad1` on the original and `syd1` on the experiment, independent of the CDN edge. No protection change, extra login, new service, paid feature or database operation.
+
+| Page | Direct document TTFB (ms) | Actual link to destination content (ms) |
+| :--- | :--- | :--- |
+| Home | 1195 [977–1256] → 290 [232–603]; -905 (-75.7%) | 1319 [1204–2079] → 982 [974–1028]; -337 (-25.5%) |
+| Team | 1062 [996–1174] → 314 [259–339]; -748 (-70.4%) | 1252 [1232–1726] → 1269 [1265–1454]; +17 (+1.4%) |
+| Gallery | 562 [546–1038] → 246 [227–287]; -316 (-56.2%) | 962 [816–1734] → 1244 [1219–1927]; +282 (+29.3%) |
+| Partners | 582 [551–1022] → 279 [243–283]; -303 (-52.1%) | 1210 [766–1234] → 1267 [1250–1503]; +57 (+4.7%) |
+| Chronicle | 1282 [993–1686] → 309 [293–355]; -973 (-75.9%) | 1941 [1486–2748] → 1467 [1217–1912]; -474 (-24.4%) |
+| Competition detail | 1987 [1955–2026] → 373 [343–416]; -1614 (-81.2%) | 2426 [1722–2701] → 1497 [571–1631]; -929 (-38.3%) |
+
+- Same machine, KSW Chrome profile and protected, immutable release hosts; existing Vercel session on both. Five interleaved sequences per region, same six internal links on desktop, stopping at changed URL and rendered H1, including browser-control overhead. Direct-document measurements are separate: three interleaved pairs per page, alternating which region goes first. Network panel had no throttling, cache left enabled. All 36 HTTP/2 GETs were 200 and private/no-store, none marked served from browser cache. TTFB includes blocked/queue, DNS, connect (including TLS), send, and wait; it excludes content download. Ranges are min–max, changes are from the `iad1` median. No raw HAR or request logs published. Do not compare these numbers with the preceding release's local LCP, canonical HTTPS probe or click series.
+- Staged public documents had real headings and images; the same published detail still showed 6 matches and 19 goals. The staged Team language choices rendered Thai, English and Simplified Chinese; Thai restored. Staged guests reached member sign-in for Studio/Finance and Admin sign-in for Admin. On canonical, all three previously authorized routes opened; Studio/Finance and member-access Admin denied guests with private/no-store. The general Admin redirect remained max-age=0 as previously recorded. No new app session was established on the staged hostname; authenticated Sydney Studio/Finance/Admin timings are **not measured**. Neither deployment returned a 5xx Function invocation in the inspected 25-minute window. No live freshness mutations, historical test rerun or synthetic load.
+- The trial key was removed from the PR; `vercel.json` matches main exactly, with branch exclusions intact. No domain promotion, production rollback command, change to Git auto-assignment, or second build is needed. #84 remains open for Owner UAT of the existing guarded release.
+
+## Production release and Owner UAT
+
+[Owner authorization](https://github.com/kswlawclub/ksw-web/pull/85#issuecomment-7646883278) and [independent re-review](https://github.com/kswlawclub/ksw-web/pull/85#issuecomment-7644806106). [PR #85](https://github.com/kswlawclub/ksw-web/pull/85) merged at `29b73c1721f6bab57a62b34eeed4d21885d1775c`; its tree exactly matches candidate `9109cf6` (tree `e423e615e290a179d22f3cc2f42841c4dbecee7e`). The [canonical site](https://ksw-web-rho.vercel.app) resolved to one READY Production deployment for that SHA, `dpl_HedvcTqNiR5v3RhxFyqSCU4kHAsm`. No second deploy, region/config change, paid service, SQL, permission change or financial write.
+
+### Hosted before/after
+
+Baseline `824988e` versus release `29b73c1`. Median [min–max]; changes are in milliseconds and percent of the baseline median; negative is faster. Three genuine desktop link clicks per destination per release (four for Chronicle before), in the existing authorized KSW browser, ending at a changed URL and rendered destination heading. All nine destinations were reached; no new login/access was created. Anonymous HTTPS pairs use the same script, host, detail slug and connection modes, three pairs per public route; all 18 after reuse samples used the existing socket. A fresh connection does not imply a cold server. Private HTTP timings, hosted browser LCP, full asset transfer and hosted query durations remain unmeasured. Do not compare the local mobile LCP or query timings below to hosted clicks.
+
+| Page | Desktop link to rendered content, ms: before → after; change |
+| :--- | :--- |
+| Home | 1134 [1113–1459] → 1369 [1351–1883]; +235 (+20.7%) |
+| Team | 1901 [1653–1940] → 1357 [1336–1511]; -544 (-28.6%) |
+| Gallery | 1378 [1166–1466] → 1429 [1213–1998]; +51 (+3.7%) |
+| Partners | 1204 [1113–1591] → 1201 [1134–2232]; -3 (-0.2%) |
+| Chronicle | 2376 [1991–3282] → 1943 [1451–3017]; -433 (-18.2%) |
+| Competition detail | 1753 [1721–2672] → 2118 [1803–3410]; +365 (+20.8%) |
+| Tactical Studio | 1575 [1083–2654] → 1253 [1149–1751]; -322 (-20.4%) |
+| Club Finance | 1071 [766–1451] → 1255 [815–1917]; +184 (+17.2%) |
+| Admin dashboard | 1196 [1154–1305] → 1183 [953–1345]; -13 (-1.1%) |
+
+| Public page | Fresh-connection TTFB, ms | Reused-connection TTFB, ms |
+| :--- | :--- | :--- |
+| Home | 1249 [1135–2154] → 1502 [1135–1544]; +253 (+20.3%) | 1005 [987–1013] → 1189 [983–1265]; +184 (+18.3%) |
+| Team | 1387 [1218–1402] → 1421 [1166–1529]; +34 (+2.5%) | 1171 [848–1944] → 1307 [1001–1462]; +136 (+11.6%) |
+| Gallery | 700 [652–926] → 1105 [720–1289]; +405 (+57.9%) | 567 [539–1223] → 993 [537–1203]; +426 (+75.1%) |
+| Partners | 812 [732–1173] → 1107 [720–1359]; +295 (+36.3%) | 545 [543–785] → 975 [740–986]; +430 (+78.9%) |
+| Chronicle | 2268 [2262–2825] → 1922 [1863–2238]; -346 (-15.3%) | 1711 [1697–2438] → 1358 [1248–1702]; -353 (-20.6%) |
+| Competition detail | 1652 [1632–1685] → 2157 [1751–2514]; +505 (+30.6%) | 1520 [1455–1535] → 1572 [1564–2523]; +52 (+3.4%) |
+
+Chronicle improved across all three hosted measures; Team and Studio clicks improved. There was **no site-wide speedup**: Home, Finance and competition detail clicks slowed; detail fresh TTFB increased 505 ms. Gallery and Partners fresh/reused TTFB also rose materially in this sample, even though their click medians moved only +51/−3 ms. Three samples at different times of day do not isolate network, server or application causes. Treat these as Owner UAT priorities, not as settled regressions or guaranteed wins. Before and after HTML document sizes differed by under 0.1 KiB on these samples; these are not whole-page download sizes.
+
+### Smoke and rollback
+
+- All six public documents returned 200 with distinct page content and private/no-store headers. Team, Gallery and Partners representative hosted images returned 200 with image MIME; Gallery returned a 1× picture source, 3 eager and 18 lazy images. Hosted crest matched the reviewed 65,320 bytes byte-for-byte.
+- Independently requested Team in Thai, English and Simplified Chinese: language attribute and visible heading changed together. No live score, publication, membership, gallery or locale preference was changed to test freshness. Mutation/recovery evidence remains the isolated fixture's, not a live write test.
+- Completed small tournament on the same public slug: 6 matches, 19 goals and a populated KSW W/D/L summary. The archive card says four teams while the detail overview says zero. The **old deployment's actual detail page** also showed zero teams, 6 matches and 19 goals in the authorized KSW browser. This existing inconsistency is disclosed, not fixed in the performance release.
+- Existing authorized session reached Studio, Finance and Admin. Guest Studio → `/member?step=tactical`, Finance → `/member`, member-access admin → `/admin/login`: 307, private/no-store, noindex. Guest `/admin` → `/admin/login` without dashboard content; that redirect itself reports `public, max-age=0, must-revalidate`, **not** no-store. The proxy is unchanged from the guarded baseline. No private bodies or account details recorded; no entitlement changes.
+- Rollback only to the accepted guarded `824988e4b15550b75d227b9731de0da7c682c600` deployment `dpl_8mqkUc1V9yuatzbVeFjHeTczqu2m` or an approved equivalent revert. Never return to a pre-#81 Studio. No data rollback or cache purge. [Issue #84](https://github.com/kswlawclub/ksw-web/issues/84) stays open for separate Owner UAT.
 
 ## Production baseline
 
@@ -77,4 +137,4 @@ Fresh browser context for cold direct entry, same-context reload for warm, then 
 2. Build each with `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:49517 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fixture-only NEXT_TELEMETRY_DISABLED=1 npm run build`.
 3. Set `KSW_PLAYWRIGHT_MODULE` to the already installed Playwright module if not ordinarily resolvable. Run `KSW_PERF_OUTPUT=/tmp/ksw-perf-local.json node scripts/localization.browser.mjs --performance` per build (different output names). No real credentials. `--performance-freshness` on the candidate exercises fixture state transitions; `--navigation-type` checks real fonts and guest/admin menus. `scripts/performance-production.mjs` is a separate, bounded, anonymous document-only probe: don't rerun for routine CI.
 4. Focused tests cover membership/lineup eligibility, rating failures, historical match opponents, publication, standings/archive, Gallery/Home selection, analytics and access boundaries. Freshness in the actual built app: change a score, unpublish/republish, deactivate a member, hide/edit a photo, fail and recover a Gallery read. Verify guest denial and delivery of public analytics event types to the loopback fixture, not a hosted endpoint.
-5. **Release/rollback:** no merge/deploy authorized. Branch preview disabled. After separate approval only, smoke the same public content and existing approved protected navigation; compare hosted results under the same conditions. If rendering/freshness breaks or timing materially regresses, revert this candidate or redeploy the accepted #81 baseline, **not** an older pre-guard Studio build. No migration, cache purge or data rollback required.
+5. **Release/rollback:** the authorized release and its guarded rollback are recorded above. Do not redeploy or rerun the entire suite to review this evidence.

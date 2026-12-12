@@ -1,7 +1,8 @@
 "use client";
 
+import { AdminPageHeading } from "@/components/admin-page-heading";
+
 import { useCopy } from "@/i18n/admin-client";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { clubRoleLabel, getMemberDisplayName, membershipTypeLabel, type ClubMember } from "@/lib/club-members";
 import { listMembers } from "../actions";
@@ -284,27 +285,7 @@ export default function MemberRegistrationPage() {
 
   return (
     <main className="min-h-screen overflow-x-auto bg-[#f6f2ea] text-[#061426]">
-      <section className="bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.16),transparent_34%),linear-gradient(135deg,#061426,#091f39)] px-4 py-12 text-white sm:px-6 lg:px-10">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
-          <div className="flex flex-wrap gap-3">
-            <Link className="text-sm font-bold text-[#f4d58a] hover:text-white" href="/admin">
-              {tr("Back to Admin")}
-            </Link>
-            <Link className="text-sm font-bold text-[#f4d58a] hover:text-white" href="/admin/members">
-              {tr("Manage Members")}
-            </Link>
-          </div>
-          <div>
-            <p className="text-xs font-black uppercase tracking-[0.24em] text-[#d8ad45]">
-              {tr("KSW Admin")}
-            </p>
-            <h1 className="mt-3 text-4xl font-black tracking-tight">{tr("Member Registration")}</h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
-              {tr("Internal registration view for competition records.")}
-            </p>
-          </div>
-        </div>
-      </section>
+      <div className="mc-outer"><AdminPageHeading title={tr("mc.registration")}/></div>
 
       <section className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-10">
         <div className="mb-5 flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-xl shadow-slate-900/10 sm:flex-row sm:items-center sm:justify-between">

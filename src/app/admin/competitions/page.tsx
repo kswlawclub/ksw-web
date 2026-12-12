@@ -2,6 +2,9 @@
 
 import { useCopy } from "@/i18n/admin-client";
 import Link from "next/link";
+import { Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
+import { seasonStatusLabels as statuses } from "@/lib/admin-competition-labels";
+import { AdminPageHeading } from "@/components/admin-page-heading";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { normalizeMapsUrl } from "@/lib/venue-maps";
@@ -298,7 +301,18 @@ export default function AdminCompetitionsPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [publicationFilter, setPublicationFilter] = useState<"all" | "hidden" | "published">("all");
-  const formRef = useRef<HTMLFormElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [editing, setEditing] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [query, setQuery] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  useEffect(() => {
+    if (!dirty) return;
+    const guard = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, [dirty]);
   const firstFieldRef = useRef<HTMLInputElement>(null);
   const coverObjectUrlRef = useRef("");
 
@@ -379,11 +393,21 @@ export default function AdminCompetitionsPage() {
     setError("");
   }
 
-  function scrollToEditForm() {
-    window.setTimeout(() => {
-      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      firstFieldRef.current?.focus({ preventScroll: true });
-    }, 50);
+  function openEditor() {
+    setDirty(false);
+    const fileInput = dialogRef.current?.querySelector<HTMLInputElement>('input[type="file"]');
+    if (fileInput) fileInput.value = "";
+    setEditing(true);
+    dialogRef.current?.showModal();
+    firstFieldRef.current?.focus();
+  }
+
+  function cancelEditor() {
+    if (saving || (dirty && !window.confirm(tr("mc.discard")))) return;
+    setEditing(false);
+    dialogRef.current?.close();
+    setDirty(false);
+    resetForm();
   }
 
   function editCompetition(competition: Competition) {
@@ -422,7 +446,7 @@ export default function AdminCompetitionsPage() {
     setSlugEditedManually(true);
     setMessage("");
     setError("");
-    scrollToEditForm();
+    openEditor();
   }
 
   async function saveCompetition(event: FormEvent<HTMLFormElement>) {
@@ -475,17 +499,27 @@ export default function AdminCompetitionsPage() {
       coverData.append("cover", coverFile);
     }
 
-    const result = form.id
-      ? await updateCompetition(form.id, payload, coverFile ? coverData : null)
-      : await createCompetition(payload, coverFile ? coverData : null);
+    let result: Awaited<ReturnType<typeof updateCompetition>>;
+    try {
+      result = form.id
+        ? await updateCompetition(form.id, payload, coverFile ? coverData : null)
+        : await createCompetition(payload, coverFile ? coverData : null);
 
-    setSaving(false);
+    } catch {
+      setError("Could not save competition.");
+      return;
+    } finally {
+      setSaving(false);
+    }
 
     if (!result.ok) {
       setError(result.error ?? "Could not save competition.");
       return;
     }
 
+    setEditing(false);
+    dialogRef.current?.close();
+    setDirty(false);
     setMessage(form.id ? "Competition updated." : "Competition added.");
     setForm(emptyForm);
     setStartDateParts(emptyThaiDateParts());
@@ -549,6 +583,7 @@ export default function AdminCompetitionsPage() {
   }
 
   function markCoverForRemoval() {
+    setDirty(true);
     setCoverFile(null);
     if (coverObjectUrlRef.current) {
       URL.revokeObjectURL(coverObjectUrlRef.current);
@@ -575,6 +610,7 @@ export default function AdminCompetitionsPage() {
   }
 
   function generateSlugFromCurrentName() {
+    setDirty(true);
     setSlugEditedManually(true);
     setForm((current) => ({ ...current, slug: slugFromName(current.name) }));
   }
@@ -643,49 +679,21 @@ export default function AdminCompetitionsPage() {
   );
   const isCompletedCompetition = Boolean(form.id && form.seasonStatus === "completed");
 
-  const visibleCompetitions = competitions.filter((competition) => publicationFilter === "all" || (publicationFilter === "published" ? competition.is_published : !competition.is_published));
-
+  const term = query.trim().toLocaleLowerCase();
+  const visibleCompetitions = competitions.filter(c =>
+    (publicationFilter === "all" || c.is_published === (publicationFilter === "published")) &&
+    (!typeFilter || c.competition_type === typeFilter) && (!statusFilter || c.season_status === statusFilter) &&
+    (!term || [c.name, c.slug, c.season].some(v => v?.toLocaleLowerCase().includes(term))));
   return (
-    <main className="min-h-screen bg-[#f6f2ea] text-[#061426]">
-      <section className="bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.16),transparent_34%),linear-gradient(135deg,#061426,#091f39)] px-4 py-12 text-white sm:px-6 lg:px-10">
-        <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-5">
-          <Link className="text-sm font-bold text-[#f4d58a] hover:text-white" href="/admin">
-            {tr("Back to Admin")}
-          </Link>
-          <div>
-            <p className="text-xs font-black uppercase tracking-[0.24em] text-[#d8ad45]">
-              {tr("KSW Admin")}
-            </p>
-            <h1 className="mt-3 text-4xl font-black tracking-tight">
-              {tr("Manage Competitions")}
-            </h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
-              {tr("Manage league, cup, friendly, and tournament records from the leagues table.")}
-            </p>
+    <main className="mc-page">
+      <AdminPageHeading title={tr("mc.register")}><button className="mc-primary" type="button" onClick={() => { resetForm(); openEditor(); }}><Plus size={17}/>{tr("Add Competition")}</button></AdminPageHeading>
+      <dialog className="mc-form-dialog" aria-labelledby="competition-editor-title" ref={dialogRef}
+        onCancel={event => { event.preventDefault(); cancelEditor(); }}>
+        <form onSubmit={saveCompetition} onChangeCapture={() => setDirty(true)}>
+          <div className="mc-form-head">
+            <h2 id="competition-editor-title">{form.id ? tr("Edit Competition") : tr("Add Competition")}</h2>
+            <button type="button" disabled={saving} onClick={cancelEditor}>{tr("Cancel")}</button>
           </div>
-        </div>
-      </section>
-
-      <section className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:px-10">
-        <form
-          className="w-full min-w-0 max-w-full rounded-lg border border-[#d8ad45]/30 bg-white p-4 shadow-xl shadow-slate-900/10 sm:p-5"
-          onSubmit={saveCompetition}
-          ref={formRef}
-        >
-          <div className="mb-5 flex min-w-0 items-start justify-between gap-4">
-            <div className="min-w-0">
-              <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-              <h2 className="text-2xl font-black">
-                {form.id ? tr("Edit Competition") : tr("Add Competition")}
-              </h2>
-            </div>
-            {form.id ? (
-              <button className="text-sm font-black text-[#9b1c1f]" onClick={resetForm} type="button">
-                {tr("Cancel")}
-              </button>
-            ) : null}
-          </div>
-
           <div className="grid gap-4">
             {isCompletedCompetition ? (
               <p className="rounded-md border border-amber-200 bg-[#fff7e6] px-3 py-2 text-sm font-semibold text-[#6f5115]">
@@ -1009,7 +1017,7 @@ export default function AdminCompetitionsPage() {
               >
                 {COMPETITION_TYPES.map((type) => (
                   <option key={type} value={type}>
-                    {tr(getCompetitionTypeLabel(type))} ({type})
+                    {tr(getCompetitionTypeLabel(type))}
                   </option>
                 ))}
               </select>
@@ -1028,9 +1036,9 @@ export default function AdminCompetitionsPage() {
                 }
                 value={form.seasonStatus}
               >
-                <option value="upcoming">{tr("Upcoming — ยังไม่เริ่ม")}</option>
-                <option value="active">{tr("Active — กำลังแข่งขัน")}</option>
-                <option value="completed">{tr("Completed — จบฤดูกาลแล้ว")}</option>
+                <option value="upcoming">{tr("Upcoming")}</option>
+                <option value="active">{tr("Ongoing")}</option>
+                <option value="completed">{tr("Completed")}</option>
               </select>
             </label>
 
@@ -1093,108 +1101,45 @@ export default function AdminCompetitionsPage() {
             </button>
           </div>
         </form>
-
-        <div className="min-w-0 rounded-lg border border-slate-200 bg-white shadow-xl shadow-slate-900/10">
-          <div className="flex min-w-0 flex-col gap-2 border-b border-slate-200 p-5 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0">
-              <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-              <h2 className="text-2xl font-black">{tr("Competition List")}</h2>
-            </div>
-            <div className="flex flex-wrap items-center gap-2"><div className="flex rounded border p-0.5 text-xs font-bold">{([['all', 'ทั้งหมด'], ['published', 'เผยแพร่แล้ว'], ['hidden', 'ซ่อนอยู่']] as const).map(([value, label]) => <button className={`rounded px-2 py-1 ${publicationFilter === value ? "bg-[#061426] text-[#f4d58a]" : "text-slate-600"}`} key={value} onClick={() => setPublicationFilter(value)} type="button">{tr(label)}</button>)}</div><p className="break-words text-sm font-bold text-slate-500">{tr(visibleCompetitions.length === 1 ? "competition.count.one" : "competition.count.other", {count:visibleCompetitions.length})}</p></div>
-          </div>
-
-          {loading ? (
-            <p className="p-5 text-sm font-bold text-slate-600">{tr("Loading competitions...")}</p>
-          ) : (
-            <div className="w-full max-w-full overflow-x-auto">
-              <table className="w-full min-w-[1080px] border-collapse text-left text-sm">
-                <thead className="bg-[#061426] text-xs uppercase tracking-[0.14em] text-[#f4d58a]">
-                  <tr>
-                    <th className="px-4 py-3">{tr("Name")}</th>
-                    <th className="px-4 py-3">{tr("Slug")}</th>
-                    <th className="px-4 py-3">{tr("Season")}</th>
-                    <th className="px-4 py-3">{tr("competition.dates")}</th>
-                    <th className="px-4 py-3">{tr("Location")}</th>
-                    <th className="px-4 py-3 text-center">{tr("Display Order")}</th>
-                    <th className="px-4 py-3">{tr("Type")}</th>
-                    <th className="px-4 py-3">{tr("Season Status")}</th>
-                    <th className="px-4 py-3">{tr("Competition")}</th>
-                    <th className="px-4 py-3">{tr("Public")}</th>
-                    <th className="px-4 py-3">{tr("Created At")}</th>
-                    <th className="px-4 py-3 text-right">{tr("Actions")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleCompetitions.map((competition) => (
-                    <tr
-                      className="border-b border-slate-100 last:border-b-0 hover:bg-[#f8f3e7]"
-                      key={competition.id}
-                    >
-                      <td className="px-4 py-3 font-black">{competition.name}</td>
-                      <td className="px-4 py-3">
-                        {competition.slug ? (
-                          <span className="font-mono text-xs font-bold text-slate-600">{competition.slug}</span>
-                        ) : (
-                          <span className="text-xs font-bold text-slate-400">{tr("Preparing")}</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">{competition.season ?? "-"}</td>
-                      <td className="px-4 py-3">
-                        {[competition.start_date, competition.end_date].filter(Boolean).join(" - ") || "-"}
-                      </td>
-                      <td className="px-4 py-3">{competition.location ?? "-"}</td>
-                      <td className="px-4 py-3 text-center font-black">{competition.display_order ?? 0}</td>
-                      <td className="px-4 py-3">
-                        <span className="rounded-full border border-[#d8ad45]/40 bg-[#d8ad45]/10 px-3 py-1 text-xs font-black text-[#061426]">
-                          {tr(getCompetitionTypeLabel(competition.competition_type))}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-black capitalize text-[#061426]">
-                          {competition.season_status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-xs font-black ${competition.season_status === "completed" ? "bg-emerald-100 text-emerald-800" : competition.season_status === "upcoming" ? "bg-amber-100 text-amber-900" : "bg-blue-100 text-blue-800"}`}>{competition.season_status === "completed" ? tr("Completed") : competition.season_status === "upcoming" ? tr("Upcoming") : tr("Ongoing")}</span></td>
-                      <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-xs font-black ${competition.is_published ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{competition.is_published ? tr("Published") : competition.season_status === "completed" ? tr("Completed · Hidden") : tr("Hidden")}</span></td>
-                      <td className="px-4 py-3">{formatDate(competition.created_at, tr.locale)}</td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex flex-wrap justify-end gap-2">
-                          <Link
-                            className="rounded-md border border-[#d8ad45]/45 px-3 py-2 text-xs font-black text-[#061426] hover:bg-[#fff4dc]"
-                            href={`/admin/competitions/${competition.id}`}
-                          >
-                            {tr("Open Workspace")}
-                          </Link>
-                          <button
-                            className="rounded-md border border-slate-200 px-3 py-2 text-xs font-black text-[#061426] hover:border-[#d8ad45]"
-                            onClick={() => editCompetition(competition)}
-                            type="button"
-                          >
-                            {tr("Edit")}
-                          </button>
-                          <ActionButton actionId={`competition-publication:${competition.id}`} className={`rounded-md border px-3 py-2 text-xs font-black ${competition.is_published ? "border-amber-300 text-amber-950" : "border-emerald-300 text-emerald-800"}`} loadingLabel={competition.is_published ? tr("กำลังซ่อน…") : tr("กำลังเผยแพร่…")} onClick={() => void setPublication(competition, !competition.is_published)} successLabel={competition.is_published ? tr("ซ่อนแล้ว") : tr("เผยแพร่แล้ว")} type="button">{competition.is_published ? tr("ซ่อนจากเว็บไซต์") : tr("เผยแพร่สู่เว็บไซต์")}</ActionButton>
-                          <button
-                            className="rounded-md border border-[#9b1c1f]/30 px-3 py-2 text-xs font-black text-[#9b1c1f] hover:bg-[#9b1c1f]/10"
-                            disabled={deletingCompetitionId === competition.id}
-                            onClick={() => void deleteCompetition(competition)}
-                            type="button"
-                          >
-                            {deletingCompetitionId === competition.id ? tr("Deleting...") : tr("Delete")}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {visibleCompetitions.length === 0 ? (
-                <p className="p-5 text-sm font-bold text-slate-600">
-                  {tr("No competitions found.")}
-                </p>
-              ) : null}
-            </div>
-          )}
+      </dialog>
+      <section className="mc-register" aria-label={tr("mc.register")}>
+        <div className="mc-filter">
+          <label>{tr("mc.search")}<input type="search" value={query} onChange={e => setQuery(e.target.value)}/></label>
+          <label>{tr("Type")}<select value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
+            <option value="">{tr("mc.allTypes")}</option>{COMPETITION_TYPES.map(t => <option key={t} value={t}>{tr(getCompetitionTypeLabel(t))}</option>)}
+          </select></label>
+          <label>{tr("Season Status")}<select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+            <option value="">{tr("mc.allStatuses")}</option>{Object.entries(statuses).map(([k,v]) => <option key={k} value={k}>{tr(v)}</option>)}
+          </select></label>
+          <label>{tr("Public")}<select value={publicationFilter} onChange={e => setPublicationFilter(e.target.value as typeof publicationFilter)}>
+            <option value="all">{tr("mc.allPublication")}</option><option value="published">{tr("Published")}</option><option value="hidden">{tr("Hidden")}</option>
+          </select></label>
         </div>
+        {error && !editing && <p role="alert" className="p-3 text-red-800">{tr(error)}</p>}
+        {message && <p role="status" className="p-3 text-emerald-800">{tr(message)}</p>}
+        <p className="mc-result" role="status">{loading ? tr("Loading competitions...") : tr(visibleCompetitions.length === 1 ? "competition.count.one" : "competition.count.other", {count:visibleCompetitions.length})}</p>
+        {!loading && visibleCompetitions.map(c => {
+          const href = `/admin/competitions/${c.id}`;
+          const publishLabel = tr(c.is_published ? "ซ่อนจากเว็บไซต์" : "เผยแพร่สู่เว็บไซต์");
+          return <article className="mc-row" key={c.id}>
+            <div><h2><Link href={href}>{c.name}</Link></h2><div className="mc-meta">{[tr(getCompetitionTypeLabel(c.competition_type)), c.season].filter(Boolean).join(" · ")}</div>
+              <details><summary>{tr("mc.details")}</summary><dl className="mc-meta">
+                {[[tr("Slug"), c.slug], [tr("competition.dates"), [c.start_date,c.end_date].filter(Boolean).join(" - ")], [tr("Location"), c.location], [tr("Display Order"), c.display_order ?? 0], [tr("Created At"), formatDate(c.created_at, tr.locale)]].map(([label,value]) => <div key={label} className="flex flex-wrap gap-2"><dt>{label}</dt><dd>{value || (value === 0 ? 0 : "-")}</dd></div>)}
+              </dl></details>
+            </div>
+            <div className="mc-state">
+              <span data-season={c.season_status}>{tr(statuses[c.season_status])}</span>
+              <span data-published={Boolean(c.is_published)}>{tr(c.is_published ? "Published" : c.season_status === "completed" ? "Completed · Hidden" : "Hidden")}</span>
+            </div>
+            <div className="mc-actions">
+              <Link className="rounded border border-amber-300 px-2 text-xs font-semibold" href={href}>{tr("Open Workspace")}</Link>
+              <button title={tr("Edit")} aria-label={tr("Edit")} onClick={() => editCompetition(c)}><Pencil size={16}/></button>
+              <ActionButton aria-label={publishLabel} title={publishLabel} actionId={`competition-publication:${c.id}`} loadingLabel={tr(c.is_published ? "กำลังซ่อน…" : "กำลังเผยแพร่…")} successLabel={tr(c.is_published ? "ซ่อนแล้ว" : "เผยแพร่แล้ว")} onClick={() => void setPublication(c, !c.is_published)}>{c.is_published ? <EyeOff size={16}/> : <Eye size={16}/>}</ActionButton>
+              <button className="text-red-800" title={tr("Delete")} aria-label={tr("Delete")} disabled={deletingCompetitionId === c.id} onClick={() => void deleteCompetition(c)}>{deletingCompetitionId === c.id ? tr("Deleting...") : <Trash2 size={16}/>}</button>
+            </div>
+          </article>;
+        })}
+        {!loading && !visibleCompetitions.length && <p className="p-5 text-slate-600">{tr("No competitions found.")}</p>}
       </section>
     </main>
   );

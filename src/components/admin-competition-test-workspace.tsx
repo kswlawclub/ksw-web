@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminPageHeading } from "@/components/admin-page-heading";
+
 import { useCopy } from "@/i18n/admin-client";
 import { useState } from "react";
 import {
@@ -52,12 +54,7 @@ export function AdminCompetitionTestWorkspace() {
   };
   return (
     <main className="min-h-screen bg-[#f6f2ea] text-[#061426]">
-      <section className="border-b border-[#d8ad45]/30 bg-[linear-gradient(135deg,#061426,#0b2745)] px-4 py-10 text-white sm:px-6 lg:px-10">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-end justify-between gap-5">
-          <div><p className="text-xs font-black uppercase tracking-[0.2em] text-[#d8ad45]">{tr("Admin System")}</p><h1 className="mt-2 text-3xl font-black sm:text-4xl">{tr("Competition Test")}</h1><p className="mt-3 max-w-2xl text-sm font-semibold text-slate-300">{tr("ตรวจหลักฐานจริงจากฐานข้อมูลแบบ read-only โดยไม่สร้างหรือแก้ไขข้อมูลการแข่งขัน")}</p></div>
-          <button className="min-h-11 rounded-md bg-[#d8ad45] px-5 py-3 text-sm font-black text-[#061426] disabled:cursor-not-allowed disabled:opacity-60" disabled={Boolean(pending)} onClick={() => void runAll()} type="button">{pending ? tr("กำลังตรวจสอบ...") : tr("Run All Tests")}</button>
-        </div>
-      </section>
+      <div className="mc-outer"><AdminPageHeading title={tr("Competition Test")}><button className="min-h-11 rounded-md bg-[#d8ad45] px-5 py-3 text-sm font-black text-[#061426] disabled:cursor-not-allowed disabled:opacity-60" disabled={Boolean(pending)} onClick={() => void runAll()} type="button">{pending ? tr("กำลังตรวจสอบ...") : tr("Run All Tests")}</button></AdminPageHeading></div>
       <section className="mx-auto grid w-full max-w-6xl gap-5 px-4 py-8 sm:px-6 lg:px-10">
         {groups.map((group) => <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg shadow-slate-900/5" key={group.title}>
           <div className="border-b border-slate-200 bg-slate-50 px-5 py-4"><h2 className="text-xl font-black">{tr(group.title)}</h2></div>
