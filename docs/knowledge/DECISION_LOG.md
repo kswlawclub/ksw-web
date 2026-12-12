@@ -1,5 +1,9 @@
 # Decision log
 
+[Final language selector decision](https://github.com/kswlawclub/ksw-web/issues/3#issuecomment-7641776362): Use one flag, short language code and chevron at rest. Reserve the globe and actual choice count for the opened menu. Keep one responsive control and the existing source of locale truth; do not change preferences or permissions. Reuse PR #80 for the selector and handoff together, with the original localization release as the rollback point.
+
+[Localization release authorization](https://github.com/kswlawclub/ksw-web/pull/79#issuecomment-7630333655): Release only the independently reviewed `cb73534`; preserve `de82cb6` for rollback. PR #79 merged at `ad7e464028b5462868cab422e53831650ccea2c7`; KSW Production reached READY at that SHA. [Release evidence and remaining browser UAT](https://github.com/kswlawclub/ksw-web/issues/3#issuecomment-7630914067). Deployment is not Owner acceptance. Keep #3 open; do not change DNS, Auth or stored data as part of this release.
+
 [#79 candidate review](https://github.com/kswlawclub/ksw-web/pull/79#issuecomment-7628589895): Disambiguate finance and competition labels by explicit keys; interpolate knockout copy around original names. Never translate arbitrary titles through the UI dictionary. Correction decisions and ledger values remain the responsibility of the existing domain logic.
 
 [#3 localization](https://github.com/kswlawclub/ksw-web/issues/3): Localize authored presentation on stable URLs with separate public and Admin language preferences. Thai is the default; Chinese is public only. Keep stored names, financial values, permissions, member sessions and analytics identifiers unchanged. Use local catalogs and system Chinese fonts, not a translation service. #75 is accepted; Member Hub, profile, RSVP and benefits are deferred pending real usage. Candidate only; no production authorization.

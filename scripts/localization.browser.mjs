@@ -9,8 +9,10 @@ import { join } from "node:path";
 import next from "next";
 import sharp from "sharp";
 import { knockoutFixture, runReview } from "./localization-review-fixture.mjs";
+import { checkSelector } from "./localization-selector-fixture.mjs";
 
 const review = process.argv.includes("--review");
+const selectorOnly = process.argv.includes("--selector");
 
 const fixture = "http://127.0.0.1:49517", password = randomUUID();
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: fixture, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"fixture-only",
@@ -56,7 +58,7 @@ try{
   const base="http://127.0.0.1:"+server.address().port;localOrigins.add(base);
   const {chromium}=createRequire(import.meta.url)(process.env.KSW_PLAYWRIGHT_MODULE||"playwright");
   browser=await chromium.launch({channel:"chrome",headless:true,args:["--disable-sync","--disable-background-networking","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]});
-  const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
+  const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:selectorOnly,serviceWorkers:"block",reducedMotion:"reduce"});
   ctx.setDefaultTimeout(8000);
   await ctx.route("**/api/analytics/events",r=>r.fulfill({status:204}));
   await ctx.route("**/*",r=>new URL(r.request().url()).origin===base ? r.fallback() : r.abort());
@@ -79,7 +81,8 @@ try{
     for(const line of [...new Set(text.split("\n").filter(s=>/[\u0e00-\u0e7f]/.test(s)))])console.log("COPY",path,line);
   }
   async function choose(value){
-    const picker=p.locator("header select").first(); await picker.selectOption(value);
+    await p.locator('header button[aria-haspopup="menu"]').click();
+    await p.locator(`header [role="menuitemradio"][lang="${value}"]`).click();
     await p.waitForFunction(v=>document.documentElement.lang===v,value);
   }
   async function capture(name){
@@ -87,7 +90,14 @@ try{
     await mkdir(process.env.KSW_QA_OUTPUT,{recursive:true});await p.evaluate(()=>document.fonts.ready);
     await sharp(await p.screenshot()).webp({quality:83}).toFile(join(process.env.KSW_QA_OUTPUT,name+".webp"));
   }
-  if (review) {
+  async function checkAdminChoices() {
+    const picker=p.locator('header button[aria-haspopup="menu"]');await picker.click();
+    assert.equal(await p.getByRole("menuitemradio").count(),2);
+    await p.keyboard.press("Escape");
+  }
+  if (selectorOnly) {
+    await checkSelector({p,base,password,visit,choose,capture});
+  } else if (review) {
     await runReview({ p, ctx, base, fixture, leagues, financeHistory, password, visit, choose, capture });
   } else {
   await visit("/","th");await choose("en");await visit("/","en");
@@ -113,14 +123,14 @@ try{
     console.log("PASS public routes/competition variants, archive redirect, tactics dialog and width:",lang,width);
   }
   await choose("zh-Hans");await visit("/admin/gallery","th","/admin/login");
-  assert.equal(await p.locator("header select option").count(),2);
+  await checkAdminChoices();
   await choose("en");await p.locator('input[type=password]').fill("wrong");await p.locator("form button").click();
   await p.getByText("Wrong password. Please try again.").waitFor();
   await p.locator('input[type=password]').fill(password);await p.locator("form button").click();await p.waitForURL(base+"/admin");
   for(const [lang,width] of [["en",1440],["th",390]]){
     await p.setViewportSize({width,height:width===1440?900:844});await choose(lang);
     for(const path of ["/admin","/admin/teams","/admin/members","/admin/members/access","/admin/members/registration","/admin/gallery","/admin/sponsors","/admin/analytics","/admin/system/competition-test","/admin/competitions",...leagues.map(l=>"/admin/competitions/"+l.id),"/admin/finance"]){
-      const main=await visit(path,lang);await audit(main,path,lang);assert.equal(await p.locator("header select option").count(),2);
+      const main=await visit(path,lang);await audit(main,path,lang);await checkAdminChoices();
       if(lang==="en" && path.startsWith("/admin/competitions/"))assert.doesNotMatch(await main.innerText(),/[ก-ฮ]/,"Untranslated fixture workspace: "+path);
       if(path==="/admin/members/access"){
         await main.getByRole("button",{name:lang==="en"?"New registration":"ลงทะเบียนใหม่"}).click();
@@ -145,8 +155,8 @@ try{
   for(const lang of ["en","th"]){await choose(lang);const main=await visit("/admin/finance",lang);const view=await main.innerText();for(const expected of ["Fixture income","1,023.45","23.45"])assert(view.includes(expected),lang+" finance "+expected);}
   console.log("PASS synthetic opening balance and receipt agree across TH/EN");
   await visit("/admin/matches","th","/admin/competitions");
-  await visit("/club-finance","th");assert.equal(await p.locator("header select").count(),0);
-  await visit("/","zh-Hans");await visit("/member","th");assert.equal(await p.locator("header select").count(),0);
+  await visit("/club-finance","th");assert.equal(await p.locator('header [aria-haspopup="menu"]').count(),0);
+  await visit("/","zh-Hans");await visit("/member","th");assert.equal(await p.locator('header [aria-haspopup="menu"]').count(),0);
   await ctx.addCookies([{url:base,name:"ksw-public-language",value:"invalid"}]);await visit("/","th");
 
   console.log("PASS locale persistence, protected routes, invalid-cookie fallback and browser error checks");
