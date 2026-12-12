@@ -1,5 +1,7 @@
 # Decision log
 
+12 Dec 2026: [PR #89 visual review](https://github.com/kswlawclub/ksw-web/pull/89#issuecomment-7649785291). Tint existing registry accents for sidebar icons on navy, not the neutral menu text. Use separate labeled season and publication badges; retain the existing status predicates. Verify just this presentation with the loopback harness in `--admin-colors` mode; retain the accepted #88 workflow evidence.
+
 12 Dec 2026: [#88](https://github.com/kswlawclub/ksw-web/issues/88) authorizes an Admin-only shell and register-first rollout. Keep the existing session and locale authorities, centralize module navigation and accents, preserve all competition actions. [Evidence and boundaries](ADMIN_CENTER.md). Keep #87 bronze routing separate; consolidate #86 documentation without standalone deployment. Draft review, not release approval.
 
 12 Dec 2026: [Owner ends performance work for now](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-7648847817); retain `29b73c1` on iad1. Mixed measured results, no formal UAT pass claimed. Next priorities are Lawyers Cup readiness and Admin usability, subject to scoped work orders. No additional region experiment or paid service.

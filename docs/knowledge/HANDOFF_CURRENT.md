@@ -1,5 +1,7 @@
 # Current handoff
 
+**#89 visual correction, awaiting re-review:** Sidebar, rail and drawer now use the registry colors on navy; competition and publication badges have separate labeled treatments. [Updated synthetic screenshots](../evidence/issue-88) include the English icon rail. Focused TH/EN color, contrast and containment checks passed at 320/390/1440px; no release or new #87 work.
+
 **Current: [#88 Admin Management Center](ADMIN_CENTER.md), Draft review only.** Dashboard and competition register lead the rollout. [#87 readiness evidence](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7649513859) confirms both title paths but not the two bronze fixtures. Next: review synthetic desktop/mobile evidence; no merge/deployment or competition-engine work authorized. This candidate includes the #86 documentation through `19a9841`. The performance decision below is unchanged.
 
 **Latest Owner decision: [#84 performance work ended for now](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-7648847817).** Keep the released guarded app `29b73c1` on iad1. No formal Owner UAT pass claimed; no further region trial. Next priorities: Lawyers Cup readiness, Admin usability and sponsor strategy, pending scoped authorization. Preserve this documentation in the next delivery without redundant deployment.

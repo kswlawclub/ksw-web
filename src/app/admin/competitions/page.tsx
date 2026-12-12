@@ -1127,7 +1127,10 @@ export default function AdminCompetitionsPage() {
                 {[[tr("Slug"), c.slug], [tr("competition.dates"), [c.start_date,c.end_date].filter(Boolean).join(" - ")], [tr("Location"), c.location], [tr("Display Order"), c.display_order ?? 0], [tr("Created At"), formatDate(c.created_at, tr.locale)]].map(([label,value]) => <div key={label} className="flex flex-wrap gap-2"><dt>{label}</dt><dd>{value || (value === 0 ? 0 : "-")}</dd></div>)}
               </dl></details>
             </div>
-            <div className="mc-state"><span className="rounded bg-slate-100 px-2 py-1 text-xs">{tr(statuses[c.season_status])}</span><span className="rounded border border-slate-200 px-2 py-1 text-xs">{tr(c.is_published ? "Published" : c.season_status === "completed" ? "Completed · Hidden" : "Hidden")}</span></div>
+            <div className="mc-state">
+              <span data-season={c.season_status}>{tr(statuses[c.season_status])}</span>
+              <span data-published={Boolean(c.is_published)}>{tr(c.is_published ? "Published" : c.season_status === "completed" ? "Completed · Hidden" : "Hidden")}</span>
+            </div>
             <div className="mc-actions">
               <Link className="rounded border border-amber-300 px-2 text-xs font-semibold" href={href}>{tr("Open Workspace")}</Link>
               <button title={tr("Edit")} aria-label={tr("Edit")} onClick={() => editCompetition(c)}><Pencil size={16}/></button>
