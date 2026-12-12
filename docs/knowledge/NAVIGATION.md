@@ -1,13 +1,13 @@
 # KSW Navigation V1.0: Production release for #81
 
-Released under the separate [Owner authorization](https://github.com/kswlawclub/ksw-web/pull/82#issuecomment-7643001698). [Issue #81](https://github.com/kswlawclub/ksw-web/issues/81) remains open for Owner UAT. Previous Production baseline: `971be85dc4fe3289f31f72d0a77e6b281fc8c37e`; do not revert to its public Tactical Studio route.
+Released under the separate [Owner authorization](https://github.com/kswlawclub/ksw-web/pull/82#issuecomment-7643001698). [Issue #81](https://github.com/kswlawclub/ksw-web/issues/81) accepted: [Owner UAT PASS 5/5](https://github.com/kswlawclub/ksw-web/issues/81#issuecomment-7643610778). Previous Production baseline: `971be85dc4fe3289f31f72d0a77e6b281fc8c37e`; do not revert to its public Tactical Studio route.
 
 ## Hosted result
 
 - [Production evidence](https://github.com/kswlawclub/ksw-web/pull/82#issuecomment-7643178643): reviewed `391e9de` and main merge `f9c53f7895c30be5e4d8a95c2448616d2b7efd79` have the same Git tree. The canonical Production deployment reached READY on the merge SHA.
 - Preflight verified the recovery archive checksums, validator, binding, table privileges and migration digest. Of 58 aliases, 53 pointed to earlier builds; all 53 required Vercel sign-in on the anonymous Studio request. Sampled immutable URLs also required sign-in. The three configured production domains mapped to the released build afterward. This does not retract previously served content.
 - Applied only the additive tactical RPC (hosted ledger `20261212030934`). Its effective execution grant is owner/service-only; an unknown digest returned false as service role. The Finance RPC definition/ACL and eligibility view/binding were unchanged. Do not reapply.
-- On the canonical site, guest Studio document, Flight and prefetch redirected to the member entry with private/no-store and noindex. Guest Finance/Admin remained protected and the five public destinations loaded. An existing KSW Admin browser session opened Studio. A member-only session was not independently exercised on Production: use an already authorized identity for Owner UAT, without changing grants.
+- On the canonical site, guest Studio document, Flight and prefetch redirected to the member entry with private/no-store and noindex. Guest Finance/Admin remained protected and the five public destinations loaded. An existing KSW Admin browser session opened Studio. A member-only session was not independently exercised during Codex's Production smoke; subsequent Owner UAT confirmed eligible non-Admin member access. No grant changes.
 
 | Access | Tactical Studio | Club Finance | Admin |
 | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Decision log
 
-12 Dec 2026: [#82 released after the conditional Tier C gates passed](https://github.com/kswlawclub/ksw-web/pull/82#issuecomment-7643178643). Use the installed service-only tactical RPC and existing member validator; leave Finance and grants unchanged. The previous app alone is not an acceptable rollback because it reopens Studio. Prefer an approved forward fix or bounded deny first. Keep [#81](https://github.com/kswlawclub/ksw-web/issues/81) open until Owner UAT.
+12 Dec 2026: [#82 released after the conditional Tier C gates passed](https://github.com/kswlawclub/ksw-web/pull/82#issuecomment-7643178643). Use the installed service-only tactical RPC and existing member validator; leave Finance and grants unchanged. The previous app alone is not an acceptable rollback because it reopens Studio. Prefer an approved forward fix or bounded deny first. [Owner UAT passed 5/5](https://github.com/kswlawclub/ksw-web/issues/81#issuecomment-7643610778); #81 accepted and closed.
 
 [#81 navigation type](https://github.com/kswlawclub/ksw-web/issues/81#issuecomment-7642388567): share the existing Signature font definitions across routes, but scope navigation typography to Header and Footer, including their mobile and language menus. Use real 600 for controls, 400 for supporting copy and a local CJK fallback. Verify rendered glyphs independently of which page is opened first.
 
