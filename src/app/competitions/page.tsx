@@ -549,14 +549,16 @@ export default async function CompetitionsPage() {
     loadPublishedCompetitions(),
     loadChronicleGroups(),
   ]);
-  const competitions = sortCompetitions(await withCompletedStandardLeagueArchiveData(await withCompletedCupChampions(publishedCompetitions)));
+  const competitions = sortCompetitions(publishedCompetitions);
   const currentOrFeatured = competitions.filter((competition) => {
     const status = text(competition, ["season_status"], "active");
     return status !== "completed" && (competition.is_featured === true || status === "active" || status === "upcoming" || status === "in_progress");
   });
   const featuredIds = new Set(currentOrFeatured.map((competition) => text(competition, ["id"], "")).filter(Boolean));
   const chronicleCompetitionIds = new Set(chronicleGroups.flatMap((group) => group.entries.map((entry) => entry.competitionId)));
-  const categoryCompetitions = competitions.filter((competition) => !featuredIds.has(text(competition, ["id"], "")) && !chronicleCompetitionIds.has(text(competition, ["id"], "")));
+  // Chronicle entries already contain the results; enrich only cards that actually use the fallback.
+  const categoryRows = competitions.filter((competition) => !featuredIds.has(text(competition, ["id"], "")) && !chronicleCompetitionIds.has(text(competition, ["id"], "")));
+  const categoryCompetitions = await withCompletedStandardLeagueArchiveData(await withCompletedCupChampions(categoryRows));
   const leagues = categoryCompetitions.filter((competition) =>
     isLeagueCompetition(normalizeCompetitionType(text(competition, ["competition_type"], ""))),
   );

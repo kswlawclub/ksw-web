@@ -39,12 +39,17 @@ async function renderPage(rows, { available = true, queryError = false, random =
     }
     assert.equal(table, "club_members");
     calls.push(["from", table]);
+    let embedded = false;
     const query = {
-      select(columns) { calls.push(["select", columns]); return query; },
+      select(columns) { calls.push(["select", columns]); embedded = columns.includes("rating:"); return query; },
       eq(column, value) { calls.push(["eq", column, value]); return query; },
       order(column, options) {
         calls.push(["order", column, options]);
-        return Promise.resolve(queryError ? { data: null, error: { message: "Simulated read failure" } } : { data: rows.filter((member) => member.is_active), error: null });
+        if (embedded && ratingThrows) throw Error("fixture read failure");
+        const data = rows.filter(member => member.is_active).map(member => embedded ? {
+          ...member, rating: ratings.find(r => r.member_id === member.id) ?? null,
+        } : member);
+        return Promise.resolve(queryError || (embedded && ratingError) ? { data: null, error: { message: "Simulated read failure" } } : { data, error: null });
       },
     };
     return query;
@@ -64,6 +69,7 @@ async function renderPage(rows, { available = true, queryError = false, random =
     } },
     "@/lib/supabase": { getSupabase: () => available ? client : null },
     "@/lib/member-football-rating": ratingContract,
+    "@/lib/public-member-football-ratings": loadRatingModule("src/lib/public-member-football-ratings.ts", { "./member-football-rating": ratingContract }),
     "@/components/public-member-rating": publicRating,
   };
   const loaded = { exports: {} };
@@ -118,7 +124,7 @@ test("real Team page uses the public-safe SELECT and unchanged active filter/cre
   const rendered = await renderPage([]);
   assert.deepEqual(rendered.calls, [
     ["from", "club_members"],
-    ["select", "id, nickname, photo_url, membership_type, club_role, is_active"],
+    ["select", "id, nickname, photo_url, membership_type, club_role, is_active, rating:club_member_football_ratings(" + ratingContract.footballRatingColumns + ")"],
     ["eq", "is_active", true],
     ["order", "created_at", { ascending: false }],
   ]);
@@ -324,8 +330,7 @@ test("ratings map to rendered IDs without changing membership counts/grouping or
   assert.equal((result.html.match(/popover="auto"/g) ?? []).length, 3);
   assert.doesNotMatch(result.html, /Inactive|Football Rating ทนายNoRating/);
   assert.match(result.extraordinary, /ผู้รักษาประตู/);
-  assert.equal(result.calls.filter(([name]) => name === "ratingFrom").length, 1);
-  assert.deepEqual(result.calls.find(([name]) => name === "ratingBatch")[1], [fixtureId(), fixtureId(5), fixtureId(2), fixtureId(3)]);
+  assert.equal(result.calls.filter(([name]) => name === "ratingFrom").length, 0);
 });
 
 test("rating failure falls back to identical normal member presentation, not an empty team", async (context) => {

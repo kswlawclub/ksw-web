@@ -20,7 +20,8 @@ function allowlist(sql) {
 function publicQuery(path) {
   const chain = read(path).match(/\.from\("club_members"\)([\s\S]*?)\.order\("([^"]+)", \{ ascending: (true|false) \}\)/);
   assert.ok(chain, `Public query shape changed: ${path}`);
-  const columns = chain[1].match(/\.select\("([^"]+)"\)/)?.[1].split(",").map((name) => name.trim());
+  assert.match(chain[1], /\.select\(columns\)/);
+  const columns = read(path).match(/readRosterWithRatings<\w+>\(supabase,\s*"([^"]+)"/)?.[1].split(",").map((name) => name.trim());
   assert.ok(columns);
   const filters = [...chain[1].matchAll(/\.eq\("([^"]+)", (true|false)\)/g)].map((match) => [match[1], match[2]]);
   return { columns, filters, order: chain[2], direction: chain[3] === "true" ? "ASC" : "DESC" };
@@ -74,7 +75,9 @@ const normalize = (sql) => sql.replace(/\s+/g, " ").trim();
 
 test("public club_members inventory has only Team and Lineup; Admin stays service-role guarded", () => {
   const queries = sourceFiles("src").filter((path) => /\.from\(["']club_members["']\)/.test(read(path)));
-  assert.deepEqual(queries.sort(), [...publicPaths, "src/app/admin/members/actions.ts"].sort());
+  const accessPage = "src/app/admin/members/access/page.tsx";
+  assert.deepEqual(queries.sort(), [...publicPaths, "src/app/admin/members/actions.ts", accessPage].sort());
+  assert.match(read(accessPage), /await requireAdminSession\(\);[\s\S]*const db = getSupabaseAdmin\(\)/);
   for (const path of publicPaths) assert.match(read(path), /import \{ getSupabase \} from "@\/lib\/supabase"/);
   const admin = read("src/app/admin/members/actions.ts");
   assert.match(admin, /getSupabaseAdmin/);

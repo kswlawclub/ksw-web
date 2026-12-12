@@ -23,10 +23,18 @@ function harness({ members = [], ratings = [], failure = false, unavailable = fa
       } };
     } };
     assert.ok(["club_members", "teams"].includes(table));
+    let embed = false;
     const query = {
-      select(columns) { calls.push([table, "select", columns]); return query; },
+      select(columns) { embed = columns.includes("rating:"); calls.push([table, "select", columns]); return query; },
       eq(column, value) { calls.push([table, "eq", column, value]); return query; },
-      order(column, options) { calls.push([table, "order", column, options]); return Promise.resolve({ data: table === "club_members" ? members : [], error: null }); },
+      order(column, options) {
+        calls.push([table, "order", column, options]);
+        if (embed && failure === "throw") throw Error("fixture read failure");
+        const data = table === "teams" ? [] : members.map(member => embed ? {
+          ...member, rating: ratings.find(r => r.member_id === member.id) ?? null,
+        } : member);
+        return Promise.resolve({ data, error: embed && failure ? {} : null });
+      },
     };
     return query;
   } };
@@ -56,11 +64,11 @@ test("real Lineup loader retains public-safe membership SELECT, active + lineup 
   assert.deepEqual(props.members, rows.slice(0, 2));
   assert.deepEqual(Object.keys(props.ratings), [fixtureId(1), fixtureId(2)]);
   assert.deepEqual(h.calls.filter(([table]) => table === "club_members"), [
-    ["club_members", "select", "id, nickname, photo_url, shirt_number, birth_year_be, is_active, lineup_enabled, membership_type"],
+    ["club_members", "select", "id, nickname, photo_url, shirt_number, birth_year_be, is_active, lineup_enabled, membership_type, rating:club_member_football_ratings(" + ratingContract.footballRatingColumns + ")"],
     ["club_members", "eq", "is_active", true], ["club_members", "eq", "lineup_enabled", true],
     ["club_members", "order", "nickname", { ascending: true }],
   ]);
-  assert.deepEqual(h.calls.filter(([operation]) => operation === "ratings"), [["ratings", [fixtureId(1), fixtureId(2)]]]);
+  assert.deepEqual(h.calls.filter(([operation]) => operation === "ratings"), []);
   assert.deepEqual(rows, snapshot);
 });
 

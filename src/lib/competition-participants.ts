@@ -160,3 +160,22 @@ export async function loadCompetitionParticipants(
 
   return participants.sort(byDisplayOrderAndName);
 }
+
+// Public detail needs only active participants. Keep the separate-reader fallback for a missing embed.
+export async function loadPublicCompetitionParticipants(supabase: SupabaseClient, competitionId: string) {
+  try {
+    const result = await supabase.from("competition_teams")
+      .select(`team_id, is_active, display_order, teams(${teamSelect})`)
+      .eq("competition_id", competitionId);
+    if (!result.error) {
+      return ((result.data ?? []) as unknown as Row[]).flatMap(row => {
+        if (!booleanValue(row, "is_active", true)) return [];
+        const team = row.teams as Row | null;
+        if (!team || team.id !== row.team_id) return [];
+        const participant = fromTeamRow(team, row);
+        return participant ? [participant] : [];
+      }).sort(byDisplayOrderAndName);
+    }
+  } catch { /* Retry the original reads on transport errors. */ }
+  return loadCompetitionParticipants(supabase, competitionId);
+}

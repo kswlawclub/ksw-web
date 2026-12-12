@@ -32,7 +32,7 @@ export function SiteHeader() {
       <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
         <Link className="flex items-center gap-3" href="/" onClick={() => setOpen(false)}>
           <span className="flex size-12 items-center justify-center drop-shadow-[0_10px_24px_rgba(216,173,69,0.18)]">
-            <img alt={copy("KSW L.C. logo")} className="max-h-full max-w-full object-contain" src="/team-logos/ksw-lc.png" />
+            <img alt={copy("KSW L.C. logo")} className="max-h-full max-w-full object-contain" src="/team-logos/ksw-lc.webp" />
           </span>
           <span className="text-sm tracking-wide text-[#f4d58a]">KSW L.C.</span>
         </Link>

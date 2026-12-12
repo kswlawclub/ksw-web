@@ -23,7 +23,9 @@ function logReadFailure(source: string, competitionId: string, error: { code?: s
   console.error("public cup v2 loader failed", { code: error.code, competitionId, message: error.message, source });
 }
 
-export async function loadPublicCupV2Data(competition: Row): Promise<PublicCupV2Data | null> {
+export const publicCupConfigColumns = "competition_id, entrant_count, bracket_capacity, status, template_key, qualification_status";
+
+export async function loadPublicCupV2Data(competition: Row, knownConfig?: Row | null): Promise<PublicCupV2Data | null> {
   const competitionId = text(competition, "id");
   const competitionType = text(competition, "competition_type");
   if (!competitionId || competitionType !== "cup" || !isPublished(competition)) return null;
@@ -31,9 +33,11 @@ export async function loadPublicCupV2Data(competition: Row): Promise<PublicCupV2
   const supabase = getSupabaseAdmin();
   if (!supabase) return null;
 
-  const configResult = await supabase
+  const configResult = knownConfig !== undefined && (!knownConfig || knownConfig.competition_id === competitionId)
+    ? { data: knownConfig, error: null }
+    : await supabase
     .from("competition_knockout_configs")
-    .select("competition_id, entrant_count, bracket_capacity, status, template_key, qualification_status")
+    .select(publicCupConfigColumns)
     .eq("competition_id", competitionId)
     .maybeSingle();
   if (configResult.error) {

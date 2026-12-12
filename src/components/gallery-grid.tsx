@@ -57,7 +57,7 @@ export function GalleryGrid({ images }: GalleryGridProps) {
 
       <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {filteredImages.length > 0 ? (
-          filteredImages.map((image) => (
+          filteredImages.map((image, index) => (
             <button
               className="group min-w-0 overflow-hidden rounded-md border border-[#dad6ca] bg-white text-left hover:border-[#a67d32]"
               key={image.fullSrc ?? image.src}
@@ -65,7 +65,7 @@ export function GalleryGrid({ images }: GalleryGridProps) {
               type="button"
             >
               <div className="aspect-video overflow-hidden bg-[#edf0ea]">
-                <img alt={image.title} className="size-full object-cover motion-safe:transition-transform motion-safe:group-hover:scale-[1.025]" src={image.src} />
+                <img alt={image.title} className="size-full object-cover motion-safe:transition-transform motion-safe:group-hover:scale-[1.025]" decoding="async" loading={index < 3 ? "eager" : "lazy"} src={image.src} />
               </div>
               <div className="px-3 py-2.5">
                 <span className="block text-xs leading-4 text-[#725826]">

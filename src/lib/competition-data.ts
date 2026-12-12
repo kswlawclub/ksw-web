@@ -1,5 +1,5 @@
 import { getSupabase, getSupabaseConfig } from "@/lib/supabase";
-import { loadCompetitionParticipants } from "@/lib/competition-participants";
+import { loadPublicCompetitionParticipants } from "@/lib/competition-participants";
 import { normalizeCompetitionType, supportsLeagueStandings } from "@/lib/competition-format";
 import { calculateStandardLeagueStandings } from "@/lib/league-template/standings";
 import type { PublicCupV2Data } from "@/lib/public-cup-v2-types";
@@ -168,17 +168,20 @@ async function runSupabaseQuery<T>(source: string, query: PromiseLike<{ data: T[
 async function loadMatchTeamLookup(
   supabase: NonNullable<ReturnType<typeof getSupabase>>,
   matches: Row[],
+  participants: Row[],
 ) {
-  const teamIds = matchTeamIds(matches);
+  const known = new Set(participants.map((team) => team.id));
+  const teamIds = matchTeamIds(matches).filter((id) => !known.has(id));
 
   if (teamIds.length === 0) {
-    return [] as Row[];
+    return participants;
   }
 
-  return runSupabaseQuery(
+  const missing = await runSupabaseQuery(
     "competition_match_team_lookup",
     supabase.from("teams").select(teamColumns).in("id", teamIds),
   );
+  return [...participants, ...missing];
 }
 
 export async function loadCompetitionBySlug(slug: string, publishedOnly = true) {
@@ -291,9 +294,7 @@ export async function loadCompetitionDetailData(competition: Row): Promise<Publi
             .limit(100),
         )
       : Promise.resolve([] as Row[]),
-    loadCompetitionParticipants(supabase, leagueId, {
-      includeInactiveParticipants: false,
-    }),
+    loadPublicCompetitionParticipants(supabase, leagueId),
     runSupabaseQuery(
       "competition_sponsors",
       supabase.from("sponsors").select(sponsorColumns).order("sort_order", { ascending: true, nullsFirst: false }),
@@ -316,7 +317,7 @@ export async function loadCompetitionDetailData(competition: Row): Promise<Publi
         )
       : Promise.resolve([] as Row[]),
   ]);
-  const matchTeamLookup = await loadMatchTeamLookup(supabase, [...finishedMatches, ...scheduledMatches]);
+  const matchTeamLookup = await loadMatchTeamLookup(supabase, [...finishedMatches, ...scheduledMatches], teams);
   const standardMatches = [...finishedMatches, ...scheduledMatches].map((match) => ({
     ...match,
     effective_matchweek: typeof match.scheduled_matchweek === "number" ? match.scheduled_matchweek : match.matchweek,
