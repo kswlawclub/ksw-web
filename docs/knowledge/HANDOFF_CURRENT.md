@@ -1,5 +1,7 @@
 # Current handoff
 
+[Draft PR #82](https://github.com/kswlawclub/ksw-web/pull/82) combines the completed navigation/access work with the scoped Signature typography correction. See [updated visual evidence](NAVIGATION.md); both are pending one independent review, not a Production release.
+
 **Current: [Navigation V1.0 #81](https://github.com/kswlawclub/ksw-web/issues/81), Draft review only.** The candidate changes Thai navigation and restricts Tactical Studio to verified active roster members and Admin, independently of Finance. [Focused evidence and release gates](NAVIGATION.md). Production still has the previous public Studio. No hosted migration, permission change or release is authorized. Exact candidate SHA belongs on the Draft PR.
 
 **[Localization #3 accepted and closed](https://github.com/kswlawclub/ksw-web/issues/3#issuecomment-7642275269).** The Owner accepted the selector and language work at `971be85dc4fe3289f31f72d0a77e6b281fc8c37e`. [Release and evidence](LOCALIZATION.md#production-handoff). Member Hub/profile/RSVP/benefits and #49/#51/#53/PR #50 remain deferred.

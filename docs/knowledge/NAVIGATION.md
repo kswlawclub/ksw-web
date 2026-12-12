@@ -15,6 +15,10 @@ The footer retains the existing member entry, account and logout path. The five 
 
 **Evidence.** The focused `KSW_NAVIGATION_ONLY=1` mode of the existing isolated member integration suite uses disposable PostgreSQL, GoTrue, PostgREST, Mailpit and a loopback build. It covers both menu and direct document/Flight/prefetch access, eligibility independent of finance, immediate denial, old RPC shape, unchanged finance/account/logout, and zero tactical payload queries on denial. A separate page-level test denies before client creation. UI: all three public-language settings, [390px](../evidence/issue-81/nav-390.webp) and [1440px](../evidence/issue-81/nav-1440.webp) captures with synthetic Admin; layout checked at 320/390/1280/1440. No real identities, SQL mutations on hosted projects or OTP delivery to external mailboxes.
 
+**Navigation typography.** The Header, mobile menu, Footer and language picker share the same locally hosted Signature faces on direct entry to any route. Navigation is semibold (600); supporting text is regular (400). Chinese uses a system CJK face; synthesis is disabled. The page body is not restyled.
+
+The isolated `--navigation-type` browser check measures actual painted glyphs through Chromium's `CSS.getPlatformFontsForNode` as well as computed weight. See the [font results](../evidence/issue-81/typography-fonts.json), [desktop](../evidence/issue-81/typography-nav-1440.webp), [mobile menu](../evidence/issue-81/typography-nav-390.webp), [narrow footer](../evidence/issue-81/typography-footer-320.webp) and the open selector on [desktop](../evidence/issue-81/typography-language-1440.webp) and [mobile](../evidence/issue-81/typography-language-390.webp). This is presentation evidence only; the access and SQL evidence above still applies.
+
 ## Conditional release and rollback
 
 1. Obtain independent Tier C review and separate Owner authorization for the exact SHA, migration, deployment and smoke. Verify KSW main, restore readiness, current RPC, grant/session/binding prerequisites and their owners/ACLs. Hosted migration **history** was inspected, not private rows or a hosted schema replay.

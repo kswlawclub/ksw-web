@@ -1,5 +1,7 @@
 # Decision log
 
+[#81 navigation type](https://github.com/kswlawclub/ksw-web/issues/81#issuecomment-7642388567): share the existing Signature font definitions across routes, but scope navigation typography to Header and Footer, including their mobile and language menus. Use real 600 for controls, 400 for supporting copy and a local CJK fallback. Verify rendered glyphs independently of which page is opened first.
+
 [#81 navigation and Tactical Studio](https://github.com/kswlawclub/ksw-web/issues/81): keep the five public destinations, keep account entry/logout at the existing footer/member route, and group internal tools by independent server permissions. A finance viewer is not necessarily a roster member. Use the existing live session validator plus an active roster binding; do not change Finance, OTP, session lifetimes or underlying public readers. [Release separately](NAVIGATION.md). [Localization #3 accepted](https://github.com/kswlawclub/ksw-web/issues/3#issuecomment-7642275269).
 
 [Final language selector decision](https://github.com/kswlawclub/ksw-web/issues/3#issuecomment-7641776362): Use one flag, short language code and chevron at rest. Reserve the globe and actual choice count for the opened menu. Keep one responsive control and the existing source of locale truth; do not change preferences or permissions. Reuse PR #80 for the selector and handoff together, with the original localization release as the rollback point.

@@ -22,19 +22,19 @@ export function SiteHeader() {
     return items.map(([label, href]) => <Link key={href} href={href}
       aria-current={isActive(href) ? "page" : undefined} prefetch={restricted ? false : undefined}
       onClick={() => setOpen(false)}
-      className={`whitespace-nowrap rounded-md px-3 py-3 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-[#f4d58a] xl:px-2 xl:py-2 ${isActive(href) ? "bg-[#d8ad45]/15 text-[#f4d58a]" : "text-slate-200 hover:bg-white/10 hover:text-white"}`}>
+      className={`whitespace-nowrap rounded-md px-3 py-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-[#f4d58a] xl:px-2 xl:py-2 ${isActive(href) ? "bg-[#d8ad45]/15 text-[#f4d58a]" : "text-slate-200 hover:bg-white/10 hover:text-white"}`}>
       {copy(label)}
     </Link>);
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#d8ad45]/20 bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.16),transparent_34%),linear-gradient(135deg,#061426,#091f39)] text-white shadow-lg shadow-black/20">
+    <header className="ksw-navigation-type sticky top-0 z-50 border-b border-[#d8ad45]/20 bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.16),transparent_34%),linear-gradient(135deg,#061426,#091f39)] text-white shadow-lg shadow-black/20">
       <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
         <Link className="flex items-center gap-3" href="/" onClick={() => setOpen(false)}>
           <span className="flex size-12 items-center justify-center drop-shadow-[0_10px_24px_rgba(216,173,69,0.18)]">
             <img alt={copy("KSW L.C. logo")} className="max-h-full max-w-full object-contain" src="/team-logos/ksw-lc.png" />
           </span>
-          <span className="text-sm font-black tracking-wide text-[#f4d58a]">KSW L.C.</span>
+          <span className="text-sm tracking-wide text-[#f4d58a]">KSW L.C.</span>
         </Link>
 
         <nav className="ml-auto hidden items-center gap-1 xl:flex">
@@ -64,7 +64,7 @@ export function SiteHeader() {
             {links(publicNavigation)}
             {internal.length > 0 && <div className="grid gap-2 border-t border-[#d8ad45]/35 pt-2">{links(internal, true)}</div>}
             <a
-              className="mt-2 inline-flex items-center gap-2 rounded-md border border-[#d8ad45]/25 px-3 py-3 text-sm font-black text-[#f4d58a] transition-colors hover:bg-white/10 hover:text-white"
+              className="mt-2 inline-flex items-center gap-2 rounded-md border border-[#d8ad45]/25 px-3 py-3 text-sm text-[#f4d58a] transition-colors hover:bg-white/10 hover:text-white"
               href={facebookUrl}
               onClick={() => setOpen(false)}
               rel="noopener noreferrer"

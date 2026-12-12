@@ -13,6 +13,7 @@ import { checkSelector } from "./localization-selector-fixture.mjs";
 
 const review = process.argv.includes("--review");
 const selectorOnly = process.argv.includes("--selector");
+const typographyOnly = process.argv.includes("--navigation-type");
 
 const fixture = "http://127.0.0.1:49517", password = randomUUID();
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: fixture, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"fixture-only",
@@ -95,7 +96,10 @@ try{
     assert.equal(await p.getByRole("menuitemradio").count(),2);
     await p.keyboard.press("Escape");
   }
-  if (selectorOnly) {
+  if (typographyOnly) {
+    const { checkNavigationType } = await import("./navigation-typography.mjs");
+    await checkNavigationType({p,ctx,visit,choose,password,base});
+  } else if (selectorOnly) {
     await checkSelector({p,base,password,visit,choose,capture});
   } else if (review) {
     await runReview({ p, ctx, base, fixture, leagues, financeHistory, password, visit, choose, capture });

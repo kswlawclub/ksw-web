@@ -1,0 +1,345 @@
+[
+  {
+    "label": "guest th primary",
+    "width": 1280,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 10
+  },
+  {
+    "label": "trigger th",
+    "width": 1280,
+    "weight": 600,
+    "rendered": "IBMPlexSans-SmBld",
+    "glyphs": 2
+  },
+  {
+    "label": "menu heading th",
+    "width": 1280,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 9
+  },
+  {
+    "label": "menu th: th",
+    "width": 1280,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 7
+  },
+  {
+    "label": "menu th: en",
+    "width": 1280,
+    "weight": 600,
+    "rendered": "IBMPlexSans-SmBld",
+    "glyphs": 7
+  },
+  {
+    "label": "guest th primary",
+    "width": 1440,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 10
+  },
+  {
+    "label": "guest th primary",
+    "width": 320,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 10
+  },
+  {
+    "label": "footer primary Thai",
+    "width": 320,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 10
+  },
+  {
+    "label": "footer member access",
+    "width": 320,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 17
+  },
+  {
+    "label": "footer secondary",
+    "width": 320,
+    "weight": 400,
+    "rendered": "IBMPlexSans",
+    "glyphs": 20
+  },
+  {
+    "label": "full th primary",
+    "width": 1280,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 10
+  },
+  {
+    "label": "internal th",
+    "width": 1280,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 13
+  },
+  {
+    "label": "full th primary",
+    "width": 320,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 10
+  },
+  {
+    "label": "internal th",
+    "width": 320,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 13
+  },
+  {
+    "label": "full th primary",
+    "width": 390,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 10
+  },
+  {
+    "label": "internal th",
+    "width": 390,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 13
+  },
+  {
+    "label": "trigger th",
+    "width": 390,
+    "weight": 600,
+    "rendered": "IBMPlexSans-SmBld",
+    "glyphs": 2
+  },
+  {
+    "label": "menu heading th",
+    "width": 390,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 9
+  },
+  {
+    "label": "menu th: th",
+    "width": 390,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 7
+  },
+  {
+    "label": "menu th: en",
+    "width": 390,
+    "weight": 600,
+    "rendered": "IBMPlexSans-SmBld",
+    "glyphs": 7
+  },
+  {
+    "label": "menu th: zh-Hans",
+    "width": 390,
+    "weight": 600,
+    "rendered": "PingFangSC-Semibold",
+    "glyphs": 4
+  },
+  {
+    "label": "full th primary",
+    "width": 1280,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 10
+  },
+  {
+    "label": "internal th",
+    "width": 1280,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 13
+  },
+  {
+    "label": "full th primary",
+    "width": 1440,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 10
+  },
+  {
+    "label": "internal th",
+    "width": 1440,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 13
+  },
+  {
+    "label": "trigger th",
+    "width": 1440,
+    "weight": 600,
+    "rendered": "IBMPlexSans-SmBld",
+    "glyphs": 2
+  },
+  {
+    "label": "menu heading th",
+    "width": 1440,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 9
+  },
+  {
+    "label": "menu th: th",
+    "width": 1440,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 7
+  },
+  {
+    "label": "menu th: en",
+    "width": 1440,
+    "weight": 600,
+    "rendered": "IBMPlexSans-SmBld",
+    "glyphs": 7
+  },
+  {
+    "label": "menu th: zh-Hans",
+    "width": 1440,
+    "weight": 600,
+    "rendered": "PingFangSC-Semibold",
+    "glyphs": 4
+  },
+  {
+    "label": "full en primary",
+    "width": 1280,
+    "weight": 600,
+    "rendered": "IBMPlexSans-SmBld",
+    "glyphs": 4
+  },
+  {
+    "label": "internal en",
+    "width": 1280,
+    "weight": 600,
+    "rendered": "IBMPlexSans-SmBld",
+    "glyphs": 13
+  },
+  {
+    "label": "full en primary",
+    "width": 390,
+    "weight": 600,
+    "rendered": "IBMPlexSans-SmBld",
+    "glyphs": 4
+  },
+  {
+    "label": "internal en",
+    "width": 390,
+    "weight": 600,
+    "rendered": "IBMPlexSans-SmBld",
+    "glyphs": 13
+  },
+  {
+    "label": "trigger en",
+    "width": 390,
+    "weight": 600,
+    "rendered": "IBMPlexSans-SmBld",
+    "glyphs": 2
+  },
+  {
+    "label": "menu heading en",
+    "width": 390,
+    "weight": 600,
+    "rendered": "IBMPlexSans-SmBld",
+    "glyphs": 16
+  },
+  {
+    "label": "menu en: th",
+    "width": 390,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 7
+  },
+  {
+    "label": "menu en: en",
+    "width": 390,
+    "weight": 600,
+    "rendered": "IBMPlexSans-SmBld",
+    "glyphs": 7
+  },
+  {
+    "label": "menu en: zh-Hans",
+    "width": 390,
+    "weight": 600,
+    "rendered": "PingFangSC-Semibold",
+    "glyphs": 4
+  },
+  {
+    "label": "full zh primary",
+    "width": 1280,
+    "weight": 600,
+    "rendered": "PingFangSC-Semibold",
+    "glyphs": 2
+  },
+  {
+    "label": "internal zh",
+    "width": 1280,
+    "weight": 600,
+    "rendered": "PingFangSC-Semibold",
+    "glyphs": 3
+  },
+  {
+    "label": "full zh primary",
+    "width": 390,
+    "weight": 600,
+    "rendered": "PingFangSC-Semibold",
+    "glyphs": 2
+  },
+  {
+    "label": "internal zh",
+    "width": 390,
+    "weight": 600,
+    "rendered": "PingFangSC-Semibold",
+    "glyphs": 3
+  },
+  {
+    "label": "trigger zh",
+    "width": 390,
+    "weight": 600,
+    "rendered": "PingFangSC-Semibold",
+    "glyphs": 2
+  },
+  {
+    "label": "menu heading zh",
+    "width": 390,
+    "weight": 600,
+    "rendered": "PingFangSC-Semibold",
+    "glyphs": 4
+  },
+  {
+    "label": "menu zh: th",
+    "width": 390,
+    "weight": 600,
+    "rendered": "IBMPlexSansThai-SmBld",
+    "glyphs": 7
+  },
+  {
+    "label": "menu zh: en",
+    "width": 390,
+    "weight": 600,
+    "rendered": "IBMPlexSans-SmBld",
+    "glyphs": 7
+  },
+  {
+    "label": "menu zh: zh-Hans",
+    "width": 390,
+    "weight": 600,
+    "rendered": "PingFangSC-Semibold",
+    "glyphs": 4
+  },
+  {
+    "label": "protected footer",
+    "width": 390,
+    "weight": 600,
+    "rendered": "IBMPlexSans-SmBld",
+    "glyphs": 4
+  }
+]
