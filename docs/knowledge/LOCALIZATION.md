@@ -10,6 +10,12 @@ Main and KSW Production reached READY at `ad7e464028b5462868cab422e53831650ccea2
 
 ## Local evidence
 
+### Final selector appearance
+
+The [approved selector](https://github.com/kswlawclub/ksw-web/issues/3#issuecomment-7641776362) shows one local flag, the current short label and a chevron. The opened menu shows a globe, localized heading, option count and checked language. Flags are visual cues; full language names and the checked state identify choices to assistive technology. The preference action, cookies, routes and protected exceptions are unchanged.
+
+Run the existing loopback browser harness with `--selector` for this change alone. It exercises touch, keyboard, dismissal, pending protection, persistence and independent Public/Admin preferences, including authenticated navigation with synthetic data. Evidence: [desktop closed](../evidence/issue-3/selector-desktop-closed.webp), Public at [320](../evidence/issue-3/selector-public-320.webp), [390](../evidence/issue-3/selector-public-390.webp), [1440](../evidence/issue-3/selector-public-1440.webp); Admin at [320](../evidence/issue-3/selector-admin-320.webp), [390](../evidence/issue-3/selector-admin-390.webp), [1440](../evidence/issue-3/selector-admin-1440.webp). Production release evidence and Owner acceptance are tracked separately on [#3](https://github.com/kswlawclub/ksw-web/issues/3).
+
 | Surface | Supported languages | Local review |
 | --- | --- | --- |
 | Home, Team, Gallery, Partners | TH / EN / Simplified Chinese | Direct entry, header selector, navigation, gallery title retained; actual Chinese glyphs on Team |
