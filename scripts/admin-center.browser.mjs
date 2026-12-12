@@ -28,7 +28,7 @@ export async function handleFixture({req,res,u,table,leagues}) {
   return true;
 }
 
-async function actualThai(ctx,p,selector) {
+export async function actualThai(ctx,p,selector) {
   await p.locator(selector).first().waitFor();
   await p.evaluate(()=>document.fonts.ready);
   const cdp = await ctx.newCDPSession(p);
@@ -56,9 +56,9 @@ export async function checkAdminCenter({p,ctx,base,password,leagues,visit,choose
   assert.equal(await p.locator(".mc-side,footer").count(),0);await actualThai(ctx,p,"main h1");
   await p.locator("input[type=password]").fill(password);await p.locator("main form button").click();await p.waitForURL(base+"/admin");
   await actualThai(ctx,p,".mc-heading h1");await capture("desktop-dashboard");
-  assert.equal(await p.locator(".mc-module").count(),7);
+  assert.equal(await p.locator(".ov-metric").count(),4);
   await p.locator(".mc-collapse").click();assert.equal(await p.locator(".mc-rail .mc-nav a:visible").count(),8);await p.locator(".mc-collapse").click();
-  await p.locator('.mc-module[href="/admin/competitions"]').click();
+  await p.locator('.mc-side a[href="/admin/competitions"]').click();
   await p.locator(".mc-row").first().waitFor();await capture("desktop-register");
   assert.equal(await editor.isVisible(),false);
   await p.locator(".mc-primary").click();await actualThai(ctx,p,".mc-form-head h2");await actualThai(ctx,p,".mc-form-dialog label");

@@ -1,5 +1,11 @@
 # Current handoff
 
+**Next review: [#88 Club overview](ADMIN_CENTER.md#club-overview-candidate), Draft only.** Inspect the four real-data metrics, current/upcoming workspace links and 30-day website activity. Sidebar, register and legacy routes stay as released. [Isolated screenshot evidence](../evidence/issue-88/overview) is not Production UAT. #90's docs through `cf12f1c` are included; no separate docs deployment. No new release or live mutation; keep #88 open and #87 separate. The following Production checkpoint remains the deployed baseline.
+
+**Current: [Admin Management Center in Production](ADMIN_CENTER.md#production-checkpoint).** [#89 release evidence](https://github.com/kswlawclub/ksw-web/pull/89#issuecomment-7650200179): reviewed `f0ee0db` and main `70ebc98` share the same tree; canonical READY in iad1. Guest boundaries and font resource delivery passed on the live site. Next: authenticated desktop/mobile smoke with the designated browser session (including actual rendered Thai and editor cancel), then Owner UAT on open #88. No more build/deploy or live saves needed. Rollback point `29b73c1`; #86 closed as consolidated, #87 separate.
+
+### Earlier candidate checkpoints
+
 **#89 visual correction, awaiting re-review:** Sidebar, rail and drawer now use the registry colors on navy; competition and publication badges have separate labeled treatments. [Updated synthetic screenshots](../evidence/issue-88) include the English icon rail. Focused TH/EN color, contrast and containment checks passed at 320/390/1440px; no release or new #87 work.
 
 **Current: [#88 Admin Management Center](ADMIN_CENTER.md), Draft review only.** Dashboard and competition register lead the rollout. [#87 readiness evidence](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7649513859) confirms both title paths but not the two bronze fixtures. Next: review synthetic desktop/mobile evidence; no merge/deployment or competition-engine work authorized. This candidate includes the #86 documentation through `19a9841`. The performance decision below is unchanged.

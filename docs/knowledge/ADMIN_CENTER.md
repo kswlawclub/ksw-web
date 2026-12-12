@@ -1,6 +1,29 @@
 # Admin Management Center V1.0
 
-Review candidate for [#88](https://github.com/kswlawclub/ksw-web/issues/88), not a hosted release.
+Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88) via [PR #89](https://github.com/kswlawclub/ksw-web/pull/89#issuecomment-7650200179). Owner UAT is open.
+
+## Club overview candidate
+
+[Owner's UAT refinement](https://github.com/kswlawclub/ksw-web/issues/88#issuecomment-7650470108), Draft review only. The center of `/admin` no longer duplicates the Sidebar. The four non-navigation metrics are:
+
+- Active member records, including coaches once. The exact total is independent of the optional type split; the split is shown only when the first 100 projected records cover the whole active roster. Sponsors use a separate exact, active-only count without fetching rows.
+- The cashbook's recorded closing balance for the current Bangkok month, not a bank balance. The existing scalar JSON history RPC is folded by `cashStatement` and formatted by `money` on the server. An uninitialized book, an initialized zero and a failed read render differently.
+- Unique anonymous visitor IDs over the same 30-day window as Analytics. Page views, competition views and sponsor clicks reuse that read. Ordered pages project only event type and visitor ID, with a single request-time cutoff and one exact count; an incomplete read is unavailable rather than a partial total. Work scales with events in the window, not all historical events.
+- Below the metrics: up to five active/upcoming competitions by recorded start date (undated last), each linking only to its own workspace. Empty and unavailable are distinct. No event was created.
+
+Five sources start after server session authorization. The route is dynamic/no-store; independent results can stream. The browser receives totals and displayable competition information, not raw member, finance or visitor records. No new endpoint or database object.
+
+**Local evidence:** [Desktop TH](../evidence/issue-88/overview/desktop-th.webp), [mobile TH](../evidence/issue-88/overview/mobile-th.webp), [mobile EN](../evidence/issue-88/overview/mobile-en.webp). Run the loopback build described below, then `node --experimental-strip-types scripts/localization.browser.mjs --club-overview`. TH/EN at 320, 390, 768, 1280 and 1440px; actual Thai font, rail/drawer, session gate, uncached HTML/RSC privacy, reference counts, corrections, cancellation, empty/zero/failure and partial reads checked. One warm local navigation: 16 ms TTFB / 78 ms through populated content, six reads for five sources (1,003 events with a simulated 600-row response cap). Not Production timings or hosted visual acceptance.
+
+This candidate incorporates the documentation from #90 at `cf12f1c` without a separate deployment. Keep #88 open for review; #87 readiness and authenticated Production acceptance are separate.
+
+## Production checkpoint
+
+Reviewed commit `f0ee0db` and released main `70ebc98` have identical trees (`da3c464`). The canonical [Admin entry](https://ksw-web-rho.vercel.app/admin) points to the READY main deployment in iad1. The previous guarded release `29b73c1` is the rollback point; no database or data rollback is involved.
+
+- Hosted guest smoke: Home and dedicated Admin login return 200; login has no protected sidebar or public footer. The dashboard, competition register and Admin finance redirect guests to Admin login. Tactical Studio and member finance redirect guests to the member entry.
+- The hosted Admin stylesheet includes the module and status treatments. All three referenced Thai font files (400/600/700) returned WOFF2. Delivery is not proof of rendered glyphs.
+- Authenticated Production smoke **pending**: the approved browser profile was not available to browser control at this checkpoint. Resume in its session: check actual rendered Thai on headings and form controls, module accents, expanded/collapsed rail, mobile drawer, status/visibility labels, list filters, open/cancel the editor and verify logout. Do not save a real record. Local screenshots below are not hosted evidence.
 
 ## Design and boundaries
 
@@ -20,4 +43,4 @@ Fixture command: build with `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:49517` an
 
 [#87 readiness matrix](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7649513859): two independent ordinary cups support both fixed winner paths; no loser-of-semifinal dependency for the two bronze fixtures. Do not certify the full event or use an unlinked match workaround. Confirm organizer-specific rules separately. Consider a separately reviewed competition-runtime change; no such change or event creation in this candidate.
 
-Carry forward [#86 performance closeout](PERFORMANCE.md#final-region-experiment-retain-iad1) without a standalone docs deployment. Leave production in iad1. Future module-by-module register conversions and sponsor work require separate scope. No merge, preview, migration or Production release is authorized by this task.
+[#86 performance closeout](PERFORMANCE.md#final-region-experiment-retain-iad1) was incorporated into #89. Redundant PR #86 was closed without another deployment, not accepted as performance UAT. Future register conversions, bronze routing and sponsor work require separate scope.

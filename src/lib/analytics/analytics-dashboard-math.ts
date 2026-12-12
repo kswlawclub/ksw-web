@@ -24,7 +24,27 @@ export function deviceLabel(value: string | null) { return value === "mobile" ? 
 function dateKey(value: string) { const date = new Date(value); return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10); }
 function countBy<T>(rows: T[], key: (row: T) => string) { return rows.reduce((counts, row) => { const value = key(row); if (value) counts.set(value, (counts.get(value) ?? 0) + 1); return counts; }, new Map<string, number>()); }
 function topRows(counts: Map<string, number>, names: Map<string, string>, limit = 5) { return Array.from(counts.entries()).map(([id, count]) => ({ count, label: names.get(id) ?? "รายการที่ไม่พร้อมแสดง" })).sort((left, right) => right.count - left.count || left.label.localeCompare(right.label)).slice(0, limit); }
-function summary(rows: AnalyticsEventRow[]) { return { competitionViews: rows.filter((row) => row.event_type === "competition_view").length, pageViews: rows.filter((row) => row.event_type === "page_view").length, sessions: new Set(rows.map((row) => row.session_id)).size, sponsorClicks: rows.filter((row) => row.event_type === "sponsor_click").length, uniqueVisitors: new Set(rows.map((row) => row.visitor_id)).size }; }
+// Keep the same visitor set across database pages; a visitor can produce any event type.
+export function activityCounter() {
+  const visitors = new Set<string>();
+  let competitionViews = 0, pageViews = 0, sponsorClicks = 0;
+  return {
+    add(rows: readonly Pick<AnalyticsEventRow, "event_type" | "visitor_id">[]) {
+      for (const row of rows) {
+        visitors.add(row.visitor_id);
+        if (row.event_type === "competition_view") competitionViews++;
+        if (row.event_type === "page_view") pageViews++;
+        if (row.event_type === "sponsor_click") sponsorClicks++;
+      }
+    },
+    totals: () => ({ competitionViews, pageViews, sponsorClicks, uniqueVisitors: visitors.size }),
+  };
+}
+function summary(rows: AnalyticsEventRow[]) {
+  const counts = activityCounter();
+  counts.add(rows);
+  return { ...counts.totals(), sessions: new Set(rows.map(row => row.session_id)).size };
+}
 
 export function buildAnalyticsDashboard(events: AnalyticsEventRow[], rangeDays: AnalyticsRangeDays, now: Date, names = { competitions: new Map<string, string>(), sponsors: new Map<string, string>() }): Omit<AnalyticsDashboardData, "error" | "generatedAt"> {
   const bounds = analyticsRangeBounds(now, rangeDays); const current = events.filter((event) => new Date(event.occurred_at) >= bounds.currentStart && new Date(event.occurred_at) < bounds.currentEnd); const previous = events.filter((event) => new Date(event.occurred_at) >= bounds.previousStart && new Date(event.occurred_at) < bounds.currentStart); const currentSummary = summary(current); const previousSummary = summary(previous);

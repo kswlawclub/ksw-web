@@ -18,6 +18,7 @@ const freshness = process.argv.includes("--performance-freshness");
 const perf = freshness || process.argv.includes("--performance") ? await import("./performance-fixture.mjs") : null;
 
 const adminColors = process.argv.includes("--admin-colors");
+const overview = process.argv.includes("--club-overview") ? await import("./club-overview.browser.mjs") : null;
 const management = adminColors || process.argv.includes("--admin-center") ? await import("./admin-center.browser.mjs") : null;
 const fixture = "http://127.0.0.1:49517", password = randomUUID();
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: fixture, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"fixture-only",
@@ -38,6 +39,7 @@ const financeHistory=[];
 const db=createServer(async (req,res)=>{
   const u=new URL(req.url,fixture), table=u.pathname.split("/").at(-1);
   res.setHeader("Content-Type","application/json");
+  if (overview && overview.handleFixture({req,res,u,table})) return;
   if (management && await management.handleFixture({ req, res, u, table, leagues })) return;
   if (perf?.shouldFail(table)) {res.statusCode=503;return res.end(JSON.stringify({message:"Fixture unavailable"}));}
   if (perf && req.method==="POST" && table==="analytics_events") {
@@ -107,7 +109,9 @@ try{
     assert.equal(await p.getByRole("menuitemradio").count(),2);
     await p.keyboard.press("Escape");
   }
-  if (adminColors) {
+  if (overview) {
+    await overview.checkOverview({p,ctx,base,password,visit,choose,capture});
+  } else if (adminColors) {
     const { checkAdminColors } = await import("./admin-center-colors.browser.mjs");
     await checkAdminColors({p,base,password,leagues,visit,choose,capture});
   } else if (management) {
