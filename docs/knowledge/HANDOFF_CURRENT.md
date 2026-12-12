@@ -1,8 +1,6 @@
 # Current handoff
 
-[Draft PR #82](https://github.com/kswlawclub/ksw-web/pull/82) combines the completed navigation/access work with the scoped Signature typography correction. See [updated visual evidence](NAVIGATION.md); both are pending one independent review, not a Production release.
-
-**Current: [Navigation V1.0 #81](https://github.com/kswlawclub/ksw-web/issues/81), Draft review only.** The candidate changes Thai navigation and restricts Tactical Studio to verified active roster members and Admin, independently of Finance. [Focused evidence and release gates](NAVIGATION.md). Production still has the previous public Studio. No hosted migration, permission change or release is authorized. Exact candidate SHA belongs on the Draft PR.
+**Current: [Navigation V1.0 #81](https://github.com/kswlawclub/ksw-web/issues/81), accepted and closed.** PR #82 merged at `f9c53f7`, the canonical Production SHA. The additive RPC was installed and verified once (hosted ledger `20261212030934`). Guest denial, public navigation and an existing Admin session passed [Production smoke](https://github.com/kswlawclub/ksw-web/pull/82#issuecomment-7643178643). [Owner UAT passed all five checks](https://github.com/kswlawclub/ksw-web/issues/81#issuecomment-7643610778), including eligible non-Admin member access. No active implementation task remains; await the next authorized issue. Do not grant access to run UAT, replay SQL, or roll back to the previously public Studio. [Evidence and rollback limits](NAVIGATION.md).
 
 **[Localization #3 accepted and closed](https://github.com/kswlawclub/ksw-web/issues/3#issuecomment-7642275269).** The Owner accepted the selector and language work at `971be85dc4fe3289f31f72d0a77e6b281fc8c37e`. [Release and evidence](LOCALIZATION.md#production-handoff). Member Hub/profile/RSVP/benefits and #49/#51/#53/PR #50 remain deferred.
 

@@ -1,5 +1,7 @@
 # Decision log
 
+12 Dec 2026: [#82 released after the conditional Tier C gates passed](https://github.com/kswlawclub/ksw-web/pull/82#issuecomment-7643178643). Use the installed service-only tactical RPC and existing member validator; leave Finance and grants unchanged. The previous app alone is not an acceptable rollback because it reopens Studio. Prefer an approved forward fix or bounded deny first. [Owner UAT passed 5/5](https://github.com/kswlawclub/ksw-web/issues/81#issuecomment-7643610778); #81 accepted and closed.
+
 [#81 navigation type](https://github.com/kswlawclub/ksw-web/issues/81#issuecomment-7642388567): share the existing Signature font definitions across routes, but scope navigation typography to Header and Footer, including their mobile and language menus. Use real 600 for controls, 400 for supporting copy and a local CJK fallback. Verify rendered glyphs independently of which page is opened first.
 
 [#81 navigation and Tactical Studio](https://github.com/kswlawclub/ksw-web/issues/81): keep the five public destinations, keep account entry/logout at the existing footer/member route, and group internal tools by independent server permissions. A finance viewer is not necessarily a roster member. Use the existing live session validator plus an active roster binding; do not change Finance, OTP, session lifetimes or underlying public readers. [Release separately](NAVIGATION.md). [Localization #3 accepted](https://github.com/kswlawclub/ksw-web/issues/3#issuecomment-7642275269).
