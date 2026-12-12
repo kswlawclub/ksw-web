@@ -1,10 +1,18 @@
 # Admin Management Center V1.0
 
-Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88) via [PR #89](https://github.com/kswlawclub/ksw-web/pull/89#issuecomment-7650200179). Owner UAT is open.
+Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the management shell via #89 and the read-only club overview via #91. Owner UAT is open.
+
+## Overview release
+
+[Production evidence](https://github.com/kswlawclub/ksw-web/pull/91#issuecomment-7650893896). Reviewed `6caf6f1` and main `9c64ba8` have the same tree (`0fd8f7f`). One Git-integrated Production deployment; the [canonical Admin entry](https://ksw-web-rho.vercel.app/admin) resolves to READY main. Rollback point: `70ebc98`. No database, configuration or financial changes. The #90 documents are included; redundant PR #90 remains open, with no separate deployment.
+
+- Hosted guest HTML and RSC: 307 to the dedicated login, no overview payload. The empty redirects require revalidation (max-age zero); only the 200 login response was confirmed private/no-store. The overview stylesheet and all three Thai WOFF2 files (400/600/700) were delivered.
+- **Not yet verified on authenticated Production:** rendered metrics versus the source screens, response cache headers, actual Thai glyphs, wide desktop/sidebar and narrow mobile/drawer. Browser control did not expose the designated profile. Do not substitute local screenshots or publish live amounts, identifiers or authenticated screenshots.
+- Resume read-only from the canonical dashboard in the designated profile. Compare active members, the recorded closing balance for the Bangkok month, and active sponsors. Reconcile visitors and activity only if the detailed Analytics read is complete: that older screen uses one unpaginated query covering both periods and can undercount at the row cap. Do not change the overview to match a truncated result. Keep #88 open for Owner UAT. #87 is separate.
 
 ## Club overview candidate
 
-[Owner's UAT refinement](https://github.com/kswlawclub/ksw-web/issues/88#issuecomment-7650470108), Draft review only. The center of `/admin` no longer duplicates the Sidebar. The four non-navigation metrics are:
+[Owner's UAT refinement](https://github.com/kswlawclub/ksw-web/issues/88#issuecomment-7650470108), reviewed in #91. The center of `/admin` no longer duplicates the Sidebar. The four non-navigation metrics are:
 
 - Active member records, including coaches once. The exact total is independent of the optional type split; the split is shown only when the first 100 projected records cover the whole active roster. Sponsors use a separate exact, active-only count without fetching rows.
 - The cashbook's recorded closing balance for the current Bangkok month, not a bank balance. The existing scalar JSON history RPC is folded by `cashStatement` and formatted by `money` on the server. An uninitialized book, an initialized zero and a failed read render differently.

@@ -1,5 +1,7 @@
 # Decision log
 
+12 Dec 2026: [Owner authorized #91](https://github.com/kswlawclub/ksw-web/pull/91#issuecomment-7650818160), Tier B. Release only `6caf6f1` (same tree as main `9c64ba8`), one Production build. Keep `70ebc98` for rollback; [record observed hosted results separately from authenticated smoke and final UAT](https://github.com/kswlawclub/ksw-web/pull/91#issuecomment-7650893896). Compare Analytics only when its older detailed read is complete. #90 documentation incorporated, no separate deployment; #88 stays open and #87 is independent.
+
 12 Dec 2026: [#88 Owner UAT refinement](https://github.com/kswlawclub/ksw-web/issues/88#issuecomment-7650470108). Keep global navigation in the Sidebar, replace duplicate center links with a protected, read-only club overview. Use the existing Bangkok-month cashbook and 30-day Analytics contracts, never a fabricated zero or raw private payload. [Candidate and local evidence](ADMIN_CENTER.md#club-overview-candidate). Consolidate #90 documentation in this Draft; no merge, deployment, #87 expansion or hosted UAT claim.
 
 12 Dec 2026: [Owner-authorized #89 release](https://github.com/kswlawclub/ksw-web/pull/89#issuecomment-7650126780). Release only the approved tree (`f0ee0db` → main `70ebc98`) via the existing Production integration. Preserve `29b73c1` for rollback. [Hosted evidence](https://github.com/kswlawclub/ksw-web/pull/89#issuecomment-7650200179) distinguishes guest and asset checks from the pending authenticated visual smoke; #88 stays open for UAT. Close duplicate docs PR #86 without deploying it.
