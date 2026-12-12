@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { analyticsRangeBounds, buildAnalyticsDashboard, deviceLabel, parseAnalyticsRange, percentageChange, trafficSource, type AnalyticsEventRow } from "./analytics-dashboard-math.ts";
+import { activityCounter, analyticsRangeBounds, buildAnalyticsDashboard, deviceLabel, parseAnalyticsRange, percentageChange, trafficSource, type AnalyticsEventRow } from "./analytics-dashboard-math.ts";
 
 const event = (overrides: Partial<AnalyticsEventRow>): AnalyticsEventRow => ({ competition_id: null, device_category: "desktop", event_type: "page_view", occurred_at: "2026-08-03T10:00:00.000Z", page_path: "/", referrer: null, session_id: "session-1", sponsor_id: null, visitor_id: "visitor-1", ...overrides });
 
@@ -35,4 +35,15 @@ test("returns empty lists and zero metrics for an empty dataset", () => {
   assert.equal(dashboard.metrics.pageViews.value, 0);
   assert.deepEqual(dashboard.topPages, []);
   assert.equal(dashboard.trend.length, 7);
+});
+
+test("paged overview counts match Analytics across event types and repeated visitor IDs", () => {
+  const rows = [event({}), event({event_type:"competition_view"}), event({event_type:"sponsor_click"}),
+    event({event_type:"other", visitor_id:"visitor-2"})];
+  const stats = activityCounter();
+  stats.add(rows.slice(0, 2)); stats.add(rows.slice(2));
+  const totals = stats.totals();
+  assert.deepEqual(totals, {pageViews:1, competitionViews:1, sponsorClicks:1, uniqueVisitors:2});
+  const reference = buildAnalyticsDashboard(rows, 30, new Date("2026-08-03T12:00:00Z")).metrics;
+  for (const key of Object.keys(totals) as (keyof typeof totals)[]) assert.equal(totals[key], reference[key].value);
 });
