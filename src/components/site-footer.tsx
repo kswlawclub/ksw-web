@@ -4,13 +4,7 @@ import { useCopy } from "@/i18n/shell-client";
 import { FacebookIcon } from "@/components/facebook-icon";
 import { FooterMemberLink } from "@/components/footer-member-link";
 
-const footerLinks = [
-  ["Home", "/"],
-  ["Team", "/team"],
-  ["Gallery", "/gallery"],
-  ["Partners", "/partners"],
-  ["KSW Chronicle", "/competitions"],
-];
+import { publicNavigation } from "@/lib/member-navigation";
 const facebookUrl = "https://web.facebook.com/KlongSamWaLawyers";
 
 export function SiteFooter() {
@@ -39,7 +33,7 @@ export function SiteFooter() {
           </div>
         </div>
         <nav className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          {footerLinks.map(([label, href]) => (
+          {publicNavigation.map(([label, href]) => (
             <Link
               className="text-sm font-bold text-slate-300 transition-colors hover:text-[#f4d58a]"
               href={href}

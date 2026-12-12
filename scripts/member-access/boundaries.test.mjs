@@ -24,13 +24,14 @@ test("only a fresh verified provider response and a live database deadline can i
 });
 
 test("desktop/mobile menu model separates sign-in, member, Finance and Admin",()=>{
-  const nav=(admin,member,finance,enabled=true)=>memberNavigation({admin,member,finance,enabled});
-  const club=["Club Finance","/club-finance"], admin=["Admin","/admin"], hub=["Member Hub","/member"];
+  const nav=(admin,member,finance,enabled=true,tactical=false)=>memberNavigation({admin,member,finance,enabled,tactical});
+  const club=["Club Finance","/club-finance"], admin=["Admin","/admin"], studio=["Tactics Board","/lineup-builder"];
   for(const [flags,header,footerLabel] of [
-    [[false,false,false,false],[],null], [[true,false,true,false],[club,admin],null],
+    [[false,false,false,false],[],null], [[true,false,true,false],[studio,club,admin],null],
     [[false,false,false],[],"Member Access"], [[false,false,true],[],"Member Access"],
-    [[false,true,false],[hub],"My Account"], [[false,true,true],[club,hub],"My Account"],
-    [[true,false,true],[club,admin],"Member Access"], [[true,true,true],[club,admin,hub],"My Account"],
+    [[false,true,false],[],"My Account"], [[false,true,true],[club],"My Account"],
+    [[false,true,false,true,true],[studio],"My Account"], [[false,true,true,true,true],[studio,club],"My Account"],
+    [[true,false,true],[studio,club,admin],"Member Access"], [[true,true,true],[studio,club,admin],"My Account"],
   ]) assert.deepEqual(nav(...flags),{header,footerLabel});
 });
 

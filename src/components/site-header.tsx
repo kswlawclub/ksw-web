@@ -4,27 +4,28 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { FacebookIcon } from "@/components/facebook-icon";
+import { publicNavigation } from "@/lib/member-navigation";
 import { useMemberNavigation } from "@/components/member-navigation-provider";
 import { LanguageSelector } from "@/i18n/document";
 import { useCopy } from "@/i18n/shell-client";
 
-const navItems = [
-  ["Home", "/"],
-  ["Team", "/team"],
-  ["Gallery", "/gallery"],
-  ["Partners", "/partners"],
-  ["Tactics Board", "/lineup-builder"],
-  ["KSW Chronicle", "/competitions"],
-];
 const facebookUrl = "https://web.facebook.com/KlongSamWaLawyers";
 
 export function SiteHeader() {
   const copy = useCopy();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const visibleNavItems = [...navItems, ...useMemberNavigation().header];
+  const internal = useMemberNavigation().header;
 
   const isActive = (href: string) => pathname === href || (href !== "/" && pathname.startsWith(href));
+  function links(items: ReadonlyArray<readonly [string, string]>, restricted = false) {
+    return items.map(([label, href]) => <Link key={href} href={href}
+      aria-current={isActive(href) ? "page" : undefined} prefetch={restricted ? false : undefined}
+      onClick={() => setOpen(false)}
+      className={`whitespace-nowrap rounded-md px-3 py-3 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-[#f4d58a] xl:px-2 xl:py-2 ${isActive(href) ? "bg-[#d8ad45]/15 text-[#f4d58a]" : "text-slate-200 hover:bg-white/10 hover:text-white"}`}>
+      {copy(label)}
+    </Link>);
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#d8ad45]/20 bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.16),transparent_34%),linear-gradient(135deg,#061426,#091f39)] text-white shadow-lg shadow-black/20">
@@ -36,21 +37,9 @@ export function SiteHeader() {
           <span className="text-sm font-black tracking-wide text-[#f4d58a]">KSW L.C.</span>
         </Link>
 
-        <nav className="hidden items-center gap-1 xl:flex">
-          {visibleNavItems.map(([label, href]) => (
-            <Link
-              className={`rounded-md px-3 py-2 text-sm font-bold transition-colors ${
-                isActive(href)
-                  ? "bg-[#d8ad45]/15 text-[#f4d58a]"
-                  : "text-slate-200 hover:bg-white/10 hover:text-white"
-              }`}
-              href={href}
-              prefetch={["/club-finance","/member","/admin"].includes(href) ? false : undefined}
-              key={href}
-            >
-              {copy(label)}
-            </Link>
-          ))}
+        <nav className="ml-auto hidden items-center gap-1 xl:flex">
+          {links(publicNavigation)}
+          {internal.length > 0 && <div className="ml-2 flex items-center gap-1 border-l border-[#d8ad45]/40 pl-2">{links(internal, true)}</div>}
         </nav>
 
         <div className="flex shrink-0 items-center gap-2"><LanguageSelector />
@@ -72,21 +61,8 @@ export function SiteHeader() {
       {open ? (
         <nav className="border-t border-[#d8ad45]/15 px-4 pb-4 xl:hidden">
           <div className="mx-auto grid w-full max-w-7xl gap-2 pt-3">
-            {visibleNavItems.map(([label, href]) => (
-              <Link
-                className={`rounded-md px-3 py-3 text-sm font-bold transition-colors ${
-                  isActive(href)
-                    ? "bg-[#d8ad45]/15 text-[#f4d58a]"
-                    : "text-slate-200 hover:bg-white/10 hover:text-white"
-                }`}
-                href={href}
-                prefetch={["/club-finance","/member","/admin"].includes(href) ? false : undefined}
-                key={href}
-                onClick={() => setOpen(false)}
-              >
-                {copy(label)}
-              </Link>
-            ))}
+            {links(publicNavigation)}
+            {internal.length > 0 && <div className="grid gap-2 border-t border-[#d8ad45]/35 pt-2">{links(internal, true)}</div>}
             <a
               className="mt-2 inline-flex items-center gap-2 rounded-md border border-[#d8ad45]/25 px-3 py-3 text-sm font-black text-[#f4d58a] transition-colors hover:bg-white/10 hover:text-white"
               href={facebookUrl}

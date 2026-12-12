@@ -1,6 +1,6 @@
 # KSW Localization V1.0
 
-[Issue #3](https://github.com/kswlawclub/ksw-web/issues/3) shipped via [PR #79](https://github.com/kswlawclub/ksw-web/pull/79). Owner acceptance is pending.
+[Issue #3](https://github.com/kswlawclub/ksw-web/issues/3) shipped via [PR #79](https://github.com/kswlawclub/ksw-web/pull/79) and the selector follow-up in [PR #80](https://github.com/kswlawclub/ksw-web/pull/80). The [Owner accepted the release](https://github.com/kswlawclub/ksw-web/issues/3#issuecomment-7642275269) at `971be85`; the issue is closed.
 
 ## Production handoff
 

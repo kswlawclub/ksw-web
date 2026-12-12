@@ -14,6 +14,8 @@ import {encodeReply} from "next/dist/compiled/react-server-dom-turbopack/client.
 test("real GoTrue OTP, private registry and built Next forms / Finance access",async()=>{
   const otpBrowserOnly=process.env.KSW_MEMBER_OTP_BROWSER_ONLY==="1";
   const replaceOnly=process.env.KSW_MEMBER_REPLACEMENT_ONLY==="1";
+  const navigationOnly=process.env.KSW_NAVIGATION_ONLY==="1";
+  if(navigationOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)));
   if(replaceOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)),
     "replacement test requires isolated loopback build");
   if(otpBrowserOnly){
@@ -38,9 +40,18 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
   }
   let app,server,base;
   const nativeFetch=globalThis.fetch;
+  let tacticalReads=0;
   globalThis.fetch=(input,init)=>{
-    const origin=new URL(input instanceof Request?input.url:input).origin;
+    const {origin,pathname}=new URL(input instanceof Request?input.url:input);
     assert.ok(origin===fixture || origin===base,"non-fixture HTTP blocked");
+    if(navigationOnly && origin===fixture && /^\/rest\/v1\/(club_members|teams|club_member_football_ratings)$/.test(pathname)){
+      const headers=new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+      if(headers.get("authorization")==="Bearer fixture-only"){
+        tacticalReads++;
+        headers.set("authorization","Bearer "+token("anon"));
+        return nativeFetch(input,{...init,headers});
+      }
+    }
     return nativeFetch(input,init);
   };
   const member=randomUUID(), email="member@example.invalid", viewer="guest@example.invalid";
@@ -72,7 +83,8 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     }
     sql(migration);
     sql(readFileSync("supabase/migrations/20261207124424_member_used_email_replacement.sql","utf8"));
-    if(!replaceOnly && !otpBrowserOnly && process.env.KSW_MEMBER_BROWSER_ONLY!=="1" && process.env.KSW_MEMBER_UPGRADE_ONLY!=="1")
+    sql(readFileSync("supabase/migrations/20261212000100_tactical_studio_access.sql","utf8"));
+    if(!navigationOnly && !replaceOnly && !otpBrowserOnly && process.env.KSW_MEMBER_BROWSER_ONLY!=="1" && process.env.KSW_MEMBER_UPGRADE_ONLY!=="1")
       sql(readFileSync("scripts/member-access/enrollment-revision.test.sql","utf8"));
     sql(`insert into public.club_members values('${member}','Synthetic member',true,now());
     create table history_calls(t int);
@@ -203,8 +215,13 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
       return pair;
     };
     const a=await authLogin(email), b=await authLogin(viewer);
-    assert.deepEqual(await nav(a),{authenticated:false,member:true,finance:true,memberAccessEnabled:true});
-    assert.deepEqual(await nav(b),{authenticated:false,member:true,finance:false,memberAccessEnabled:true});
+    assert.deepEqual(await nav(a),{authenticated:false,member:true,finance:true,tactical:true,memberAccessEnabled:true});
+    assert.deepEqual(await nav(b),{authenticated:false,member:true,finance:false,tactical:false,memberAccessEnabled:true});
+    if(navigationOnly){
+      const {verifyNavigation}=await import("./navigation-fixture.mjs");
+      await verifyNavigation({sql,get,nav,submit,authLogin,base,member,email,viewer,admin,a,b,reads:()=>tacticalReads});
+      return;
+    }
     const deny=async(cookie)=>{
       const before=sql("select count(*) from history_calls");
       for(const headers of [{},{RSC:"1","Next-Router-Prefetch":"1"}]){
@@ -253,7 +270,7 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
       assert.equal(sql(`select club_access_start_persistent('${oldUid}','${email}','${oldSession}',repeat('a',64)) is null`),"t");
       assert.equal(sql(`select club_access_attempt('${email}','send')`),"f");
       const signedIn=await authLogin(next);
-      assert.deepEqual(await nav(signedIn),{authenticated:false,member:true,finance:false,memberAccessEnabled:true});
+      assert.deepEqual(await nav(signedIn),{authenticated:false,member:true,finance:false,tactical:true,memberAccessEnabled:true});
       await deny(signedIn);
       assert.equal(location(await get(manage,signedIn)).pathname,"/admin/login");
       assert.equal((await manageAccess({...reservation(next),email,level:"finance",verified:"on"})).ok,false);
@@ -293,7 +310,7 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
       const beforeFinance=await safeStatement(finalSession), finance="finance-replacement@example.invalid";
       assert.equal((await manageAccess({...reservation(final),email:finance,level:"finance",verified:"on"})).ok,true);
       const financeSession=await authLogin(finance);
-      assert.deepEqual(await nav(financeSession),{authenticated:false,member:true,finance:true,memberAccessEnabled:true});
+      assert.deepEqual(await nav(financeSession),{authenticated:false,member:true,finance:true,tactical:true,memberAccessEnabled:true});
       assert.deepEqual(await safeStatement(financeSession),beforeFinance);
       assert.equal(sql(`select member_id from club_access_grants where email='${finance}'`),member);
       for(const path of [manage,"/admin/finance"]) assert.equal(location(await get(path,financeSession)).pathname,"/admin/login");
