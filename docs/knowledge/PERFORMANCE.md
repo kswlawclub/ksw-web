@@ -1,5 +1,7 @@
 # Navigation performance (#84)
 
+**Owner decision:** [Stop further performance work for now](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-7648847817); retain `29b73c1` on iad1. No formal Owner UAT pass claimed, and no site-wide speedup claim. No further experiments.
+
 **Status: released; Owner UAT pending.** Hosted evidence below is separate from the historical isolated mobile-build comparison.
 
 ## Final region experiment: retain iad1
