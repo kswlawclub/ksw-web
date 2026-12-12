@@ -1,5 +1,7 @@
 # Decision log
 
+12 Dec 2026: [Owner-authorized #89 release](https://github.com/kswlawclub/ksw-web/pull/89#issuecomment-7650126780). Release only the approved tree (`f0ee0db` → main `70ebc98`) via the existing Production integration. Preserve `29b73c1` for rollback. [Hosted evidence](https://github.com/kswlawclub/ksw-web/pull/89#issuecomment-7650200179) distinguishes guest and asset checks from the pending authenticated visual smoke; #88 stays open for UAT. Close duplicate docs PR #86 without deploying it.
+
 12 Dec 2026: [PR #89 visual review](https://github.com/kswlawclub/ksw-web/pull/89#issuecomment-7649785291). Tint existing registry accents for sidebar icons on navy, not the neutral menu text. Use separate labeled season and publication badges; retain the existing status predicates. Verify just this presentation with the loopback harness in `--admin-colors` mode; retain the accepted #88 workflow evidence.
 
 12 Dec 2026: [#88](https://github.com/kswlawclub/ksw-web/issues/88) authorizes an Admin-only shell and register-first rollout. Keep the existing session and locale authorities, centralize module navigation and accents, preserve all competition actions. [Evidence and boundaries](ADMIN_CENTER.md). Keep #87 bronze routing separate; consolidate #86 documentation without standalone deployment. Draft review, not release approval.
