@@ -22,7 +22,7 @@ export function SignatureOpening({ hero }: { hero?: HomeGalleryPhoto }) {
         {hero && <img className={styles.cover} src={hero.fullSrc} alt={hero.title} fetchPriority="high" />}
         <div className={`${styles.wrap} ${styles.heroInner}`}>
           <div className={styles.signature}>
-            <img src="/team-logos/ksw-lc.png" alt={tr("ตราสโมสร KSW L.C.")} width={88} height={88} />
+            <img src="/team-logos/ksw-lc.webp" alt={tr("ตราสโมสร KSW L.C.")} width={88} height={88} />
             <div className={styles.signatureCopy}>
               <p className={styles.identity} lang="en">KSW L.C. <span>KHLONG SAM WA</span></p>
               <h1 id="signature-title" tabIndex={-1}>{tr("ชมรมทนายความคลองสามวา")}</h1>

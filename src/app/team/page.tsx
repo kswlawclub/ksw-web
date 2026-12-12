@@ -9,7 +9,8 @@ import { groupPublicTeamMembers, shuffleTeamMembers, type PublicTeamMember, type
 import { getSupabase } from "@/lib/supabase";
 import { PublicMemberRating } from "@/components/public-member-rating";
 import styles from "@/components/public-signature.module.css";
-import { footballRatingColumns, mapFootballRatings, type MemberFootballRating } from "@/lib/member-football-rating";
+import { readRosterWithRatings } from "@/lib/public-member-football-ratings";
+import type { MemberFootballRating } from "@/lib/member-football-rating";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -33,7 +34,8 @@ function MemberGrid({ profiles, ratings, showRole = false }: {
                   alt={displayName}
                   className="block h-full w-full object-cover"
                   height={130}
-                  loading={isStaticPortrait ? "eager" : "lazy"}
+                  decoding="async"
+                  loading="lazy"
                   src={member.photo_url}
                   style={{
                     objectPosition: isStaticPortrait ? "center 30%" : "center center",
@@ -84,33 +86,22 @@ function MembershipSection({ title, count, profiles, ratings, emptyState, muted 
 async function getClubMembers() {
   const supabase = getSupabase();
 
-  if (!supabase) {
-    return [];
-  }
-
-  const result = await supabase
-    .from("club_members")
-    .select("id, nickname, photo_url, membership_type, club_role, is_active")
-    .eq("is_active", true)
-    .order("created_at", { ascending: false });
-
-  if (result.error) {
-    console.error("public club members query failed", result.error.message);
-    return [];
-  }
-
-  return (result.data ?? []) as PublicTeamMember[];
+  if (!supabase) return { members: [], ratings: {} };
+  return readRosterWithRatings<PublicTeamMember>(supabase,
+    "id, nickname, photo_url, membership_type, club_role, is_active",
+    columns => supabase.from("club_members").select(columns).eq("is_active", true).order("created_at", { ascending: false }),
+    member => member.is_active,
+  );
 }
 
 export default async function TeamPage() {
   const tr = await getCopy();
-  const [clubMembers, cover] = await Promise.all([getClubMembers(), getTeamPortrait()]);
+  const [{ members: clubMembers, ratings }, cover] = await Promise.all([getClubMembers(), getTeamPortrait()]);
   const groups = groupPublicTeamMembers(clubMembers);
   const counts = getCurrentMemberCounts(clubMembers);
   const members = shuffleTeamMembers(groups.ordinary);
   const extraordinaryMembers = shuffleTeamMembers(groups.extraordinary);
-  const memberIds = [...groups.ordinary, ...groups.extraordinary, ...groups.coaching].map((member) => member.id);
-  const ratings = await getPublicRatings(memberIds);
+
 
   return (
     <main className={`${styles.rosterPage} min-h-screen overflow-x-hidden bg-[#061426] text-slate-100`}>
@@ -209,24 +200,6 @@ export default async function TeamPage() {
   );
 }
 
-async function getPublicRatings(memberIds: string[]): Promise<Record<string, MemberFootballRating>> {
-  if (!memberIds.length) return {};
-  const supabase = getSupabase();
-  if (!supabase) return {};
-  try {
-    const ratings: Record<string, MemberFootballRating> = {};
-    for (let index = 0; index < memberIds.length; index += 200) {
-      const batch = memberIds.slice(index, index + 200);
-      const result = await supabase.from("club_member_football_ratings").select(footballRatingColumns).in("member_id", batch);
-      if (result.error) { console.error("public football ratings query failed"); return {}; }
-      Object.assign(ratings, mapFootballRatings(result.data ?? [], batch));
-    }
-    return ratings;
-  } catch {
-    console.error("public football ratings unavailable");
-    return {};
-  }
-}
 export async function generateMetadata() {
   const tr = await getCopy();
   return { title: tr("สมาชิกชมรม KSW") + " | KSW L.C.", description: tr("ทนายความคลองสามวา เพื่อนร่วมทีมทั้งในและนอกสนาม") };

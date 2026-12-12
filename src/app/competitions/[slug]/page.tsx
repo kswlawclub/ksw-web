@@ -1,5 +1,6 @@
 import { getCopy } from "@/i18n/public-server";
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { AnalyticsPageView } from "@/components/analytics-page-view";
 import { CompetitionDetailPage } from "@/components/competition-detail-page";
@@ -18,10 +19,13 @@ type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
+// React deduplicates metadata and page reads only within this server render.
+const getPublishedCompetition = cache((slug: string) => loadCompetitionBySlug(slug));
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const tr = await getCopy();
   const { slug } = await params;
-  const competition = await loadCompetitionBySlug(slug);
+  const competition = await getPublishedCompetition(slug);
 
   if (!competition) {
     return {
@@ -41,7 +45,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function CompetitionPage({ params }: PageProps) {
   const { slug } = await params;
-  const competition = await loadCompetitionBySlug(slug);
+  const competition = await getPublishedCompetition(slug);
 
   if (!competition) {
     notFound();

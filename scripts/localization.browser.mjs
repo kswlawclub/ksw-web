@@ -14,6 +14,8 @@ import { checkSelector } from "./localization-selector-fixture.mjs";
 const review = process.argv.includes("--review");
 const selectorOnly = process.argv.includes("--selector");
 const typographyOnly = process.argv.includes("--navigation-type");
+const freshness = process.argv.includes("--performance-freshness");
+const perf = freshness || process.argv.includes("--performance") ? await import("./performance-fixture.mjs") : null;
 
 const fixture = "http://127.0.0.1:49517", password = randomUUID();
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: fixture, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"fixture-only",
@@ -31,9 +33,14 @@ const leagues = types.map((type,i) => ({
 leagues.push(...["council","standard","completed"].map((variant,i)=>({...leagues[1],id:"00000000-0000-4000-8000-00000000001"+i,slug:"fixture-"+variant,name:"Fixture "+variant, season_status:variant==="completed"?"completed":"active"})));
 const photo = { id:randomUUID(), title:"Home", image_url:"/team-logos/ksw-lc.png", category:"training", is_active:true, is_featured:true, sort_order:1 };
 const financeHistory=[];
-const db=createServer((req,res)=>{
+const db=createServer(async (req,res)=>{
   const u=new URL(req.url,fixture), table=u.pathname.split("/").at(-1);
   res.setHeader("Content-Type","application/json");
+  if (perf?.shouldFail(table)) {res.statusCode=503;return res.end(JSON.stringify({message:"Fixture unavailable"}));}
+  if (perf && req.method==="POST" && table==="analytics_events") {
+    let body="";for await (const chunk of req) body+=chunk;
+    perf.noteEvent(JSON.parse(body));res.statusCode=201;return res.end();
+  }
   if(!["GET","HEAD"].includes(req.method) && !["club_cashbook_history","club_access_admin_list"].includes(table)) {res.statusCode=405;return res.end("[]");}
   let rows=[];
   if(table==="gallery_items")rows=[photo];
@@ -49,6 +56,7 @@ const db=createServer((req,res)=>{
     rows=leagues.filter(r=>["id","slug","name","season","competition_type"].every(k=>!u.searchParams.has(k)||u.searchParams.get(k)==="eq."+r[k]));
   }
   if (review) rows = knockoutFixture(table, u, leagues[5].id) ?? rows;
+  if (perf) rows = await perf.projectRows(table, u, leagues, rows);
   res.end(JSON.stringify(req.headers.accept?.includes("vnd.pgrst.object") ? rows[0]??null : rows));
 });
 let app,server,browser;
@@ -96,7 +104,10 @@ try{
     assert.equal(await p.getByRole("menuitemradio").count(),2);
     await p.keyboard.press("Escape");
   }
-  if (typographyOnly) {
+  if (perf) {
+    if (freshness) await perf.verifyFreshness({ browser, base });
+    else await perf.measureRoutes({ browser, base, password });
+  } else if (typographyOnly) {
     const { checkNavigationType } = await import("./navigation-typography.mjs");
     await checkNavigationType({p,ctx,visit,choose,password,base});
   } else if (selectorOnly) {

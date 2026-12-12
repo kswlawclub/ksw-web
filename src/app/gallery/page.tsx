@@ -74,7 +74,10 @@ export default async function GalleryPage() {
           </div>
           {moment && <figure className={header.moment}>
             <div className={header.frame}>
-              <Image alt="" fill unoptimized loading="lazy" src={moment.fullSrc || moment.src} />
+              <picture>
+                <source media="(max-resolution: 1dppx)" srcSet={moment.src} />
+                <Image alt="" fill unoptimized loading="lazy" src={moment.fullSrc || moment.src} />
+              </picture>
             </div>
             <figcaption className={header.caption}><span>{tr("Featured Moment")}</span>{moment.title}</figcaption>
           </figure>}

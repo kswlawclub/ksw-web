@@ -1,7 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
-      "codex/navigation-v1": false
+      "codex/navigation-v1": false,
+      "codex/performance-v1": false
     }
   }
 }

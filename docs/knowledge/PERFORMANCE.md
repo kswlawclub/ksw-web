@@ -1,0 +1,80 @@
+# Navigation performance: review candidate (#84)
+
+**Decision: Draft only.** Measured the deployed baseline before changing application code. The comparison below is between two local production builds, not a claim about a released improvement. No new cache, dependency, hosted service, region change, schema or permission. [Issue #84](https://github.com/kswlawclub/ksw-web/issues/84).
+
+## Production baseline
+
+Canonical HTTPS deployment READY at `824988e4b15550b75d227b9731de0da7c682c600` (documentation over accepted app `f9c53f7`). Deployment reports `iad1`; the database reports `ap-southeast-2`. Serial data trips cost time across these regions; distance alone does not establish the duration of an individual hosted query.
+
+Median [min–max]. Three sequential anonymous GET pairs per public route, no cookies or redirects; fresh connection vs verified reused socket. One document only, not an asset waterfall, cold browser or forced server cold start. Separately, actual link navigation in the existing authorized desktop browser, to a changed URL and its rendered heading (3 valid samples, 4 for Chronicle); includes browser-control/observation overhead. No new Production logins. No protected response bodies exported. The public detail was a completed small tournament. Production browser LCP, private HTTP TTFB and server query traces were **not** captured. Do not subtract local results from these timings.
+
+| Route | Fresh HTTPS TTFB (ms) | Reused HTTPS TTFB (ms) | Compressed HTML (KiB) | Desktop link to content (ms) |
+| :--- | :--- | :--- | :--- | :--- |
+| Home | 1249 [1135–2154] | 1005 [987–1013] | 7 [7–7] | 1134 [1113–1459] |
+| Team | 1387 [1218–1402] | 1171 [848–1944] | 11 [11–11] | 1901 [1653–1940] |
+| Gallery | 700 [652–926] | 567 [539–1223] | 6 [6–6] | 1378 [1166–1466] |
+| Partners | 812 [732–1173] | 545 [543–785] | 8 [8–8] | 1204 [1113–1591] |
+| Chronicle | 2268 [2262–2825] | 1711 [1697–2438] | 6 [6–6] | 2376 [1991–3282] |
+| Competition detail | 1652 [1632–1685] | 1520 [1455–1535] | 10 [10–10] | 1753 [1721–2672] |
+| Tactical Studio | Not collected | Not collected | Not collected | 1575 [1083–2654] |
+| Club Finance | Not collected | Not collected | Not collected | 1071 [766–1451] |
+| Admin dashboard | Not collected | Not collected | Not collected | 1196 [1154–1305] |
+
+## Like-for-like mobile comparison
+
+Node 22.20, Next 16.2.7 production builds; same machine/Chrome, 390×844, 2×, no CPU throttling, 40 ms emulated browser latency, 8/3 Mbps down/up. Separate loopback database fixture, fixed 180 ms per read; **not** a measurement of actual Supabase SQL execution. Three cycles per build. 32 synthetic active members, 24 photos, 7 competitions with teams/results, a sponsor, a synthetic posted opening and receipt; protected routes use the same synthetic Admin session. Team cover intentionally absent without the exact selected record; cannot infer the real team-photo LCP. No empty shell or loading spinner counted as a successful destination.
+
+Fresh browser context for cold direct entry, same-context reload for warm, then full navigation to a source page and a genuine Next Link click; assets warm, router reset at source. Click ends on new destination heading and route-specific content in the DOM plus a frame, not full image decode or user-interaction readiness. LCP is the browser's latest observation after load, fonts, decoding visible images and a 200 ms paint window, not field Core Web Vitals. Transferred bytes/count come from navigation and resource timing entries at that cutoff; counts may include browser-cache hits and background requests. Data span is first to last completed fixture read observed in the sample, not the sum of parallel queries. No protected-cache or prefetch shortcuts. All tables show baseline → candidate, median [min–max]. Negative percent is faster.
+
+| Route | Click to content (ms) | Change | Cold LCP (ms) | Warm LCP (ms) |
+| :--- | :--- | :--- | :--- | :--- |
+| Home | 218 [214–222] → 223 [212–224] | 2.3% | 840 [812–844] → 816 [808–820] | 284 [272–288] → 268 [268–280] |
+| Team | 412 [411–415] → 226 [217–227] | -45.1% | 920 [920–936] → 532 [520–536] | 444 [436–448] → 268 [268–268] |
+| Gallery | 211 [209–222] → 216 [212–224] | 2.4% | 920 [904–928] → 868 [868–880] | 264 [252–284] → 280 [268–284] |
+| Partners | 215 [209–218] → 214 [211–219] | -0.5% | 736 [728–740] → 516 [504–520] | 256 [252–260] → 268 [264–276] |
+| Chronicle | 1882 [1880–1898] → 791 [779–794] | -58.0% | 2408 [2404–2412] → 1088 [1072–1092] | 1916 [1916–1932] → 820 [820–828] |
+| Competition detail | 779 [761–796] → 412 [411–413] | -47.1% | 1336 [1336–1340] → 768 [764–776] | 812 [812–816] → 444 [444–448] |
+| Tactical Studio | 408 [403–410] → 213 [211–218] | -47.8% | 888 [884–1076] → 512 [508–532] | 452 [444–472] → 276 [260–288] |
+| Club Finance | 217 [211–223] → 229 [210–229] | 5.5% | 732 [728–736] → 552 [548–552] | 264 [260–280] → 268 [260–268] |
+| Admin dashboard | 79 [76–81] → 84 [74–111] | 6.3% | 532 [524–536] → 404 [396–416] | 112 [108–140] → 120 [112–164] |
+
+| Route | Cold TTFB (ms) | Warm TTFB (ms) | Click data calls | Click data span (ms) |
+| :--- | :--- | :--- | :--- | :--- |
+| Home | 189 [187–206] → 190 [189–203] | 196 [194–197] → 195 [194–198] | 2 [2–2] → 2 [2–2] | 181 [181–182] → 182 [181–183] |
+| Team | 374 [373–395] → 192 [190–199] | 375 [371–378] → 195 [194–201] | 3 [3–3] → 2 [2–2] | 363 [363–364] → 180 [180–181] |
+| Gallery | 189 [188–193] → 189 [189–191] | 196 [192–197] → 196 [194–198] | 1 [1–1] → 1 [1–1] | 181 [180–182] → 182 [181–182] |
+| Partners | 189 [186–189] → 190 [188–190] | 189 [188–191] → 195 [194–195] | 1 [1–1] → 1 [1–1] | 181 [181–181] → 181 [180–182] |
+| Chronicle | 1857 [1854–1864] → 756 [753–768] | 1857 [1847–1861] → 755 [752–756] | 22 [22–22] → 15 [15–15] | 1841 [1834–1842] → 737 [733–741] |
+| Competition detail | 744 [742–755] → 380 [376–396] | 744 [742–745] → 379 [377–382] | 8 [8–8] → 6 [6–6] | 731 [726–733] → 364 [363–366] |
+| Tactical Studio | 378 [375–386] → 191 [191–199] | 379 [374–380] → 194 [191–194] | 3 [3–3] → 2 [2–2] | 362 [361–363] → 181 [181–182] |
+| Club Finance | 193 [189–199] → 195 [188–199] | 190 [188–195] → 194 [190–203] | 1 [1–1] → 1 [1–1] | 181 [180–182] → 181 [180–182] |
+| Admin dashboard | 41 [41–41] → 41 [41–41] | 41 [41–42] → 41 [41–41] | 0 [0–0] → 0 [0–0] | 0 [0–0] → 0 [0–0] |
+
+| Route | Cold KiB | Warm KiB | Cold requests | Warm requests |
+| :--- | :--- | :--- | :--- | :--- |
+| Home | 1052 [1052–1052] → 1006 [1006–1006] | 42 [42–42] → 42 [42–42] | 31 [31–31] → 31 [31–31] | 31 [31–31] → 31 [31–31] |
+| Team | 512 [512–512] → 467 [467–467] | 41 [41–41] → 41 [41–41] | 26 [26–26] → 26 [26–26] | 26 [26–26] → 26 [26–26] |
+| Gallery | 3137 [3137–3137] → 1227 [1227–1227] | 45 [45–45] → 40 [40–40] | 51 [51–51] → 34 [34–34] | 51 [51–51] → 34 [34–34] |
+| Partners | 605 [605–605] → 560 [560–560] | 41 [41–41] → 41 [41–41] | 26 [26–26] → 26 [26–26] | 26 [26–26] → 26 [26–26] |
+| Chronicle | 502 [502–502] → 456 [456–456] | 49 [48–49] → 49 [49–49] | 26 [26–26] → 26 [26–26] | 26 [25–26] → 26 [26–26] |
+| Competition detail | 611 [611–611] → 566 [566–566] | 45 [45–45] → 45 [45–45] | 27 [27–27] → 27 [27–27] | 28 [28–28] → 28 [28–28] |
+| Tactical Studio | 471 [465–471] → 425 [425–425] | 43 [43–43] → 43 [43–43] | 32 [26–32] → 32 [32–32] | 33 [33–33] → 33 [33–33] |
+| Club Finance | 494 [494–494] → 448 [448–448] | 45 [45–45] → 45 [45–45] | 32 [32–32] → 32 [32–32] | 32 [32–32] → 32 [32–32] |
+| Admin dashboard | 441 [441–441] → 395 [395–395] | 43 [43–43] → 43 [43–43] | 30 [30–30] → 29 [29–30] | 30 [30–30] → 30 [30–30] |
+
+## Findings and decisions
+
+- **Chronicle** was slowest both in the deployed click sample and the local baseline. It enriched completed archive cards that it later discarded, read participant names serially and waited for cup config per competition. Filter before enrichment, embed only team names, batch config by published completed cup IDs (up to 100 per call) alongside existing reads. An unsuccessful config batch leaves the original per-cup lookup available. Preserve fallback category cards and use the unchanged results/standings mapper. Click time cleared the 50% goal here; more complicated cups still require their own graph reads.
+- **Competition detail** now shares a published slug lookup between metadata and page using request-scoped React cache. Resolve eligible participants in the junction read; reuse them for match labels, fetching only missing historical opponents. Missing relationship goes through the original participant reader. No cross-request reuse. Detail and Team improved but did not reach a 50% click reduction.
+- **Team and Studio:** public-column, left-embedded one-to-one ratings on the existing eligible roster; validate each rating against its own member ID. If unavailable, retry the original roster and scoped ID batches. Studio still authorizes first. Same ordering, counts, member roles, rating data and private response policy.
+- **Gallery:** only the first three grid images are explicitly eager; lazily decode later thumbnails. The 480 CSS-pixel editorial frame uses the existing up-to-500px thumbnail on 1× displays; higher density and the lightbox keep the original. Team portraits keep their exact dimensions/crop with lazy loading. Header/Home share a 65,320-byte lossless crest in place of a 111,990-byte PNG (same dimensions, alpha and all visible RGB pixels). Original asset retained, no runtime transforms.
+- Across all generated client JS chunks: 43 → 43, aggregate gzip 549,950 → 549,967 bytes (not a single-page payload). Server SSR JS chunks: 153 → 153, uncompressed 3,762,356 → 3,765,674 bytes. Existing local fonts keep unicode ranges/swap; no speculative preload or new JS package. No auth/locale/analytics deferral, no changed financial query, no global route loading overlay. Home already runs independent reads together; Partners/Finance have one principal read, Admin dashboard serves navigation. Custom caching or suppressing session revalidation would not justify the freshness risk.
+- Small slower median clicks on Home (+5 ms), Gallery (+5 ms), Finance (+12 ms) and Admin (+5 ms) are reported, not counted as wins. Some warm LCP medians also moved by milliseconds. No material slowdown observed in this bounded sample; three repetitions cannot establish significance or a field SLA. Subsecond local median clicks and <2.5 s local mobile cold LCP are **not** a guarantee on Production. Remaining constraints: cross-region latency, full-resolution media on high-density screens, data volume, and independent private access checks.
+
+## Reproduce and review
+
+1. Use two isolated KSW checkouts without environment files; base `824988e` vs PR head. Use the candidate's `scripts/localization.browser.mjs` and `scripts/performance-fixture.mjs` measurement-only files in both. Install from the unchanged lockfile. Run **sequentially**; the fixture owns a fixed loopback port.
+2. Build each with `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:49517 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fixture-only NEXT_TELEMETRY_DISABLED=1 npm run build`.
+3. Set `KSW_PLAYWRIGHT_MODULE` to the already installed Playwright module if not ordinarily resolvable. Run `KSW_PERF_OUTPUT=/tmp/ksw-perf-local.json node scripts/localization.browser.mjs --performance` per build (different output names). No real credentials. `--performance-freshness` on the candidate exercises fixture state transitions; `--navigation-type` checks real fonts and guest/admin menus. `scripts/performance-production.mjs` is a separate, bounded, anonymous document-only probe: don't rerun for routine CI.
+4. Focused tests cover membership/lineup eligibility, rating failures, historical match opponents, publication, standings/archive, Gallery/Home selection, analytics and access boundaries. Freshness in the actual built app: change a score, unpublish/republish, deactivate a member, hide/edit a photo, fail and recover a Gallery read. Verify guest denial and delivery of public analytics event types to the loopback fixture, not a hosted endpoint.
+5. **Release/rollback:** no merge/deploy authorized. Branch preview disabled. After separate approval only, smoke the same public content and existing approved protected navigation; compare hosted results under the same conditions. If rendering/freshness breaks or timing materially regresses, revert this candidate or redeploy the accepted #81 baseline, **not** an older pre-guard Studio build. No migration, cache purge or data rollback required.

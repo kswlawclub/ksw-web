@@ -1,5 +1,7 @@
 # Decision log
 
+12 Dec 2026: [#84](https://github.com/kswlawclub/ksw-web/issues/84) removes duplicate public reads and reduces initial image transfer. Keep permissions, locale and member data fresh per request. No shared response cache, region move or new service. Compare [matched mobile builds separately from the deployed baseline](PERFORMANCE.md); defer release until independent review and explicit authorization.
+
 12 Dec 2026: [#82 released after the conditional Tier C gates passed](https://github.com/kswlawclub/ksw-web/pull/82#issuecomment-7643178643). Use the installed service-only tactical RPC and existing member validator; leave Finance and grants unchanged. The previous app alone is not an acceptable rollback because it reopens Studio. Prefer an approved forward fix or bounded deny first. [Owner UAT passed 5/5](https://github.com/kswlawclub/ksw-web/issues/81#issuecomment-7643610778); #81 accepted and closed.
 
 [#81 navigation type](https://github.com/kswlawclub/ksw-web/issues/81#issuecomment-7642388567): share the existing Signature font definitions across routes, but scope navigation typography to Header and Footer, including their mobile and language menus. Use real 600 for controls, 400 for supporting copy and a local CJK fallback. Verify rendered glyphs independently of which page is opened first.
