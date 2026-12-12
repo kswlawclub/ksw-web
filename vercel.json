@@ -1,5 +1,4 @@
 {
-  "regions": ["syd1"],
   "git": {
     "deploymentEnabled": {
       "codex/navigation-v1": false,

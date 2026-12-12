@@ -2,6 +2,25 @@
 
 **Status: released; Owner UAT pending.** Hosted evidence below is separate from the historical isolated mobile-build comparison.
 
+## Final region experiment: retain iad1
+
+[Owner's decision rule](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-7648075553): choose one region at no additional cost; keep Sydney only with a clear gain and no material, repeatable regression. **Decision: do not promote Sydney.** The real Gallery link slowed in four of five matched pairs: median 962 → 1,244 ms (+282 ms, +29.3%). Home, Chronicle and the detail link improved. Sydney won all 18 paired document TTFB comparisons, including Gallery; faster delivery of HTML was not the same as faster navigation to rendered content. This is a bounded experiment, not a field SLA or proof of the cause of the Gallery slowdown.
+
+The canonical guarded release `29b73c1` stayed READY in `iad1` throughout. Verified Sydney for the unchanged database and single-region entitlement/headroom on the existing free plan before building. No route-level region override. PR #86 candidate `d1cb630` added only `regions: ["syd1"]` to the existing config. Used one protected staged build with **Production configuration** and no domain assignment; the reviewed upload contained only tracked files. Deployment metadata **and actual Function invocation records** showed `iad1` on the original and `syd1` on the experiment, independent of the CDN edge. No protection change, extra login, new service, paid feature or database operation.
+
+| Page | Direct document TTFB (ms) | Actual link to destination content (ms) |
+| :--- | :--- | :--- |
+| Home | 1195 [977–1256] → 290 [232–603]; -905 (-75.7%) | 1319 [1204–2079] → 982 [974–1028]; -337 (-25.5%) |
+| Team | 1062 [996–1174] → 314 [259–339]; -748 (-70.4%) | 1252 [1232–1726] → 1269 [1265–1454]; +17 (+1.4%) |
+| Gallery | 562 [546–1038] → 246 [227–287]; -316 (-56.2%) | 962 [816–1734] → 1244 [1219–1927]; +282 (+29.3%) |
+| Partners | 582 [551–1022] → 279 [243–283]; -303 (-52.1%) | 1210 [766–1234] → 1267 [1250–1503]; +57 (+4.7%) |
+| Chronicle | 1282 [993–1686] → 309 [293–355]; -973 (-75.9%) | 1941 [1486–2748] → 1467 [1217–1912]; -474 (-24.4%) |
+| Competition detail | 1987 [1955–2026] → 373 [343–416]; -1614 (-81.2%) | 2426 [1722–2701] → 1497 [571–1631]; -929 (-38.3%) |
+
+- Same machine, KSW Chrome profile and protected, immutable release hosts; existing Vercel session on both. Five interleaved sequences per region, same six internal links on desktop, stopping at changed URL and rendered H1, including browser-control overhead. Direct-document measurements are separate: three interleaved pairs per page, alternating which region goes first. Network panel had no throttling, cache left enabled. All 36 HTTP/2 GETs were 200 and private/no-store, none marked served from browser cache. TTFB includes blocked/queue, DNS, connect (including TLS), send, and wait; it excludes content download. Ranges are min–max, changes are from the `iad1` median. No raw HAR or request logs published. Do not compare these numbers with the preceding release's local LCP, canonical HTTPS probe or click series.
+- Staged public documents had real headings and images; the same published detail still showed 6 matches and 19 goals. The staged Team language choices rendered Thai, English and Simplified Chinese; Thai restored. Staged guests reached member sign-in for Studio/Finance and Admin sign-in for Admin. On canonical, all three previously authorized routes opened; Studio/Finance and member-access Admin denied guests with private/no-store. The general Admin redirect remained max-age=0 as previously recorded. No new app session was established on the staged hostname; authenticated Sydney Studio/Finance/Admin timings are **not measured**. Neither deployment returned a 5xx Function invocation in the inspected 25-minute window. No live freshness mutations, historical test rerun or synthetic load.
+- The trial key was removed from the PR; `vercel.json` matches main exactly, with branch exclusions intact. No domain promotion, production rollback command, change to Git auto-assignment, or second build is needed. #84 remains open for Owner UAT of the existing guarded release.
+
 ## Production release and Owner UAT
 
 [Owner authorization](https://github.com/kswlawclub/ksw-web/pull/85#issuecomment-7646883278) and [independent re-review](https://github.com/kswlawclub/ksw-web/pull/85#issuecomment-7644806106). [PR #85](https://github.com/kswlawclub/ksw-web/pull/85) merged at `29b73c1721f6bab57a62b34eeed4d21885d1775c`; its tree exactly matches candidate `9109cf6` (tree `e423e615e290a179d22f3cc2f42841c4dbecee7e`). The [canonical site](https://ksw-web-rho.vercel.app) resolved to one READY Production deployment for that SHA, `dpl_HedvcTqNiR5v3RhxFyqSCU4kHAsm`. No second deploy, region/config change, paid service, SQL, permission change or financial write.
