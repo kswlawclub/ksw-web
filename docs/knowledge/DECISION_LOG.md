@@ -1,5 +1,7 @@
 # Decision log
 
+12 Dec 2026: [Chronicle fallback review](https://github.com/kswlawclub/ksw-web/pull/85#issuecomment-7644514786). Keep the participant/team join on the healthy path. If the join fails, retry the same active participant scope; resolve only outstanding team IDs. If recovery also errors, keep the original empty Chronicle fallback, not a partial result.
+
 12 Dec 2026: [#84](https://github.com/kswlawclub/ksw-web/issues/84) removes duplicate public reads and reduces initial image transfer. Keep permissions, locale and member data fresh per request. No shared response cache, region move or new service. Compare [matched mobile builds separately from the deployed baseline](PERFORMANCE.md); defer release until independent review and explicit authorization.
 
 12 Dec 2026: [#82 released after the conditional Tier C gates passed](https://github.com/kswlawclub/ksw-web/pull/82#issuecomment-7643178643). Use the installed service-only tactical RPC and existing member validator; leave Finance and grants unchanged. The previous app alone is not an acceptable rollback because it reopens Studio. Prefer an approved forward fix or bounded deny first. [Owner UAT passed 5/5](https://github.com/kswlawclub/ksw-web/issues/81#issuecomment-7643610778); #81 accepted and closed.

@@ -90,6 +90,40 @@ function publicMetadata(competition: Row) {
   };
 }
 
+async function readChronicleParticipants(admin: NonNullable<ReturnType<typeof getSupabaseAdmin>>, competitionIds: string[]) {
+  const read = async (columns: string) => admin.from("competition_teams").select(columns)
+    .in("competition_id", competitionIds).eq("is_active", true);
+  try {
+    const joined = await read("competition_id, team_id, teams(name)").catch(() => null);
+    const result = joined && !joined.error && joined.data !== null
+      ? joined : await read("competition_id, team_id");
+    if (result.error) throw result.error;
+
+    const rows = (result.data ?? []) as unknown as Row[];
+    const teamNames = new Map<string, string>();
+    const missing = new Set<string>();
+    for (const row of rows) {
+      const id = text(row, ["team_id"], "");
+      if (!id) continue;
+      const name = nullableText(row.teams as Row | undefined, "name");
+      if (name) teamNames.set(id, name);
+      else missing.add(id);
+    }
+
+    // A team may be in more than one competition; a good embed on either row suffices.
+    const ids = [...missing].filter(id => !teamNames.has(id));
+    if (ids.length) {
+      const teams = await admin.from("teams").select("id, name").in("id", ids);
+      if (teams.error) throw teams.error;
+      for (const team of teams.data ?? []) teamNames.set(team.id, text(team, ["name"], ""));
+    }
+    return { rows, teamNames };
+  } catch (error) {
+    console.error("chronicle participant lookup failed", error);
+    return null;
+  }
+}
+
 export async function loadChronicleGroups(): Promise<ChronicleGroup[]> {
   const admin = getSupabaseAdmin();
   if (!admin) return [];
@@ -125,29 +159,27 @@ export async function loadChronicleGroups(): Promise<ChronicleGroup[]> {
       for (const config of result.data ?? []) cupConfigs.set(config.competition_id, config);
     }
   }
-  const [participantsResult, matchesResult, configsResult] = await Promise.all([
-    admin.from("competition_teams").select("competition_id, team_id, teams(name)").in("competition_id", competitionIds).eq("is_active", true),
+  const [participants, matchesResult, configsResult] = await Promise.all([
+    readChronicleParticipants(admin, competitionIds),
     admin.from("matches").select("id, league_id, league_fixture_version, home_team_id, away_team_id, home_score, away_score, status").in("league_id", competitionIds),
     admin.from("competition_league_configs").select("competition_id, template_key, fixture_version, win_points, draw_points, loss_points, champion_team_id").in("competition_id", competitionIds),
     readCupConfigs(),
   ]);
-  const firstError = participantsResult.error ?? matchesResult.error ?? configsResult.error;
+  if (!participants) return [];
+  const firstError = matchesResult.error ?? configsResult.error;
   if (firstError) {
     console.error("chronicle supporting data query failed", firstError);
     return [];
   }
 
-  const participantRows = (participantsResult.data ?? []) as Row[];
+  const { rows: participantRows, teamNames } = participants;
   const matches = (matchesResult.data ?? []) as Row[];
   const configs = (configsResult.data ?? []) as ChronicleConfigRow[];
   const configByCompetition = new Map(configs.map((config) => [text(config, ["competition_id"], ""), config]));
   const participantsByCompetition = new Map<string, string[]>();
-  const teamNames = new Map<string, string>();
   participantRows.forEach((participant) => {
     const competitionId = text(participant, ["competition_id"], "");
     const teamId = text(participant, ["team_id"], "");
-    const team = participant.teams as Row | null;
-    if (teamId && team) teamNames.set(teamId, text(team, ["name"], ""));
     if (competitionId && teamId) {
       if (!participantsByCompetition.has(competitionId)) participantsByCompetition.set(competitionId, []);
       participantsByCompetition.get(competitionId)!.push(teamId);
