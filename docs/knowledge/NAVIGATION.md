@@ -1,6 +1,13 @@
-# KSW Navigation V1.0: candidate for #81
+# KSW Navigation V1.0: Production release for #81
 
-Production baseline: `971be85dc4fe3289f31f72d0a77e6b281fc8c37e`. The [work order](https://github.com/kswlawclub/ksw-web/issues/81) authorizes isolated verification and a Draft PR, not release.
+Released under the separate [Owner authorization](https://github.com/kswlawclub/ksw-web/pull/82#issuecomment-7643001698). [Issue #81](https://github.com/kswlawclub/ksw-web/issues/81) remains open for Owner UAT. Previous Production baseline: `971be85dc4fe3289f31f72d0a77e6b281fc8c37e`; do not revert to its public Tactical Studio route.
+
+## Hosted result
+
+- [Production evidence](https://github.com/kswlawclub/ksw-web/pull/82#issuecomment-7643178643): reviewed `391e9de` and main merge `f9c53f7895c30be5e4d8a95c2448616d2b7efd79` have the same Git tree. The canonical Production deployment reached READY on the merge SHA.
+- Preflight verified the recovery archive checksums, validator, binding, table privileges and migration digest. Of 58 aliases, 53 pointed to earlier builds; all 53 required Vercel sign-in on the anonymous Studio request. Sampled immutable URLs also required sign-in. The three configured production domains mapped to the released build afterward. This does not retract previously served content.
+- Applied only the additive tactical RPC (hosted ledger `20261212030934`). Its effective execution grant is owner/service-only; an unknown digest returned false as service role. The Finance RPC definition/ACL and eligibility view/binding were unchanged. Do not reapply.
+- On the canonical site, guest Studio document, Flight and prefetch redirected to the member entry with private/no-store and noindex. Guest Finance/Admin remained protected and the five public destinations loaded. An existing KSW Admin browser session opened Studio. A member-only session was not independently exercised on Production: use an already authorized identity for Owner UAT, without changing grants.
 
 | Access | Tactical Studio | Club Finance | Admin |
 | --- | --- | --- | --- |
@@ -19,7 +26,7 @@ The footer retains the existing member entry, account and logout path. The five 
 
 The isolated `--navigation-type` browser check measures actual painted glyphs through Chromium's `CSS.getPlatformFontsForNode` as well as computed weight. See the [font results](../evidence/issue-81/typography-fonts.json), [desktop](../evidence/issue-81/typography-nav-1440.webp), [mobile menu](../evidence/issue-81/typography-nav-390.webp), [narrow footer](../evidence/issue-81/typography-footer-320.webp) and the open selector on [desktop](../evidence/issue-81/typography-language-1440.webp) and [mobile](../evidence/issue-81/typography-language-390.webp). This is presentation evidence only; the access and SQL evidence above still applies.
 
-## Conditional release and rollback
+## Original release and rollback gates
 
 1. Obtain independent Tier C review and separate Owner authorization for the exact SHA, migration, deployment and smoke. Verify KSW main, restore readiness, current RPC, grant/session/binding prerequisites and their owners/ACLs. Hosted migration **history** was inspected, not private rows or a hosted schema replay.
 2. Apply only `supabase/migrations/20261212000100_tactical_studio_access.sql`, SHA-256 `de0173e54dd1c908f5c12f364d45314c5b7523e82ba9b027c5be2759b622496a`. This is additive; the existing app ignores the RPC. Verify the function signature, fixed search path, old RPC/ACLs and service-only execution; unknown digest must return false. No backfill or member grant changes. If preflight/ACL checks fail, stop before app release.
