@@ -50,14 +50,18 @@
  .mr-class{display:block}.mr-actions{border:0;margin:0}.mr-actions span,.mr-stat small,.mr-lineup small{display:none}
  .mr-actions button{border-radius:4px}.mr-filters>div{inset-inline-start:auto;width:29rem}
 }
-.mr-dialog{position:fixed;inset:0;margin:auto;width:100%;max-width:none;height:100dvh;max-height:100dvh;padding:0;border:0;background:white;color:var(--mr-ink);overflow:hidden}
+/* The register scrolls on the document, not on .mc-work. Keep the lock across dialog swaps. */
+html:has(.mr-page[data-member-popup]){overflow:hidden;overscroll-behavior:none;scrollbar-gutter:stable}
+.mr-dialog{--available:var(--mr-viewport,100dvh);position:fixed;inset:var(--mr-viewport-top,0px) 0 auto;margin:0 auto;width:100%;max-width:none;height:var(--available);max-height:none;padding:0;border:0;background:white;color:var(--mr-ink);overflow:hidden}
 .mr-dialog::backdrop{background:#08192d99}
-.mr-dialog form,.mr-panel{height:100%;display:flex;flex-direction:column}
+.mr-dialog form,.mr-panel{height:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .mr-dialog-head,.mr-dialog footer{flex:none;border-bottom:1px solid var(--mr-line);padding:.6rem 1rem;background:white}
 .mr-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}.mr-dialog-head h2{border-left:3px solid var(--mr-teal);padding-left:.7rem;font-size:1.15rem;font-weight:600}
 .mr-dialog footer{border-bottom:0;border-top:1px solid var(--mr-line);padding-bottom:max(.65rem,env(safe-area-inset-bottom))}
 .mr-dialog footer>div{justify-content:flex-end;gap:.6rem}.mr-dialog footer button{padding-inline:.95rem;font-size:.9rem}
-.mr-body{flex:1;overflow-y:auto;overscroll-behavior:contain;min-width:0;min-height:0;padding:1rem;display:grid;align-content:start;gap:.75rem}
+.mr-body{overflow-y:auto;overscroll-behavior:contain;min-width:0;min-height:0;padding:1rem}
+.mr-edit-fields,.mr-profile .mr-body{display:grid;align-content:start;gap:.75rem;min-width:0}
+.mr-edit-fields{border:0;margin:0;padding:0}
 .mr-upload{flex-wrap:wrap;gap:.75rem}.mr-upload small{display:block;overflow-wrap:anywhere}.mr-upload>div{min-width:0}.mr-upload .mr-avatar,.mr-identity .mr-avatar{width:64px;height:64px}
 .mr-file{position:relative;overflow:hidden}.mr-file:focus-within{outline:2px solid var(--mr-teal)}.mr-file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .mr-remove{color:#8a3429;font-size:.82rem}.mr-fields,.mr-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.mr-dates{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -68,8 +72,8 @@
 .mr-profile section h3{font-size:.9rem;color:var(--mr-teal);font-weight:600;border-bottom:1px solid var(--mr-line);padding:.4rem 0}
 .mr-profile dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;padding:.7rem 0}.mr-profile dt{font-size:.78rem;color:var(--mr-muted)}.mr-profile dd{font-size:.95rem;overflow-wrap:anywhere}
 @media(min-width:640px){
- .mr-dialog{width:min(34rem,95vw);height:auto;max-height:calc(100dvh - 3rem);border-radius:8px}
- .mr-dialog:not(.mr-profile){height:fit-content}.mr-dialog form{height:auto;max-height:inherit}.mr-profile{margin:0 0 0 auto;width:min(30rem,90vw);height:100dvh;max-height:100dvh;border-radius:0}
+ .mr-dialog{width:min(36rem,95vw);height:min(46rem,calc(var(--available) - 2rem));margin-block-start:max(1rem,calc((var(--available) - 46rem)/2));border-radius:8px}
+ .mr-profile{margin:0 0 0 auto;width:min(34rem,90vw);height:var(--available);border-radius:0}
  .mr-body,.mr-dialog footer,.mr-dialog-head{padding-inline:1.3rem}
 }
 .mr-class,.mr-chips{display:flex;align-items:flex-start;gap:.25rem;flex-wrap:wrap}
@@ -77,7 +81,6 @@
 .mr-chip:is([data-tone="on"],[data-tone="active"]){color:#165537;background:#dff3e7}
 .mr-chip[data-tone="ordinary"]{color:#204b72;background:#e5eff9}
 .mr-chip[data-tone="extraordinary"]{color:#6c4c14;background:#faf0d4}
-.mr-chip[data-tone="member"]{color:#384b61;background:#e9eff5}
 .mr-chip[data-tone="staff"]{color:#623b6d;background:#f3eaf5}
 .mr-chip[data-tone="coach"]{color:#255950;background:#e1f2ef}
 .mr-chip[data-tone="assistant_coach"]{color:#634a37;background:#f5ebe1}

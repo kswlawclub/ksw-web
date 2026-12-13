@@ -21,11 +21,18 @@ const bangkok = new Intl.DateTimeFormat("en-GB", {
 });
 const lastDay = (year:number, month:number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
 
+export function untilBangkokMidnight(now:Date) {
+  // Bangkok has a fixed UTC+7 offset.
+  const day=86400000;
+  return day-((now.getTime()+7*3600000)%day);
+}
+
 export function memberAges(yearBE:DateInput, month:DateInput, day:DateInput, now = new Date()) {
   const parts = Object.fromEntries(bangkok.formatToParts(now).map(p => [p.type, Number(p.value)]));
   const y = Number(yearBE) - 543, m = Number(month), d = Number(day);
   const annual = Number.isInteger(y) && y >= 2400-543 && y <= parts.year ? parts.year-y : null;
-  const absent = {annual, birthday:null};
+  const annualAges = {annual, nextAnnual:annual===null?null:annual+1, nextYear:parts.year+1};
+  const absent = {...annualAges, birthday:null};
   if (annual === null || !Number.isInteger(m) || m < 1 || m > 12 ||
       !Number.isInteger(d) || d < 1 || d > lastDay(y,m)) return absent;
   const today = Date.UTC(parts.year,parts.month-1,parts.day);
@@ -34,7 +41,7 @@ export function memberAges(yearBE:DateInput, month:DateInput, day:DateInput, now
   const anchor = (months:number) => Date.UTC(y,m-1+months,Math.min(d,lastDay(y,m+months)));
   let months = annual*12 + parts.month-m;
   if (anchor(months)>today) months--;
-  return {annual,birthday:{years:Math.floor(months/12),months:months%12,days:(today-anchor(months))/86400000}};
+  return {...annualAges,birthday:{years:Math.floor(months/12),months:months%12,days:(today-anchor(months))/86400000}};
 }
 
 export function shirtNumberDisplay(value: number | null) {

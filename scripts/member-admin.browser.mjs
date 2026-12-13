@@ -42,7 +42,7 @@ export async function verify({p,ctx,base,password,visit,choose,capture}){
   const search=tools.getByRole("searchbox"), tabs=p.getByRole("tab"), add=p.locator(".mc-heading .mc-primary");
   const button=(el,name)=>el.getByRole("button",{name,exact:true});
   const expectConfirm=async(fn,accept)=>{const seen=p.waitForEvent("dialog").then(d=>accept?d.accept():d.dismiss());await fn();await seen;};
-  const wait=async(substr)=>p.locator(".mr-notice").filter({hasText:substr}).waitFor();
+  const wait=async(substr)=>p.locator(".mr-page > .mr-notice").filter({hasText:substr}).waitFor();
   await visit(path,"th","/admin/login");
   await p.locator("input[type=password]").fill(password);await p.locator("main form button").click();await p.waitForURL(base+"/admin");
   await visit(path,"th");await list.first().waitFor();
@@ -65,14 +65,14 @@ export async function verify({p,ctx,base,password,visit,choose,capture}){
       const snap=async kind=>{if(lang==="th"&&[390,1440].includes(width))await capture((width===390?"mobile":"desktop")+"-"+kind);};
       await p.evaluate(()=>document.activeElement?.blur());await snap("register");await list.first().locator(".mr-name").click();await dialog.waitFor();
       assert.equal(await dialog.locator("dl").count(),4);
-      assert.equal(await dialog.locator("form").count(),0);assert.equal(await dialog.locator("dd").count(),18);
+      assert.equal(await dialog.locator("form").count(),0);assert.equal(await dialog.locator("dd").count(),await list.first().locator(".mr-class .mr-chip").count()===2?19:18);
       assert.equal(await dialog.locator("dd").nth(3).innerText(),await list.first().locator(".mr-name strong").innerText());
       assert(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await geometry(".mr-dialog footer button,.mr-dialog-head button");await snap("profile");
       await dialog.locator("footer .mc-primary").click();assert.equal(await dialog.count(),1);
       await dialog.locator("input[name=nickname]").waitFor();assert(await dialog.locator("input[name=nickname]").evaluate(e=>e===document.activeElement));
       await geometry(".mr-dialog footer button,.mr-dialog-head button,.mr-file");await snap("editor");
-      await p.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
+      await p.keyboard.press("Escape");await p.locator(".mr-profile[open]").waitFor();await p.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
       await p.waitForFunction(()=>document.activeElement?.classList.contains("mr-name"));
     }
   }
@@ -81,7 +81,7 @@ export async function verify({p,ctx,base,password,visit,choose,capture}){
   await button(p,"Next page").click();assert.match(await p.locator(".mr-pager").innerText(),/21–40/);
   const position=await list.first().innerText();await list.first().locator(".mr-name").click();
   await button(dialog,"Football Rating").click();await dialog.getByRole("heading",{name:/Football Rating/}).waitFor();assert.equal(await dialog.count(),1);
-  await p.keyboard.press("Escape");assert.equal(await list.first().innerText(),position);
+  await p.keyboard.press("Escape");await p.locator(".mr-profile[open]").waitFor();await p.keyboard.press("Escape");assert.equal(await list.first().innerText(),position);
   await search.fill("Sample Roster 99");assert.equal(await list.count(),1);await search.fill("#909");assert.equal(await list.count(),1);
   await search.fill("Atlas");assert((await list.count())>1);await search.fill("ทนายDemo 002");assert.equal(await list.count(),1);
   await button(p,"Reset filters and sort").click();
@@ -118,14 +118,15 @@ export async function verify({p,ctx,base,password,visit,choose,capture}){
   assert(images.every(i=>i.format==="webp"&&i.width===900&&i.height===900));
   const fresh=writes[0].body;assert.equal(fresh.membership_type,"ordinary");assert.equal(fresh.club_role,"member");assert.equal(fresh.birth_day,null);assert.equal(fresh.birth_year_be,null);assert.equal(fresh.lineup_enabled,true);
   await search.fill("Synthetic New");await list.first().waitFor();
-  await button(list.first(),"Edit").click();await dialog.locator("summary").last().click();
+  await button(list.first(),"View details").click();await dialog.locator("footer .mc-primary").click();await dialog.locator("summary").last().click();
   await dialog.locator("input[type=checkbox]").last().uncheck();await expectConfirm(save,false);assert.equal(writes.length,1);
   await expectConfirm(save,true);await wait("outside");await list.waitFor({state:"detached"});assert.equal(writes.at(-1).body.is_active,false);assert.equal(writes.at(-1).body.lineup_enabled,true);
+  await p.locator(".mr-profile[open]").waitFor();await p.keyboard.press("Escape");
   await tabs.last().click();await list.first().waitFor();await button(list.first(),"Reactivate").click();await list.waitFor({state:"detached"});
   assert.deepEqual(writes.at(-1).body,{is_active:true});
-  await tabs.first().click();await search.fill("Sample Roster 6");await button(list.first(),"Edit").click();
+  await tabs.first().click();await search.fill("Sample Roster 6");await button(list.first(),"View details").click();await dialog.locator("footer .mc-primary").click();
   const remove=button(dialog,"Remove Photo");await expectConfirm(()=>remove.click(),false);const count=writes.length;
   await expectConfirm(()=>remove.click(),true);await remove.waitFor({state:"detached"});assert.equal(writes.length,count+1);assert.deepEqual(writes.at(-1).body,{photo_url:null});
-  await p.keyboard.press("Escape");await dialog.waitFor({state:"detached"});assert.equal(writes.length,count+1);
+  await p.keyboard.press("Escape");await p.locator(".mr-profile[open]").waitFor();await p.keyboard.press("Escape");await dialog.waitFor({state:"detached"});assert.equal(writes.length,count+1);
   console.log("PASS: 127 synthetic rows; both locales at 320/390/1280/1440, profile/editor/rating, search/sort/filter/page, dirty/error/retry, photo and lifecycle.");
 }

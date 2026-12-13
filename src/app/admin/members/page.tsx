@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { BookOpen, ChartNoAxesColumn, ChevronLeft, ChevronRight, KeyRound, Pencil, Plus, RotateCcw, Search, SlidersHorizontal, UserCheck, UserMinus } from "lucide-react";
+import { BookOpen, ChartNoAxesColumn, ChevronLeft, ChevronRight, KeyRound, Eye, Plus, RotateCcw, Search, SlidersHorizontal, UserCheck, UserMinus } from "lucide-react";
 import { AdminPageHeading } from "@/components/admin-page-heading";
 import { AdminMemberRatingModal } from "@/components/admin-member-rating-modal";
 import { useCopy } from "@/i18n/admin-client";
@@ -10,13 +10,13 @@ import { clubRoles, getMemberDisplayName, getMemberListView, memberStatusTabs, m
 import type { MemberFootballRating } from "@/lib/member-football-rating";
 import { listMembers, setMemberActive } from "./actions";
 import { listMemberFootballRatings } from "./rating-actions";
-import { compareMembers, fullName, matchesRosterSearch, memberPage, shirtNumberDisplay, sortOptions, type SortOption } from "./member-register";
+import { compareMembers, fullName, matchesRosterSearch, memberPage, shirtNumberDisplay, sortOptions, untilBangkokMidnight, type SortOption } from "./member-register";
 import { MemberEditor } from "./member-editor";
-import { MemberAvatar, MemberProfile } from "./member-profile";
+import { MemberAvatar, MemberProfile, type ProfilePosition } from "./member-profile";
 import { MemberAges, MemberChip } from "./member-presentation";
 import "./members.css";
 
-type Surface = {kind:"profile"|"rating"; row:ClubMember} | {kind:"editor";row:ClubMember|null};
+type Surface = ({kind:"profile"|"rating"; row:ClubMember} | {kind:"editor";row:ClubMember|null}) & {resume?:ProfilePosition};
 const allFilters: MemberFilters = {membershipType:"all",clubRole:"all"};
 
 export default function AdminMembersPage() {
@@ -29,6 +29,34 @@ export default function AdminMembersPage() {
   const [filters,setFilters]=useState(allFilters), [lineup,setLineup]=useState("all"), [query,setQuery]=useState("");
   const [sortBy,setSortBy]=useState<SortOption>("youngest"), [requested,setPage]=useState(1);
   const [surface,setSurface]=useState<Surface|null>(null), [notice,setNotice]=useState(""), [error,setError]=useState("");
+  const [asOf,setAsOf]=useState(()=>new Date());
+  useEffect(()=>{
+    let timer:ReturnType<typeof setTimeout>;
+    const tick=()=>{
+      const now=new Date();setAsOf(now);
+      clearTimeout(timer);timer=setTimeout(tick,untilBangkokMidnight(now));
+    };
+    timer=setTimeout(tick,untilBangkokMidnight(new Date()));
+    const resume=()=>{if(!document.hidden)tick();};
+    document.addEventListener("visibilitychange",resume);
+    return ()=>{clearTimeout(timer);document.removeEventListener("visibilitychange",resume);};
+  },[]);
+  const registerScroll=useRef(0), register=useRef<HTMLElement>(null);
+  const showingPopup=surface!==null;
+  useEffect(()=>{
+    const viewport=window.visualViewport, host=register.current;
+    if(!showingPopup || !viewport || !host)return;
+    // Mobile keyboards can shrink the visual viewport without resizing 100dvh.
+    function size(){
+      host!.style.setProperty("--mr-viewport",viewport!.height+"px");
+      host!.style.setProperty("--mr-viewport-top",viewport!.offsetTop+"px");
+    }
+    size();viewport.addEventListener("resize",size);viewport.addEventListener("scroll",size);
+    return ()=>{
+      viewport.removeEventListener("resize",size);viewport.removeEventListener("scroll",size);
+      host.style.removeProperty("--mr-viewport");host.style.removeProperty("--mr-viewport-top");
+    };
+  },[showingPopup]);
   const lock=useRef(false), readSeq=useRef(0), opener=useRef<HTMLElement|null>(null), add=useRef<HTMLButtonElement>(null);
 
   const read=useCallback((signal?:AbortSignal)=>{
@@ -45,6 +73,7 @@ export default function AdminMembersPage() {
         setRatings(ratingResult.ok?ratingResult.ratings:{});
         setRatingError(ratingResult.ok?"":ratingResult.error);
       } catch {if(current()) setRatingError("โหลด Rating ไม่สำเร็จ กรุณาลองใหม่");}
+      return rows;
     }).catch(()=>{if(current()) setLoadError(true);})
       .finally(()=>{if(current()) setLoading(false);});
   },[]);
@@ -62,15 +91,23 @@ export default function AdminMembersPage() {
   const filtered=Boolean(query.trim()||lineup!=="all"||filters.membershipType!=="all"||filters.clubRole!=="all");
   function tab(next:MemberStatusTab){setStatusTab(next);setPage(1);}
   function reset(){setQuery("");setLineup("all");setFilters(allFilters);setSortBy("youngest");setPage(1);}
-  function open(next:Surface,trigger:HTMLElement){opener.current=trigger;setNotice("");setError("");setSurface(next);}
-  function close(){setSurface(null);requestAnimationFrame(()=>{(opener.current?.isConnected?opener.current:add.current)?.focus({preventScroll:true});});}
-  async function refresh(){lock.current=true;setBusy(true);try{await read();}finally{lock.current=false;setBusy(false);}}
-  function saved(payload:MemberPayload) {
+  function open(next:Surface,trigger:HTMLElement){registerScroll.current=window.scrollY;opener.current=trigger;setNotice("");setError("");setSurface(next);}
+  function close(){setSurface(null);requestAnimationFrame(()=>{(opener.current?.isConnected?opener.current:add.current)?.focus({preventScroll:true});window.scrollTo({top:registerScroll.current,behavior:"instant"});});}
+  async function refresh(){lock.current=true;setBusy(true);try{return await read();}finally{lock.current=false;setBusy(false);}}
+  function back(){
+    const row=surface?.row && members.find(m=>m.id===surface.row?.id);
+    if(row && surface?.resume)setSurface({kind:"profile",row,resume:surface.resume});
+    else close();
+  }
+  async function saved(payload:MemberPayload) {
     const visible=payload.is_active===(statusTab==="active")&&matchesMemberFilters(payload,filters)
       &&(lineup==="all"||payload.lineup_enabled===(lineup==="yes"))
       &&matchesRosterSearch(payload,query,getMemberDisplayName(payload));
     setNotice(visible?(surface?.row?"Member updated.":"Member added."):"mr.savedOutside");
-    close(); void refresh();
+    const rows=await refresh();
+    const updated=surface?.row && rows?.find(m=>m.id===surface.row?.id);
+    if(updated && surface?.resume)setSurface({kind:"profile",row:updated,resume:surface.resume});
+    else close();
   }
   async function changeMemberStatus(member:ClubMember){
     if(lock.current) return;
@@ -84,7 +121,7 @@ export default function AdminMembersPage() {
     finally {lock.current=false;setBusy(false);}
   }
   const columns=["mc.members","mr.class","mr.age","Shirt No.","Lineup","Actions"];
-  return <main className="mc-page mr-page">
+  return <main className="mc-page mr-page" ref={register} data-member-popup={surface ? "" : undefined}>
     <AdminPageHeading title={tr("mc.members")}><button className="mc-primary" ref={add} disabled={busy||loading} onClick={e=>open({kind:"editor",row:null},e.currentTarget)}><Plus size={18}/>{tr("Add Member")}</button></AdminPageHeading>
     <nav className="mr-links" aria-label={tr("mc.members")}><Link href="/admin/members/registration"><BookOpen size={17}/>{tr("mr.registration")}</Link><Link href="/admin/members/access"><KeyRound size={17}/>{tr("mr.access")}</Link></nav>
     {notice&&<p role="status" className="mr-notice">{tr(notice)}</p>}{error&&<p role="alert" className="mr-error">{tr(error)}</p>}
@@ -108,18 +145,18 @@ export default function AdminMembersPage() {
           <ul className="mr-list">{page.rows.map(member=><li className="mr-row" key={member.id}>
             <div className="mr-person"><MemberAvatar member={member}/><button className="mr-name" disabled={busy} onClick={e=>open({kind:"profile",row:member},e.currentTarget)}><strong>{getMemberDisplayName(member)}</strong><small>{fullName(member)}</small></button></div>
             <div className="mr-class"><MemberChip tone={member.membership_type}/><MemberChip tone={member.club_role}/></div>
-            <MemberAges year={member.birth_year_be} month={member.birth_month} day={member.birth_day} compact/>
+            <MemberAges asOf={asOf} year={member.birth_year_be} month={member.birth_month} day={member.birth_day} compact/>
             <span className="mr-stat"><small>{tr("Shirt No.")} </small>{shirtNumberDisplay(member.shirt_number)}</span>
             <div className="mr-chips"><MemberChip tone={member.is_active?"active":"inactive"}/><span><span className="sr-only">{tr("Lineup")}: </span><MemberChip tone={member.lineup_enabled?"on":"off"}/></span></div>
             <div className="mr-actions">
-              <button title={tr("Edit")} aria-label={tr("Edit")} disabled={busy} onClick={e=>open({kind:"editor",row:member},e.currentTarget)}><Pencil size={16}/><span>{tr("Edit")}</span></button>
+              <button title={tr("mr.view")} aria-label={tr("mr.view")} disabled={busy} onClick={e=>open({kind:"profile",row:member},e.currentTarget)}><Eye size={16}/><span>{tr("mr.view")}</span></button>
               <button title={tr("mr.rating")} aria-label={tr("mr.rating")} disabled={busy||!!ratingError} onClick={e=>open({kind:"rating",row:member},e.currentTarget)}><ChartNoAxesColumn size={17}/><span>{tr("mr.rating")}</span></button>
               <button title={tr(member.is_active?"Deactivate":"Reactivate")} aria-label={tr(member.is_active?"Deactivate":"Reactivate")} disabled={busy} onClick={()=>void changeMemberStatus(member)}>{member.is_active?<UserMinus size={17}/>:<UserCheck size={17}/>}</button>
             </div></li>)}</ul>
           <nav className="mr-pager" aria-label={tr("mr.pages")}><span>{tr("mr.range",{start:page.start,end:page.end,total:sorted.length})}</span><button disabled={page.page<=1} aria-label={tr("mr.prev")} onClick={()=>setPage(page.page-1)}><ChevronLeft/></button><b>{page.page} / {page.pages}</b><button disabled={page.page>=page.pages} aria-label={tr("mr.next")} onClick={()=>setPage(page.page+1)}><ChevronRight/></button></nav></>:<p className="mr-empty">{tr(statusTab==="active"?"ไม่พบสมาชิกปัจจุบันตามตัวกรองที่เลือก":"ไม่พบรายชื่อที่ไม่ใช้งานตามตัวกรองที่เลือก")}</p>}</>}
     </section>
-    {surface?.kind==="profile"&&<MemberProfile member={surface.row} onClose={close} onEdit={()=>setSurface({kind:"editor",row:surface.row})} ratingDisabled={!!ratingError} onRating={()=>setSurface({kind:"rating",row:surface.row})}/>}
-    {surface?.kind==="editor"&&<MemberEditor member={surface.row} onClose={close} onSaved={saved} onRemoved={()=>setMembers(rows=>rows.map(m=>m.id===surface.row?.id?{...m,photo_url:null}:m))}/>}
-    {surface?.kind==="rating"&&<AdminMemberRatingModal member={surface.row} initialRating={ratings[surface.row.id]??null} onClose={close} onSaved={rating=>setRatings(r=>{const next={...r};if(rating) next[surface.row.id]=rating;else delete next[surface.row.id];return next;})}/>}
+    {surface?.kind==="profile"&&<MemberProfile asOf={asOf} member={surface.row} onClose={close} resume={surface.resume} notice={notice} onEdit={resume=>{setNotice("");setSurface({kind:"editor",row:surface.row,resume});}} ratingDisabled={!!ratingError} onRating={resume=>setSurface({kind:"rating",row:surface.row,resume})}/>}
+    {surface?.kind==="editor"&&<MemberEditor asOf={asOf} member={surface.row} onClose={back} onSaved={saved} onRemoved={()=>setMembers(rows=>rows.map(m=>m.id===surface.row?.id?{...m,photo_url:null}:m))}/>}
+    {surface?.kind==="rating"&&<AdminMemberRatingModal member={surface.row} initialRating={ratings[surface.row.id]??null} onClose={back} onSaved={rating=>setRatings(r=>{const next={...r};if(rating) next[surface.row.id]=rating;else delete next[surface.row.id];return next;})}/>}
   </main>;
 }

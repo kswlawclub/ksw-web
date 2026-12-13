@@ -9,7 +9,8 @@
       "codex/sponsor-admin-v1-1": false,
       "codex/finance-register-v1-1": false,
       "codex/member-admin-v1-1": false,
-      "codex/member-admin-v1-1-1": false
+      "codex/member-admin-v1-1-1": false,
+      "codex/member-admin-v1-1-2": false
     }
   }
 }
