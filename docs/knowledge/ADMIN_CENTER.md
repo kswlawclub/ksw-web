@@ -2,11 +2,19 @@
 
 Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the management shell via #89 and the read-only overview via #91. [Owner acceptance](https://github.com/kswlawclub/ksw-web/issues/88#issuecomment-7651155570) supersedes the release-time UAT request. There was no independent reconciliation of hosted aggregates or authenticated mobile rendering.
 
+## Team Center V1.1 candidate
+
+[Issue #113](https://github.com/kswlawclub/ksw-web/issues/113), Tier C. The canonical register opens list-first; the default excludes only explicit test teams. Admins can see legacy unclassified teams, choose classifications intentionally, search and page locally, and manage details/logo from a compact profile/editor. The competition query parameter still opens the existing participant workspace. Classifications do not affect assignment, eligibility or public reads.
+
+Table-level public SELECT on teams makes a new team column unsuitable for internal labels. A separate RLS-protected metadata table and service-only invoker RPC keep explicit saves atomic without edits to existing grants or rows. Tested application `b946fbd`; see [synthetic evidence, migration, verifier and recovery](../evidence/issue-113/README.md). Draft review only, not applied or deployed.
+
 ## Member Profile V1.1.4 production
+
+**Final acceptance:** [Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/102#issuecomment-7675434432); #102 closed. The release-time guest-only check below remains recorded separately from the Owner's signed-in observation.
 
 Released 13 Dec 2026. [Review PASS](https://github.com/kswlawclub/ksw-web/pull/111#issuecomment-7675234947) on #111 head `88bfdc6`; main `130fc87` has the identical Git tree. The canonical Production alias was READY on that SHA after one Git-integrated deployment. [Release and guest smoke](https://github.com/kswlawclub/ksw-web/pull/111#issuecomment-7675326328): the register document and RSC prefetch redirected to Admin login; the login form returned 200. No tested private field keys or profile markup appeared in those responses. Prior application: `9ea2863`.
 
-Authenticated hosted appearance is pending Owner UAT, not established by the guest smoke or candidate images. In an existing Admin session, open one profile on mobile and desktop; check saved image/fallback, identity, three ages, paired details, short-screen scrolling and return to register without saving. Keep #102 open. No live member writes, repeat local tests, migration, backup or separate docs deployment.
+Authenticated hosted appearance was not established by the release-time guest smoke or candidate images. The Owner subsequently accepted the workflow and compact profile. No independent signed-in Production smoke, live member writes, repeat local tests, migration, backup or separate docs deployment.
 
 ## Member Profile V1.1.4 candidate
 

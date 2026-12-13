@@ -1,6 +1,8 @@
 # Current handoff
 
-**Live: [Member Profile V1.1.4](ADMIN_CENTER.md#member-profile-v114-production); #102 awaits Owner UAT.** #111 head `88bfdc6` shipped as main `130fc87`, identical tree. [Production release and smoke](https://github.com/kswlawclub/ksw-web/pull/111#issuecomment-7675326328): canonical READY; guest register HTML/prefetch redirects and login form passed. No verified signed-in visual check. Owner: open and close one profile on mobile and desktop; check the photo, three ages, two-column details and scrolling. No save needed. Prior app: `9ea2863`. The [before/after images](../evidence/issue-102/v114/README.md) use synthetic records, not Production data.
+**For review only: [Team Center V1.1](ADMIN_CENTER.md#team-center-v11-candidate), #113, Tier C.** Tested application `b946fbd`. [Role checks, isolated database recovery, synthetic TH/EN images and release gate](../evidence/issue-113/README.md). No Production SQL, real writes, merge or deploy. Next: independent review of this candidate, then separate Owner authorization for any Production release. Prior application `130fc87`; on app rollback retain private classification data.
+
+**Live and accepted: [Member Profile V1.1.4](ADMIN_CENTER.md#member-profile-v114-production).** [Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/102#issuecomment-7675434432); #102 closed. Main `130fc87` remains live. This candidate includes the #112 documentation at `44f98a2` without a separate deploy.
 
 **Previous release: [Member Admin V1.1.3](ADMIN_CENTER.md#member-admin-v113-production).** #109 head `a110167` shipped as `9ea2863`. [Earlier release and smoke](https://github.com/kswlawclub/ksw-web/pull/109#issuecomment-7674873566). Its separate three-column ages on the register are unchanged by V1.1.4.
 
