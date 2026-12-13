@@ -2,6 +2,12 @@
 
 Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the management shell via #89 and the read-only overview via #91. [Owner acceptance](https://github.com/kswlawclub/ksw-web/issues/88#issuecomment-7651155570) supersedes the release-time UAT request. There was no independent reconciliation of hosted aggregates or authenticated mobile rendering.
 
+## Member Admin V1.1.3 production
+
+Released 13 Dec 2026. Approved #109 head `a110167` and main `9ea2863` have the same Git tree. One Git-integrated deployment, canonical READY. [Production release and smoke](https://github.com/kswlawclub/ksw-web/pull/109#issuecomment-7674873566): signed-out register HTML and RSC prefetch both redirected to Admin login; the login form loaded. No register/age markup or tested private field keys appeared in these responses. Prior application rollback point: `9c2f8ab`.
+
+The hosted three-column layout has not been independently observed after login: the designated browser profile was not verifiable. Earlier synthetic screenshots below are candidate evidence, not Production UAT. Owner: inspect the three compact headings above the values on mobile and desktop in the existing Admin session. No save is needed. Keep #102 open for final acceptance. No local retest, migration, backup, live member writes or standalone documentation deployment.
+
 ## Member Admin V1.1.3 candidate
 
 [Approved age-column refinement](https://github.com/kswlawclub/ksw-web/issues/102#issuecomment-7674674882), Tier A. On register cards and desktop rows only, compact ages use three aligned label/value pairs: birthday (blue), current calendar year (green), and following year (gold). The two-digit year headings are Buddhist in Thai and Gregorian in English; descriptive terms and tooltips include full years. The wide first column accommodates years and months. No change to detailed profile/editor presentation, calculations, Bangkok midnight refresh, sorting or access.
