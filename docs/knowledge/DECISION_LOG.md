@@ -1,5 +1,7 @@
 # Decision log
 
+13 Dec 2026: [#99](CASHBOOK_RELEASE.md#finance-register-candidate), Draft review only. Paginate the effective statement after filtering and leave ledger calculations, access and writes unchanged. Map categories at the member server boundary. Incorporate #98 docs and [#96 Sponsor Owner PASS](https://github.com/kswlawclub/ksw-web/issues/96#issuecomment-7671689779) without a separate deployment.
+
 13 Dec 2026: [#97 release](https://github.com/kswlawclub/ksw-web/pull/97#issuecomment-7671605861), Tier B. Release the exact reviewed `5bc4409` tree once through main (`09bc723`). Accept guest redirect and public-page smoke only; keep #96 open for Owner mobile/desktop UAT. No local reruns, live sponsor writes, migration or documentation-only deployment. Keep `6676ba8` as the preceding Production point.
 
 13 Dec 2026: [#96 Sponsor Admin V1.1](ADMIN_CENTER.md#sponsor-admin-v11), Tier B, Draft review only. Reuse the existing sponsor actions and storage contract; change only the Admin register/editor workflow. Attach synthetic evidence and consolidate #95 docs without a deployment. [#93 Owner acceptance](https://github.com/kswlawclub/ksw-web/issues/93#issuecomment-7671126501) covers the reported mobile recovery and explicit access choice, not independent OTP/sign-in verification.

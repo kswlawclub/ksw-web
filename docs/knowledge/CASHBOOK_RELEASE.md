@@ -1,5 +1,13 @@
 # Admin cashbook release record
 
+## Finance register candidate
+
+[#99 Club Finance V1.1](https://github.com/kswlawclub/ksw-web/issues/99) is a Tier B review candidate for the two existing protected routes, not a production release. Type, category and description filters run over the complete effective period before paging (25 entries). Matching subtotals use integer satang. Period totals, original posting order, per-entry balances and the Bangkok current fund are independent of the visible page. Admin revision history is collapsed and paginated.
+
+Admin retains exact legacy categories, evidence and revision details. Members see only categories allowlisted for the movement kind; other stored values become “หมวดอื่น (รายการเดิม)” before serialization. The member register is read-only. No change to the history RPC, ledger computation, posting action, evidence storage or access checks. Bounded rendering does **not** bound the size of the backend history read or the effective-period projection.
+
+[Mobile/desktop review images](../evidence/issue-99) contain fictitious records only. After the loopback fixture build, run `NODE_ENV=production node scripts/localization.browser.mjs --finance-register` with the existing test Playwright module. Cover both routes at 320/390/1280/1440px, Admin TH/EN, register and editor, authorized/denied responses and absence of private fields. Keep this separate from Owner UAT or live financial operations.
+
 Track the candidate, independent review and production observations on
 [issue #4](https://github.com/kswlawclub/ksw-web/issues/4) and its linked PR.
 

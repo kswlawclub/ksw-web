@@ -4,6 +4,7 @@ import { currentMemberAccess } from "@/lib/member-access";
 import { redirect } from "next/navigation";
 import { bangkokDate, cashStatement, money, type CashRow } from "@/lib/club-cashbook";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { memberCategory } from "@/lib/finance-register";
 
 export async function readPreview(requested: string | string[] | undefined) {
   if (!(await getAdminSession()) && !(await currentMemberAccess())?.finance) redirect("/member");
@@ -30,6 +31,7 @@ export async function readPreview(requested: string | string[] | undefined) {
       income: money(statement.income), expense: money(statement.expense),
       rows: statement.rows.map(({entry,balance})=>({
         date: entry.business_date, description: entry.description,
+        category: memberCategory(entry.kind, entry.category),
         income: entry.kind === "income", amount: money(entry.amount_satang), balance: money(balance),
       })),
     };
