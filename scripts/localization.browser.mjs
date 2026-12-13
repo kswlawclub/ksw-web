@@ -21,6 +21,7 @@ const adminColors = process.argv.includes("--admin-colors");
 const memberAdmin = process.argv.includes("--member-profile-card") ? await import("./member-profile-card.browser.mjs") :
   process.argv.includes("--member-age-columns") ? await import("./member-age-columns.browser.mjs") :
   process.argv.includes("--member-profile-scroll") ? await import("./member-profile-scroll.browser.mjs") : process.argv.includes("--member-admin-uat") ? await import("./member-admin-uat.browser.mjs") : process.argv.includes("--member-admin") ? await import("./member-admin.browser.mjs") : null;
+const teamAdmin = process.argv.includes("--team-center") ? await import("./team-center.browser.mjs") : null;
 const sponsorAdmin = process.argv.includes("--sponsor-admin") ? await import("./sponsor-admin.browser.mjs") : null;
 const overview = process.argv.includes("--club-overview") ? await import("./club-overview.browser.mjs") : null;
 const management = adminColors || process.argv.includes("--admin-center") ? await import("./admin-center.browser.mjs") : null;
@@ -44,6 +45,7 @@ const financeRegister = process.argv.includes("--finance-register") ? await impo
 const db=createServer(async (req,res)=>{
   const u=new URL(req.url,fixture), table=u.pathname.split("/").at(-1);
   res.setHeader("Content-Type","application/json");
+  if (teamAdmin && await teamAdmin.fixture(req,res,u,table,leagues)) return;
   if (memberAdmin && await memberAdmin.fixture(req,res,u,table)) return;
   if (financeRegister && await financeRegister.fixture(req,res,table)) return;
   if (sponsorAdmin && await sponsorAdmin.handleFixture({req,res,u,table})) return;
@@ -117,7 +119,9 @@ try{
     assert.equal(await p.getByRole("menuitemradio").count(),2);
     await p.keyboard.press("Escape");
   }
-  if (memberAdmin) {
+  if (teamAdmin) {
+    await teamAdmin.verify({p,ctx,base,password,visit,choose,capture,leagues});
+  } else if (memberAdmin) {
     await memberAdmin.verify({p,ctx,base,password,visit,choose,capture});
   } else if (financeRegister) {
     await financeRegister.verify({p,ctx,base,password,visit,choose,capture});
