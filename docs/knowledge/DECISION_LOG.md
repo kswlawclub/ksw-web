@@ -1,5 +1,7 @@
 # Decision log
 
+13 Dec 2026: [#103 Member Admin release](https://github.com/kswlawclub/ksw-web/pull/103#issuecomment-7672822172), Tier B. Ship the exact reviewed tree (`595bffa` to main `9344fa4`) in one Git-integrated deployment. Signed-out Production checks passed; authenticated UI smoke was unavailable and Owner UAT remains pending on #102. No local reruns, new backup, member or database writes, or separate documentation deployment.
+
 13 Dec 2026: [#102 Member Admin](https://github.com/kswlawclub/ksw-web/issues/102), Tier B. Use one loaded register, one read-only profile and one Add/Edit editor; preserve membership, lifecycle, existing photos, rating, identity and grants. No public or database change. Tested application `0108f2c50b2b08f59e24c61b5df5cf70b1452b1d` and [evidence](ADMIN_CENTER.md#member-admin-v11); consolidated review only, no release authorization. Carry forward #101 (`8fc2932`) and [Owner acceptance of #99](https://github.com/kswlawclub/ksw-web/issues/99#issuecomment-7672318124) without a documentation deployment.
 
 13 Dec 2026: [#100 Club Finance production release](https://github.com/kswlawclub/ksw-web/pull/100#issuecomment-7672207396), Tier B. Ship the approved `2763f70` tree once as main `6567b8a`. Signed-out boundaries passed on both registers; authenticated checks and Owner acceptance are separate, still pending on #99. Retain `09bc723` as the previous app release. No new backup, database change, repeated local suite or separate documentation deployment.
