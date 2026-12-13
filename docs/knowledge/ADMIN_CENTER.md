@@ -2,6 +2,12 @@
 
 Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the management shell via #89 and the read-only overview via #91. [Owner acceptance](https://github.com/kswlawclub/ksw-web/issues/88#issuecomment-7651155570) supersedes the release-time UAT request. There was no independent reconciliation of hosted aggregates or authenticated mobile rendering.
 
+## Member Admin V1.1.2 candidate
+
+[Owner UAT follow-up](https://github.com/kswlawclub/ksw-web/issues/102#issuecomment-7674012686). Tested application `f6cd3a0`, Tier B, Draft review only. From the register, View details or the member name opens the existing authorized profile. Edit and Rating can return to it; saving reads fresh details, cancelling preserves the original context. Direct Add and existing lifecycle, rating, access and photo semantics are unchanged. The generic role is no longer a badge; special role badges and all editable/filterable roles remain.
+
+The register, profile and live editor show age at next calendar year as well as the two existing ages. The actual Bangkok calendar year drives the localized label and rollover. There is no stored age. The dialog owns its central scroll area, keeps header/footer visible, accounts for visual viewport height, and preserves register offset and focus. See [synthetic evidence and input matrix](../evidence/issue-102/v112/README.md) for the original failure, touch/wheel measurements and limitations. No migration, real member writes or new private-data path. Includes #106 at `e96be7a`; no separate docs deployment.
+
 ## Member Admin V1.1
 
 [Issue #102](https://github.com/kswlawclub/ksw-web/issues/102), Tier B, released on 13 Dec 2026. Tested application and images: `0108f2c50b2b08f59e24c61b5df5cf70b1452b1d`. The register is the first screen. Name opens a read-only profile; Edit and Football Rating are separate actions. Registration/export and email/access retain their own routes. A profile uses the authorized in-memory record; it adds no fetch or entitlement fields.

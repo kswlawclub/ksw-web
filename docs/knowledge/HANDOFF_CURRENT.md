@@ -1,5 +1,7 @@
 # Current handoff
 
+**For review: Member Admin V1.1.2 for #102; not released.** [Owner UAT follow-up](https://github.com/kswlawclub/ksw-web/issues/102#issuecomment-7674012686); tested application `f6cd3a0`. Review the [view-first workflow](ADMIN_CENTER.md#member-admin-v112-candidate) and [synthetic evidence and input matrix](../evidence/issue-102/v112/README.md) (TH/EN, touch and wheel). #106 documentation `e96be7a` is included in this branch. No separate docs deployment. Next: independent candidate review, then await Owner release authorization; keep #102 open for separate final Owner acceptance. Production remains V1.1.1 as recorded below.
+
 **Live: [Member Admin V1.1.1](ADMIN_CENTER.md#member-admin-v111-production).** Exact #105 head `a91b625` merged as `3340ebb`; canonical Production READY. The single migration and private-field verifier passed; no real member writes. [Release and eight guest smoke results](https://github.com/kswlawclub/ksw-web/pull/105#issuecomment-7673818920). The browser connection could not be verified as the designated profile; no authenticated Production UI pass is claimed. Next: Owner read-only UAT of ages, labels, contact/login separation and jersey name on #102. Do not reapply the migration, repeat the local suite or deploy this documentation separately.
 
 **Candidate provenance:** tested application `44d23ce`, [synthetic evidence](../evidence/issue-102/v111/README.md) and #104 documentation (`1a547db`) were included in the reviewed tree. The accepted #103 layout and existing access workflows are unchanged.
