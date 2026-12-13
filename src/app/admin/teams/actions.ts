@@ -6,8 +6,10 @@ import { loadCompetitionParticipants } from "@/lib/competition-participants";
 import { sortTeamsByName } from "@/lib/team-sort";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { requireAdminSession } from "@/lib/admin-server-auth";
+import type { TeamClass } from "./team-register-model";
 
 type TeamPayload = {
+  classification?: TeamClass;
   name: string;
   short_name: string;
   logo_url: string | null;
@@ -43,6 +45,7 @@ type CompetitionRow = {
 };
 
 type TeamRow = {
+  classification?: TeamClass | null;
   id: string;
   name: string;
   short_name: string | null;
@@ -96,6 +99,9 @@ function getAdminClient() {
 }
 
 function validatePayload(payload: TeamPayload) {
+  if (payload.classification !== undefined && payload.classification !== "real" && payload.classification !== "test") {
+    return "Invalid team classification.";
+  }
   if (!payload.name.trim()) {
     return "Team name is required.";
   }
@@ -144,6 +150,19 @@ async function validateCompetitionExists(
   return "";
 }
 
+async function readRegister(db:NonNullable<ReturnType<typeof getSupabaseAdmin>>) {
+  const rows:TeamRow[]=[];
+  // Embed the optional one-to-one on the authorized register only. Page in stable ID order.
+  for(let offset=0;;offset+=500){
+    const {data,error}=await db.from("teams").select(teamColumns+",team_admin_classifications(classification)")
+      .order("id").range(offset,offset+499);
+    if(error)return {data:null,error};
+    const batch=(data??[]) as unknown as (TeamRow & {team_admin_classifications:{classification:TeamClass}|null})[];
+    for(const {team_admin_classifications:tag,...team} of batch)rows.push({...team,classification:tag?.classification??null});
+    if(batch.length<500)return {data:rows,error:null};
+  }
+}
+
 export async function loadAdminTeamsData(competitionId = ""): Promise<AdminTeamsDataResult> {
   await requireAdminSession();
 
@@ -163,7 +182,7 @@ export async function loadAdminTeamsData(competitionId = ""): Promise<AdminTeams
     ? loadCompetitionParticipants(supabase, normalizedCompetitionId, {
         includeInactiveParticipants: false,
       })
-    : supabase.from("teams").select(teamColumns).order("name");
+    : readRegister(supabase);
   const competitionsQuery = normalizedCompetitionId
     ? supabase
         .from("leagues")
@@ -318,7 +337,18 @@ async function countTeamMatchReferences(
   };
 }
 
-export async function createTeam(payload: TeamPayload): Promise<ActionResult> {
+async function saveClassifiedTeam(db:NonNullable<ReturnType<typeof getSupabaseAdmin>>, id:string, create:boolean, p:TeamPayload):Promise<ActionResult> {
+  const result=await db.rpc("admin_save_classified_team",{p_id:id,p_create:create,p_name:p.name,
+    p_short_name:p.short_name,p_logo_url:p.logo_url,p_is_ksw:p.is_ksw,p_is_active:p.is_active,p_classification:p.classification});
+  if(result.error || result.data!==id){
+    console.error("classified team save failed",{code:result.error?.code});
+    return {ok:false,error:"Could not save team."};
+  }
+  revalidatePath("/admin/teams");
+  return {ok:true};
+}
+
+export async function createTeam(payload: TeamPayload, requestId?:string): Promise<ActionResult> {
   await requireAdminSession();
 
   const validationError = validatePayload(payload);
@@ -333,6 +363,11 @@ export async function createTeam(payload: TeamPayload): Promise<ActionResult> {
     return { ok: false, error };
   }
 
+  if(requestId!==undefined || payload.classification!==undefined) {
+    if(!payload.classification || !requestId || !uuidPattern.test(requestId))return {ok:false,error:"Invalid team classification."};
+    return saveClassifiedTeam(supabase,requestId,true,payload);
+  }
+  // Previous clients can still create an unclassified team without any metadata write.
   const result = await supabase.from("teams").insert({
     name: payload.name,
     short_name: payload.short_name,
@@ -392,6 +427,10 @@ export async function updateTeam(
     }
   }
 
+  if(payload.classification!==undefined){
+    if(expectedCompetitionId)return {ok:false,error:"Classification is managed in Team Center."};
+    return saveClassifiedTeam(supabase,id,false,payload);
+  }
   const result = await supabase
     .from("teams")
     .update({
