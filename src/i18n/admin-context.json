@@ -65,5 +65,14 @@
   "ov.sponsorClicks": ["การคลิกผู้สนับสนุน","Sponsor clicks"],
   "ov.uninitialized": ["ยังไม่ตั้งยอดเริ่มต้น","Opening balance not set"],
   "ov.unavailable": ["ข้อมูลไม่พร้อม","Unavailable"],
-  "ov.loading": ["กำลังโหลด…","Loading…"]
+  "ov.loading": ["กำลังโหลด…","Loading…"],
+  "recovery.offer": ["พบทะเบียนที่ยกเลิกและยังไม่เคยใช้ของสมาชิกคนนี้","An unused, canceled enrollment was found for this member."],
+  "recovery.help": ["ตรวจสอบตัวบุคคลและการเป็นเจ้าของอีเมลผ่านช่องทางอื่นอีกครั้ง การกู้คืนจะใช้บัญชีใหม่สำหรับอีเมลเดิม โดยยังไม่เปิดสิทธิ์ใด ๆ","Verify the person and mailbox ownership through an independent channel. Recovery uses a new identity for the same email and does not enable access."],
+  "recovery.title": ["กู้คืนทะเบียนที่ยกเลิก","Recover canceled enrollment"],
+  "recovery.confirm": ["กู้คืนโดยยังไม่เปิดสิทธิ์","Recover without granting access"],
+  "recovery.verify": ["กรุณายืนยันตัวบุคคลและอีเมลโดยไม่เปิดสิทธิ์","Verify the person and email with access set to disabled."],
+  "recovery.conflict": ["ใช้สมาชิกหรืออีเมลนี้ไม่ได้ ตรวจสอบทะเบียนเดิม หากประวัติไม่ชัดเจนให้ใช้อีเมลอื่นที่ยืนยันแล้ว","This member or email is reserved. Check the registry; if the history is uncertain, use a different verified address."],
+  "recovery.denied": ["กู้คืนไม่ได้ ประวัติหรือทะเบียนไม่ตรงกับที่ตรวจสอบ กรุณาเปิดทะเบียนใหม่","Recovery is unavailable. The history or enrollment no longer matches; reopen the registry."],
+  "recovery.retry": ["ยังยืนยันการกู้คืนไม่ได้ ตรวจสอบทะเบียนก่อนดำเนินการต่อ","Recovery is not confirmed. Check the registry before continuing."],
+  "recovery.saved": ["กู้คืนอีเมลแล้ว ยังไม่เปิดสิทธิ์เข้าสู่ระบบหรือดูการเงิน","Email recovered. Login and Finance access remain disabled."]
 }
