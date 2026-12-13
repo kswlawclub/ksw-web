@@ -1,575 +1,120 @@
 "use client";
 
+import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { Check, ExternalLink, Handshake, Pencil, Plus } from "lucide-react";
 import { AdminPageHeading } from "@/components/admin-page-heading";
-
 import { useCopy } from "@/i18n/admin-client";
-import { FormEvent, useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
-import {
-  createSponsor,
-  deleteSponsorById,
-  updateSponsor,
-  uploadSponsorLogo,
-} from "./actions";
+import { updateSponsor } from "./actions";
+import { SponsorEditor } from "./sponsor-editor";
+import { sortSponsors, tierOf, tiers, togglePayload, websiteHref, type Sponsor } from "./sponsor-model";
+import "./sponsors.css";
 
-type SponsorTier = "main" | "official" | "supporter";
-
-type Sponsor = {
-  id: string;
-  name: string;
-  logo_url: string | null;
-  website_url: string | null;
-  tier: SponsorTier;
-  sort_order: number | null;
-  is_active: boolean;
-  created_at: string;
-};
-
-type SponsorForm = {
-  id: string;
-  name: string;
-  tier: SponsorTier;
-  logoUrl: string;
-  websiteUrl: string;
-  sortOrder: string;
-  isActive: boolean;
-};
-
-const tiers: Array<{ label: string; value: SponsorTier }> = [
-  { label: "Main Partner", value: "main" },
-  { label: "Official Partner", value: "official" },
-  { label: "Supporter", value: "supporter" },
-];
-
-const emptyForm: SponsorForm = {
-  id: "",
-  name: "",
-  tier: "supporter",
-  logoUrl: "",
-  websiteUrl: "",
-  sortOrder: "",
-  isActive: true,
-};
-
-const maxLogoSize = 2 * 1024 * 1024;
-const allowedLogoTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/svg+xml"];
-
-function formatDate(value: string, locale: string) {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return new Intl.DateTimeFormat(locale, {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(date);
-}
-
-function isSponsorTier(value: string): value is SponsorTier {
-  return tiers.some((tier) => tier.value === value);
-}
-
-function toSponsorTier(value: string): SponsorTier {
-  if (value === "partner" || value === "matchday") {
-    return "official";
-  }
-
-  if (value === "community") {
-    return "supporter";
-  }
-
-  return isSponsorTier(value) ? value : "supporter";
-}
-
-function tierLabel(value: string) {
-  return tiers.find((tier) => tier.value === toSponsorTier(value))?.label ?? "Supporter";
-}
-
-function tierPriority(value: string) {
-  const tier = toSponsorTier(value);
-
-  if (tier === "main") return 0;
-  if (tier === "official") return 1;
-  return 2;
-}
-
-function sortSponsors(sponsors: Sponsor[]) {
-  return [...sponsors].sort((a, b) => {
-    const tierDiff = tierPriority(a.tier) - tierPriority(b.tier);
-    if (tierDiff) return tierDiff;
-
-    const orderA = a.sort_order ?? Number.MAX_SAFE_INTEGER;
-    const orderB = b.sort_order ?? Number.MAX_SAFE_INTEGER;
-    const orderDiff = orderA - orderB;
-    if (orderDiff) return orderDiff;
-
-    return a.name.localeCompare(b.name);
-  });
-}
-
-function sortOrderValue(value: string) {
-  return value.trim() === "" ? null : Number(value);
+async function fetchSponsors() {
+  const db = getSupabase();
+  if (!db) throw new Error("Supabase unavailable");
+  const result = await db.from("sponsors")
+    .select("id, name, logo_url, website_url, tier, sort_order, is_active, created_at")
+    .order("sort_order", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: false });
+  if (result.error) throw result.error;
+  return sortSponsors((result.data ?? []) as Sponsor[]);
 }
 
 export default function AdminSponsorsPage() {
   const tr = useCopy();
+  const [rows, setRows] = useState<Sponsor[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [sponsors, setSponsors] = useState<Sponsor[]>([]);
-  const [form, setForm] = useState<SponsorForm>(emptyForm);
-  const [logoFile, selectLogoFile] = useState<File | null>(null);
-  const [logoPreview, setLogoPreview] = useState("");
-  const previewRef = useRef("");
-  function setLogoFile(file: File | null) {
-    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-    previewRef.current = file ? URL.createObjectURL(file) : "";
-    setLogoPreview(previewRef.current);
-    selectLogoFile(file);
-  }
-  const [message, setMessage] = useState("");
+  const [loadError, setLoadError] = useState(false);
+  const [editor, setEditor] = useState<Sponsor | "new" | null>(null);
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const formRef = useRef<HTMLFormElement>(null);
-  const firstFieldRef = useRef<HTMLInputElement>(null);
-  const logoInputRef = useRef<HTMLInputElement>(null);
-
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const readId = useRef(0);
+  const read = useCallback((signal?: AbortSignal) => {
+    const id = ++readId.current;
+    const current = () => !signal?.aborted && id === readId.current;
+    return fetchSponsors().then(data => {
+      if (current()) {
+        setRows(data);
+        setLoadError(false);
+      }
+    }, () => { if (current()) setLoadError(true); })
+      .finally(() => { if (current()) setLoading(false); });
+  }, []);
   useEffect(() => {
-    void loadData();
-  }, []);
+    const controller = new AbortController();
+    void read(controller.signal);
+    return () => controller.abort();
+  }, [read]);
 
-  useEffect(() => () => {
-    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-  }, []);
-
-  async function loadData() {
-    const supabase = getSupabase();
-
-    setLoading(true);
-    setError("");
-
-    if (!supabase) {
-      setError("Supabase is not configured.");
-      setLoading(false);
-      return;
-    }
-
-    const result = await supabase
-      .from("sponsors")
-      .select("id, name, logo_url, website_url, tier, sort_order, is_active, created_at")
-      .order("sort_order", { ascending: true, nullsFirst: false })
-      .order("created_at", { ascending: false });
-
-    if (result.error) {
-      console.error("admin sponsors query failed", result.error.message);
-      setError("Could not load sponsors.");
-    } else {
-      setSponsors(
-        sortSponsors(((result.data ?? []) as Sponsor[]).map((sponsor) => ({
-          ...sponsor,
-          tier: toSponsorTier(sponsor.tier),
-        }))),
-      );
-    }
-
-    setLoading(false);
+  function open(row: Sponsor | "new", trigger: HTMLElement) {
+    opener.current = trigger;
+    setError(""); setNotice(""); setEditor(row);
   }
-
-  function resetForm() {
-    setForm(emptyForm);
-    setLogoFile(null);
-    setMessage("");
-    setError("");
-    if (logoInputRef.current) {
-      logoInputRef.current.value = "";
-    }
-  }
-
-  function scrollToEditForm() {
-    window.setTimeout(() => {
-      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      firstFieldRef.current?.focus({ preventScroll: true });
-    }, 50);
-  }
-
-  function editSponsor(sponsor: Sponsor) {
-    setForm({
-      id: sponsor.id,
-      name: sponsor.name,
-      tier: toSponsorTier(sponsor.tier),
-      logoUrl: sponsor.logo_url ?? "",
-      websiteUrl: sponsor.website_url ?? "",
-      sortOrder: sponsor.sort_order === null ? "" : String(sponsor.sort_order),
-      isActive: sponsor.is_active,
+  function close(message?: string) {
+    setEditor(null);
+    const trigger = opener.current;
+    const restoreFocus = () => requestAnimationFrame(() =>
+      (trigger?.isConnected ? trigger : addButton.current)?.focus());
+    if (!message) { restoreFocus(); return; }
+    setNotice(message);
+    lock.current = true; setBusy(true);
+    void read().finally(() => {
+      lock.current = false; setBusy(false); restoreFocus();
     });
-    setLogoFile(null);
-    if (logoInputRef.current) {
-      logoInputRef.current.value = "";
-    }
-    setMessage("");
-    setError("");
-    scrollToEditForm();
+  }
+  async function toggle(row: Sponsor) {
+    if (lock.current) return;
+    lock.current = true; setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await updateSponsor(row.id, togglePayload(row));
+      if (!result.ok) throw new Error();
+      setNotice("Sponsor updated.");
+      await read();
+    } catch { setError("Could not save sponsor."); }
+    finally { lock.current = false; setBusy(false); }
   }
 
-  function removeCurrentLogo() {
-    setForm((current) => ({ ...current, logoUrl: "" }));
-    setLogoFile(null);
-    setMessage("");
-    setError("");
-    if (logoInputRef.current) {
-      logoInputRef.current.value = "";
-    }
-  }
-
-  function selectLogo(file: File | null) {
-    if (!file) {
-      setLogoFile(null);
-      return;
-    }
-
-    if (!allowedLogoTypes.includes(file.type)) {
-      setError("Logo must be a png, jpg, jpeg, webp, or svg image.");
-      setLogoFile(null);
-      if (logoInputRef.current) {
-        logoInputRef.current.value = "";
-      }
-      return;
-    }
-
-    if (file.size > maxLogoSize) {
-      setError("Logo file must be 2MB or smaller.");
-      setLogoFile(null);
-      if (logoInputRef.current) {
-        logoInputRef.current.value = "";
-      }
-      return;
-    }
-
-    setError("");
-    setLogoFile(file);
-  }
-
-  async function saveSponsor(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    let logoUrl = form.logoUrl.trim();
-
-    setSaving(true);
-    setMessage("");
-    setError("");
-
-    if (logoFile) {
-      const uploadData = new FormData();
-      uploadData.append("file", logoFile);
-      uploadData.append("sponsorName", form.name || "sponsor");
-
-      const uploadResult = await uploadSponsorLogo(uploadData);
-
-      if (!uploadResult.ok || !uploadResult.publicUrl) {
-        setSaving(false);
-        setError(uploadResult.error ?? "Logo upload failed. You can still use the manual Logo URL field.");
-        return;
-      }
-
-      logoUrl = uploadResult.publicUrl;
-    }
-
-    const payload = {
-      name: form.name.trim(),
-      tier: form.tier,
-      logo_url: logoUrl || null,
-      website_url: form.websiteUrl.trim() || null,
-      sort_order: sortOrderValue(form.sortOrder),
-      is_active: form.isActive,
-    };
-
-    const result = form.id
-      ? await updateSponsor(form.id, payload)
-      : await createSponsor(payload);
-
-    setSaving(false);
-
-    if (!result.ok) {
-      setError(result.error ?? "Could not save sponsor.");
-      return;
-    }
-
-    setMessage(form.id ? "Sponsor updated." : "Sponsor added.");
-    setForm(emptyForm);
-    setLogoFile(null);
-    if (logoInputRef.current) {
-      logoInputRef.current.value = "";
-    }
-    await loadData();
-  }
-
-  async function deleteSponsor(sponsor: Sponsor) {
-    const confirmed = window.confirm(tr("ลบ {name} หรือไม่?", {name:sponsor.name}));
-
-    if (!confirmed) {
-      return;
-    }
-
-    const result = await deleteSponsorById(sponsor.id);
-
-    if (!result.ok) {
-      setError(result.error ?? "Could not delete sponsor.");
-      return;
-    }
-
-    setMessage("Sponsor deleted.");
-    await loadData();
-  }
-
-  return (
-    <main className="min-h-screen overflow-x-auto bg-[#f6f2ea] text-[#061426]">
-      <div className="mc-outer"><AdminPageHeading title={tr("mc.sponsors")}/></div>
-
-      <section className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:px-10">
-        <form
-          className="min-w-0 rounded-lg border border-[#d8ad45]/30 bg-white p-5 shadow-xl shadow-slate-900/10"
-          onSubmit={saveSponsor}
-          ref={formRef}
-        >
-          <div className="mb-5 flex items-start justify-between gap-4">
-            <div>
-              <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-              <h2 className="text-2xl font-black">
-                {form.id ? tr("Edit Sponsor") : tr("Add Sponsor")}
-              </h2>
+  return <main className="mc-page sp-page">
+    <AdminPageHeading title={tr("mc.sponsors")}>
+      <button ref={addButton} className="mc-primary" onClick={e => open("new", e.currentTarget)} disabled={busy}><Plus size={18}/>{tr("Add Sponsor")}</button>
+    </AdminPageHeading>
+    {notice && <p className="sp-feedback" role="status"><Check size={16}/>{tr(notice)}</p>}
+    {error && <p className="sp-error" role="alert">{tr(error)}</p>}
+    {loadError ? <div className="sp-empty" role="alert">{tr("Could not load sponsors.")} <button onClick={() => { setLoading(true); setLoadError(false); void read(); }}>{tr("Retry")}</button></div>
+    : loading ? <p className="sp-empty" role="status">{tr("Loading sponsors...")}</p>
+    : <section aria-labelledby="sp-list-title">
+      <header className="sp-register-head"><h2 id="sp-list-title">{tr("Sponsor List")}</h2><span>{rows.length}</span></header>
+      {!rows.length ? <p className="sp-empty">{tr("No sponsors found.")}</p> : <>
+        <div className="sp-columns" aria-hidden="true">{["Name","Tier","Display Order","sp.status","Actions"].map(k=><span key={k}>{tr(k)}</span>)}</div>
+        <ul className="sp-list">{rows.map(row => {
+          const tier = tierOf(row.tier), site = row.website_url && websiteHref(row.website_url);
+          return <li className="sp-row" key={row.id}>
+            <div className="sp-brand"><span className="sp-logo">{row.logo_url
+              ? <Image unoptimized src={row.logo_url} alt="" width={52} height={44}/>
+              : <Handshake size={23} aria-label={tr("NO LOGO")}/>}</span>
+              <div><h3>{row.name}</h3>{site
+                ? <a className="sp-site" href={site} target="_blank" rel="noopener noreferrer" title={row.website_url!}><span>{row.website_url!.replace(/^https?:\/\//i,"")}</span><ExternalLink size={12}/></a>
+                : row.website_url && <small>{row.website_url}</small>}</div>
             </div>
-            {form.id ? (
-              <button className="text-sm font-black text-[#9b1c1f]" onClick={resetForm} type="button">
-                {tr("Cancel")}
-              </button>
-            ) : null}
-          </div>
-
-          <div className="grid gap-4">
-            <label className="grid gap-2 text-sm font-black">
-              {tr("Name")}
-              <input
-                className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
-                onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-                ref={firstFieldRef}
-                required
-                value={form.name}
-              />
-            </label>
-
-            <label className="grid gap-2 text-sm font-black">
-              {tr("Tier")}
-              <select
-                className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    tier: toSponsorTier(event.target.value),
-                  }))
-                }
-                required
-                value={form.tier}
-              >
-                {tiers.map((tier) => (
-                  <option key={tier.value} value={tier.value}>
-                    {tier.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="grid gap-2 text-sm font-black">
-              {tr("Logo URL")}
-              <input
-                className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
-                onChange={(event) => setForm((current) => ({ ...current, logoUrl: event.target.value }))}
-                placeholder={tr("https://... or leave blank for no logo")}
-                value={form.logoUrl}
-              />
-              <span className="text-xs font-bold leading-5 text-slate-500">
-                {tr("Manual URL is used unless a new logo file is selected.")}
-              </span>
-            </label>
-
-            <label className="grid gap-2 text-sm font-black">
-              {tr("Upload Logo")}
-              <input
-                accept="image/png,image/jpeg,image/jpg,image/webp,image/svg+xml"
-                className="rounded-md border border-dashed border-[#d8ad45]/50 bg-[#f8f3e7] px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-[#061426] file:px-3 file:py-2 file:text-xs file:font-black file:text-[#f4d58a]"
-                onChange={(event) => selectLogo(event.target.files?.[0] ?? null)}
-                ref={logoInputRef}
-                type="file"
-              />
-              <span className="text-xs font-bold leading-5 text-slate-500">
-                {tr("A selected upload replaces the current or manual Logo URL when saved.")}
-              </span>
-            </label>
-
-            {logoPreview || form.logoUrl ? (
-              <div className="rounded-md border border-slate-200 bg-[#f8f3e7] p-3">
-                <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-xs font-black uppercase tracking-[0.14em] text-slate-500">
-                    {logoPreview ? tr("Replacement Logo Preview") : form.id ? tr("Current Logo") : tr("Logo Preview")}
-                  </p>
-                  {form.id && form.logoUrl && !logoPreview ? (
-                    <button
-                      className="text-left text-xs font-black text-[#9b1c1f] hover:underline sm:text-right"
-                      onClick={removeCurrentLogo}
-                      type="button"
-                    >
-                      {tr("Remove current logo")}
-                    </button>
-                  ) : null}
-                </div>
-                <div className="flex h-28 items-center justify-center rounded-md bg-white p-4">
-                  <img
-                    alt={tr("Sponsor logo preview")}
-                    className="max-h-full max-w-full object-contain"
-                    src={logoPreview || form.logoUrl}
-                  />
-                </div>
-              </div>
-            ) : null}
-
-            <label className="grid gap-2 text-sm font-black">
-              {tr("Website URL")}
-              <input
-                className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
-                onChange={(event) => setForm((current) => ({ ...current, websiteUrl: event.target.value }))}
-                placeholder="https://..."
-                value={form.websiteUrl}
-              />
-            </label>
-
-            <label className="grid gap-2 text-sm font-black">
-              {tr("Display Order")}
-              <input
-                className="rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
-                onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))}
-                type="number"
-                value={form.sortOrder}
-              />
-              <span className="text-xs font-bold leading-5 text-slate-500">
-                {tr("เลขน้อยแสดงก่อนใน Tier เดียวกัน เช่น 1, 2, 3")}
-              </span>
-            </label>
-
-            <label className="flex items-center gap-3 rounded-md border border-slate-200 px-3 py-3 text-sm font-black">
-              <input
-                checked={form.isActive}
-                className="size-4 accent-[#d8ad45]"
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, isActive: event.target.checked }))
-                }
-                type="checkbox"
-              />
-              {tr("Active")}
-            </label>
-
-            {error ? (
-              <p className="rounded-md border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-3 py-2 text-sm font-bold text-[#9b1c1f]">
-                {tr(error)}
-              </p>
-            ) : null}
-            {message ? (
-              <p className="rounded-md border border-emerald-700/20 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">
-                {tr(message)}
-              </p>
-            ) : null}
-
-            <button
-              className="rounded-md bg-gradient-to-r from-[#d8ad45] to-[#f4d58a] px-5 py-3 text-sm font-black text-[#061426] shadow-lg shadow-[#d8ad45]/20 transition-transform hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={saving}
-              type="submit"
-            >
-              {saving ? tr("Saving...") : form.id ? tr("Update Sponsor") : tr("Add Sponsor")}
+            <span className="sp-tier" data-tier={tier}>{tiers[tier]}</span>
+            <span className="sp-order"><span>{tr("Display Order")} </span>{row.sort_order ?? "–"}</span>
+            <button type="button" role="switch" aria-checked={row.is_active} aria-label={tr("sp.activeFor",{name:row.name})}
+              className="sp-switch" onClick={()=>void toggle(row)} disabled={busy}>
+              <i aria-hidden="true"/>{tr(row.is_active ? "Active" : "Inactive")}
             </button>
-          </div>
-        </form>
-
-        <div className="min-w-0 rounded-lg border border-slate-200 bg-white shadow-xl shadow-slate-900/10">
-          <div className="flex flex-col gap-2 border-b border-slate-200 p-5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-              <h2 className="text-2xl font-black">{tr("Sponsor List")}</h2>
-            </div>
-            <p className="text-sm font-bold text-slate-500">{sponsors.length} {tr("sponsors")}</p>
-          </div>
-
-          {loading ? (
-            <p className="p-5 text-sm font-bold text-slate-600">{tr("Loading sponsors...")}</p>
-          ) : (
-            <div className="w-full max-w-full overflow-x-auto">
-              <table className="w-full min-w-[920px] border-collapse text-left text-sm">
-                <thead className="bg-[#061426] text-xs uppercase tracking-[0.14em] text-[#f4d58a]">
-                  <tr>
-                    <th className="px-4 py-3">{tr("Logo")}</th>
-                    <th className="px-4 py-3">{tr("Name")}</th>
-                    <th className="px-4 py-3">{tr("Tier")}</th>
-                    <th className="px-4 py-3">{tr("Website URL")}</th>
-                    <th className="px-4 py-3">{tr("Display Order")}</th>
-                    <th className="px-4 py-3">{tr("Active")}</th>
-                    <th className="px-4 py-3">{tr("Created At")}</th>
-                    <th className="px-4 py-3 text-right">{tr("Actions")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sponsors.map((sponsor) => (
-                    <tr className="border-b border-slate-100 last:border-b-0 hover:bg-[#f8f3e7]" key={sponsor.id}>
-                      <td className="px-4 py-3">
-                        <div className="flex h-12 w-20 items-center justify-center rounded-md border border-slate-200 bg-white p-2">
-                          {sponsor.logo_url ? (
-                            <img
-                              alt=""
-                              className="max-h-full max-w-full object-contain"
-                              src={sponsor.logo_url}
-                            />
-                          ) : (
-                            <span className="text-[10px] font-black text-slate-400">{tr("NO LOGO")}</span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 font-black">{sponsor.name}</td>
-                      <td className="px-4 py-3">
-                        <span className="rounded-full border border-[#d8ad45]/40 bg-[#d8ad45]/10 px-3 py-1 text-xs font-black text-[#061426]">
-                          {tierLabel(sponsor.tier)}
-                        </span>
-                      </td>
-                      <td className="max-w-[220px] truncate px-4 py-3">
-                        {sponsor.website_url ?? "-"}
-                      </td>
-                      <td className="px-4 py-3">{sponsor.sort_order ?? "-"}</td>
-                      <td className="px-4 py-3">{sponsor.is_active ? tr("Yes") : tr("No")}</td>
-                      <td className="px-4 py-3">{formatDate(sponsor.created_at, tr.locale)}</td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex justify-end gap-2">
-                          <button
-                            className="rounded-md border border-slate-200 px-3 py-2 text-xs font-black text-[#061426] hover:border-[#d8ad45]"
-                            onClick={() => editSponsor(sponsor)}
-                            type="button"
-                          >
-                            {tr("Edit")}
-                          </button>
-                          <button
-                            className="rounded-md border border-[#9b1c1f]/30 px-3 py-2 text-xs font-black text-[#9b1c1f] hover:bg-[#9b1c1f]/10"
-                            onClick={() => void deleteSponsor(sponsor)}
-                            type="button"
-                          >
-                            {tr("Delete")}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {sponsors.length === 0 ? (
-                <p className="p-5 text-sm font-bold text-slate-600">{tr("No sponsors found.")}</p>
-              ) : null}
-            </div>
-          )}
-        </div>
-      </section>
-    </main>
-  );
+            <button className="sp-edit" type="button" onClick={e=>open(row,e.currentTarget)} disabled={busy}>
+              <Pencil size={15}/>{tr("Edit")}<span className="sr-only"> {row.name}</span>
+            </button>
+          </li>;
+        })}</ul>
+      </>}
+    </section>}
+    {editor && <SponsorEditor row={editor==="new"?null:editor} onClose={close}/>}
+  </main>;
 }

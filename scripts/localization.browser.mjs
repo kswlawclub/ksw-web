@@ -18,6 +18,7 @@ const freshness = process.argv.includes("--performance-freshness");
 const perf = freshness || process.argv.includes("--performance") ? await import("./performance-fixture.mjs") : null;
 
 const adminColors = process.argv.includes("--admin-colors");
+const sponsorAdmin = process.argv.includes("--sponsor-admin") ? await import("./sponsor-admin.browser.mjs") : null;
 const overview = process.argv.includes("--club-overview") ? await import("./club-overview.browser.mjs") : null;
 const management = adminColors || process.argv.includes("--admin-center") ? await import("./admin-center.browser.mjs") : null;
 const fixture = "http://127.0.0.1:49517", password = randomUUID();
@@ -39,6 +40,7 @@ const financeHistory=[];
 const db=createServer(async (req,res)=>{
   const u=new URL(req.url,fixture), table=u.pathname.split("/").at(-1);
   res.setHeader("Content-Type","application/json");
+  if (sponsorAdmin && await sponsorAdmin.handleFixture({req,res,u,table})) return;
   if (overview && overview.handleFixture({req,res,u,table})) return;
   if (management && await management.handleFixture({ req, res, u, table, leagues })) return;
   if (perf?.shouldFail(table)) {res.statusCode=503;return res.end(JSON.stringify({message:"Fixture unavailable"}));}
@@ -75,7 +77,7 @@ try{
   const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:selectorOnly,serviceWorkers:"block",reducedMotion:"reduce"});
   ctx.setDefaultTimeout(8000);
   await ctx.route("**/api/analytics/events",r=>r.fulfill({status:204}));
-  await ctx.route("**/*",r=>new URL(r.request().url()).origin===base || (management && new URL(r.request().url()).origin===fixture) ? r.fallback() : r.abort());
+  await ctx.route("**/*",r=>new URL(r.request().url()).origin===base || ((management || sponsorAdmin) && new URL(r.request().url()).origin===fixture) ? r.fallback() : r.abort());
   const p=await ctx.newPage(), errors=[];
   p.on("pageerror",e=>errors.push(e.message));
   async function visit(path,locale,expected=path){
@@ -109,7 +111,9 @@ try{
     assert.equal(await p.getByRole("menuitemradio").count(),2);
     await p.keyboard.press("Escape");
   }
-  if (overview) {
+  if (sponsorAdmin) {
+    await sponsorAdmin.checkSponsors({p,ctx,base,password,visit,choose,capture});
+  } else if (overview) {
     await overview.checkOverview({p,ctx,base,password,visit,choose,capture});
   } else if (adminColors) {
     const { checkAdminColors } = await import("./admin-center-colors.browser.mjs");

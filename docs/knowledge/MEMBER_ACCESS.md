@@ -4,7 +4,7 @@
 
 ## V1.4: used-member email replacement
 
-For the later canceled-registration recovery candidate and its independent release gate, see [#93 recovery](MEMBER_ACCESS_RECOVERY.md). It is not part of the V1.4 release below.
+For the separately released canceled-registration recovery and its Owner UAT, see [#93 recovery](MEMBER_ACCESS_RECOVERY.md). It is not part of the V1.4 release below.
 
 Released 7 Dec 2026. [Production evidence](https://github.com/kswlawclub/ksw-web/pull/42#issuecomment-7483340650): scoped restore passed, migration installed once (hosted ledger `20261207131746`), and canonical Production served the reviewed tree at main `3f6175d`. Signed-out Member, Admin and Finance checks passed. No real email was replaced or OTP sent during release smoke. The [Owner subsequently reported real-use UAT PASS](https://github.com/kswlawclub/ksw-web/pull/43#issuecomment-7483630523), completing [#41](https://github.com/kswlawclub/ksw-web/issues/41).
 
