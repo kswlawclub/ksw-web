@@ -4,6 +4,8 @@
   "mr.age": ["อายุ","Age"],
   "mr.birthdayAge": ["อายุที่นับตามวันเกิด","Age by birth date"],
   "mr.nowShort": ["ปจบ.","Now"],
+  "mr.shortYmd": ["{years} ปี {months} ด. {days} วัน","{years} yr {months} mo {days} d"],
+  "mr.sameName": ["ตรงกับชื่อที่แสดง","Same as display name"],
   "mr.yearAge": ["อายุที่นับตามปีเกิด","Age by birth year"],
   "mr.ymd": ["{years} ปี {months} เดือน {days} วัน","{years} yr {months} mo {days} d"],
   "mr.ym": ["{years} ปี {months} ด.","{years} yr {months} mo"],

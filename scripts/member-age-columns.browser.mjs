@@ -70,8 +70,8 @@ export async function verify({p,base,password,visit,choose,capture}) {
     await search.fill("Sample Roster 38");await example.waitFor();
     await example.locator(".mr-name").click();
     const dialog=p.locator("dialog[open]"),detail=dialog.locator(".mr-age-pair");
-    assert.equal(await detail.locator("dd").first().innerText(),th?"31 ปี 2 เดือน 6 วัน":"31 yr 2 mo 6 d");
-    assert.equal(await detail.locator("[aria-hidden]").count(),0);
+    assert.equal(await detail.locator("dd").first().innerText(),th?"31 ปี 2 ด. 6 วัน":"31 yr 2 mo 6 d");
+    assert.deepEqual(await detail.locator("dt .sr-only").allTextContents(),labels);
     await p.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
 
     await p.clock.setSystemTime(new Date("2026-12-31T16:59:50Z"));
