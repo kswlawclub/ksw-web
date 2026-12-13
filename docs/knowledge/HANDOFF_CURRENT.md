@@ -1,6 +1,6 @@
 # Current handoff
 
-**Current: [#99 Club Finance V1.1](CASHBOOK_RELEASE.md#finance-register-candidate), Draft review only.** Mobile-first Admin and member registers with exact filtered subtotals and bounded lists; existing posting, balances, access and evidence are unchanged. [Synthetic screenshots](../evidence/issue-99). Next: review the two registers and Admin editor; no Production changes or financial writes. #87 is separate.
+**Current: [#99 Club Finance V1.1](CASHBOOK_RELEASE.md#finance-register-candidate) is live; Owner UAT pending.** Main `6567b8a` matches approved head `2763f70`. [Production evidence](https://github.com/kswlawclub/ksw-web/pull/100#issuecomment-7672207396): both signed-out finance routes redirect to the correct login for document and prefetch requests. Authenticated smoke was not observed in the designated KSW profile. Next: use existing sessions to check Admin and read-only member filters, search, pagination and denied access without changing transactions or grants. Keep #99 open. App rollback: `09bc723`.
 
 **Accepted: [#96 Sponsor Admin V1.1](https://github.com/kswlawclub/ksw-web/issues/96#issuecomment-7671689779).** Owner confirmed PASS on released main `09bc723`. [Release evidence](https://github.com/kswlawclub/ksw-web/pull/97#issuecomment-7671605861). No independent authenticated Production smoke or live sponsor mutation is claimed. This candidate includes #98 documentation (`7bad134`); no standalone docs deploy.
 
