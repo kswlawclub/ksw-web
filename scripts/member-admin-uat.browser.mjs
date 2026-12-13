@@ -66,7 +66,8 @@ export async function verify({p,ctx,base,password,visit,choose,capture}){
     for(const width of [320,390,1280,1440]){
       await p.setViewportSize({width,height:width<600?844:900});await fit();
       const snap=async kind=>{if([390,1440].includes(width))await capture(lang+"-"+width+"-"+kind);};
-      assert.match(await row.innerText(),lang==="th"?/อายุที่นับตามปีเกิด/:/Age by birth year/);
+      const yearTerm=row.locator(".mr-compact dt .sr-only").nth(1);
+      assert.match(await yearTerm.textContent(),lang==="th"?/^อายุตามปีเกิด ปี \d{4}$/:/^Age in \d{4} \(birth year\)$/);
       await snap("list");await row.locator(".mr-name").click();await dialog.getByText(contact,{exact:true}).waitFor();
       await dialog.getByText(login,{exact:true}).waitFor();await dialog.getByText(jersey,{exact:true}).waitFor();
       await fit();await snap("profile");await dialog.locator("footer .mc-primary").click();

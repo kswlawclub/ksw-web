@@ -2,6 +2,18 @@
 
 Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the management shell via #89 and the read-only overview via #91. [Owner acceptance](https://github.com/kswlawclub/ksw-web/issues/88#issuecomment-7651155570) supersedes the release-time UAT request. There was no independent reconciliation of hosted aggregates or authenticated mobile rendering.
 
+## Member Admin V1.1.3 candidate
+
+[Approved age-column refinement](https://github.com/kswlawclub/ksw-web/issues/102#issuecomment-7674674882), Tier A. On register cards and desktop rows only, compact ages use three aligned label/value pairs: birthday (blue), current calendar year (green), and following year (gold). The two-digit year headings are Buddhist in Thai and Gregorian in English; descriptive terms and tooltips include full years. The wide first column accommodates years and months. No change to detailed profile/editor presentation, calculations, Bangkok midnight refresh, sorting or access.
+
+Tested application `c4d9a42`; [synthetic screenshots and measurements](../evidence/issue-102/v113/README.md) cover both languages, four widths and the Bangkok New Year transition. Carries forward #108 at `7522d63`; single draft for independent review, no release or docs-only deployment.
+
+## Member Admin V1.1.2 production
+
+Released on 13 Dec 2026: verified #107 head `1a3c720` and Production main `9c2f8ab` have the same tree. One Git-triggered deployment reached READY on the canonical alias. [Production release and guest smoke](https://github.com/kswlawclub/ksw-web/pull/107#issuecomment-7674395200): the signed-out register (document and RSC prefetch) redirected to Admin login; the login form returned 200. No member UI or tested private field keys appeared in the guest responses.
+
+Authenticated hosted interaction was not verified: the connected browser could not be identified as the designated profile. The candidate's synthetic measurements below are not Production evidence. Keep #102 open. Owner UAT: View details, check the three ages and special role labels, scroll an expanded editor on mobile and desktop, cancel and return to the original row without saving. Prior application/rollback point: `3340ebb`; no migration, backup, real member write or standalone documentation deployment.
+
 ## Member Admin V1.1.2 candidate
 
 [Owner UAT follow-up](https://github.com/kswlawclub/ksw-web/issues/102#issuecomment-7674012686). Tested application `f6cd3a0`, Tier B, Draft review only. From the register, View details or the member name opens the existing authorized profile. Edit and Rating can return to it; saving reads fresh details, cancelling preserves the original context. Direct Add and existing lifecycle, rating, access and photo semantics are unchanged. The generic role is no longer a badge; special role badges and all editable/filterable roles remain.

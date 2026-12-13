@@ -33,13 +33,25 @@ export function MemberChip({tone}:{tone:Tone}) {
   return <span className="mr-chip" data-tone={tone}>{tr(key)}</span>;
 }
 
+function AgeMetric({label,short,value}:{label:string;short?:string;value:string}) {
+  return <div title={short ? label : undefined}>
+    <dt>{short ? <><span aria-hidden="true">{short}</span><span className="sr-only">{label}</span></> : label}</dt>
+    <dd>{value}</dd>
+  </div>;
+}
+
 export function MemberAges({year,month,day,asOf,compact=false}:{
   year:string|number|null;month:string|number|null;day:string|number|null;asOf:Date;compact?:boolean;
 }) {
   const tr=useCopy(), {birthday,annual,nextAnnual,nextYear}=memberAges(year,month,day,asOf);
+  const nextLabelYear=nextYear+(tr.locale==="th"?543:0), currentLabelYear=nextLabelYear-1;
+  const yearLabel=(year:number)=>tr("mr.nextYearAge",{year});
   return <dl className={"mr-age-pair"+(compact?" mr-compact":"")}>
-    <div><dt>{tr("mr.birthdayAge")}</dt><dd>{birthday?tr(compact?"mr.ym":"mr.ymd",birthday):"–"}</dd></div>
-    <div><dt>{tr("mr.yearAge")}</dt><dd>{annual!==null?tr("mr.years",{years:annual}):"–"}</dd></div>
-    <div><dt>{tr("mr.nextYearAge",{year:tr.locale==="th"?nextYear+543:nextYear})}</dt><dd>{nextAnnual!==null?tr("mr.years",{years:nextAnnual}):"–"}</dd></div>
+    <AgeMetric label={tr("mr.birthdayAge")} short={compact?tr("mr.nowShort"):undefined}
+      value={birthday?tr(compact?"mr.ym":"mr.ymd",birthday):"–"}/>
+    <AgeMetric label={compact?yearLabel(currentLabelYear):tr("mr.yearAge")} short={compact?String(currentLabelYear).slice(-2):undefined}
+      value={annual!==null?tr("mr.years",{years:annual}):"–"}/>
+    <AgeMetric label={yearLabel(nextLabelYear)} short={compact?String(nextLabelYear).slice(-2):undefined}
+      value={nextAnnual!==null?tr("mr.years",{years:nextAnnual}):"–"}/>
   </dl>;
 }

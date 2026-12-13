@@ -88,7 +88,12 @@ html:has(.mr-page[data-member-popup]){overflow:hidden;overscroll-behavior:none;s
 .mr-age-pair,.mr-profile .mr-age-pair{display:grid;gap:.15rem;font-variant-numeric:tabular-nums}
 .mr-age-pair>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 .35rem}
 .mr-age-pair dt{color:var(--mr-muted)}.mr-age-pair dd{font-weight:600}
-.mr-compact{width:100%}
+.mr-compact{width:100%;grid-template-columns:min(44%,5.85rem) repeat(2,min(28%,3.75rem));gap:0;align-items:start;text-align:center;padding-block:.2rem}
+.mr-compact>div{display:grid;gap:.13rem;line-height:1.3;min-width:0;color:#39739d}
+.mr-compact>div+div{border-inline-start:1px solid var(--mr-line);color:#237949}
+.mr-compact>div:last-child{color:#8a651b}
+.mr-compact dt{color:inherit;font-size:.73rem;font-weight:500}
+.mr-compact dd{font-size:.82rem;font-weight:600}
 .mr-access-link{color:var(--mr-teal);text-decoration:underline}
 .mr-dialog summary .mr-chip{margin-inline-start:.35rem}
 @container(min-width:760px){
