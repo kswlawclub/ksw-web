@@ -28,6 +28,8 @@ export type MemberPayload = {
   shirt_number: number | null;
   lawyer_license_no: string | null;
   phone: string | null;
+  contact_email?: string | null;
+  jersey_name?: string | null;
   photo_url: string | null;
   membership_type: MembershipType;
   club_role: ClubRole;
@@ -35,7 +37,7 @@ export type MemberPayload = {
   lineup_enabled: boolean;
 };
 
-export type ClubMember = MemberPayload & {
+export type ClubMember = Omit<MemberPayload, "contact_email" | "jersey_name"> & {
   id: string;
   created_at: string;
   updated_at: string | null;
@@ -130,6 +132,11 @@ export function getMemberActivePatch(value: unknown): Pick<MemberPayload, "is_ac
   return typeof value === "boolean" ? { is_active: value } : null;
 }
 
+// Only the Latin script is case-normalized; this is independent of the member's identity.
+export function uppercaseJerseyName(value:string) {
+  return value.replace(/\p{Script=Latin}+/gu, letters=>letters.toUpperCase());
+}
+
 type PayloadResult = { ok: true; payload: MemberPayload } | { ok: false; error: string };
 
 export function parseMemberPayload(input: unknown): PayloadResult {
@@ -163,8 +170,24 @@ export function parseMemberPayload(input: unknown): PayloadResult {
   }
   const text = (field: (typeof textFields)[number]) => (value[field] as string | null | undefined)?.trim() || null;
   const number = (field: (typeof numberFields)[number]) => (value[field] as number | null | undefined) ?? null;
+  const privateFields: Pick<MemberPayload,"contact_email"|"jersey_name"> = {};
+  for (const key of ["contact_email","jersey_name"] as const) {
+    if (!Object.hasOwn(value,key) || value[key] === undefined) continue;
+    const raw = value[key];
+    if (raw !== null && typeof raw !== "string") return {ok:false,error:`Invalid ${key}.`};
+    const trimmed = raw?.trim() || "";
+    const cleaned = (key==="jersey_name" ? uppercaseJerseyName(trimmed) : trimmed) || null;
+    if (typeof raw === "string" && Array.from(raw).some(c => {
+      const n=c.codePointAt(0)!;
+      return n<32 || (n>=127 && n<=159) || n===0x2028 || n===0x2029;
+    })) return {ok:false,error:`Invalid ${key}.`};
+    if (cleaned && (key === "contact_email" ? cleaned.length>254 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(cleaned) : Array.from(cleaned).length>40))
+      return {ok:false,error:`Invalid ${key}.`};
+    privateFields[key] = cleaned;
+  }
   // Project only editable fields; never forward arbitrary action arguments to Supabase.
   return { ok: true, payload: {
+    ...privateFields,
     nickname: value.nickname.trim(),
     membership_type: value.membership_type,
     club_role: value.club_role,

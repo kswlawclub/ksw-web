@@ -18,7 +18,7 @@ const freshness = process.argv.includes("--performance-freshness");
 const perf = freshness || process.argv.includes("--performance") ? await import("./performance-fixture.mjs") : null;
 
 const adminColors = process.argv.includes("--admin-colors");
-const memberAdmin = process.argv.includes("--member-admin") ? await import("./member-admin.browser.mjs") : null;
+const memberAdmin = process.argv.includes("--member-admin-uat") ? await import("./member-admin-uat.browser.mjs") : process.argv.includes("--member-admin") ? await import("./member-admin.browser.mjs") : null;
 const sponsorAdmin = process.argv.includes("--sponsor-admin") ? await import("./sponsor-admin.browser.mjs") : null;
 const overview = process.argv.includes("--club-overview") ? await import("./club-overview.browser.mjs") : null;
 const management = adminColors || process.argv.includes("--admin-center") ? await import("./admin-center.browser.mjs") : null;

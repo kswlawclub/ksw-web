@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { Camera, Save, X } from "lucide-react";
 import { useCopy } from "@/i18n/admin-client";
-import { clubRoles, defaultMemberClassification, getMemberDisplayName, membershipTypes, type ClubMember, type ClubRole, type MembershipType, type MemberPayload } from "@/lib/club-members";
+import { uppercaseJerseyName, clubRoles, defaultMemberClassification, getMemberDisplayName, membershipTypes, type ClubMember, type ClubRole, type MembershipType, type MemberPayload } from "@/lib/club-members";
 import { createMember, removeMemberPhoto, updateMember, uploadMemberPhoto } from "./actions";
-import { calculatedAge, displayAge } from "./member-register";
+import { LoginEmail, MemberAges, MemberChip, useMemberDetail } from "./member-presentation";
 
 type MemberForm = {
   id: string;
@@ -136,6 +136,23 @@ export function MemberEditor({member, onClose, onSaved, onRemoved}: {
   member: ClubMember | null; onClose: () => void; onSaved: (payload: MemberPayload) => void; onRemoved: () => void;
 }) {
   const tr = useCopy();
+  const detail=useMemberDetail(member?.id);
+  const [draft,setDraft]=useState<Partial<Record<"contact_email"|"jersey_name",string>>>({});
+  const privateChanges=Object.fromEntries(Object.entries(draft).filter(([key,value])=>
+    (!member || detail?.fields) && value.trim()!==(detail?.fields?.[key as keyof typeof draft]??"")));
+  const privateInput=(key:"contact_email"|"jersey_name",label:string)=><label>{tr(label)}
+    <input name={key} type={key==="contact_email"?"email":"text"} autoComplete="off"
+      disabled={!!member&&!detail?.fields} value={draft[key]??detail?.fields?.[key]??""}
+      onChange={event=>{
+        const input=event.currentTarget, raw=input.value;
+        const value=key==="jersey_name"?uppercaseJerseyName(raw):raw;
+        if(value!==raw) {
+          const caret=uppercaseJerseyName(raw.slice(0,input.selectionStart??raw.length)).length;
+          input.value=value;input.setSelectionRange(caret,caret);
+        }
+        setDraft(current=>({...current,[key]:value}));
+      }}/>
+    {member&&!detail?.fields&&<small>{tr(detail?"mr.unavailable":"mr.loading")}</small>}</label>;
   const [initial, setInitial] = useState(() => initialForm(member));
   const [form, setForm] = useState(initial);
   const [saving, setSaving] = useState(false), [removingPhoto, setRemovingPhoto] = useState(false);
@@ -167,7 +184,7 @@ export function MemberEditor({member, onClose, onSaved, onRemoved}: {
   }, []);
   function cancel() {
     if (mutationInFlight.current) return;
-    if ((photoFile || JSON.stringify(form) !== JSON.stringify(initial)) && !window.confirm(tr("mc.discard"))) return;
+    if ((photoFile || Object.keys(privateChanges).length || JSON.stringify(form) !== JSON.stringify(initial)) && !window.confirm(tr("mc.discard"))) return;
     onClose();
   }
   function set<K extends keyof MemberForm>(field: K, value: MemberForm[K]) {
@@ -233,6 +250,7 @@ export function MemberEditor({member, onClose, onSaved, onRemoved}: {
       }
 
       const payload = {
+        ...privateChanges,
         first_name: form.firstName.trim() || null,
         last_name: form.lastName.trim() || null,
         nickname: form.nickname.trim(),
@@ -253,7 +271,7 @@ export function MemberEditor({member, onClose, onSaved, onRemoved}: {
       if (!result.ok) {
         console.error("admin member save returned error", result);
         setError(result.error ?? "Could not save member.");
-        const fields = {nickname:"nickname",birth_day:"birthDay",birth_month:"birthMonth",birth_year_be:"birthYearBe",shirt_number:"shirtNumber",lawyer_license_no:"lawyerLicenseNo",phone:"phone",membership_type:"membershipType",club_role:"clubRole"} as const;
+        const fields = {contact_email:"contact_email",jersey_name:"jersey_name",nickname:"nickname",birth_day:"birthDay",birth_month:"birthMonth",birth_year_be:"birthYearBe",shirt_number:"shirtNumber",lawyer_license_no:"lawyerLicenseNo",phone:"phone",membership_type:"membershipType",club_role:"clubRole"} as const;
         const entry=Object.entries(fields).find(([field])=>result.error?.includes(field));
         const input=entry && dialog.current?.querySelector<HTMLElement>(`[name="${entry[1]}"]`);
         if(input) {const group=input.closest("details");if(group) group.open=true;input.focus();}
@@ -338,7 +356,7 @@ export function MemberEditor({member, onClose, onSaved, onRemoved}: {
         <label>{tr("Nickname")}<input name="nickname" title={tr("กรอกเฉพาะชื่อเล่น ไม่ต้องใส่คำว่า ทนาย")} required ref={nickname} value={form.nickname} onChange={e=>set("nickname",e.target.value)}/></label>
         <div className="mr-fields">{input("firstName","First Name")}{input("lastName","Last Name")}</div>
         <div className="mr-public"><span>{tr("Public Display")}</span> <strong>{form.nickname.trim() ? getMemberDisplayName({nickname:form.nickname,membership_type:form.membershipType}):"–"}</strong></div>
-        <details><summary>{tr("mr.class")}</summary><div className="mr-fields">
+        <details><summary>{tr("mr.class")} <MemberChip tone={form.membershipType}/> <MemberChip tone={form.clubRole}/></summary><div className="mr-fields">
           <label>{tr("ประเภทสมาชิก")}<select name="membershipType" value={form.membershipType} onChange={e=>set("membershipType",e.target.value as MembershipType)}>{membershipTypes.map(o=><option key={o.value} value={o.value}>{tr(o.label)}</option>)}</select></label>
           <label>{tr("บทบาทในสโมสร")}<select name="clubRole" value={form.clubRole} onChange={e=>set("clubRole",e.target.value as ClubRole)}>{clubRoles.map(o=><option key={o.value} value={o.value}>{tr(o.label)}</option>)}</select></label>
         </div><small>{tr("สามัญ = ทนายความ · วิสามัญ = ผู้ร่วมกิจกรรม/สนับสนุนที่ไม่ใช่ทนายความ ทั้งสองประเภทมีบทบาทเป็นโค้ชหรือทีมงานได้")}</small></details>
@@ -346,10 +364,11 @@ export function MemberEditor({member, onClose, onSaved, onRemoved}: {
           <label>{tr("Birth Day")}<select name="birthDay" value={form.birthDay} onChange={e=>set("birthDay",e.target.value)}><option value="">–</option>{birthDays.map(v=><option key={v}>{v}</option>)}</select></label>
           <label>{tr("Birth Month")}<select name="birthMonth" value={form.birthMonth} onChange={e=>set("birthMonth",e.target.value)}><option value="">–</option>{birthMonths.map(v=><option value={v.value} key={v.value}>{tr(v.label)}</option>)}</select></label>
           <label>{tr("Birth Year (B.E.)")}<select name="birthYearBe" value={form.birthYearBe} onChange={e=>set("birthYearBe",e.target.value)}><option value="">–</option>{(form.birthYearBe&&!birthYearsBe.includes(Number(form.birthYearBe))?[Number(form.birthYearBe),...birthYearsBe]:birthYearsBe).map(v=><option key={v}>{v}</option>)}</select></label>
-        </div><p className="mr-age">{tr("Exact Age")}: {calculatedAge(form.birthYearBe,form.birthMonth,form.birthDay)} · {tr("Display Age")}: {displayAge(form.birthYearBe)}</p>
-          {input("shirtNumber","Shirt Number","number")}<label className="mr-check"><input type="checkbox" checked={form.lineupEnabled} onChange={e=>set("lineupEnabled",e.target.checked)}/>{tr("Available for Lineup Builder")}</label></details>
-        <details><summary>{tr("mr.contact")}</summary><div className="mr-fields">{input("phone","Phone","tel")}{input("lawyerLicenseNo","Lawyer License No. (optional)")}</div></details>
-        <details><summary>{tr("mr.status")}</summary><label className="mr-check"><input type="checkbox" checked={form.isActive} onChange={e=>set("isActive",e.target.checked)}/>{tr("Active")}</label></details>
+        </div><MemberAges year={form.birthYearBe} month={form.birthMonth} day={form.birthDay}/>
+          <div className="mr-fields">{input("shirtNumber","Shirt Number","number")}{privateInput("jersey_name","mr.jersey")}</div><label className="mr-check"><input type="checkbox" checked={form.lineupEnabled} onChange={e=>set("lineupEnabled",e.target.checked)}/>{tr("Available for Lineup Builder")} <MemberChip tone={form.lineupEnabled?"on":"off"}/></label></details>
+        <details><summary>{tr("mr.contact")}</summary><div className="mr-fields">{input("phone","Phone","tel")}{input("lawyerLicenseNo","Lawyer License No. (optional)")}{privateInput("contact_email","mr.contactEmail")}
+          {member&&<div className="mr-readonly"><strong>{tr("mr.loginEmail")}</strong><br/><LoginEmail detail={detail}/></div>}</div></details>
+        <details><summary>{tr("mr.status")} <MemberChip tone={form.isActive?"active":"inactive"}/></summary><label className="mr-check"><input type="checkbox" checked={form.isActive} onChange={e=>set("isActive",e.target.checked)}/>{tr("Active")}</label></details>
       </fieldset>
       <footer>{error&&<p role="alert" className="mr-error">{tr(error)}</p>}{message&&<p role="status">{tr(message)}</p>}
         <div><button type="button" disabled={pending} onClick={cancel}>{tr("Cancel")}</button><button className="mc-primary" disabled={pending} type="submit"><Save size={16}/>{tr(saving?"Saving...":"Save")}</button></div>

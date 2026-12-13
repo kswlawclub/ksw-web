@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { compareMembers, calculatedAge, displayAge, fullName, matchesRosterSearch, memberPage, sortOptions } from "../src/app/admin/members/member-register.ts";
+import { compareMembers, memberAges, fullName, matchesRosterSearch, memberPage, sortOptions } from "../src/app/admin/members/member-register.ts";
 
 const make=(first,overrides={})=>({first_name:first,last_name:"Roster",nickname:"Twin",birth_year_be:2540,birth_month:2,birth_day:10,shirt_number:7,created_at:"2020-01-01",...overrides});
 test("six legacy orderings retain ties, incomplete dates, missing numbers and insertion order",()=>{
@@ -20,9 +20,21 @@ test("20 per page; after a shorter result clamp to last or empty page",()=>{
   assert.deepEqual(memberPage(rows.slice(1),7).rows,rows.slice(-20));
   assert.deepEqual(memberPage([],9),{page:1,pages:1,rows:[],start:0,end:0});
 });
-test("display age remains year-based while exact age respects month/day",()=>{
-  const now=new Date(), year=now.getFullYear()+543-30;
-  assert.equal(displayAge(year),"30");assert.equal(calculatedAge(year),"30");
-  assert.equal(calculatedAge(year,12,31),now.getMonth()===11&&now.getDate()===31?"30":"29");
-  assert.equal(calculatedAge(null,1,5),"-");assert.equal(displayAge(2300),"-");
+test("Bangkok calendar, birthdays, month-end clamps and partial dates",()=>{
+  const cases=[
+    [[2538,9,26,"2026-12-13"],[31,31,2,17]],
+    [[2538,9,26,"2026-09-25"],[31,30,11,30]],
+    [[2538,9,26,"2026-09-26"],[31,31,0,0]],
+    [[2538,9,26,"2026-09-27"],[31,31,0,1]],
+    [[2563,2,29,"2021-02-28"],[1,1,0,0]],
+    [[2563,2,29,"2024-02-29"],[4,4,0,0]],
+    [[2566,1,31,"2023-03-30"],[0,0,1,30]],
+    [[2568,1,1,"2025-12-31T17:00:00Z"],[1,1,0,0]],
+    [[2568,1,1,"2025-12-31T16:59:59Z"],[0,0,11,30]],
+  ];
+  for(const [[y,m,d,asOf],[annual,years,months,days]] of cases)
+    assert.deepEqual(memberAges(y,m,d,new Date(asOf)),{annual,birthday:{years,months,days}});
+  for(const [y,m,d,expected] of [[2538,null,null,31],[2538,2,29,31],[2538,2,30,31],[2538,13,2,31],
+    [null,1,1,null],[2538,1.5,1,31],[2569,12,14,0],[2570,1,1,null]])
+    assert.deepEqual(memberAges(y,m,d,new Date("2026-12-13")),{annual:expected,birthday:null});
 });
