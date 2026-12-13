@@ -106,7 +106,7 @@ export async function verify({p,ctx,base,password,visit,choose,capture}){
     await dialog.getByRole("button",{name:"Save",exact:true}).click();
     await p.locator(".mr-profile[open]").waitFor();assert.equal(await p.locator("dialog[open]").count(),1);
     await dialog.getByText("X.".repeat(19)+"AB",{exact:true}).waitFor();
-    await dialog.getByText("Changed Fixture",{exact:true}).waitFor();
+    await dialog.locator(".mr-profile-identity p").filter({hasText:"Changed Fixture"}).waitFor();
     assert((await dialog.innerText()).includes(originalName));
     await dialog.getByRole("button",{name:"Football Rating",exact:true}).click();
     await p.getByRole("dialog").getByRole("heading",{name:/Football Rating/i}).waitFor();

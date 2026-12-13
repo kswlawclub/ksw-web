@@ -18,10 +18,10 @@ export function useMemberDetail(id?:string) {
   return snapshot && snapshot.id===id ? snapshot.data : undefined;
 }
 
-export function LoginEmail({detail}:{detail?:PrivateMemberDetail}) {
+export function LoginEmail({detail,separateLink=false}:{detail?:PrivateMemberDetail;separateLink?:boolean}) {
   const tr=useCopy();
   return <><span>{detail?.login.status==="linked"?detail.login.email:tr(detail ? "mr."+detail.login.status : "mr.loading")}</span>
-    {" · "}<Link className="mr-access-link" href="/admin/members/access">{tr("mr.access")}</Link></>;
+    {!separateLink&&" · "}<Link className="mr-access-link" href="/admin/members/access">{tr("mr.access")}</Link></>;
 }
 
 type Tone = MembershipType | ClubRole | "active" | "inactive" | "on" | "off";
@@ -40,15 +40,15 @@ function AgeMetric({label,short,value}:{label:string;short?:string;value:string}
   </div>;
 }
 
-export function MemberAges({year,month,day,asOf,compact=false}:{
-  year:string|number|null;month:string|number|null;day:string|number|null;asOf:Date;compact?:boolean;
+export function MemberAges({year,month,day,asOf,compact=false,precision=compact?"months":"days"}:{
+  year:string|number|null;month:string|number|null;day:string|number|null;asOf:Date;compact?:boolean;precision?:"months"|"days";
 }) {
   const tr=useCopy(), {birthday,annual,nextAnnual,nextYear}=memberAges(year,month,day,asOf);
   const nextLabelYear=nextYear+(tr.locale==="th"?543:0), currentLabelYear=nextLabelYear-1;
   const yearLabel=(year:number)=>tr("mr.nextYearAge",{year});
   return <dl className={"mr-age-pair"+(compact?" mr-compact":"")}>
     <AgeMetric label={tr("mr.birthdayAge")} short={compact?tr("mr.nowShort"):undefined}
-      value={birthday?tr(compact?"mr.ym":"mr.ymd",birthday):"–"}/>
+      value={birthday?tr(precision==="months"?"mr.ym":compact?"mr.shortYmd":"mr.ymd",birthday):"–"}/>
     <AgeMetric label={compact?yearLabel(currentLabelYear):tr("mr.yearAge")} short={compact?String(currentLabelYear).slice(-2):undefined}
       value={annual!==null?tr("mr.years",{years:annual}):"–"}/>
     <AgeMetric label={yearLabel(nextLabelYear)} short={compact?String(nextLabelYear).slice(-2):undefined}

@@ -1,5 +1,9 @@
 # Decision log
 
+13 Dec 2026: [Owner-approved V1.1.4 profile](https://github.com/kswlawclub/ksw-web/issues/102#issuecomment-7675008162) supersedes the tall single-column proposal. Use the existing saved photo and age clock, one two-column detail grid and a content-height modal with persistent actions. Do not change the register/editor or their privacy boundary. Local [comparison and input evidence](../evidence/issue-102/v114/README.md) for application `27f28d2`; consolidate #110 and submit for review without a deployment.
+
+13 Dec 2026: [Production release and smoke](https://github.com/kswlawclub/ksw-web/pull/109#issuecomment-7674873566), #109, Tier A. Release only the approved `a110167` tree through the existing Git deployment (main `9ea2863`). The signed-out smoke confirms the access boundary, not the visual layout; leave signed-in mobile/desktop acceptance on #102. Prior app: `9c2f8ab`. No migration, backup, repeated local suite, real member writes or standalone documentation deploy.
+
 13 Dec 2026: [Approved age-column refinement](https://github.com/kswlawclub/ksw-web/issues/102#issuecomment-7674674882), V1.1.3 Tier A candidate only. Use three adjacent short terms with fully described calendar years in the register, not abbreviated dates in detailed profiles. Read values from the existing Bangkok age calculation and clock. [Evidence](../evidence/issue-102/v113/README.md) for `c4d9a42`, including contrast and rollover. Carry forward #108 without a standalone deployment; keep #102 open.
 
 13 Dec 2026: [#107 Member Admin V1.1.2 release](https://github.com/kswlawclub/ksw-web/pull/107#issuecomment-7674395200), Tier B. Release only the approved `1a3c720` tree in one Git-integrated deployment (Production `9c2f8ab`). Separate verified guest protection from signed-in popup behavior, which remains Owner UAT on #102. Preserve `3340ebb` as the prior app. No local retest, migration, backup, real member edits or standalone documentation deployment.
