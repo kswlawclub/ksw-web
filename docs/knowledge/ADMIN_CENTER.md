@@ -2,6 +2,12 @@
 
 Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the management shell via #89 and the read-only overview via #91. [Owner acceptance](https://github.com/kswlawclub/ksw-web/issues/88#issuecomment-7651155570) supersedes the release-time UAT request. There was no independent reconciliation of hosted aggregates or authenticated mobile rendering.
 
+## Member Profile V1.1.4 candidate
+
+The [approved compact profile](https://github.com/kswlawclub/ksw-web/issues/102#issuecomment-7675008162) changes only the read-only dialog. Desktop uses a 432px content-height card at the right; on short displays only the body scrolls. It uses the member's current saved image (or the existing icon), a single identity row, three precise age metrics, eight details in pairs, separately labeled roster/lineup states and the same Rating/Edit actions. List and editor retain their existing presentation and data paths.
+
+Tested application `27f28d2`: [eight synthetic before/after images and input results](../evidence/issue-102/v114/README.md). At 390 x 844 and 1440 x 900 the populated card needed no internal scroll in either language. Draft review only; carries #110 at `709bb03`. No merge, deployment or database changes.
+
 ## Member Admin V1.1.3 production
 
 Released 13 Dec 2026. Approved #109 head `a110167` and main `9ea2863` have the same Git tree. One Git-integrated deployment, canonical READY. [Production release and smoke](https://github.com/kswlawclub/ksw-web/pull/109#issuecomment-7674873566): signed-out register HTML and RSC prefetch both redirected to Admin login; the login form loaded. No register/age markup or tested private field keys appeared in these responses. Prior application rollback point: `9c2f8ab`.

@@ -1,5 +1,7 @@
 # Current handoff
 
+**For review: [Member Profile V1.1.4](ADMIN_CENTER.md#member-profile-v114-candidate), not deployed.** Application `27f28d2`; [TH/EN mobile/desktop before and after, short-screen gestures and focus results](../evidence/issue-102/v114/README.md). Review the compact two-column profile against the [latest #102 design](https://github.com/kswlawclub/ksw-web/issues/102#issuecomment-7675008162); do not publish real member images. Includes #110 documentation unchanged in its history, with no standalone deployment. Keep #102 open for acceptance; Production remains V1.1.3.
+
 **Live: [Member Admin V1.1.3](ADMIN_CENTER.md#member-admin-v113-production); #102 awaits final Owner UAT.** Approved #109 head `a110167` shipped as `9ea2863` with the same tree. One Git-integrated Production deployment; canonical READY. [Production release and smoke](https://github.com/kswlawclub/ksw-web/pull/109#issuecomment-7674873566). Guest register document/prefetch redirects and the login form passed. No verified signed-in Production visual check. Next: Owner opens the register on mobile and desktop to inspect birthday/current/next-year ages; no member edits. Prior app: `9c2f8ab`. No separate docs deploy.
 
 **Previous release: [Member Admin V1.1.2](ADMIN_CENTER.md#member-admin-v112-production).** #107 head `1a3c720` shipped as `9c2f8ab`. [Release and guest smoke](https://github.com/kswlawclub/ksw-web/pull/107#issuecomment-7674395200). The subsequent age-column follow-up is included in V1.1.3 above.
