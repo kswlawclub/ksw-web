@@ -1,5 +1,7 @@
 # Decision log
 
+13 Dec 2026: [#111 Production release and guest smoke](https://github.com/kswlawclub/ksw-web/pull/111#issuecomment-7675326328), Tier A. Release the approved `88bfdc6` tree once through the Git integration (main `130fc87`); rollback point `9ea2863`. The guest smoke verified the access boundary only. Leave authenticated mobile/desktop acceptance with the Owner on #102 because the required Chrome profile could not be verified. No member writes, repeated local tests, migration, backup or separate documentation deployment.
+
 13 Dec 2026: [Owner-approved V1.1.4 profile](https://github.com/kswlawclub/ksw-web/issues/102#issuecomment-7675008162) supersedes the tall single-column proposal. Use the existing saved photo and age clock, one two-column detail grid and a content-height modal with persistent actions. Do not change the register/editor or their privacy boundary. Local [comparison and input evidence](../evidence/issue-102/v114/README.md) for application `27f28d2`; consolidate #110 and submit for review without a deployment.
 
 13 Dec 2026: [Production release and smoke](https://github.com/kswlawclub/ksw-web/pull/109#issuecomment-7674873566), #109, Tier A. Release only the approved `a110167` tree through the existing Git deployment (main `9ea2863`). The signed-out smoke confirms the access boundary, not the visual layout; leave signed-in mobile/desktop acceptance on #102. Prior app: `9c2f8ab`. No migration, backup, repeated local suite, real member writes or standalone documentation deploy.
