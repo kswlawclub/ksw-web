@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { compareMembers, memberAges, fullName, matchesRosterSearch, memberPage, sortOptions } from "../src/app/admin/members/member-register.ts";
+import { compareMembers, memberAges, untilBangkokMidnight, fullName, matchesRosterSearch, memberPage, sortOptions } from "../src/app/admin/members/member-register.ts";
 
 const make=(first,overrides={})=>({first_name:first,last_name:"Roster",nickname:"Twin",birth_year_be:2540,birth_month:2,birth_day:10,shirt_number:7,created_at:"2020-01-01",...overrides});
 test("six legacy orderings retain ties, incomplete dates, missing numbers and insertion order",()=>{
@@ -33,8 +33,17 @@ test("Bangkok calendar, birthdays, month-end clamps and partial dates",()=>{
     [[2568,1,1,"2025-12-31T16:59:59Z"],[0,0,11,30]],
   ];
   for(const [[y,m,d,asOf],[annual,years,months,days]] of cases)
-    assert.deepEqual(memberAges(y,m,d,new Date(asOf)),{annual,birthday:{years,months,days}});
+    assert.deepEqual(memberAges(y,m,d,new Date(asOf)),{annual,nextAnnual:annual+1,nextYear:(y-543)+annual+1,birthday:{years,months,days}});
   for(const [y,m,d,expected] of [[2538,null,null,31],[2538,2,29,31],[2538,2,30,31],[2538,13,2,31],
     [null,1,1,null],[2538,1.5,1,31],[2569,12,14,0],[2570,1,1,null]])
-    assert.deepEqual(memberAges(y,m,d,new Date("2026-12-13")),{annual:expected,birthday:null});
+    assert.deepEqual(memberAges(y,m,d,new Date("2026-12-13")),{annual:expected,nextAnnual:expected===null?null:expected+1,nextYear:2027,birthday:null});
+});
+test("next calendar year is Bangkok-local even with only a birth year",()=>{
+  const before=memberAges(2538,null,null,new Date("2026-12-31T16:59:59.999Z"));
+  const after=memberAges(2538,null,null,new Date("2026-12-31T17:00:00Z"));
+  assert.deepEqual(before,{annual:31,nextAnnual:32,nextYear:2027,birthday:null});
+  assert.deepEqual(after,{annual:32,nextAnnual:33,nextYear:2028,birthday:null});
+  assert.equal(before.nextYear+543,2570);
+  assert.equal(untilBangkokMidnight(new Date("2026-12-31T16:59:59.999Z")),1);
+  assert.equal(untilBangkokMidnight(new Date("2026-12-31T17:00:00Z")),86400000);
 });

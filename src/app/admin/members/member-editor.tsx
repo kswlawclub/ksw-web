@@ -132,8 +132,8 @@ function initialForm(member: ClubMember | null): MemberForm {
       lineupEnabled: member.lineup_enabled,
   };
 }
-export function MemberEditor({member, onClose, onSaved, onRemoved}: {
-  member: ClubMember | null; onClose: () => void; onSaved: (payload: MemberPayload) => void; onRemoved: () => void;
+export function MemberEditor({member, onClose, onSaved, onRemoved, asOf}: {
+  member: ClubMember | null; onClose: () => void; onSaved: (payload: MemberPayload) => Promise<void>; onRemoved: () => void; asOf:Date;
 }) {
   const tr = useCopy();
   const detail=useMemberDetail(member?.id);
@@ -278,7 +278,7 @@ export function MemberEditor({member, onClose, onSaved, onRemoved}: {
         return;
       }
 
-      onSaved(payload);
+      await onSaved(payload);
     } catch (saveError) {
       console.error("admin member save failed", saveError);
       setError("Could not save member. Please check the photo upload and try again.");
@@ -340,7 +340,7 @@ export function MemberEditor({member, onClose, onSaved, onRemoved}: {
       field.focus();
     }}>
       <header className="mr-dialog-head"><h2 id="mr-edit-title">{tr(form.id?"Edit Member":"Add Member")}</h2><button type="button" disabled={pending} aria-label={tr("Close")} onClick={cancel}><X/></button></header>
-      <fieldset className="mr-body" disabled={pending}>
+      <div className="mr-body"><fieldset className="mr-edit-fields" disabled={pending}>
         <div className="mr-upload">
           <span className="mr-avatar">{photoPreview||form.photoUrl ? <Image unoptimized width={72} height={72} alt={tr("Member photo preview")} src={photoPreview||form.photoUrl}/> : <Camera/>}</span>
           <div><label className="mr-file">{tr("Upload Photo")}<input type="file" accept={allowedPhotoTypes.join(",")} onChange={e=>{
@@ -364,12 +364,12 @@ export function MemberEditor({member, onClose, onSaved, onRemoved}: {
           <label>{tr("Birth Day")}<select name="birthDay" value={form.birthDay} onChange={e=>set("birthDay",e.target.value)}><option value="">–</option>{birthDays.map(v=><option key={v}>{v}</option>)}</select></label>
           <label>{tr("Birth Month")}<select name="birthMonth" value={form.birthMonth} onChange={e=>set("birthMonth",e.target.value)}><option value="">–</option>{birthMonths.map(v=><option value={v.value} key={v.value}>{tr(v.label)}</option>)}</select></label>
           <label>{tr("Birth Year (B.E.)")}<select name="birthYearBe" value={form.birthYearBe} onChange={e=>set("birthYearBe",e.target.value)}><option value="">–</option>{(form.birthYearBe&&!birthYearsBe.includes(Number(form.birthYearBe))?[Number(form.birthYearBe),...birthYearsBe]:birthYearsBe).map(v=><option key={v}>{v}</option>)}</select></label>
-        </div><MemberAges year={form.birthYearBe} month={form.birthMonth} day={form.birthDay}/>
+        </div><MemberAges asOf={asOf} year={form.birthYearBe} month={form.birthMonth} day={form.birthDay}/>
           <div className="mr-fields">{input("shirtNumber","Shirt Number","number")}{privateInput("jersey_name","mr.jersey")}</div><label className="mr-check"><input type="checkbox" checked={form.lineupEnabled} onChange={e=>set("lineupEnabled",e.target.checked)}/>{tr("Available for Lineup Builder")} <MemberChip tone={form.lineupEnabled?"on":"off"}/></label></details>
         <details><summary>{tr("mr.contact")}</summary><div className="mr-fields">{input("phone","Phone","tel")}{input("lawyerLicenseNo","Lawyer License No. (optional)")}{privateInput("contact_email","mr.contactEmail")}
           {member&&<div className="mr-readonly"><strong>{tr("mr.loginEmail")}</strong><br/><LoginEmail detail={detail}/></div>}</div></details>
         <details><summary>{tr("mr.status")} <MemberChip tone={form.isActive?"active":"inactive"}/></summary><label className="mr-check"><input type="checkbox" checked={form.isActive} onChange={e=>set("isActive",e.target.checked)}/>{tr("Active")}</label></details>
-      </fieldset>
+      </fieldset></div>
       <footer>{error&&<p role="alert" className="mr-error">{tr(error)}</p>}{message&&<p role="status">{tr(message)}</p>}
         <div><button type="button" disabled={pending} onClick={cancel}>{tr("Cancel")}</button><button className="mc-primary" disabled={pending} type="submit"><Save size={16}/>{tr(saving?"Saving...":"Save")}</button></div>
       </footer>

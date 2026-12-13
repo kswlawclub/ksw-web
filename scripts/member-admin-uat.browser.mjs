@@ -74,7 +74,7 @@ export async function verify({p,ctx,base,password,visit,choose,capture}){
       await label("jersey_name").waitFor();await p.waitForFunction(()=>!document.querySelector("[name=jersey_name]").disabled);
       assert.equal(await label("jersey_name").inputValue(),jersey);
       await label("jersey_name").scrollIntoViewIfNeeded();await fit();await snap("editor");
-      await p.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
+      await p.keyboard.press("Escape");await p.locator(".mr-profile[open]").waitFor();await p.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
     }
   }
   // Computed chip contrast, including hidden/inactive and assistant coach on the second tab.
@@ -86,7 +86,7 @@ export async function verify({p,ctx,base,password,visit,choose,capture}){
       const s=getComputedStyle(el);return (lum(s.backgroundColor)+.05)/(lum(s.color)+.05)>=4.5;
     })));
   }
-  await p.getByRole("tab").first().click();await row.getByRole("button",{name:"Edit",exact:true}).click();
+  await p.getByRole("tab").first().click();await row.getByRole("button",{name:"View details",exact:true}).click();await dialog.locator("footer .mc-primary").click();
   const group=key=>dialog.locator(`details:has([name=${key}]) > summary`);
   await group("jersey_name").click();
   const birthday=dialog.locator(".mr-age-pair dd").first(), initialAge=await birthday.innerText();
@@ -99,13 +99,13 @@ export async function verify({p,ctx,base,password,visit,choose,capture}){
   await shirt.evaluate(el=>{el.focus();el.select();});await p.keyboard.press(process.platform==="darwin"?"Meta+v":"Control+v");
   await p.waitForFunction(()=>document.querySelector("[name=jersey_name]").value==="  AKADET ไทย  A-B.  ");
   await group("contact_email").click();await label("contact_email").fill("new-contact@example.test");
-  await dialog.getByRole("button",{name:"Save",exact:true}).click();await dialog.waitFor({state:"detached"});
+  await dialog.getByRole("button",{name:"Save",exact:true}).click();await p.locator(".mr-profile[open]").waitFor();
   assert.equal(writes.at(-1).jersey_name,"AKADET ไทย  A-B.");assert.equal(writes.at(-1).contact_email,"new-contact@example.test");
   await p.reload();await row.locator(".mr-name").click();await dialog.getByText("AKADET ไทย  A-B.",{exact:true}).waitFor();
   await dialog.getByText("new-contact@example.test",{exact:true}).waitFor();await dialog.getByText(login,{exact:true}).waitFor();
   await dialog.locator("footer .mc-primary").click();await group("jersey_name").click();await shirt.fill("");
   await group("contact_email").click();await label("contact_email").fill("");await dialog.getByRole("button",{name:"Save",exact:true}).click();
-  await dialog.waitFor({state:"detached"});assert.equal(first.jersey_name,null);assert.equal(first.contact_email,null);
+  await p.locator(".mr-profile[open]").waitFor();await p.keyboard.press("Escape");await dialog.waitFor({state:"detached"});assert.equal(first.jersey_name,null);assert.equal(first.contact_email,null);
   first.contact_email=contact;first.jersey_name=jersey;
   await visit(path+"/registration","en");await p.getByRole("cell",{name:/Atlas/}).first().waitFor();
   await p.getByRole("button",{name:"Select All",exact:true}).click();

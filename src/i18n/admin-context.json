@@ -1,4 +1,6 @@
 {
+  "mr.view": ["ดูข้อมูล","View details"],
+  "mr.nextYearAge": ["อายุตามปีเกิด ปี {year}","Age in {year} (birth year)"],
   "mr.age": ["อายุ","Age"],
   "mr.birthdayAge": ["อายุที่นับตามวันเกิด","Age by birth date"],
   "mr.yearAge": ["อายุที่นับตามปีเกิด","Age by birth year"],
