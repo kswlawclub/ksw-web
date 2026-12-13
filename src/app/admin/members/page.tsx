@@ -6,13 +6,14 @@ import { BookOpen, ChartNoAxesColumn, ChevronLeft, ChevronRight, KeyRound, Penci
 import { AdminPageHeading } from "@/components/admin-page-heading";
 import { AdminMemberRatingModal } from "@/components/admin-member-rating-modal";
 import { useCopy } from "@/i18n/admin-client";
-import { clubRoles, clubRoleLabel, getMemberDisplayName, getMemberListView, memberStatusTabs, membershipTypes, membershipTypeLabel, matchesMemberFilters, type ClubMember, type MemberFilters, type MemberStatusTab, type MemberPayload } from "@/lib/club-members";
+import { clubRoles, getMemberDisplayName, getMemberListView, memberStatusTabs, membershipTypes, matchesMemberFilters, type ClubMember, type MemberFilters, type MemberStatusTab, type MemberPayload } from "@/lib/club-members";
 import type { MemberFootballRating } from "@/lib/member-football-rating";
 import { listMembers, setMemberActive } from "./actions";
 import { listMemberFootballRatings } from "./rating-actions";
-import { calculatedAge, compareMembers, fullName, matchesRosterSearch, memberPage, shirtNumberDisplay, sortOptions, type SortOption } from "./member-register";
+import { compareMembers, fullName, matchesRosterSearch, memberPage, shirtNumberDisplay, sortOptions, type SortOption } from "./member-register";
 import { MemberEditor } from "./member-editor";
 import { MemberAvatar, MemberProfile } from "./member-profile";
+import { MemberAges, MemberChip } from "./member-presentation";
 import "./members.css";
 
 type Surface = {kind:"profile"|"rating"; row:ClubMember} | {kind:"editor";row:ClubMember|null};
@@ -82,7 +83,7 @@ export default function AdminMembersPage() {
     } catch {setError("Could not change member status. Please try again.");}
     finally {lock.current=false;setBusy(false);}
   }
-  const columns=["mc.members","mr.class","Exact Age","Shirt No.","Lineup","Actions"];
+  const columns=["mc.members","mr.class","mr.age","Shirt No.","Lineup","Actions"];
   return <main className="mc-page mr-page">
     <AdminPageHeading title={tr("mc.members")}><button className="mc-primary" ref={add} disabled={busy||loading} onClick={e=>open({kind:"editor",row:null},e.currentTarget)}><Plus size={18}/>{tr("Add Member")}</button></AdminPageHeading>
     <nav className="mr-links" aria-label={tr("mc.members")}><Link href="/admin/members/registration"><BookOpen size={17}/>{tr("mr.registration")}</Link><Link href="/admin/members/access"><KeyRound size={17}/>{tr("mr.access")}</Link></nav>
@@ -106,10 +107,10 @@ export default function AdminMembersPage() {
         {page.rows.length?<><div aria-hidden="true" className="mr-columns">{columns.map(c=><span key={c}>{tr(c)}</span>)}</div>
           <ul className="mr-list">{page.rows.map(member=><li className="mr-row" key={member.id}>
             <div className="mr-person"><MemberAvatar member={member}/><button className="mr-name" disabled={busy} onClick={e=>open({kind:"profile",row:member},e.currentTarget)}><strong>{getMemberDisplayName(member)}</strong><small>{fullName(member)}</small></button></div>
-            <div className="mr-class"><b>{tr(membershipTypeLabel(member.membership_type))}</b><small>{tr(clubRoleLabel(member.club_role))}</small></div>
-            <span className="mr-stat"><small>{tr("Exact Age")} </small>{calculatedAge(member.birth_year_be,member.birth_month,member.birth_day)}</span>
+            <div className="mr-class"><MemberChip tone={member.membership_type}/><MemberChip tone={member.club_role}/></div>
+            <MemberAges year={member.birth_year_be} month={member.birth_month} day={member.birth_day} compact/>
             <span className="mr-stat"><small>{tr("Shirt No.")} </small>{shirtNumberDisplay(member.shirt_number)}</span>
-            <span className="mr-lineup" data-on={member.lineup_enabled}><small>{tr("Lineup")} </small>{tr(member.lineup_enabled?"Available":"Hidden")}</span>
+            <div className="mr-chips"><MemberChip tone={member.is_active?"active":"inactive"}/><span><span className="sr-only">{tr("Lineup")}: </span><MemberChip tone={member.lineup_enabled?"on":"off"}/></span></div>
             <div className="mr-actions">
               <button title={tr("Edit")} aria-label={tr("Edit")} disabled={busy} onClick={e=>open({kind:"editor",row:member},e.currentTarget)}><Pencil size={16}/><span>{tr("Edit")}</span></button>
               <button title={tr("mr.rating")} aria-label={tr("mr.rating")} disabled={busy||!!ratingError} onClick={e=>open({kind:"rating",row:member},e.currentTarget)}><ChartNoAxesColumn size={17}/><span>{tr("mr.rating")}</span></button>

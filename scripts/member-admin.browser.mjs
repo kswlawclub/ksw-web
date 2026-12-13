@@ -64,8 +64,8 @@ export async function verify({p,ctx,base,password,visit,choose,capture}){
       if(lang==="th"&&width===390)await actualThai(ctx,p,".mc-heading h1");
       const snap=async kind=>{if(lang==="th"&&[390,1440].includes(width))await capture((width===390?"mobile":"desktop")+"-"+kind);};
       await p.evaluate(()=>document.activeElement?.blur());await snap("register");await list.first().locator(".mr-name").click();await dialog.waitFor();
-      assert.equal(await dialog.locator("dl").count(),3);
-      assert.equal(await dialog.locator("form").count(),0);assert.equal(await dialog.locator("dd").count(),15);
+      assert.equal(await dialog.locator("dl").count(),4);
+      assert.equal(await dialog.locator("form").count(),0);assert.equal(await dialog.locator("dd").count(),18);
       assert.equal(await dialog.locator("dd").nth(3).innerText(),await list.first().locator(".mr-name strong").innerText());
       assert(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await geometry(".mr-dialog footer button,.mr-dialog-head button");await snap("profile");

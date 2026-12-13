@@ -191,7 +191,7 @@ function adminPresentationHarness(seed) {
     "lucide-react": icons,
     "@/lib/club-members": members,
     "./actions": backend.actions,
-    "./members.css": {}, "./member-editor": {}, "./member-register": register,
+    "./member-presentation": {MemberChip:()=>null,MemberAges:()=>null}, "./members.css": {}, "./member-editor": {}, "./member-register": register,
     "./member-profile": {MemberAvatar: () => null},
     "@/components/admin-page-heading": {AdminPageHeading: ({children})=>React.createElement("header",null,children)},
     "./rating-actions": { listMemberFootballRatings: async () => ({ ok: true, ratings: {} }) },
@@ -404,4 +404,42 @@ test("Lineup only adds the already-public membership_type column; eligibility st
   assert.match(query, /\.eq\("is_active", true\)\s*\.eq\("lineup_enabled", true\)/);
   assert.match(query, /member => member\.is_active && member\.lineup_enabled/);
   assert.doesNotMatch(query, /\.eq\("(?:membership_type|club_role)"/);
+});
+test("private profile reads require Admin and only query one member plus the current registry",async()=>{
+  let admin=false, enabled=true, registry=[], failure=false, calls=[];
+  const db={
+    from(name){assert.equal(name,"club_members");return {select(cols){assert.equal(cols,"contact_email,jersey_name");return {eq(key,value){assert.equal(key,"id");assert.equal(value,id);return {maybeSingle:()=>({data:{jersey_name:"A.SAMPLE",contact_email:null}})};}};}};},
+    rpc(name){assert.equal(name,"club_access_admin_list");return {select(cols){assert.equal(cols,"member_id,email,status");return {eq(key,value){assert.equal(key,"member_id");assert.equal(value,id);return {limit(n){assert.equal(n,2);return {data:registry,error:failure};}};}};}};},
+  };
+  const {readMemberDetail}=loadModule("src/app/admin/members/member-detail-actions.ts",{
+    "@/lib/admin-server-auth":{requireAdminSession:async()=>{if(!admin)throw Error("Unauthorized");}},
+    "@/lib/member-access":{memberAccessEnabled:()=>enabled},
+    "@/lib/supabase-admin":{getSupabaseAdmin:()=>{calls.push("db");return db;}},
+    "@/lib/club-members":members,
+  });
+  await assert.rejects(readMemberDetail(id),/Unauthorized/);assert.equal(calls.length,0);admin=true;
+  assert.equal((await readMemberDetail("invalid")).login.status,"unavailable");assert.equal(calls.length,0);
+  assert.equal((await readMemberDetail(id)).login.status,"notLinked");
+  registry=[{member_id:id,email:"login@example.test",status:"eligible"}];assert.deepEqual((await readMemberDetail(id)).login,{status:"linked",email:"login@example.test"});
+  registry.push(registry[0]);assert.equal((await readMemberDetail(id)).login.status,"unavailable");
+  registry=[{member_id:"other",email:"unused@example.test"}];assert.equal((await readMemberDetail(id)).login.status,"unavailable");
+  registry=[{member_id:id,email:"hidden@example.test",status:"identity_unavailable"}];
+  assert.deepEqual((await readMemberDetail(id)).login,{status:"unavailable"});
+  registry=[{member_id:id,email:"inactive@example.test",status:"inactive"}];
+  assert.deepEqual((await readMemberDetail(id)).login,{status:"unavailable"});
+  registry=[];failure=true;assert.equal((await readMemberDetail(id)).login.status,"unavailable");
+  enabled=false;assert.equal((await readMemberDetail(id)).login.status,"unavailable");
+});
+test("real Admin creates, updates, preserves omitted private fields and clears explicitly",async()=>{
+  const h=actionHarness([staged]);
+  const input={...staged,contact_email:" contact@example.test ",jersey_name:"a.sample"};
+  assert((await h.actions.createMember(input)).ok);
+  assert.equal(h.rows.at(-1).jersey_name,"A.SAMPLE");assert.equal(h.rows.at(-1).contact_email,"contact@example.test");
+  assert((await h.actions.updateMember(id,input)).ok);
+  assert((await h.actions.updateMember(id,{...staged,nickname:"New"})).ok);
+  const row=h.rows.find(r=>r.id===id);
+  assert.equal(row.contact_email,"contact@example.test");assert.equal(row.jersey_name,"A.SAMPLE");
+  assert(!(await h.actions.updateMember(id,{...staged,jersey_name:"X".repeat(41)})).ok);
+  assert((await h.actions.updateMember(id,{...staged,contact_email:"",jersey_name:null})).ok);
+  assert.equal(h.rows.find(r=>r.id===id).jersey_name,null);assert.equal(h.rows.find(r=>r.id===id).contact_email,null);
 });

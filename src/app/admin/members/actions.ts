@@ -121,8 +121,8 @@ export async function createMember(payload: MemberPayload): Promise<ActionResult
   const result = await supabase.from("club_members").insert(validation.payload);
 
   if (result.error) {
-    console.error("admin club member insert failed", result.error);
-    return { ok: false, error: result.error.message };
+    console.error("admin club member insert failed", result.error.code);
+    return { ok: false, error: "Could not save member." };
   }
 
   revalidateMemberViews();
@@ -148,8 +148,8 @@ export async function updateMember(id: string, payload: MemberPayload): Promise<
   const result = await supabase.from("club_members").update(validation.payload).eq("id", id).select("id").maybeSingle();
 
   if (result.error) {
-    console.error("admin club member update failed", result.error);
-    return { ok: false, error: result.error.message };
+    console.error("admin club member update failed", result.error.code);
+    return { ok: false, error: "Could not save member." };
   }
 
   if (!result.data) return { ok: false, error: "Member not found. Refresh the list and try again." };

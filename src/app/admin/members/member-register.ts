@@ -15,53 +15,26 @@ function currentBuddhistYear() {
   return new Date().getFullYear() + 543;
 }
 
-function validNumber(value: string | number | null) {
-  if (value === null || value === "") {
-    return null;
-  }
+type DateInput = number | string | null;
+const bangkok = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Bangkok", calendar: "gregory", day: "numeric", month: "numeric", year: "numeric",
+});
+const lastDay = (year:number, month:number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
 
-  const number = typeof value === "number" ? value : Number(value);
-
-  return Number.isNaN(number) ? null : number;
-}
-
-export function calculatedAge(
-  yearValue: string | number | null,
-  monthValue?: string | number | null,
-  dayValue?: string | number | null,
-) {
-  const birthYear = validNumber(yearValue);
-  const birthMonth = validNumber(monthValue ?? null);
-  const birthDay = validNumber(dayValue ?? null);
-  const now = new Date();
-  const year = currentBuddhistYear();
-  const month = now.getMonth() + 1;
-  const day = now.getDate();
-
-  if (!birthYear || birthYear < 2400 || birthYear > year) {
-    return "-";
-  }
-
-  let age = year - birthYear;
-
-  if (birthMonth && birthDay) {
-    if (month < birthMonth || (month === birthMonth && day < birthDay)) {
-      age -= 1;
-    }
-  }
-
-  return age >= 0 ? String(age) : "-";
-}
-
-export function displayAge(yearValue: string | number | null) {
-  const birthYear = validNumber(yearValue);
-  const year = currentBuddhistYear();
-
-  if (!birthYear || birthYear < 2400 || birthYear > year) {
-    return "-";
-  }
-
-  return String(year - birthYear);
+export function memberAges(yearBE:DateInput, month:DateInput, day:DateInput, now = new Date()) {
+  const parts = Object.fromEntries(bangkok.formatToParts(now).map(p => [p.type, Number(p.value)]));
+  const y = Number(yearBE) - 543, m = Number(month), d = Number(day);
+  const annual = Number.isInteger(y) && y >= 2400-543 && y <= parts.year ? parts.year-y : null;
+  const absent = {annual, birthday:null};
+  if (annual === null || !Number.isInteger(m) || m < 1 || m > 12 ||
+      !Number.isInteger(d) || d < 1 || d > lastDay(y,m)) return absent;
+  const today = Date.UTC(parts.year,parts.month-1,parts.day);
+  if (Date.UTC(y,m-1,d) > today) return absent;
+  // Every anniversary uses the original day, clamped to the target month's last date.
+  const anchor = (months:number) => Date.UTC(y,m-1+months,Math.min(d,lastDay(y,m+months)));
+  let months = annual*12 + parts.month-m;
+  if (anchor(months)>today) months--;
+  return {annual,birthday:{years:Math.floor(months/12),months:months%12,days:(today-anchor(months))/86400000}};
 }
 
 export function shirtNumberDisplay(value: number | null) {
