@@ -1,14 +1,20 @@
 # Admin Management Center V1.0
 
-Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the management shell via #89 and the read-only club overview via #91. Owner UAT is open.
+Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the management shell via #89 and the read-only overview via #91. [Owner acceptance](https://github.com/kswlawclub/ksw-web/issues/88#issuecomment-7651155570) supersedes the release-time UAT request. There was no independent reconciliation of hosted aggregates or authenticated mobile rendering.
+
+## Sponsor Admin V1.1
+
+[#96](https://github.com/kswlawclub/ksw-web/issues/96) is a Draft review candidate, not a hosted release. The same register becomes cards on narrow screens and aligned rows on desktop. Add or edit in a native dialog; cancellation protects changes, errors retain the draft and successful saves return to the register. The status switch changes only the active flag. Confirmed deletion stays in the editor. A new logo upload takes precedence over the optional manual URL.
+
+**Local evidence, fictitious sponsors:** [mobile register](../evidence/issue-96/mobile-th-register.webp), [mobile editor](../evidence/issue-96/mobile-th-editor.webp), [desktop register](../evidence/issue-96/desktop-th-register.webp), [desktop editor](../evidence/issue-96/desktop-th-editor.webp), [English register](../evidence/issue-96/desktop-en-register.webp), [English editor](../evidence/issue-96/desktop-en-editor.webp). Use the loopback build under Review evidence, then `NODE_ENV=production node scripts/localization.browser.mjs --sponsor-admin`. Both languages are exercised at 320/390/1280/1440px through the existing routes and Server Actions. The fixture owns its records and uploads. No live sponsor, schema, permission, tracking or public rendering change.
 
 ## Overview release
 
-[Production evidence](https://github.com/kswlawclub/ksw-web/pull/91#issuecomment-7650893896). Reviewed `6caf6f1` and main `9c64ba8` have the same tree (`0fd8f7f`). One Git-integrated Production deployment; the [canonical Admin entry](https://ksw-web-rho.vercel.app/admin) resolves to READY main. Rollback point: `70ebc98`. No database, configuration or financial changes. The #90 documents are included; redundant PR #90 remains open, with no separate deployment.
+[Production evidence](https://github.com/kswlawclub/ksw-web/pull/91#issuecomment-7650893896). Reviewed `6caf6f1` and main `9c64ba8` have the same tree (`0fd8f7f`). One Git-integrated Production deployment; the [canonical Admin entry](https://ksw-web-rho.vercel.app/admin) resolves to READY main. Rollback point: `70ebc98`. No database, configuration or financial changes. The #90 documents are included; superseded PRs #90 and #92 are closed, with no separate documentation deployment.
 
 - Hosted guest HTML and RSC: 307 to the dedicated login, no overview payload. The empty redirects require revalidation (max-age zero); only the 200 login response was confirmed private/no-store. The overview stylesheet and all three Thai WOFF2 files (400/600/700) were delivered.
 - **Not yet verified on authenticated Production:** rendered metrics versus the source screens, response cache headers, actual Thai glyphs, wide desktop/sidebar and narrow mobile/drawer. Browser control did not expose the designated profile. Do not substitute local screenshots or publish live amounts, identifiers or authenticated screenshots.
-- Resume read-only from the canonical dashboard in the designated profile. Compare active members, the recorded closing balance for the Bangkok month, and active sponsors. Reconcile visitors and activity only if the detailed Analytics read is complete: that older screen uses one unpaginated query covering both periods and can undercount at the row cap. Do not change the overview to match a truncated result. Keep #88 open for Owner UAT. #87 is separate.
+- The release-time request for an authenticated comparison was superseded by the Owner acceptance above. The older detailed Analytics read could undercount at the row cap; do not change the overview to match a truncated result. #87 is separate.
 
 ## Club overview candidate
 

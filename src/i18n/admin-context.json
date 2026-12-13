@@ -16,6 +16,8 @@
   "mc.access": ["สิทธิ์เข้าใช้งาน","Member access"],
   "mc.finance": ["การเงินชมรม","Club finance"],
   "mc.sponsors": ["ผู้สนับสนุน","Sponsors"],
+  "sp.status": ["สถานะ","Status"],
+  "sp.activeFor": ["เปิดใช้งาน {name}","Active: {name}"],
   "mc.gallery": ["คลังภาพ","Gallery"],
   "mc.analytics": ["สถิติเข้าชม","Analytics"],
   "mc.competitions.detail": ["เปิดพื้นที่ทำงานเพื่อจัดทีม โปรแกรมแข่งขัน และผลการแข่งขัน","Manage entrants, fixtures and results in each competition workspace."],

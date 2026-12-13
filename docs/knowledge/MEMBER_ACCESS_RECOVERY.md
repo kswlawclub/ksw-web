@@ -1,6 +1,6 @@
 # Canceled Member Access recovery
 
-[Issue #93](https://github.com/kswlawclub/ksw-web/issues/93). Released 13 Dec 2026; Owner recovery/UAT pending. Do not publish real identity/address mappings, grant history or screenshots.
+[Issue #93](https://github.com/kswlawclub/ksw-web/issues/93). Released 13 Dec 2026. [Owner acceptance](https://github.com/kswlawclub/ksw-web/issues/93#issuecomment-7671126501): mobile Admin recovery succeeded, first disabled, then explicitly granted the intended access. This does not establish independent end-to-end member OTP delivery or sign-in. Do not publish private screenshots or identifiers.
 
 ## Production release
 
