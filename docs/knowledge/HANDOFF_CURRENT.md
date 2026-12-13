@@ -1,8 +1,8 @@
 # Current handoff
 
-**For review only: [Team Center V1.1](ADMIN_CENTER.md#team-center-v11-candidate), #113, Tier C.** Tested application `b946fbd`. [Role checks, isolated database recovery, synthetic TH/EN images and release gate](../evidence/issue-113/README.md). No Production SQL, real writes, merge or deploy. Next: independent review of this candidate, then separate Owner authorization for any Production release. Prior application `130fc87`; on app rollback retain private classification data.
+**Live: [Team Center V1.1](ADMIN_CENTER.md#team-center-v11-production).** [PR #114 release and smoke](https://github.com/kswlawclub/ksw-web/pull/114#issuecomment-7676340689): reviewed `a38c392`, main `3d848ce`, canonical Production READY. Owner verified the signed-in register on the private build. Next: final Owner Production UAT on [the register](https://ksw-web-rho.vercel.app/admin/teams); keep #113 open. No automatic classification; do not repeat migration, backup or local tests. App rollback: `130fc87`; retain the classification table and RPC.
 
-**Live and accepted: [Member Profile V1.1.4](ADMIN_CENTER.md#member-profile-v114-production).** [Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/102#issuecomment-7675434432); #102 closed. Main `130fc87` remains live. This candidate includes the #112 documentation at `44f98a2` without a separate deploy.
+**Previously accepted: [Member Profile V1.1.4](ADMIN_CENTER.md#member-profile-v114-production).** [Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/102#issuecomment-7675434432); #102 is closed. Its release `130fc87` is the Team Center app rollback point. #112 documentation was included without a separate deployment.
 
 **Previous release: [Member Admin V1.1.3](ADMIN_CENTER.md#member-admin-v113-production).** #109 head `a110167` shipped as `9ea2863`. [Earlier release and smoke](https://github.com/kswlawclub/ksw-web/pull/109#issuecomment-7674873566). Its separate three-column ages on the register are unchanged by V1.1.4.
 

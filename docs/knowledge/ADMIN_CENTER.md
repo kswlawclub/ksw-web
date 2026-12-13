@@ -2,6 +2,12 @@
 
 Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the management shell via #89 and the read-only overview via #91. [Owner acceptance](https://github.com/kswlawclub/ksw-web/issues/88#issuecomment-7651155570) supersedes the release-time UAT request. There was no independent reconciliation of hosted aggregates or authenticated mobile rendering.
 
+## Team Center V1.1 production
+
+[Release and focused smoke](https://github.com/kswlawclub/ksw-web/pull/114#issuecomment-7676340689). The Owner saw real teams and the unclassified label on the protected build. Reviewed `a38c392` and released main `3d848ce` have the same tree. The [canonical register](https://ksw-web-rho.vercel.app/admin/teams) serves the READY Git deployment. Signed-out register, prefetch and competition context redirected to login (307); the login form returned 200. Signed-in Production acceptance remains with the Owner on #113. The custom apex returned 404 from a different web server; no domain change was made.
+
+The [approved migration](https://github.com/kswlawclub/ksw-web/pull/114#issuecomment-7676030962) was installed once; verifier and public access denials passed. No backfill or real team edits. Do not rerun the migration. For application rollback use `130fc87` and retain metadata and the RPC.
+
 ## Team Center V1.1 candidate
 
 [Issue #113](https://github.com/kswlawclub/ksw-web/issues/113), Tier C. The canonical register opens list-first; the default excludes only explicit test teams. Admins can see legacy unclassified teams, choose classifications intentionally, search and page locally, and manage details/logo from a compact profile/editor. The competition query parameter still opens the existing participant workspace. Classifications do not affect assignment, eligibility or public reads.
