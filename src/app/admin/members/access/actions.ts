@@ -12,7 +12,7 @@ type Grant = Reservation & {
   member_id: string | null; login_enabled: boolean; finance_read: boolean; status: string;
 };
 type Level = "none" | "member" | "finance";
-type Outcome = { ok: boolean; message: string; resume?: Reservation };
+type Outcome = { ok: boolean; message: string; resume?: Reservation; recovery?: Pick<Reservation,"id"|"revision"> };
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const field = (form: FormData, key: string) => {
   const entries = form.getAll(key);
@@ -201,6 +201,12 @@ export async function saveAccess(form: FormData): Promise<Outcome> {
       // The INSERT trigger checks active membership. Its unique constraints
       // decide the winner before any provider call, including concurrent saves.
       const { data, error } = await db.from(table).insert({ member_id: member, email }).select(columns).single();
+      if (error && member && (error.code === "23505" || error.code === "23514")) {
+        const offer = await db.rpc("club_access_canceled_recovery",{ p_member:member, p_email:email });
+        if (!offer.error && offer.data && uuid.test(offer.data.id) && uuid.test(offer.data.revision))
+          return {ok:false,message:"recovery.offer",recovery:{id:offer.data.id,revision:offer.data.revision}};
+        return fail("recovery.conflict");
+      }
       if (error || !data || data.member_id !== member || data.email !== email
           || !uuid.test(data.id) || !uuid.test(data.revision) || data.user_id !== null
           || data.login_enabled !== false || data.finance_read !== false)
@@ -230,5 +236,32 @@ export async function cancelAccess(form: FormData): Promise<Outcome> {
     if (!row) return fail(stale);
     const { data, error } = await retire(db, row, null);
     return !error && data === "canceled" ? success("ยกเลิกการลงทะเบียนแล้ว") : fail(refusal(error ? null : data));
+  });
+}
+
+export async function recoverCanceledAccess(form: FormData): Promise<Outcome> {
+  return administer(async db => {
+    const member=field(form,"target"), email=field(form,"email").trim().toLowerCase();
+    const source=field(form,"source"), revision=field(form,"sourceRevision");
+    if (!uuid.test(member) || !uuid.test(source) || !uuid.test(revision) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+        || email.length>254 || field(form,"verified")!=="on" || field(form,"level")!=="none"
+        || form.has("id") || form.has("revision")) return fail("recovery.verify");
+    const step = () => db.rpc("club_access_canceled_recovery",{p_member:member,p_email:email,p_source:source,p_revision:revision});
+    let result=await step();
+    if (result.error || !result.data) return fail("recovery.denied");
+    if (result.data.park) {
+      // The provider UID and inert address come only from the locked database receipt.
+      const {park,address}=result.data;
+      if (!uuid.test(park) || typeof address!=="string" || !address.endsWith("@retired.invalid")
+          || !uuid.test(address.split("@")[0]) || address.split("@").length!==2) return fail(unknown);
+      const parked=await db.auth.admin.updateUserById(park,{email:address,email_confirm:true,ban_duration:"876000h"});
+      if (parked.error || parked.data.user?.id!==park || parked.data.user.email!==address) return fail("recovery.retry");
+      result=await step();
+    }
+    const child=result.data;
+    if (result.error || !child || !uuid.test(child.id) || !uuid.test(child.revision) || child.email!==email || child.id===source)
+      return fail("recovery.retry");
+    const outcome=await bind(db,child,"none",false);
+    return outcome.ok ? success("recovery.saved") : fail("recovery.retry",outcome.resume);
   });
 }

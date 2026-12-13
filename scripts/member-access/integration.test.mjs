@@ -14,6 +14,8 @@ import {encodeReply} from "next/dist/compiled/react-server-dom-turbopack/client.
 test("real GoTrue OTP, private registry and built Next forms / Finance access",async()=>{
   const otpBrowserOnly=process.env.KSW_MEMBER_OTP_BROWSER_ONLY==="1";
   const replaceOnly=process.env.KSW_MEMBER_REPLACEMENT_ONLY==="1";
+  const recoveryOnly=process.env.KSW_MEMBER_RECOVERY_ONLY==="1";
+  if(recoveryOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)));
   const navigationOnly=process.env.KSW_NAVIGATION_ONLY==="1";
   if(navigationOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)));
   if(replaceOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)),
@@ -84,7 +86,9 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     sql(migration);
     sql(readFileSync("supabase/migrations/20261207124424_member_used_email_replacement.sql","utf8"));
     sql(readFileSync("supabase/migrations/20261212000100_tactical_studio_access.sql","utf8"));
-    if(!navigationOnly && !replaceOnly && !otpBrowserOnly && process.env.KSW_MEMBER_BROWSER_ONLY!=="1" && process.env.KSW_MEMBER_UPGRADE_ONLY!=="1")
+    const recoveryMigration=readFileSync("supabase/migrations/20261213034640_member_canceled_enrollment_recovery.sql","utf8");
+    if(!recoveryOnly) sql(recoveryMigration);
+    if(!recoveryOnly && !navigationOnly && !replaceOnly && !otpBrowserOnly && process.env.KSW_MEMBER_BROWSER_ONLY!=="1" && process.env.KSW_MEMBER_UPGRADE_ONLY!=="1")
       sql(readFileSync("scripts/member-access/enrollment-revision.test.sql","utf8"));
     sql(`insert into public.club_members values('${member}','Synthetic member',true,now());
     create table history_calls(t int);
@@ -145,6 +149,16 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
       const outcome=chunks.find(v=>typeof v?.ok==="boolean" && typeof v.message==="string");
       assert.ok(outcome,"Admin action produced structured feedback: "+name);
       return outcome;
+    }
+    if(recoveryOnly){
+      const {checkRecovery}=await import("./canceled-recovery.mjs");
+      await checkRecovery({manageAccess,member,base,admin,sql,fixture,installRecovery:async()=>{
+        sql(recoveryMigration);sql("notify pgrst,'reload schema'");
+        await until(async()=>(await fetch(fixture+"/rest/v1/rpc/club_access_canceled_recovery",{method:"POST",
+          headers:{authorization:"Bearer "+token("service_role"),"content-type":"application/json"},
+          body:JSON.stringify({p_member:member,p_email:"schema-probe@example.invalid"})})).ok,"Recovery schema");
+      }});
+      return;
     }
     if(otpBrowserOnly){
       for(const [target,address,level] of [[member,email,"finance"],["viewer",viewer,"member"]]){

@@ -3,7 +3,7 @@
 import { useCopy } from "@/i18n/admin-client";
 import { LoaderCircle, Pencil, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
-import { cancelAccess, saveAccess } from "./actions";
+import { cancelAccess, recoverCanceledAccess, saveAccess } from "./actions";
 
 export type Grant = {
   id: string; revision: string; member_id: string | null; email: string;
@@ -24,10 +24,10 @@ type Intent = keyof typeof titles;
 type Reservation = Pick<Grant, "id" | "revision" | "email">;
 type Draft = {
   intent: Intent; row: Grant | null; target: string; person: string;
-  email: string; level: Level; verified: boolean; resume?: Reservation;
+  email: string; level: Level; verified: boolean; resume?: Reservation; recovery?: Pick<Reservation,"id"|"revision">;
 };
 type Problem = { message: string; field?: "target" | "email" | "level" | "verified" };
-type Outcome = { ok: boolean; message: string; resume?: Reservation };
+type Outcome = { ok: boolean; message: string; resume?: Reservation; recovery?: Pick<Reservation,"id"|"revision"> };
 const field = "grid min-w-0 gap-1 text-sm font-medium";
 const control = "min-h-11 w-full min-w-0 rounded border border-slate-400 bg-white px-3 text-base";
 const button = "inline-flex min-h-11 items-center justify-center gap-2 rounded border px-3 py-2 text-sm font-semibold disabled:opacity-60";
@@ -107,17 +107,21 @@ export function AccessEditor({ members, rows }: { members: Member[]; rows: Grant
     setProblem(null);
     startTransition(async () => {
       try {
-        const result: Outcome = await (draft.intent === "cancel" ? cancelAccess : saveAccess)(data);
+        const result: Outcome = await (draft.recovery ? recoverCanceledAccess : draft.intent === "cancel" ? cancelAccess : saveAccess)(data);
         if (result.ok) {
           setNotice(result.message);
           setDraft(null);
         } else {
-          if (result.resume) {
+          if (result.recovery && !current && draft.intent === "create") {
+            setDraft({...draft,recovery:result.recovery,verified:false,level:"none"});
+            setProblem(null);
+            return;
+          } else if (result.resume) {
             // Only this open draft may carry the administrator's explicit selection forward.
             const sameSource = result.resume.id === current?.id && normalize(result.resume.email) === normalize(current.email);
             const intendedMailbox = normalize(result.resume.email) === normalize(draft.email);
             if (sameSource || intendedMailbox) {
-              setDraft({ ...draft, resume: result.resume });
+              setDraft({ ...draft, resume: result.resume, recovery:undefined });
             } else {
               setProblem({ message: "ผลการบันทึกไม่ตรงกับอีเมลที่เลือก กรุณาปิดหน้าต่างและตรวจสอบทะเบียนล่าสุด" });
               return;
@@ -181,13 +185,19 @@ export function AccessEditor({ members, rows }: { members: Member[]; rows: Grant
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-lg bg-white p-4 text-slate-900 shadow-xl backdrop:bg-black/50 sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 id="access-title" className="text-lg font-bold">{tr(titles[draft.intent])}</h2>
+        <h2 id="access-title" className="text-lg font-bold">{draft.recovery ? tr("recovery.title") : tr(titles[draft.intent])}</h2>
         <button type="button" disabled={busy} aria-label={tr("ปิดหน้าต่าง")} title={tr("ปิดหน้าต่าง")} className={button + " min-w-11 border-transparent"}
           onClick={() => setDraft(null)}><X aria-hidden size={20} /></button>
       </div>
       <p role="status" className="sr-only">{busy ? tr("กำลังบันทึก…") : ""}</p>
       <form method="post" noValidate onSubmit={submit} aria-busy={busy}>
         <fieldset disabled={busy} className="grid min-w-0 gap-3">
+          {draft.recovery && <>
+            <input type="hidden" name="source" value={draft.recovery.id}/>
+            <input type="hidden" name="sourceRevision" value={draft.recovery.revision}/>
+            <input type="hidden" name="target" value={draft.target}/>
+            <input type="hidden" name="level" value="none"/>
+          </>}
           {current ? <>
             <input type="hidden" name="id" value={current.id} />
             <input type="hidden" name="revision" value={current.revision} />
@@ -197,7 +207,7 @@ export function AccessEditor({ members, rows }: { members: Member[]; rows: Grant
               <p className="text-sm text-slate-700">{tr("สิทธิ์ปัจจุบัน:")} {tr(levels[draft.resume || !draft.row ? "none" : effectiveLevel(draft.row)])}</p>
             </div>
           </> : <label className={field}>{tr("บุคคล")}
-            <select name="target" required className={control} value={draft.target} {...invalid("target")}
+            <select name="target" disabled={!!draft.recovery} required className={control} value={draft.target} {...invalid("target")}
               onChange={e => change({ target: e.target.value, person: personName(e.target.value), verified: false, level: "none" })}>
               <option value="" disabled>{tr("เลือกบุคคล")}</option>
               {draft.target && draft.target !== "viewer" && !candidates.some(m => m.id === draft.target) &&
@@ -211,15 +221,18 @@ export function AccessEditor({ members, rows }: { members: Member[]; rows: Grant
             <p>{tr("เมื่อบันทึก บุคคลนี้จะเข้าใช้งานและดูข้อมูลการเงินไม่ได้ โดยยังเก็บทะเบียนเดิมไว้")}</p>
           </> : <>
             {draft.intent === "enable" ? <input type="hidden" name="email" value={draft.email} /> : <label className={field}>{tr("อีเมล")}
-              <input className={control} name="email" type="email" maxLength={254} required autoComplete="off" autoCapitalize="none"
+              <input className={control} name="email" type="email" maxLength={254} required readOnly={!!draft.recovery} autoComplete="off" autoCapitalize="none"
                 spellCheck={false} value={draft.email} {...invalid("email")} onChange={e => {
                   const email = e.target.value;
                   change(normalize(email) === normalize(draft.email) ? { email } : { email, level: "none", verified: false });
                 }} /></label>}
             <label className={field}>{tr("ระดับสิทธิ์")}
-              <select className={control} name="level" value={draft.level} {...invalid("level")} onChange={e => change({ level: e.target.value as Level })}>
+              <select className={control} name="level" disabled={!!draft.recovery} value={draft.level} {...invalid("level")} onChange={e => change({ level: e.target.value as Level })}>
                 {Object.entries(levels).map(([value, label]) => <option key={value} value={value}>{tr(label)}</option>)}
               </select></label>
+            {draft.recovery && <div role="status" className="border-l-4 border-amber-500 bg-amber-50 px-3 py-2 text-sm">
+              <p className="font-semibold">{tr("recovery.offer")}</p><p>{tr("recovery.help")}</p>
+            </div>}
             {needsVerification && <label className="flex min-h-11 items-center gap-3 text-sm">
               <input type="checkbox" name="verified" className="size-5 shrink-0" required checked={draft.verified} {...invalid("verified")}
                 onChange={e => change({ verified: e.target.checked })} />{tr("ยืนยันว่าตรวจสอบตัวบุคคลและเจ้าของอีเมลแล้ว")}
@@ -230,7 +243,7 @@ export function AccessEditor({ members, rows }: { members: Member[]; rows: Grant
           {problem && <p role="alert" id="access-problem" className="break-words rounded border-l-4 border-red-700 bg-red-50 p-3 text-sm">{tr(problem.message)}</p>}
           <button type="submit" disabled={busy} className={button + (draft.intent === "cancel" ? " bg-red-800 text-white" : " bg-[#102c46] text-white")}>
             {busy && <LoaderCircle aria-hidden size={16} className="motion-safe:animate-spin" />}
-            {busy ? tr("กำลังบันทึก…") : draft.resume ? tr("บันทึกต่อ") : tr("บันทึก")}
+            {busy ? tr("กำลังบันทึก…") : draft.recovery ? tr("recovery.confirm") : draft.resume ? tr("บันทึกต่อ") : tr("บันทึก")}
           </button>
         </fieldset>
       </form>
