@@ -2,6 +2,16 @@
 
 Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the management shell via #89 and the read-only overview via #91. [Owner acceptance](https://github.com/kswlawclub/ksw-web/issues/88#issuecomment-7651155570) supersedes the release-time UAT request. There was no independent reconciliation of hosted aggregates or authenticated mobile rendering.
 
+## Member Admin V1.1
+
+[Issue #102](https://github.com/kswlawclub/ksw-web/issues/102), Tier B, Draft candidate only. Tested application and images: `0108f2c50b2b08f59e24c61b5df5cf70b1452b1d`. The register is the first screen. Name opens a read-only profile; Edit and Football Rating are separate actions. Registration/export and email/access retain their own routes. A profile uses the authorized in-memory record; it adds no fetch or entitlement fields.
+
+Search, tab, classification, role, lineup and the six original sort choices operate on the loaded roster before slicing 20 records. Page changes do not read the backend. Counts cover the loaded roster, not an independent database total: the existing list action is one ordered PostgREST select subject to the configured response cap; this is not server pagination. Age and public names use the existing rules.
+
+The single Add/Edit dialog protects unsaved changes, focuses invalid fields and retains inputs and photo after failure. Confirmed removal of a saved photo writes immediately, even if the draft is later cancelled. Active state remains independent of lineup and access. No hard delete, new storage, schema or server action.
+
+**Synthetic evidence:** [mobile register](../evidence/issue-102/mobile-register.webp), [profile](../evidence/issue-102/mobile-profile.webp), [editor](../evidence/issue-102/mobile-editor.webp); [desktop register](../evidence/issue-102/desktop-register.webp), [profile](../evidence/issue-102/desktop-profile.webp), [editor](../evidence/issue-102/desktop-editor.webp). The local loopback build with `node scripts/localization.browser.mjs --member-admin` checked 127 fictitious records at 320/390/1280/1440 in TH/EN. No live data used. Next: independent review of the Draft, not deployment.
+
 ## Sponsor Admin V1.1
 
 [#96](https://github.com/kswlawclub/ksw-web/issues/96) was released on 13 Dec 2026. [Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/96#issuecomment-7671689779) is recorded. The same register becomes cards on narrow screens and aligned rows on desktop. Add or edit in a native dialog; cancellation protects changes, errors retain the draft and successful saves return to the register. The status switch changes only the active flag. Confirmed deletion stays in the editor. A new logo upload takes precedence over the optional manual URL.

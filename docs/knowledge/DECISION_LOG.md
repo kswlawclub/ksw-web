@@ -1,5 +1,9 @@
 # Decision log
 
+13 Dec 2026: [#102 Member Admin](https://github.com/kswlawclub/ksw-web/issues/102), Tier B. Use one loaded register, one read-only profile and one Add/Edit editor; preserve membership, lifecycle, existing photos, rating, identity and grants. No public or database change. Tested application `0108f2c50b2b08f59e24c61b5df5cf70b1452b1d` and [evidence](ADMIN_CENTER.md#member-admin-v11); consolidated review only, no release authorization. Carry forward #101 (`8fc2932`) and [Owner acceptance of #99](https://github.com/kswlawclub/ksw-web/issues/99#issuecomment-7672318124) without a documentation deployment.
+
+13 Dec 2026: [#100 Club Finance production release](https://github.com/kswlawclub/ksw-web/pull/100#issuecomment-7672207396), Tier B. Ship the approved `2763f70` tree once as main `6567b8a`. Signed-out boundaries passed on both registers; authenticated checks and Owner acceptance are separate, still pending on #99. Retain `09bc723` as the previous app release. No new backup, database change, repeated local suite or separate documentation deployment.
+
 13 Dec 2026: [#99](CASHBOOK_RELEASE.md#finance-register-candidate), Draft review only. Paginate the effective statement after filtering and leave ledger calculations, access and writes unchanged. Map categories at the member server boundary. Incorporate #98 docs and [#96 Sponsor Owner PASS](https://github.com/kswlawclub/ksw-web/issues/96#issuecomment-7671689779) without a separate deployment.
 
 13 Dec 2026: [#97 release](https://github.com/kswlawclub/ksw-web/pull/97#issuecomment-7671605861), Tier B. Release the exact reviewed `5bc4409` tree once through main (`09bc723`). Accept guest redirect and public-page smoke only; keep #96 open for Owner mobile/desktop UAT. No local reruns, live sponsor writes, migration or documentation-only deployment. Keep `6676ba8` as the preceding Production point.

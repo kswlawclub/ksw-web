@@ -7,7 +7,8 @@
       "codex/club-overview-v1": false,
       "codex/member-access-recovery": false,
       "codex/sponsor-admin-v1-1": false,
-      "codex/finance-register-v1-1": false
+      "codex/finance-register-v1-1": false,
+      "codex/member-admin-v1-1": false
     }
   }
 }

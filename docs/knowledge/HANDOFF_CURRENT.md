@@ -1,6 +1,8 @@
 # Current handoff
 
-**Current: [#99 Club Finance V1.1](CASHBOOK_RELEASE.md#finance-register-candidate), Draft review only.** Mobile-first Admin and member registers with exact filtered subtotals and bounded lists; existing posting, balances, access and evidence are unchanged. [Synthetic screenshots](../evidence/issue-99). Next: review the two registers and Admin editor; no Production changes or financial writes. #87 is separate.
+**Current: [#102 Member Admin V1.1](ADMIN_CENTER.md#member-admin-v11), Draft review only.** Tested code and [six synthetic screenshots](../evidence/issue-102) at `0108f2c50b2b08f59e24c61b5df5cf70b1452b1d`. Review the register, read-only profile and Add/Edit dialog on mobile and desktop. No live member changes or release; #87 is separate.
+
+**Accepted: [#99 Club Finance V1.1](https://github.com/kswlawclub/ksw-web/issues/99#issuecomment-7672318124).** Owner confirmed both released Finance pages at main `6567b8a`. [Independent release evidence](https://github.com/kswlawclub/ksw-web/pull/100#issuecomment-7672207396) covered guest access only. No live transaction or grant change. This candidate incorporates #101 documentation at `8fc2932` without a separate release.
 
 **Accepted: [#96 Sponsor Admin V1.1](https://github.com/kswlawclub/ksw-web/issues/96#issuecomment-7671689779).** Owner confirmed PASS on released main `09bc723`. [Release evidence](https://github.com/kswlawclub/ksw-web/pull/97#issuecomment-7671605861). No independent authenticated Production smoke or live sponsor mutation is claimed. This candidate includes #98 documentation (`7bad134`); no standalone docs deploy.
 
