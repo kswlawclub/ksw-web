@@ -6,7 +6,7 @@ import * as jsx from "react/jsx-runtime";
 import * as icons from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
 import * as members from "../src/lib/club-members.ts";
-import { fixtureId, loadRatingModule, ratingContract as rating, ratingDiagnostics, ratingRow, ratingSaveState } from "./lib/football-rating-test-support.mjs";
+import { adminCopy, fixtureId, loadRatingModule, ratingContract as rating, ratingDiagnostics, ratingRow, ratingSaveState } from "./lib/football-rating-test-support.mjs";
 
 const uatValues = { pace: "84", shooting: "78", passing: "82", dribbling: "80", defending: "72", physical: "84" };
 const uatInput = () => rating.footballRatingFormInput(fixtureId(), { rating_type: "player", values: uatValues });
@@ -131,7 +131,7 @@ function modalHarness(actions, { callbackFailure = false, initialRating = null }
     await form.props.onSubmit({ preventDefault() { prevented = true; } });
     assert.equal(prevented, true);
   }
-  const button = (label) => elements((node) => node.type === "button" && content(node) === label)[0];
+  const button = (label) => elements((node) => node.type === "button" && content(node) === adminCopy(label))[0];
   const status = () => content(elements((node) => node.props.role === "status")[0]);
   return { fill, submit, saved, closed, elements, button, status };
 }

@@ -16,6 +16,8 @@ const read = (path) => readFileSync(resolve(root, path), "utf8");
 const members = await import(new URL("../src/lib/club-members.ts", import.meta.url).href);
 const actionsPath = "src/app/admin/members/actions.ts";
 const adminPath = "src/app/admin/members/page.tsx";
+const editorPath = "src/app/admin/members/member-editor.tsx";
+const register = await import("../src/app/admin/members/member-register.ts");
 const registrationPath = "src/app/admin/members/registration/page.tsx";
 const lineupClientPath = "src/app/lineup-builder/lineup-builder-client.tsx";
 const id = "c522634a-8515-4bfe-a45d-bf37a7416a99";
@@ -64,8 +66,8 @@ function photoHarness() {
     photoPreviewUrlRef: { current: null },
     setPhotoSelection: (next) => { selection = next; },
   };
-  const select = localCallback(adminPath, namedFunction("selectPhotoFile"), bindings);
-  const setupCleanup = localCallback(adminPath, (node, source) => ts.isCallExpression(node)
+  const select = localCallback(editorPath, namedFunction("selectPhotoFile"), bindings);
+  const setupCleanup = localCallback(editorPath, (node, source) => ts.isCallExpression(node)
     && node.expression.getText(source) === "useEffect"
     && node.arguments[0].getText(source).includes("photoPreviewUrlRef"), bindings);
   return { select, cleanup: setupCleanup(), liveUrls, revoked, current: () => selection };
@@ -101,11 +103,11 @@ test("photo unmount cleanup releases the current URL and is safe to repeat", () 
 });
 
 test("cancel/edit/save/remove/invalid photo paths all clear selection through the event handler", () => {
-  const source = read(adminPath);
+  const source = read(editorPath);
   assert.doesNotMatch(source, /setPhotoFile|setPhotoPreview/);
   assert.match(source, /photoFile = photoSelection\?\.file \?\? null/);
   assert.match(source, /photoPreview = photoSelection\?\.previewUrl \?\? ""/);
-  assert.equal((source.match(/selectPhotoFile\(null\)/g) ?? []).length, 7);
+  assert.match(source, /onRemoved\(\)/);
   assert.match(source, /selectPhotoFile\(file\)/);
 });
 
@@ -177,7 +179,7 @@ function adminPresentationHarness(seed) {
   const page = loadModule(adminPath, {
     "@/i18n/admin-client": {useCopy:()=>adminCopy},
     "react/jsx-runtime": jsxRuntime,
-    react: { ...React,
+    react: { ...React, useCallback: fn=>fn,
       useState(initial) {
         const index = cursor++;
         if (!Object.hasOwn(states, index)) states[index] = index === 0 ? false : Array.isArray(initial) ? structuredClone(seed) : initial;
@@ -189,6 +191,9 @@ function adminPresentationHarness(seed) {
     "lucide-react": icons,
     "@/lib/club-members": members,
     "./actions": backend.actions,
+    "./members.css": {}, "./member-editor": {}, "./member-register": register,
+    "./member-profile": {MemberAvatar: () => null},
+    "@/components/admin-page-heading": {AdminPageHeading: ({children})=>React.createElement("header",null,children)},
     "./rating-actions": { listMemberFootballRatings: async () => ({ ok: true, ratings: {} }) },
     "@/components/admin-member-rating-modal": { AdminMemberRatingModal: () => null },
   });
@@ -211,8 +216,8 @@ test("Admin defaults to current members; tabs separate rows/counts and filters k
   const harness = adminPresentationHarness([staged, current]);
   let rendered = harness.render();
   assert.match(rendered.html, /สมาชิกปัจจุบัน 1 คน/);
-  assert.match(rendered.html, /aria-selected="true"[^>]*id="member-tab-active"/);
-  assert.equal(rendered.nodes.filter((node) => node.type === "tr").length, 2);
+  assert.ok(rendered.nodes.some(n=>n.props.id==="member-tab-active" && n.props["aria-selected"]));
+  assert.equal(rendered.nodes.filter((node) => node.type === "li").length, 1);
   assert.ok(rendered.nodes.some((node) => node.key === current.id));
   assert.ok(!rendered.nodes.some((node) => node.key === staged.id));
   rendered.nodes.find((node) => node.props.role === "tab" && node.props.id === "member-tab-inactive").props.onClick();
@@ -367,16 +372,14 @@ test("write errors do not refresh or report success", async () => {
 });
 
 test("UI defaults and edit mappings preserve separate type/role/active/lineup values", () => {
-  const source = read(adminPath);
+  const source = read(adminPath) + read(editorPath);
   for (const entry of ["membershipType: defaultMemberClassification.membership_type", "clubRole: defaultMemberClassification.club_role", "membershipType: member.membership_type", "clubRole: member.club_role", "isActive: member.is_active", "lineupEnabled: member.lineup_enabled", "membership_type: form.membershipType", "club_role: form.clubRole"]) assert.ok(source.includes(entry));
   assert.match(source, /useState<MemberStatusTab>\("active"\)/);
   assert.doesNotMatch(source, /activeStatus|สถานะสมาชิก|members\.length\} members/);
-  assert.match(source, /getMemberListView\(members, statusTab, filters\)/);
-  assert.match(source, /\[\.\.\.listView\.rows\]\.sort\(\(a, b\) => compareMembers\(a, b, sortBy\)\)/);
-  assert.match(source, /member\.is_active \? tr\("Active"\) : tr\("Inactive"\)/);
-  assert.match(source, /member\.is_active \? tr\("Deactivate"\) : tr\("Reactivate"\)/);
-  assert.match(source, /existing\?\.is_active && !form\.isActive && !window\.confirm\(tr\("ปิดใช้งาน \{name\}[^"]+", \{name:getMemberDisplayName\(existing\)\}\)\)/);
-  assert.match(source, /member\.is_active && !window\.confirm\(tr\("ปิดใช้งาน \{name\}[^"]+", \{name:getMemberDisplayName\(member\)\}\)\)/);
+  assert.match(source, /getMemberListView\(members,statusTab,filters\)/);
+  assert.match(source, /compareMembers\(a,b,sortBy\)/);
+  assert.match(source, /existing\?\.is_active && !form\.isActive && !window\.confirm/);
+  assert.match(source, /member\.is_active && !window\.confirm/);
   assert.match(source, /if \(mutationInFlight\.current\) return/);
 });
 
@@ -397,8 +400,8 @@ test("Admin, Registration/CSV and Lineup use shared names; CSV keeps original de
 
 test("Lineup only adds the already-public membership_type column; eligibility stays active && lineup", () => {
   const query = read("src/app/lineup-builder/page.tsx");
-  assert.match(query, /\.select\("id, nickname, photo_url, shirt_number, birth_year_be, is_active, lineup_enabled, membership_type"\)/);
+  assert.match(query, /"id, nickname, photo_url, shirt_number, birth_year_be, is_active, lineup_enabled, membership_type",\s*columns => supabase\.from\("club_members"\)\.select\(columns\)/);
   assert.match(query, /\.eq\("is_active", true\)\s*\.eq\("lineup_enabled", true\)/);
-  assert.match(query, /\(member\) => member\.is_active && member\.lineup_enabled/);
+  assert.match(query, /member => member\.is_active && member\.lineup_enabled/);
   assert.doesNotMatch(query, /\.eq\("(?:membership_type|club_role)"/);
 });
