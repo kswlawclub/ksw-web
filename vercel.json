@@ -6,7 +6,8 @@
       "codex/admin-management-center-v1": false,
       "codex/club-overview-v1": false,
       "codex/member-access-recovery": false,
-      "codex/sponsor-admin-v1-1": false
+      "codex/sponsor-admin-v1-1": false,
+      "codex/finance-register-v1-1": false
     }
   }
 }

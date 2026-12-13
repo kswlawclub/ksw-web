@@ -51,7 +51,7 @@ test("statement gate independently denies before obtaining the privileged cashbo
   const {readPreview}=load("src/app/club-finance/statement.ts",{
     "server-only":{}, "@/lib/admin-server-auth":{getAdminSession:async()=>false},
     "@/lib/member-access":{currentMemberAccess:async()=>({finance:false})},
-    "@/lib/supabase-admin":{getSupabaseAdmin:assert.fail},"@/lib/club-cashbook":{},
+    "@/lib/supabase-admin":{getSupabaseAdmin:assert.fail},"@/lib/club-cashbook":{},"@/lib/finance-register":{memberCategory:assert.fail},
     "next/navigation":{redirect:path=>{assert.equal(path,"/member");throw Error("Denied");}},
   });
   await assert.rejects(readPreview("all"),/Denied/);

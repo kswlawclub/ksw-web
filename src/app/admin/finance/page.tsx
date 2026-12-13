@@ -11,7 +11,7 @@ export default async function FinancePage() {
   const tr = await getCopy();
   await requireAdminSession();
   const result = await getSupabaseAdmin()?.rpc("club_cashbook_history");
-  return <main className="min-h-screen bg-slate-50 text-[#061426]">
+  return <main className="fin-admin min-h-screen bg-slate-50 text-[#061426]">
     <div className="mc-outer"><AdminPageHeading title={tr("สมุดรับ–จ่ายเงินชมรม")}/></div>
     {Array.isArray(result?.data) && !result.error
       ? <Cashbook history={result.data as CashRow[]} today={bangkokDate()}/>

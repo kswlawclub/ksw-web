@@ -1,4 +1,12 @@
 {
+  "finance.register.title": ["รายการรับ–จ่าย","Transactions"],
+  "หน้า": ["หน้า","Page"],
+  "รายการ": ["รายการ","entries"],
+  "หน้าก่อนหน้า": ["หน้าก่อนหน้า","Previous page"],
+  "หน้าถัดไป": ["หน้าถัดไป","Next page"],
+  "ค้นหารายการ": ["ค้นหารายการ","Search descriptions"],
+  "ยอดเฉพาะรายการที่ตรงตัวกรอง": ["ยอดเฉพาะรายการที่ตรงตัวกรอง","Matching subtotals"],
+  "ไม่พบรายการที่ตรงตัวกรอง": ["ไม่พบรายการที่ตรงตัวกรอง","No matching entries"],
   "finance.column.date": ["วันที่","Date"],
   "finance.column.description": ["รายการ","Description"],
   "finance.column.actions": ["จัดการ","Actions"],

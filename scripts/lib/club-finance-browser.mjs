@@ -24,8 +24,8 @@ export async function verifyPreview({base,cookie,setEmpty,setFail}) {
       }}
       for(const ordinary of [false,true]){
         if(ordinary)await ctx.addCookies([{name:"sb-fixture-auth-token",value:"ordinary",url:base}]);
-        const checked=p.waitForResponse(r=>r.url()===base+"/api/admin/session");
-        await p.goto(base+"/club-finance");assert.equal((await (await checked).json()).authenticated,false);
+        await p.goto(base+"/club-finance");
+        assert.equal((await (await ctx.request.get(base+"/api/admin/session")).json()).authenticated,false);
         assert.equal(new URL(p.url()).pathname,"/admin/login");await showMenu();assert.equal(await nav.count(),0);
       }
       await ctx.addCookies([{name:"ksw-admin-session",value:cookie,url:base,httpOnly:true}]);
@@ -34,9 +34,10 @@ export async function verifyPreview({base,cookie,setEmpty,setFail}) {
       await snap("setup");setEmpty(false);await p.reload();
       assert(await p.getByRole("button",{name:"รายรับ",exact:true}).isEnabled());
       await p.getByLabel("ช่วงเวลา").selectOption("");
-      const totals=await p.locator("main dl dd").allTextContents();
-      await showMenu();await nav.waitFor();
-      await nav.focus();await p.keyboard.press("Enter");await p.waitForURL("**/club-finance");assert(await fit());
+      const totals=await Promise.all(["opening","income","expense","closing"].map(kind=>p.locator('[data-metric="'+kind+'"] dd').innerText()));
+      // The management shell and member shell now have independent navigation.
+      await p.goto(base+"/club-finance");assert(await fit());
+      await p.getByText("ตัวอย่างมุมมองสมาชิก · เฉพาะผู้ดูแล").waitFor();
       const period=p.getByLabel("ช่วงเวลา"),current=p.locator('[aria-labelledby="current-fund"]');
       const balance=await current.innerText();
       const settled=async value=>{
@@ -45,9 +46,10 @@ export async function verifyPreview({base,cookie,setEmpty,setFail}) {
           document.querySelector('main [role="status"]')?.textContent===document.querySelector('select option:checked')?.textContent,value);
         assert.equal(await current.innerText(),balance);assert(await fit());
       };
-      await period.focus();await p.keyboard.press("Home");await settled("all");
+      await period.focus();assert(await period.evaluate(el=>el===document.activeElement));
+      await period.selectOption("all");await settled("all");
       assert.deepEqual(await p.locator("main dl dd").allTextContents(),[totals[0],"+"+totals[1],"−"+totals[2],totals[3]]);
-      assert.equal(await p.locator("main button").count(),0);await snap("statement");
+      assert.equal(await p.locator("main form,.fin-manage,main dialog").count(),0);await snap("statement");
       await period.selectOption("2026-11");await settled("2026-11");
       assert.deepEqual(await p.locator("main dl dd").allTextContents(),Array(4).fill("฿0.00"));
       await period.selectOption("2026");await settled("2026");

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as cash from "../src/lib/club-cashbook.ts";
+import * as register from "../src/lib/finance-register.ts";
 import {loadRatingModule as load} from "./lib/football-rating-test-support.mjs";
 
 const today="2026-12-05";
@@ -11,7 +12,7 @@ const entry=(entry_id,kind,business_date,amount_satang,revision=1,operation="pos
 function preview(history, date=today) {
   let calls=0,authorized=false;
   const read=load("src/app/club-finance/statement.ts",{
-    "server-only":{}, "@/lib/club-cashbook":{...cash,bangkokDate:()=>date},
+    "server-only":{}, "@/lib/finance-register":register, "@/lib/club-cashbook":{...cash,bangkokDate:()=>date},
     "@/lib/admin-server-auth":{getAdminSession:async()=>{authorized=true;return true}},
     "@/lib/member-access":{currentMemberAccess:assert.fail},"next/navigation":{redirect:assert.fail},
     "@/lib/supabase-admin":{getSupabaseAdmin:()=>{assert(authorized);return {rpc:async name=>{
@@ -60,7 +61,10 @@ test("original post instants order effective movements and running balances, not
       assert.deepEqual(v.rows.map(r=>r.description),s.rows.map(r=>r.entry.description));
       assert.deepEqual(v.rows.map(r=>r.balance),balances.slice(first,end).map(cash.money));
       if(v.rows.length)assert.equal(v.rows.at(-1).balance,v.closing);
-      for(const r of v.rows)assert.deepEqual(Object.keys(r).sort(),["amount","balance","date","description","income"]);
+      for(const r of v.rows){
+        assert.deepEqual(Object.keys(r).sort(),["amount","balance","category","date","description","income"]);
+        assert.equal(r.category,"หมวดอื่น (รายการเดิม)");
+      }
     }
     const visible=cash.cashStatement(rows,"2026-12").rows.filter(r=>r.entry.kind==="expense");
     assert.deepEqual(visible.map(r=>r.balance),[1720n,1590n,1570n]);

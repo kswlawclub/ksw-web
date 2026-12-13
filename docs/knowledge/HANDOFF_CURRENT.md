@@ -1,6 +1,8 @@
 # Current handoff
 
-**Current: [#96 Sponsor Admin V1.1](ADMIN_CENTER.md#sponsor-admin-v11).** Draft review only. The register opens first, with a mobile sheet or desktop editor. [Six synthetic screenshots](../evidence/issue-96). Includes #95 documentation at `eaeadc2`; no separate docs deployment or release authorization. Production baseline: `6676ba8`. #87 and the public sponsor experience remain separate.
+**Current: [#99 Club Finance V1.1](CASHBOOK_RELEASE.md#finance-register-candidate), Draft review only.** Mobile-first Admin and member registers with exact filtered subtotals and bounded lists; existing posting, balances, access and evidence are unchanged. [Synthetic screenshots](../evidence/issue-99). Next: review the two registers and Admin editor; no Production changes or financial writes. #87 is separate.
+
+**Accepted: [#96 Sponsor Admin V1.1](https://github.com/kswlawclub/ksw-web/issues/96#issuecomment-7671689779).** Owner confirmed PASS on released main `09bc723`. [Release evidence](https://github.com/kswlawclub/ksw-web/pull/97#issuecomment-7671605861). No independent authenticated Production smoke or live sponsor mutation is claimed. This candidate includes #98 documentation (`7bad134`); no standalone docs deploy.
 
 **Accepted: [#93 mobile recovery](https://github.com/kswlawclub/ksw-web/issues/93#issuecomment-7671126501).** The Owner reported a successful disabled recovery followed by explicit access selection. No independent member OTP delivery or sign-in is claimed. [Technical release and rollback](MEMBER_ACCESS_RECOVERY.md#production-release) remain separate. Do not repeat the migration, backup or OTP.
 

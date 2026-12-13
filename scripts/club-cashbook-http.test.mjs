@@ -83,7 +83,7 @@ test("built routes: anonymous denial, Admin statement, private evidence, reload 
       const html=await (await fetch(preview+"?period="+period,{headers})).text();
       const main=htmlParser.parse(html).querySelector("main");
       assert.deepEqual(main.querySelectorAll("dl dt").map(el=>el.text),["ยอดยกมา","รายรับ","รายจ่าย","ยอดคงเหลือ"]);
-      assert.deepEqual(main.querySelectorAll("ol li").map(el=>el.querySelectorAll("p").at(-1).text),balances.map(b=>"คงเหลือ ฿"+b));
+      assert.deepEqual(main.querySelectorAll(".fin-balance").map(el=>el.text),balances.map(b=>"คงเหลือ ฿"+b));
       return [...html.matchAll(/<dd\b[^>]*>([^<]*)<\/dd>/g)].map(m=>m[1]);
     }
     assert.deepEqual(await figures("2026-11",[]),Array(4).fill("฿0.00"));
@@ -111,12 +111,13 @@ test("built routes: anonymous denial, Admin statement, private evidence, reload 
           await ctx.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
           await ctx.addCookies([{name:"ksw-admin-session",value:headers.cookie.split("=")[1],url:base}]);
           const page=await ctx.newPage();await page.goto(preview+"?period=all");
-          const rows=page.locator("main ol li");
+          const rows=page.locator(".fin-table tbody tr");
           assert.equal(await rows.count(),2);
           for(const row of await rows.all()){
-            const amount=row.locator("p").nth(1), balance=row.locator("p").nth(2);
+            const amount=row.locator(".fin-amount"), balance=row.locator(".fin-balance");
             const a=await amount.boundingBox(),b=await balance.boundingBox();
-            assert(b.y>=a.y+a.height-1 && Math.abs(a.x+a.width-b.x-b.width)<1);
+            if(width<640)assert(b.y>=a.y+a.height-1 && Math.abs(a.x+a.width-b.x-b.width)<1);
+            else assert(b.x>=a.x+a.width-1);
             assert.equal(await balance.evaluate(el=>getComputedStyle(el).textAlign),"right");
           }
           assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

@@ -37,9 +37,11 @@ const leagues = types.map((type,i) => ({
 leagues.push(...["council","standard","completed"].map((variant,i)=>({...leagues[1],id:"00000000-0000-4000-8000-00000000001"+i,slug:"fixture-"+variant,name:"Fixture "+variant, season_status:variant==="completed"?"completed":"active"})));
 const photo = { id:randomUUID(), title:"Home", image_url:"/team-logos/ksw-lc.png", category:"training", is_active:true, is_featured:true, sort_order:1 };
 const financeHistory=[];
+const financeRegister = process.argv.includes("--finance-register") ? await import("./finance-register.browser.mjs") : null;
 const db=createServer(async (req,res)=>{
   const u=new URL(req.url,fixture), table=u.pathname.split("/").at(-1);
   res.setHeader("Content-Type","application/json");
+  if (financeRegister && await financeRegister.fixture(req,res,table)) return;
   if (sponsorAdmin && await sponsorAdmin.handleFixture({req,res,u,table})) return;
   if (overview && overview.handleFixture({req,res,u,table})) return;
   if (management && await management.handleFixture({ req, res, u, table, leagues })) return;
@@ -111,7 +113,9 @@ try{
     assert.equal(await p.getByRole("menuitemradio").count(),2);
     await p.keyboard.press("Escape");
   }
-  if (sponsorAdmin) {
+  if (financeRegister) {
+    await financeRegister.verify({p,ctx,base,password,visit,choose,capture});
+  } else if (sponsorAdmin) {
     await sponsorAdmin.checkSponsors({p,ctx,base,password,visit,choose,capture});
   } else if (overview) {
     await overview.checkOverview({p,ctx,base,password,visit,choose,capture});
