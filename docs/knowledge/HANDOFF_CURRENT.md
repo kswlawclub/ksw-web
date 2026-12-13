@@ -1,6 +1,6 @@
 # Current handoff
 
-**Current: [#96 Sponsor Admin V1.1](ADMIN_CENTER.md#sponsor-admin-v11).** Draft review only. The register opens first, with a mobile sheet or desktop editor. [Six synthetic screenshots](../evidence/issue-96). Includes #95 documentation at `eaeadc2`; no separate docs deployment or release authorization. Production baseline: `6676ba8`. #87 and the public sponsor experience remain separate.
+**Current: [#96 Sponsor Admin V1.1](ADMIN_CENTER.md#sponsor-admin-v11) released; Owner UAT pending.** [Release and smoke evidence](https://github.com/kswlawclub/ksw-web/pull/97#issuecomment-7671605861): `5bc4409` and main `09bc723` share the same tree; the canonical Production deployment is READY. Signed-out register and prefetch redirect to login; login and Partners respond 200. Next: Owner checks mobile/desktop and opens/cancels Add/Edit in [Sponsor Admin](https://ksw-web-rho.vercel.app/admin/sponsors), without editing live records. Authenticated hosted UI not independently observed. #95 docs are included; do not deploy this handoff separately. Previous Production point: `6676ba8`. #87 and the public sponsor experience remain separate.
 
 **Accepted: [#93 mobile recovery](https://github.com/kswlawclub/ksw-web/issues/93#issuecomment-7671126501).** The Owner reported a successful disabled recovery followed by explicit access selection. No independent member OTP delivery or sign-in is claimed. [Technical release and rollback](MEMBER_ACCESS_RECOVERY.md#production-release) remain separate. Do not repeat the migration, backup or OTP.
 
