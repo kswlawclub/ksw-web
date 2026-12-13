@@ -1,6 +1,12 @@
 # Canceled Member Access recovery
 
-[Issue #93](https://github.com/kswlawclub/ksw-web/issues/93). Development candidate, not released. The unchanged canonical baseline at review preparation was main `9c64ba8`. Do not publish real identity/address mappings, grant history or screenshots.
+[Issue #93](https://github.com/kswlawclub/ksw-web/issues/93). Released 13 Dec 2026; Owner recovery/UAT pending. Do not publish real identity/address mappings, grant history or screenshots.
+
+## Production release
+
+[Owner authorization](https://github.com/kswlawclub/ksw-web/pull/94#issuecomment-7665973391) and [release evidence](https://github.com/kswlawclub/ksw-web/pull/94#issuecomment-7666042742). The restored current snapshot covered the reported cancellation. Owner dashboard evidence showed no configured Auth Hooks. Security Notifications switches were not verified or changed; the inspected hosted-version Admin update has no email/OTP call on this path. No live recovery was used as a test.
+
+Only the reviewed migration was applied, hosted ledger `20261213043508`. All 12 routine bodies and effective API ACLs matched; all five guards were enabled. The access registry was unchanged and no recovery receipt was created. Merge `6676ba8` has the approved `db52ead` tree and one READY Production deployment. Signed-out Admin (HTML and prefetch) and Finance redirected to their respective sign-ins; the member email form returned 200; all responses were no-store. This is not authenticated Owner UAT. Use the Admin workflow below, with independent verification and no inherited rights.
 
 ## Cause and Admin workflow
 
@@ -22,8 +28,8 @@ The production-mode Next fixture uses a private Compose project (Postgres, GoTru
 
 The fixture creates, corrects and cancels under the **old** schema, observes the rejected insert, upgrades in place and compares both tombstones. It exercises the real 390px Thai editor, new attestation and UID, no inherited rights, changed or uncertain history, different member/viewer, inactive member, stale revision, half-rotation rollback, competing saves, old-cookie/issuer denial, explicit member access, unchanged deadline, later cancellation and used correction. Synthetic session assertions roll back; Mailpit remains empty. Focused contract tests compare the retained V1.2/V1.4 function bodies with the historical definitions. These are not hosted privilege/version checks or Owner UAT.
 
-## Release and rollback gates
+## Release and rollback procedure
 
 1. Independent review of the exact candidate and [migration](../../supabase/migrations/20261213034640_member_canceled_enrollment_recovery.sql); separate Owner approval. Verify a private restore point, migration ledger, supported provider version and update/notification behavior, executor privileges and absence of conflicting custom triggers or consumers relying on full email uniqueness. Confirm bounded registry lock time and that Admin operations can be paused. Stop on mismatch; never grant API roles Auth DML.
-2. A future authorized migration installs the partial unique current-address index plus historical guard, private receipts, provider guards and service-only RPC. It performs no member/identity recovery by itself. Verify ACLs (private schema denied to API roles, new public RPC executable only by service role), previous UID uniqueness and guard targets before enabling the matching application. No live recovery is implied by a release.
+2. The released migration installs the partial unique current-address index plus historical guard, private receipts, provider guards and service-only RPC. It performs no member/identity recovery by itself. Verify ACLs (private schema denied to API roles, new public RPC executable only by service role), previous UID uniqueness and guard targets before enabling the matching application. No live recovery is implied by a release.
 3. On application or provider incompatibility, stop recovery operations, use the preceding application and **retain the SQL protections and journal**. After a committed provider move, do not rename the old UID back, remove its ban, delete a tombstone/identity, copy Finance rights or drop a constraint to retry. Verify the exact journal stage privately; resume only the same disabled reservation after re-verification, otherwise leave denied. A naive down migration restoring global email uniqueness cannot work once two generations exist. Any database restore requires separate approval and reconciliation of subsequent Auth and application data.
