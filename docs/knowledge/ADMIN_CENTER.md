@@ -2,6 +2,12 @@
 
 Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the management shell via #89 and the read-only overview via #91. [Owner acceptance](https://github.com/kswlawclub/ksw-web/issues/88#issuecomment-7651155570) supersedes the release-time UAT request. There was no independent reconciliation of hosted aggregates or authenticated mobile rendering.
 
+## Member Admin V1.1.3 candidate
+
+[Approved age-column refinement](https://github.com/kswlawclub/ksw-web/issues/102#issuecomment-7674674882), Tier A. On register cards and desktop rows only, compact ages use three aligned label/value pairs: birthday (blue), current calendar year (green), and following year (gold). The two-digit year headings are Buddhist in Thai and Gregorian in English; descriptive terms and tooltips include full years. The wide first column accommodates years and months. No change to detailed profile/editor presentation, calculations, Bangkok midnight refresh, sorting or access.
+
+Tested application `c4d9a42`; [synthetic screenshots and measurements](../evidence/issue-102/v113/README.md) cover both languages, four widths and the Bangkok New Year transition. Carries forward #108 at `7522d63`; single draft for independent review, no release or docs-only deployment.
+
 ## Member Admin V1.1.2 production
 
 Released on 13 Dec 2026: verified #107 head `1a3c720` and Production main `9c2f8ab` have the same tree. One Git-triggered deployment reached READY on the canonical alias. [Production release and guest smoke](https://github.com/kswlawclub/ksw-web/pull/107#issuecomment-7674395200): the signed-out register (document and RSC prefetch) redirected to Admin login; the login form returned 200. No member UI or tested private field keys appeared in the guest responses.
