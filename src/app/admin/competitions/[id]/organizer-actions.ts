@@ -6,13 +6,14 @@ import { requireAdminSession } from "@/lib/admin-server-auth";
 import { readStandardCup } from "@/lib/standard-cup-server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { check, CupError } from "@/lib/standard-cup-schedule";
-import { confirmedChange, openingPayload, type Change } from "@/lib/standard-cup-operations";
+import { confirmedChange, openingPayload, type Amendment, type Change } from "@/lib/standard-cup-operations";
 
 export async function saveOrganizerCup(
   id: string,
   revision: number,
   command:
     | Change
+    | Amendment
     | {
         type: "open";
         schedule: string;

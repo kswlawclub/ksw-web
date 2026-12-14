@@ -36,11 +36,12 @@ export function drawMap(draw: Draw) {
   );
 }
 
-function parseLine(line: string, index: number): Slot {
-  const [ref, date, from, to, home, away, ...field] = line.trim().split(/\s+/);
-  const error = "ตรวจรูปแบบบรรทัด " + (index + 1);
+export type ScheduleEdit = { ref: number; date: string; from: string; to: string; venue: string };
+
+export function timing({ date, from, to, venue }: Omit<ScheduleEdit, "ref">, error: string) {
   check(
-    /^[1-9]\d{0,7}$/.test(ref) &&
+    [date, from, to, venue].every((v) => typeof v === "string") &&
+      !date.startsWith("0000") &&
       /^\d{4}-\d\d-\d\d$/.test(date) &&
       [from, to].every((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)) &&
       from < to,
@@ -52,15 +53,48 @@ function parseLine(line: string, index: number): Slot {
     Number.isFinite(Date.parse(start)) && new Date(Date.parse(start) + 7 * 3600000).toISOString().startsWith(date),
     error,
   );
-  const venue = field.join(" ");
-  check(venue && venue.length <= 160 && home !== away, error);
+  venue = venue.trim().replace(/\s+/g, " ");
+  check(venue && venue.length <= 160, error);
+  return { start, end, venue };
+}
+
+// Every round waits for the preceding round in V2. The bronze and final share a stage.
+export function validateTiming(slots: Slot[]) {
+  const venues = new Map<string, string>();
+  const busy = new Map<string, string>();
+  const roundEnd = new Map<number, string>();
+  const finalRound = slots.find((s) => s.kind === "final")!.node!.roundIndex;
+  const stage = (s: Slot) => s.kind === "group" ? -1 : s.node?.roundIndex ?? finalRound;
+  for (const s of [...slots].sort((a, b) => a.start.localeCompare(b.start))) {
+    const venue = s.venue.toLowerCase();
+    check((venues.get(venue) ?? "") <= s.start, "เวลาสนามซ้อนกัน คู่ " + s.ref);
+    venues.set(venue, s.end);
+    if (s.kind === "group") {
+      for (const code of [s.home, s.away]) {
+        check((busy.get(code) ?? "") <= s.start, "เวลาแข่งทีมซ้อนกัน คู่ " + s.ref);
+        busy.set(code, s.end);
+      }
+    }
+    const round = stage(s);
+    if ((roundEnd.get(round) ?? "") < s.end) roundEnd.set(round, s.end);
+  }
+  for (const s of slots) {
+    check((roundEnd.get(stage(s) - 1) ?? "") <= s.start, "ตรวจคู่ต้นทางหรือเวลา คู่ " + s.ref);
+  }
+}
+
+function parseLine(line: string, index: number): Slot {
+  const [ref, date, from, to, home, away, ...field] = line.trim().split(/\s+/);
+  const error = "ตรวจรูปแบบบรรทัด " + (index + 1);
+  check(/^[1-9]\d{0,7}$/.test(ref) && home && away && home !== away, error);
+  const times = timing({ date, from, to, venue: field.join(" ") }, error);
   const kind =
     home.startsWith("L") && away.startsWith("L")
       ? "bronze"
       : home.startsWith("@") || home.startsWith("W")
         ? "title"
         : "group";
-  return { ref: Number(ref), start, end, venue, home, away, kind };
+  return { ref: Number(ref), ...times, home, away, kind };
 }
 
 // Draw positions are not seeds. @A1 means the approved first rank, never draw A1.
@@ -93,12 +127,7 @@ export function prepareSchedule(draw: Draw, raw: string, bronze: boolean, idFact
     "ใช้สายเต็ม 2/4/8/16/32/64 ทีม ชิงที่สามต้องมีรอบรองฯ",
   );
   const pairs = new Set<string>();
-  let lastGroupEnd = "";
-  const venues = new Map<string, string>();
-  const busy = new Map<string, string>();
-  for (const s of [...slots].sort((a, b) => a.start.localeCompare(b.start))) {
-    check((venues.get(s.venue) ?? "") <= s.start, "เวลาสนามซ้อนกัน คู่ " + s.ref);
-    venues.set(s.venue, s.end);
+  for (const s of slots) {
     if (s.kind !== "group") continue;
     const h = teams.get(s.home),
       a = teams.get(s.away);
@@ -107,11 +136,6 @@ export function prepareSchedule(draw: Draw, raw: string, bronze: boolean, idFact
     const pair = [s.home, s.away].sort().join(":");
     check(!pairs.has(pair), "คู่กลุ่มซ้ำ " + s.ref);
     pairs.add(pair);
-    for (const t of [s.home, s.away]) {
-      check((busy.get(t) ?? "") <= s.start, "เวลาแข่งทีมซ้อนกัน คู่ " + s.ref);
-      busy.set(t, s.end);
-    }
-    if (s.end > lastGroupEnd) lastGroupEnd = s.end;
   }
   check(pairs.size === expected, "โปรแกรมรอบกลุ่มไม่ครบ");
   const title = slots.filter((s) => s.kind === "title");
@@ -131,13 +155,13 @@ export function prepareSchedule(draw: Draw, raw: string, bronze: boolean, idFact
     for (const key of [slot.home, slot.away]) {
       if (level === 0) {
         const seed = seeds.get(key);
-        check(seed && slot.start >= lastGroupEnd, "ตรวจอันดับ เวลา หรือสิทธิ์ซ้ำ คู่ " + slot.ref);
+        check(seed, "ตรวจอันดับ เวลา หรือสิทธิ์ซ้ำ คู่ " + slot.ref);
         entrants.push(seed);
         seeds.delete(key);
       } else {
         const child = byRef.get(Number(key.slice(1)));
         check(
-          child && key === "W" + child.ref && child.end <= slot.start,
+          child && key === "W" + child.ref,
           "ตรวจคู่ต้นทางหรือเวลา คู่ " + slot.ref,
         );
         visit(child, level - 1);
@@ -151,7 +175,7 @@ export function prepareSchedule(draw: Draw, raw: string, bronze: boolean, idFact
     const b = placement[0];
     const semis = levels.at(-2)!;
     check(
-      [b.home, b.away].every((key) => semis.some((s) => key === "L" + s.ref && s.end <= b.start)),
+      [b.home, b.away].every((key) => semis.some((s) => key === "L" + s.ref)),
       "ชิงที่สามต้องใช้ผู้แพ้รอบรองฯ ทั้งสองคู่",
     );
   }
@@ -166,5 +190,6 @@ export function prepareSchedule(draw: Draw, raw: string, bronze: boolean, idFact
   nodes.forEach((n) => {
     levels[n.roundIndex][n.matchOrder - 1].node = n;
   });
+  validateTiming(slots);
   return slots;
 }

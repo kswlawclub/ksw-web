@@ -1,6 +1,9 @@
 import { calculateCupQualification, type CupQualificationEntry } from "@/lib/cup-qualification";
 import { deriveKnockoutRoundState } from "@/lib/knockout-round-engine";
-import { check, drawMap, groupCode, prepareSchedule, type Draw, type Slot } from "@/lib/standard-cup-schedule";
+import {
+  check, drawMap, groupCode, prepareSchedule, timing, validateTiming,
+  type Draw, type ScheduleEdit, type Slot,
+} from "@/lib/standard-cup-schedule";
 
 export type Result = {
   id: string;
@@ -214,12 +217,41 @@ export function proposeChange(state: CupState, change: Change) {
   };
 }
 
-export function confirmedChange(state: CupState, change: Change) {
+export type Amendment = { type: "reschedule"; edits: ScheduleEdit[]; reason: string; confirm: boolean };
+
+export function canReschedule({ match }: Fixture) {
+  return !match || (match.status === "scheduled" && match.home_score == null && match.away_score == null &&
+    match.penalty_home_score == null && match.penalty_away_score == null && match.winner_team_id == null);
+}
+
+export function confirmedChange(state: CupState, change: Change | Amendment) {
+  const reason = typeof change.reason === "string" ? change.reason.trim() : "";
+  if (change.type === "reschedule") {
+    const { edits } = change;
+    check(!state.completed && state.revision && change.confirm === true, "ตรวจรายการ");
+    check(reason.length >= 3 && reason.length <= 500, "ระบุเหตุผลการเลื่อนนัด");
+    check(Array.isArray(edits) && edits.length && edits.length <= state.slots.length, "ตรวจตารางแข่งขัน");
+    const byRef = new Map(state.slots.map((slot) => [slot.ref, slot]));
+    const seen = new Set<number>();
+    const amendments = edits.map((edit) => {
+      const slot = byRef.get(edit?.ref);
+      check(slot && canReschedule(slot), "เลื่อนได้เฉพาะคู่ที่ยังไม่แข่ง");
+      check(!seen.has(slot.ref), "เลขคู่ซ้ำ");
+      seen.add(slot.ref);
+      const after = timing(edit, "ตรวจวัน เวลา และสนาม คู่ " + slot.ref);
+      check(slot.start !== after.start || slot.end !== after.end || slot.venue !== after.venue,
+        "กำหนดการไม่เปลี่ยนแปลง คู่ " + slot.ref);
+      byRef.set(slot.ref, { ...slot, ...after });
+      return { ref: slot.ref, ...after };
+    });
+    // Validate the final timetable, not intermediate states during a coordinated swap.
+    validateTiming([...byRef.values()]);
+    return { amendments, reason };
+  }
   const p = proposeChange(state, change);
   check(!p.duplicate, "ผู้ผ่านเข้ารอบซ้ำ");
   check(!p.missing, "ต้องมีคำตัดสินอันดับที่เสมอ");
   check(!p.blocked.length, "เปลี่ยนทีมไม่ได้ มีผลการแข่งขันแล้ว: " + p.blocked.join(", "));
-  const reason = typeof change.reason === "string" ? change.reason.trim() : "";
   if (p.correction || p.ties.length || (p.needsApproval && state.snapshot.length))
     check(reason.length >= 3 && reason.length <= 500, "ระบุเหตุผลหรือคำตัดสินผู้จัด");
   if (p.correction || p.needsApproval || p.complete)

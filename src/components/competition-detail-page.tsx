@@ -1,6 +1,6 @@
 import { use } from "react";
 import { OrganizerSchedule } from "@/components/organizer-schedule";
-import { officialStandings } from "@/lib/standard-cup-operations";
+import { officialStandings, organizerSummary, played } from "@/lib/standard-cup-operations";
 import { getCopy } from "@/i18n/public-server";
 import Image from "next/image";
 import Link from "next/link";
@@ -901,7 +901,8 @@ function CompletedChampionSummary({
   teams: Row[];
 }) {
   const tr = use(getCopy());
-  const championName = standardChampion
+  const podium = cupV2?.organizer ? organizerSummary(cupV2.organizer) : null;
+  const championName = podium ? podium.champion : standardChampion
     ? text(standardChampion, ["name"], "")
     : cupV2?.champions.main?.name ?? null;
   const council = cupV2?.templateKey === "council_two_division" ? cupV2.champions : null;
@@ -913,12 +914,13 @@ function CompletedChampionSummary({
     ? sortStandings(standings).filter((standing) => text(standing, ["team_id"], "") !== championId)[1]
     : undefined;
   const totalGoals = matches.reduce((total, match) => total + number(match, ["home_score"]) + number(match, ["away_score"]), 0);
+  const teamCount = cupV2?.organizer?.teams.length ?? teams.length;
   const metadata = [
-    teams.length ? tr("{count} ทีม", { count: teams.length }) : "",
+    teamCount ? tr("{count} ทีม", { count: teamCount }) : "",
     matches.length ? tr("{count} แมตช์", { count: matches.length }) : "",
     dateRange(competition, tr.locale),
     text(competition, ["location"], ""),
-    totalGoals ? tr("{count} ประตูรวม", { count: totalGoals }) : "",
+    totalGoals || podium ? tr("{count} ประตูรวม", { count: totalGoals }) : "",
   ].filter(Boolean);
   const hasChampionContract = Boolean(standardLeague) || cupV2?.templateKey === "ksw_standard" || cupV2?.templateKey === "council_two_division";
   const missingChampion = cupV2?.templateKey === "council_two_division"
@@ -942,6 +944,12 @@ function CompletedChampionSummary({
               <TeamLogo className="!size-11 shrink-0" initials={standardChampion ? teamInitials(standardChampion) : (cupV2?.champions.main?.shortName ?? championName ?? "?").slice(0, 3).toUpperCase()} logoUrl={standardChampion ? text(standardChampion, ["logo_url"], "") : cupV2?.champions.main?.logoUrl ?? ""} teamName={championName ?? tr("ผลสรุปกำลังจัดเตรียม")} />
               <p className="min-w-0 break-words text-3xl font-black leading-tight text-[#061426] sm:text-4xl">{championName ?? tr("ผลสรุปกำลังจัดเตรียม")}</p>
             </div>
+            {podium?.runnerUp && (
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm font-bold text-slate-600 [overflow-wrap:anywhere]">
+                <p>{tr("รองชนะเลิศ:")} {podium.runnerUp}</p>
+                {podium.thirdPlace && <p>{tr("อันดับ 3 {team}", { team: podium.thirdPlace })}</p>}
+              </div>
+            )}
             {runnerUp ? <p className="mt-3 text-sm font-bold text-slate-600">{tr("รองชนะเลิศ:")} {text(runnerUp, ["team_name"], "-")}{thirdPlace ? ` · อันดับ 3: ${text(thirdPlace, ["team_name"], "-")}` : ""}</p> : null}
           </div>
         ) : <p className="mt-5 text-lg font-black text-[#061426]">{tr("การแข่งขันเสร็จสิ้น")}</p>}
@@ -1172,10 +1180,11 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
   const councilPresentation = councilV2 ? derivePublicCouncilCupPresentationState({ data: councilV2, seasonStatus }) : null;
   const cupV2 = kswStandardV2 ?? councilV2;
   const organizer = kswStandardV2?.organizer;
-  const organizerSection = organizer ? <>
+  const organizerStandings = organizer && officialStandings(organizer);
+  const organizerSection = organizer && organizerStandings ? <>
     <section className="mx-auto grid w-full max-w-7xl gap-2 px-4 pb-6 sm:px-6 lg:px-10" id="group-standings">
       <h2 className="text-xl font-bold">{tr("Group Standings")}</h2>
-      {officialStandings(organizer).map(g=><details key={g.group_id} className="min-w-0 rounded-lg border border-slate-200 bg-white">
+      {organizerStandings.map(g=><details key={g.group_id} className="min-w-0 rounded-lg border border-slate-200 bg-white">
         <summary className="cursor-pointer p-3 font-bold">{g.group_label} · {g.finished_matches}/{g.total_required_matches}</summary>
         <ArchiveStandingTable standing={g}/>
       </details>)}
@@ -1190,13 +1199,14 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
   const canonicalCupGroups = groupDataReady ? publicCupGroupData.groups : cupGroups;
   const canonicalCupGroupTeams = groupDataReady ? publicCupGroupData.participants : cupGroupTeams;
   const canonicalCupGroupMatches = groupDataReady ? publicCupGroupData.matches : matches.filter((match) => text(match, ["competition_stage"], "").toLowerCase() === "group" || Boolean(text(match, ["group_id"], "")));
-  const completedArchiveMatches = groupDataReady
-    ? canonicalCupGroupMatches.filter((match) => ["finished", "completed"].includes(text(match, ["status"], "").toLowerCase()))
-    : matches.filter((match) => ["finished", "completed"].includes(text(match, ["status"], "").toLowerCase()));
+  // Organizer slots have a unique match link, including the placement fixture outside the title tree.
+  const organizerResults = organizer?.slots.flatMap((slot) => slot.match && played(slot) ? [slot.match] : []);
+  const completedArchiveMatches = organizerResults ?? (groupDataReady ? canonicalCupGroupMatches : matches)
+    .filter((match) => ["finished", "completed"].includes(text(match, ["status"], "").toLowerCase()));
   const legacyKswJourney = legacyFixtures.filter(isKswMatchByFlag).sort((a, b) => matchTime(a) - matchTime(b));
-  const legacyCupGroupStandings = isCup
+  const legacyCupGroupStandings = organizerStandings ?? (isCup
     ? calculateCupGroupStandings({ groups: canonicalCupGroups, matches: canonicalCupGroupMatches, teams: canonicalCupGroupTeams })
-    : [];
+    : []);
 
   if (isTournamentArchive) {
     const completedTournament = seasonStatus === "completed";
@@ -1288,11 +1298,11 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
           </div>
         </section>
 
-        {seasonStatus === "completed" ? <CompletedSeasonStory competition={competition} competitionType={competitionType} cupV2={cupV2} matches={matches} standings={standings} teams={teams} /> : null}
+        {seasonStatus === "completed" ? <CompletedSeasonStory competition={competition} competitionType={competitionType} cupV2={cupV2} matches={organizerResults ?? matches} standings={standings} teams={teams} /> : null}
         {seasonStatus === "completed" ? (
           <>
             <CompletedChampionSummary competition={competition} cupV2={cupV2} matches={completedArchiveMatches} standardChampion={standardChampion} standardLeague={standardLeague} standings={standings} teams={teams} />
-            <CompletedKswTournamentSummary cupV2={cupV2} groupStandings={legacyCupGroupStandings} matches={matches} standings={standings} teams={teams} />
+            <CompletedKswTournamentSummary cupV2={cupV2} groupStandings={legacyCupGroupStandings} matches={organizerResults ?? matches} standings={standings} teams={teams} />
             <CompletedParticipatingTeams cupV2={cupV2} standings={standings} teams={teams} />
             {kswStandardV2 ? <PublicKnockoutBracket compact data={kswStandardV2} eyebrow={tr("การแข่งขันที่จบแล้ว")} sectionId="full-knockout-bracket" seasonCompleted title={tr("สายการแข่งขันทั้งหมด")} /> : null}
             {councilV2 ? <PublicCouncilCupBrackets compact data={councilV2} seasonCompleted showOverview={false} /> : null}

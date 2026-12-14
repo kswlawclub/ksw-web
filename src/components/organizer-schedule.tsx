@@ -14,7 +14,7 @@ export function OrganizerSchedule({ state, tr }: { state: CupState; tr: ReturnTy
     return tr(key.startsWith("L") ? "ผู้แพ้คู่ {ref}" : "ผู้ชนะคู่ {ref}", { ref: key.slice(1) });
   }
   const days = new Map<string, CupState["slots"]>();
-  for (const slot of state.slots) {
+  for (const slot of [...state.slots].sort((a, b) => a.start.localeCompare(b.start))) {
     const day = slot.start.slice(0, 10);
     if (!days.has(day)) days.set(day, []);
     days.get(day)!.push(slot);

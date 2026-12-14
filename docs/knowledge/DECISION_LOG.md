@@ -1,5 +1,7 @@
 # Decision log
 
+14 Dec 2026: [PR #116 follow-up](https://github.com/kswlawclub/ksw-web/pull/116#issuecomment-7684189548). Keep identities and draw locked, allow only reasoned atomic timing/venue batches on unplayed slots. Use organizer slot results for completed totals and podium, approved standings for KSW. Local evidence and verifier in [Standard Cup](STANDARD_CUP.md); still held for independent review.
+
 14 Dec 2026: [#87 Standard Cup V1.1](STANDARD_CUP.md), Tier C candidate only. Reuse V2 title nodes and matches; lock a schedule before approval, require official seed decisions, protect played outcomes and keep optional bronze outside the title tree. Separate authorization for release and real setup. Include #115 at 70debfe and [Owner Production UAT PASS](https://github.com/kswlawclub/ksw-web/issues/113#issuecomment-7676634095) for #113 without standalone deployment.
 
 13 Dec 2026: [#114 Production release](https://github.com/kswlawclub/ksw-web/pull/114#issuecomment-7676340689), Tier C. Accept the Owner's actual register read on the protected reviewed build; release only the matching tree through the main Git deployment. Distinguish staged signed-in evidence from signed-out Production smoke. No new team classification, SQL replay, backup or standalone docs deployment. #113 stays open for final Production UAT.

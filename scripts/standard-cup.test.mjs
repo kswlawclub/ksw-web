@@ -161,7 +161,6 @@ test("V2 organizer cup: real transactions, two concurrent operators, title + opt
     thirdPlace: null,
   });
   const scheduleKeys = () => s.slots.map((f) => [f.ref, f.start, f.end, f.venue, f.node?.id]);
-  const original = scheduleKeys();
   assert.equal(
     s.slots
       .map((f) =>
@@ -181,6 +180,54 @@ test("V2 organizer cup: real transactions, two concurrent operators, title + opt
     /organizer_schedule_locked/,
   );
   assert.throws(() => ops.confirmedChange(s, approve));
+  const edit = (ref, overrides) => {
+    const f = get(ref);
+    return { ref, date: f.start.slice(0, 10), from: f.start.slice(11, 16), to: f.end.slice(11, 16),
+      venue: f.venue, ...overrides };
+  };
+  const amend = (...edits) => ({ type: "reschedule", edits, reason: "Venue change", confirm: true });
+  const rawEdit = (ref, overrides) => {
+    const { start, end, venue } = get(ref);
+    return { ref, start, end, venue, ...overrides };
+  };
+  const rawAmend = (...amendments) => ({ amendments, reason: "Invalid test amendment" });
+  const unchanged = (cmd, error) => assert.throws(() => ops.confirmedChange(s, cmd), error);
+  const swap = amend(edit(1, { venue: "Field 2" }), edit(2, { venue: "Field 1" }));
+  unchanged({ ...swap, reason: " " }, /เหตุผล/);
+  unchanged({ ...swap, confirm: false }, /ตรวจรายการ/);
+  unchanged(amend(edit(1, { date: "2027-02-30" })), /ตรวจวัน/);
+  unchanged(amend(edit(1, { from: "08:25" })), /ตรวจวัน/);
+  unchanged(amend(edit(1, { venue: "  " })), /ตรวจวัน/);
+  unchanged(amend(edit(1, { venue: "field  2" })), /สนามซ้อน/);
+  unchanged(amend(edit(1, { from: "11:30", to: "12:00", venue: "Field 6" })), /ทีมซ้อน/);
+  unchanged(amend(edit(85, { to: "13:31" })), /คู่ต้นทาง/);
+  unchanged(amend(edit(107, { from: "11:30", venue: "Field 6" })), /คู่ต้นทาง/);
+  unchanged(amend(edit(86, { to: "17:45", venue: "Field 6" })), /คู่ต้นทาง/);
+  unchanged(amend(...swap.edits, swap.edits[0]), /เลขคู่ซ้ำ/);
+  await assert.rejects(sql("update standard_cup_slots set spec=spec where ref=1"), /organizer_schedule_locked/);
+  await assert.rejects(write(s, rawAmend(rawEdit(1, { venue: "Field 6" }), rawEdit(2, { venue: "Field 3" }))), /schedule_conflict/);
+  await assert.rejects(write(s, rawAmend(rawEdit(107, { start: "2027-01-10T11:15:00+07:00", venue: "Field 6" }))), /schedule_conflict/);
+  await assert.rejects(write(s, rawAmend(rawEdit(1, { home: "E5" }))), /invalid_timing/);
+  await assert.rejects(write(s, rawAmend(rawEdit(1, { end: get(1).start }))), /invalid_timing/);
+  assert.deepEqual(await state(), s);
+  assert.equal(await sql("select venue from matches where id='" + get(1).match.id + "'"), "Field 1");
+  const identities = () => s.slots.map(({ ref, home, away, node, match }) => [ref, home, away, node, match]);
+  const before = identities();
+  const postponed = edit(86, { from: "13:35", to: "14:28", venue: "Field 6" });
+  await race(ops.confirmedChange(s, amend(...swap.edits, postponed)));
+  assert.deepEqual(identities(), before);
+  assert.equal(get(1).venue, "Field 2");
+  assert.equal(get(2).venue, "Field 1");
+  assert.equal(get(86).match, null);
+  assert.equal(get(86).start, "2027-01-09T13:35:00+07:00");
+  const audit = JSON.parse(await sql("select decision from standard_cup_decisions where competition_id='" + id + "' and revision=" + s.revision));
+  assert.equal(audit.reason, swap.reason);
+  assert.equal(audit.amendments.length, 3);
+  assert.deepEqual(audit.amendments[2], {
+    ref: 86,
+    before: { start: "2027-01-09T13:30:00+07:00", end: "2027-01-09T14:25:00+07:00", venue: "Field 1" },
+    after: { start: get(86).start, end: get(86).end, venue: "Field 6" },
+  });
   // A4/A5 level for seeds 1+2; B3/B4 level across the cutoff.
   for (const f of s.slots.filter((f) => f.kind === "group")) {
     const tie = (f.home === "A4" && f.away === "A5") || (f.home === "B3" && f.away === "B4");
@@ -203,6 +250,17 @@ test("V2 organizer cup: real transactions, two concurrent operators, title + opt
   assert.equal(ops.organizerSummary(s).completedMatchCount, 64);
   assert.equal(get(90).match.away_team_id, team("B4"));
   assert.equal(get(86).match.home_team_id, team("E4"));
+  const kickoffAligned = () => sql("select (match_date=timestamptz '" + get(86).start + "' and venue='" +
+    get(86).venue + "') from matches where id='" + get(86).match.id + "'");
+  assert.equal(await kickoffAligned(), "t");
+  const bound = identities();
+  const lockedSeeds = s.snapshot;
+  await run(amend(edit(86, { from: "13:40", to: "14:30", venue: "Field 7" })));
+  assert.equal(await kickoffAligned(), "t");
+  assert.equal(get(86).venue, "Field 7");
+  assert.deepEqual(identities(), bound);
+  assert.deepEqual(s.snapshot, lockedSeeds);
+  const original = scheduleKeys();
   await assert.rejects(
     sql("update competition_knockout_configs set qualification_snapshot='[]' where competition_id='" + id + "'"),
     /organizer_schedule_locked/,
@@ -219,6 +277,9 @@ test("V2 organizer cup: real transactions, two concurrent operators, title + opt
   const frozen = structuredClone(s.snapshot);
   assert.notDeepEqual(frozen, approvedBefore);
   await run(score(86, 1, 1, { ph: 4, pa: 5 }));
+  unchanged(amend(edit(86, { venue: "Field 8" })), /ยังไม่แข่ง/);
+  await assert.rejects(write(s, rawAmend(rawEdit(107, { venue: "Field 8" }), rawEdit(86, { venue: "Field 8" }))), /played_dependency/);
+  assert.deepEqual(await state(), s);
   assert.deepEqual(s.snapshot, frozen);
   assert.throws(() => ops.confirmedChange(s, { ...score(7, 3, 0), reason, confirm: true, choices }), /86/);
   for (const ref of [87, 88, 89, 90, 91, 94, 95]) await run(score(ref));
@@ -253,6 +314,7 @@ test("V2 organizer cup: real transactions, two concurrent operators, title + opt
   assert.deepEqual(scheduleKeys(), original);
   await run(complete);
   assert.equal(s.completed, true);
+  unchanged(amend(edit(107, { venue: "Field 9" })), /ตรวจรายการ/);
   assert.equal(ops.organizerSummary(s).completedMatchCount, 80);
   assert.equal(
     ops.organizerSummary(s).thirdPlace,
@@ -306,6 +368,8 @@ test("V2 organizer cup: real transactions, two concurrent operators, title + opt
   if (process.env.KSW_CUP_BROWSER === "1") {
     id = randomUUID();
     s = await seed([5, 5, 5, 5, 4, 4, 4, 4]);
+    // Alphabetical fallback puts A4 first; the official ruling below must put KSW second.
+    await sql("update teams set name='KSW A4' where id='" + team("A4") + "'");
     const local = {
       id,
       lines,
@@ -336,14 +400,16 @@ test("V2 organizer cup: real transactions, two concurrent operators, title + opt
         for (const f of s.slots.filter((f) => f.kind === "group" && !ops.played(f)))
           await run(score(f.ref, 0, f.ref === 46 ? 0 : 1));
         await this.refresh();
+        assert.equal(ops.qualification(s).standings[0].rows[0].team_name, "KSW A4");
       },
       async advance() {
+        assert.equal(ops.officialStandings(s)[0].rows[1].team_name, "KSW A4");
         for (const ref of [86, 87, 88, 89, 90, 91, 94, 95, 98, 99, 100, 101, 104, 105]) await run(score(ref));
         await this.refresh();
       },
       async finish() {
-        await run(score(107));
-        await run(score(109));
+        await run(score(107, 2, 2, { ph: 3, pa: 4 }));
+        await run(score(109, 3, 1));
         await run(complete);
         await this.refresh();
       },

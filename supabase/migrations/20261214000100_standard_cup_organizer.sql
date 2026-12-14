@@ -32,7 +32,7 @@ alter table public.standard_cup_slots enable row level security;
 alter table public.standard_cup_decisions enable row level security;
 revoke all on public.standard_cup_slots,public.standard_cup_decisions from public,anon,authenticated,service_role;
 grant select,insert on public.standard_cup_slots,public.standard_cup_decisions to service_role;
-grant update(match_id) on public.standard_cup_slots to service_role;
+grant update(match_id,spec) on public.standard_cup_slots to service_role;
 
 -- Consistent snapshot for validation and projection. No decision reasons are read here.
 create function public.standard_cup_state(p_id uuid) returns jsonb
@@ -84,6 +84,8 @@ $$;
 
 create trigger standard_cup_guard before insert or update or delete on public.matches
   for each row execute function public.guard_standard_cup('league_id');
+create trigger standard_cup_timing_guard before update of spec on public.standard_cup_slots
+  for each row execute function public.guard_standard_cup('competition_id');
 create trigger standard_cup_guard before insert or update or delete on public.competition_teams
   for each row execute function public.guard_standard_cup('competition_id');
 create trigger standard_cup_guard before insert or update or delete on public.competition_groups
@@ -98,6 +100,30 @@ create trigger standard_cup_guard before update of season_status,competition_typ
       (old.season_status='completed' or new.season_status='completed')))
   execute function public.guard_standard_cup('id');
 
+-- Check the final batch, allowing swaps. Bronze waits for the same round as the final.
+create function public.standard_cup_timing_valid(p_id uuid) returns boolean
+language sql stable security invoker set search_path = '' as $$
+with plan as (
+  select ref,lower(spec->>'venue') venue,(spec->>'start')::timestamptz kickoff,
+    (spec->>'end')::timestamptz finish,spec->>'home' h,spec->>'away' a,
+    case spec->>'kind' when 'group' then -1
+      when 'bronze' then max((spec#>>'{node,roundIndex}')::int) over ()
+      else (spec#>>'{node,roundIndex}')::int end stage
+  from public.standard_cup_slots where competition_id=p_id
+), resources as (
+  select 'venue:'||venue resource,kickoff,finish from plan
+  union all select h,kickoff,finish from plan where stage=-1
+  union all select a,kickoff,finish from plan where stage=-1
+), conflicts as (
+  select kickoff,lag(finish) over (partition by resource order by kickoff) previous_end from resources
+), rounds as (
+  select stage,min(kickoff) first_start,max(finish) last_end from plan group by stage
+)
+select not exists(select 1 from conflicts where previous_end>kickoff)
+   and not exists(select 1 from rounds r join rounds earlier on earlier.stage=r.stage-1
+     where earlier.last_end>r.first_start);
+$$;
+
 -- Service-only. The authenticated server computes V2 sources/approval, never the browser.
 create function public.apply_standard_cup(p_id uuid,p_revision integer,p_change jsonb) returns integer
 language plpgsql security invoker set search_path = '' as $$
@@ -106,6 +132,7 @@ declare
   s jsonb; n jsonb; x jsonb; old_score jsonb;
   slot public.standard_cup_slots%rowtype;
   mid uuid; champion uuid; entrants integer; seq integer:=0;
+  amended jsonb:='[]'; before_schedule jsonb; after_schedule jsonb;
   closing boolean:=coalesce((p_change->>'complete')::boolean,false);
 begin
   perform pg_advisory_xact_lock(hashtextextended(p_id::text,87));
@@ -116,7 +143,44 @@ begin
   if not found or current_revision is distinct from p_revision then raise exception 'stale_schedule'; end if;
   perform set_config('ksw.cup_write',p_id::text,true);
 
-  if current_revision=0 then
+  if p_change ? 'amendments' then
+    if current_revision=0 or p_change - 'amendments' - 'reason' <> '{}'::jsonb
+      or jsonb_typeof(p_change->'reason') is distinct from 'string'
+      or length(trim(p_change->>'reason')) not between 3 and 500
+      or jsonb_array_length(p_change->'amendments')=0
+      or (select count(distinct (v->>'ref')::int) from jsonb_array_elements(p_change->'amendments') v)
+          <>jsonb_array_length(p_change->'amendments')
+      or exists(select 1 from public.leagues where id=p_id and season_status='completed')
+    then raise exception 'invalid_amendment'; end if;
+
+    for x in select value from jsonb_array_elements(p_change->'amendments') loop
+      select * into strict slot from public.standard_cup_slots
+        where competition_id=p_id and ref=(x->>'ref')::int for update;
+      before_schedule:=jsonb_build_object('start',slot.spec->'start','end',slot.spec->'end','venue',slot.spec->'venue');
+      after_schedule:=x-'ref';
+      if after_schedule - 'start' - 'end' - 'venue' <> '{}'::jsonb or after_schedule=before_schedule
+        or jsonb_typeof(x->'venue') is distinct from 'string'
+        or length(x->>'venue') not between 1 and 160 or x->>'venue' ~ '(^[[:space:]]|[[:space:]]$|[[:space:]]{2})'
+        or left(x->>'start',10)<>left(x->>'end',10)
+        or exists(select 1 from unnest(array[x->>'start',x->>'end']) t
+          where t is null or t !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]:00[+]07:00$')
+        or (x->>'start')::timestamptz >= (x->>'end')::timestamptz
+      then raise exception 'invalid_timing'; end if;
+
+      if slot.match_id is not null then
+        update public.matches set match_date=(x->>'start')::timestamptz,venue=x->>'venue'
+          where id=slot.match_id and league_id=p_id and status='scheduled'
+            and home_score is null and away_score is null and penalty_home_score is null
+            and penalty_away_score is null and winner_team_id is null and manual_winner_team_id is null;
+        if not found then raise exception 'played_dependency'; end if;
+      end if;
+      update public.standard_cup_slots set spec=spec||after_schedule
+        where competition_id=p_id and ref=slot.ref;
+      amended:=amended||jsonb_build_object('ref',slot.ref,'before',before_schedule,'after',after_schedule);
+    end loop;
+    if not public.standard_cup_timing_valid(p_id) then raise exception 'schedule_conflict'; end if;
+    p_change:=jsonb_build_object('amendments',amended,'reason',p_change->>'reason');
+  elsif current_revision=0 then
     if jsonb_array_length(p_change->'slots') is null or jsonb_array_length(p_change->'slots')<1
       or exists(select 1 from public.matches where league_id=p_id)
       or exists(select 1 from public.competition_bracket_nodes where competition_id=p_id)
@@ -228,7 +292,8 @@ begin
 end;
 $$;
 
-revoke all on function public.guard_standard_cup(),public.standard_cup_state(uuid),
+revoke all on function public.guard_standard_cup(),public.standard_cup_state(uuid),public.standard_cup_timing_valid(uuid),
   public.apply_standard_cup(uuid,integer,jsonb) from public,anon,authenticated;
-grant execute on function public.standard_cup_state(uuid),public.apply_standard_cup(uuid,integer,jsonb) to service_role;
+grant execute on function public.standard_cup_state(uuid),public.standard_cup_timing_valid(uuid),
+  public.apply_standard_cup(uuid,integer,jsonb) to service_role;
 commit;

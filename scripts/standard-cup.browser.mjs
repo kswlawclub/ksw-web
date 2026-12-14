@@ -55,7 +55,7 @@ export async function fixture(req, res, url, table, leagues) {
 export async function verify({ p, ctx, password, base, visit, capture }) {
   const path = "/admin/competitions/" + cup.id,
     publicPath = "/competitions/fixture-standard";
-  const field = p.locator("main fieldset").filter({ hasText: "โปรแกรมผู้จัด" });
+  const field = p.locator("main fieldset").filter({ hasText: /โปรแกรมผู้จัด|เลื่อนกำหนดการแข่งขัน/ });
   const fit = async () =>
     assert(
       await p.evaluate(
@@ -90,6 +90,28 @@ export async function verify({ p, ctx, password, base, visit, capture }) {
     await search.fill("#107");
     assert.equal(await field.locator("li").count(), 1);
     assert(await field.locator("li button").isDisabled());
+    const move = field.getByRole("button", { name: "เลื่อนกำหนดการแข่งขัน" });
+    const add = field.getByLabel("เพิ่มคู่ที่ต้องการเลื่อน");
+    const confirmMove = field.getByRole("button", { name: "ยืนยันกำหนดการใหม่" });
+    await move.tap();
+    await add.selectOption("107");
+    await field.getByLabel("วันที่").fill("2027-01-11");
+    await field.getByLabel("สนาม", { exact: true }).fill("Field 6");
+    await add.selectOption("85");
+    await field.getByLabel("สนาม", { exact: true }).last().fill("Field 2");
+    assert(await confirmMove.isDisabled());
+    await field.getByLabel("เหตุผลการเลื่อนนัด").fill("Synthetic venue change");
+    await confirmMove.tap();
+    assert.match(await field.getByRole("alert").innerText(), /สนามซ้อน/);
+    await field.getByLabel("สนาม", { exact: true }).last().fill("Field 7");
+    await field.getByLabel("เวลาเริ่ม").last().fill("12:35");
+    await field.getByLabel("เวลาจบ").last().fill("13:28");
+    await field.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 70));
+    await fit();
+    await capture("cup-mobile-amendment");
+    await confirmMove.tap();
+    await search.waitFor();
+    assert.match(await field.locator("li").filter({ hasText: "#107" }).innerText(), /11\/01.*Field 6/);
     await search.fill("#85");
     await field.locator("li button").first().tap();
     const inputs = field.locator('input[type="number"]');
@@ -100,10 +122,14 @@ export async function verify({ p, ctx, password, base, visit, capture }) {
     await capture("cup-mobile-score");
     await field.getByText("บันทึกผล", { exact: true }).tap();
     await field.getByText(/1\/80/).first().waitFor();
+    await move.tap();
+    assert.equal(await add.locator('option[value="85"]').count(), 0);
     await visit(publicPath, "th");
     await p.locator("#fixtures").waitFor();
     assert.equal(await p.locator("#fixtures li").count(), 80);
     assert.match(await p.locator("#fixtures").innerText(), /1\/80/);
+    assert.match(await p.locator("#fixtures li").last().innerText(), /#107.*Field 6/);
+    assert.match(await p.locator("#fixtures li").filter({ hasText: "#85" }).innerText(), /12:35–13:28.*Field 7/);
     await p.locator("#fixtures").evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 84));
     await fit();
     await capture("cup-mobile-program");
@@ -141,6 +167,24 @@ export async function verify({ p, ctx, password, base, visit, capture }) {
     await p.locator("#match-archive").waitFor();
     assert.equal(await p.locator("#match-archive li").count(), 80);
     assert.match(await p.locator("#match-archive").innerText(), /80\/80/);
+    const honor = p.locator("#champion-summary");
+    const summary = await honor.innerText();
+    // Independent expectation: 63 group goals + 14 title-path goals + 4 final + 4 bronze, no shootout.
+    assert.match(summary, /80 แมตช์/);
+    assert.doesNotMatch(summary, /64 แมตช์/);
+    assert.match(summary, /85 ประตูรวม/);
+    assert.match(await p.locator("#season-story").innerText(), /80 นัด/);
+    const teamName = (id) => cup.tables.teams.find((t) => t.id === id).name;
+    const final = cup.current.slots.find((s) => s.ref === 109).match;
+    const bronze = cup.current.slots.find((s) => s.ref === 107).match;
+    assert.equal(await honor.getByText(teamName(final.home_team_id), { exact: true }).count(), 1);
+    assert(summary.includes("รองชนะเลิศ: " + teamName(final.away_team_id)));
+    assert(summary.includes("อันดับ 3 " + teamName(bronze.away_team_id)));
+    const rank = p.locator("#ksw-tournament-summary").getByText("อันดับ", { exact: true });
+    assert.equal(await rank.locator("..").locator("p").last().innerText(), "2");
+    assert.match(await p.locator("#match-archive li").last().innerText(), /#107.*Field 6/);
+    await honor.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 90));
+    await capture("cup-desktop-honor");
     await fit();
     await p
       .locator("#match-archive")
@@ -155,9 +199,7 @@ export async function verify({ p, ctx, password, base, visit, capture }) {
       .getByText(/อันดับ 3 Team/)
       .first()
       .waitFor();
-    console.log(
-      "PASS synthetic Next UI: 375 touch, 1440 desktop, preview, save, adjudication, corrections and public 1/80 -> 80/80",
-    );
+    console.log("PASS 375 touch batch move + collision, public amended schedule, 1440 desktop honor: 80 matches / 85 goals / 3 placements / official KSW rank 2");
   } finally {
     await cdp.detach();
   }

@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { ChevronDown, Trophy } from "lucide-react";
+import { CalendarClock, ChevronDown, Trophy, X } from "lucide-react";
 import { knockoutRoundText } from "@/i18n/knockout-round";
 import { useCopy } from "@/i18n/admin-client";
 import { saveOrganizerCup } from "@/app/admin/competitions/[id]/organizer-actions";
-import { CupError, drawMap, groupCode } from "@/lib/standard-cup-schedule";
+import { CupError, drawMap, groupCode, type ScheduleEdit } from "@/lib/standard-cup-schedule";
 import {
+  canReschedule,
+  confirmedChange,
   cupProgress,
   played,
   officialStandings,
@@ -138,7 +140,7 @@ function OpenPlan({ state, submit }: { state: CupState; submit: Submit }) {
                 </li>
               ))}
             </ul>
-            <p>{tr("เมื่อยืนยันแล้วจะล็อกทีม สายและกำหนดการ")}</p>
+            <p>{tr("เมื่อยืนยันแล้วจะล็อกทีมและสาย เลื่อนกำหนดได้เฉพาะคู่ที่ยังไม่แข่ง")}</p>
             <button
               type="button"
               className={button}
@@ -318,14 +320,95 @@ function Score({ state, slot, submit }: { state: CupState; slot: Fixture; submit
   );
 }
 
+function AmendSchedule({ state, submit, cancel }: { state: CupState; submit: Submit; cancel: () => void }) {
+  const tr = useCopy();
+  const [edits, setEdits] = useState<ScheduleEdit[]>([]);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const available = state.slots.filter((s) => canReschedule(s) && !edits.some((e) => e.ref === s.ref));
+  function save() {
+    const command = { type: "reschedule", edits, reason, confirm: true } as const;
+    try {
+      confirmedChange(state, command);
+      submit(command);
+    } catch (e) {
+      setError(e instanceof CupError ? e.message : "ตรวจตารางแข่งขัน");
+    }
+  }
+  return (
+    <div className="my-3 grid min-w-0 gap-3 rounded-md bg-slate-50 p-3 text-sm" onChange={() => setError("")}>
+      <h3 className="font-bold">{tr("เลื่อนกำหนดการแข่งขัน")} · {tr("เวลาไทย")}</h3>
+      {edits.map((edit) => {
+        const slot = state.slots.find((s) => s.ref === edit.ref)!;
+        const update = (patch: Partial<ScheduleEdit>) =>
+          setEdits(edits.map((item) => item === edit ? { ...item, ...patch } : item));
+        return (
+          <div className="min-w-0 border-t border-slate-200" key={edit.ref}>
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
+              <span><b>#{edit.ref}</b> · {slot.start.slice(0, 10)} {slot.start.slice(11, 16)}–{slot.end.slice(11, 16)} · {slot.venue}</span>
+              <button type="button" className="grid size-11 shrink-0 place-items-center" title={tr("นำออกจากรายการแก้ไข")}
+                aria-label={tr("นำออกจากรายการแก้ไข") + " #" + edit.ref}
+                onClick={() => { setEdits(edits.filter((item) => item !== edit)); setError(""); }}>
+                <X size={18} aria-hidden />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-[1.4fr_1fr_1fr_2fr]">
+              <label className="col-span-2 min-w-0 md:col-span-1">{tr("วันที่")}
+                <input className={field} type="date" value={edit.date} onChange={(e) => update({ date: e.target.value })} />
+              </label>
+              <label className="min-w-0">{tr("เวลาเริ่ม")}
+                <input className={field} type="time" value={edit.from} onChange={(e) => update({ from: e.target.value })} />
+              </label>
+              <label className="min-w-0">{tr("เวลาจบ")}
+                <input className={field} type="time" value={edit.to} onChange={(e) => update({ to: e.target.value })} />
+              </label>
+              <label className="col-span-2 min-w-0 md:col-span-1">{tr("สนาม")}
+                <input className={field} value={edit.venue} maxLength={160} onChange={(e) => update({ venue: e.target.value })} />
+              </label>
+            </div>
+          </div>
+        );
+      })}
+      {available.length > 0 && (
+        <select className={field} value="" aria-label={tr("เพิ่มคู่ที่ต้องการเลื่อน")} onChange={(e) => {
+          const slot = available.find((s) => s.ref === Number(e.target.value));
+          if (slot) setEdits([...edits, {
+            ref: slot.ref, date: slot.start.slice(0, 10), from: slot.start.slice(11, 16),
+            to: slot.end.slice(11, 16), venue: slot.venue,
+          }]);
+        }}>
+          <option value="">{tr("เพิ่มคู่ที่ต้องการเลื่อน")}</option>
+          {available.map((s) => (
+            <option value={s.ref} key={s.ref}>#{s.ref} · {s.home} / {s.away} · {s.start.slice(0, 10)} {s.start.slice(11, 16)} · {s.venue}</option>
+          ))}
+        </select>
+      )}
+      {edits.length > 0 && (
+        <label className="min-w-0">{tr("เหตุผลการเลื่อนนัด")}
+          <input className={field} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
+        </label>
+      )}
+      {error && <p role="alert" className="font-semibold text-red-800">{messageText(tr, error)}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={button} disabled={!edits.length || reason.trim().length < 3} onClick={save}>
+          {tr("ยืนยันกำหนดการใหม่")}
+        </button>
+        <button type="button" className="min-h-11 px-3 font-bold" onClick={cancel}>{tr("ยกเลิก")}</button>
+      </div>
+    </div>
+  );
+}
+
 function Schedule({ state, submit }: { state: CupState; submit: Submit }) {
   const tr = useCopy();
   const [filter, setFilter] = useState("");
   const [decision, setDecision] = useState<Change | null>(null);
   const [edited, setEdited] = useState<number>();
+  const [amending, setAmending] = useState(false);
   const progress = cupProgress(state.slots);
   const names = new Map(state.teams.map((t) => [t.team_id, t.name]));
   const q = useMemo(() => qualification(state), [state]);
+  if (amending) return <AmendSchedule state={state} submit={submit} cancel={() => setAmending(false)} />;
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -333,6 +416,11 @@ function Schedule({ state, submit }: { state: CupState; submit: Submit }) {
           <Trophy size={18} aria-hidden />
           {tr("โปรแกรมผู้จัด")}
         </h2>
+        {!state.completed && !decision && state.slots.some(canReschedule) && (
+          <button type="button" className="flex min-h-11 items-center gap-2 text-sm font-bold text-[#79560e]" onClick={() => setAmending(true)}>
+            <CalendarClock size={17} aria-hidden />{tr("เลื่อนกำหนดการแข่งขัน")}
+          </button>
+        )}
         <strong>
           {tr(state.completed ? "จบการแข่งขัน" : "แข่งแล้ว")} {progress.finished}/{progress.total}
         </strong>
