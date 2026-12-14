@@ -15,6 +15,7 @@ export type CupGroupStandingRow = {
   team_id: string;
   team_name: string;
   tie_unresolved: boolean;
+  tie_group?: string;
   won: number;
 };
 
@@ -200,7 +201,12 @@ function resolveTiedRows(rows: CupGroupStandingRow[], matches: CupGroupRow[]): R
 
   groupByKey(sortedByOverall, overallTieKey).forEach((group) => {
     if (group.length > 1) {
-      group.forEach((row) => unresolvedTeamIds.add(row.team_id));
+      // Preserve the exact tied subset, including recursively separated mini-tables.
+      const tieGroup = group.map(row => row.team_id).sort().join(":");
+      group.forEach((row) => {
+        row.tie_group = tieGroup;
+        unresolvedTeamIds.add(row.team_id);
+      });
     }
   });
 

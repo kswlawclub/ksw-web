@@ -4,7 +4,7 @@ Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the managem
 
 ## Team Center V1.1 production
 
-[Release and focused smoke](https://github.com/kswlawclub/ksw-web/pull/114#issuecomment-7676340689). The Owner saw real teams and the unclassified label on the protected build. Reviewed `a38c392` and released main `3d848ce` have the same tree. The [canonical register](https://ksw-web-rho.vercel.app/admin/teams) serves the READY Git deployment. Signed-out register, prefetch and competition context redirected to login (307); the login form returned 200. Signed-in Production acceptance remains with the Owner on #113. The custom apex returned 404 from a different web server; no domain change was made.
+[Release and focused smoke](https://github.com/kswlawclub/ksw-web/pull/114#issuecomment-7676340689). The Owner saw real teams and the unclassified label on the protected build. Reviewed `a38c392` and released main `3d848ce` have the same tree. The [canonical register](https://ksw-web-rho.vercel.app/admin/teams) serves the READY Git deployment. Signed-out register, prefetch and competition context redirected to login (307); the login form returned 200. [Owner Production UAT PASS](https://github.com/kswlawclub/ksw-web/issues/113#issuecomment-7676634095) on #113; issue closed. This is distinct from the staged read and signed-out smoke. The custom apex returned 404 from a different web server; no domain change was made.
 
 The [approved migration](https://github.com/kswlawclub/ksw-web/pull/114#issuecomment-7676030962) was installed once; verifier and public access denials passed. No backfill or real team edits. Do not rerun the migration. For application rollback use `130fc87` and retain metadata and the RPC.
 

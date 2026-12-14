@@ -66,6 +66,7 @@ export type PublicCupV2Config = {
 };
 
 export type PublicCupV2Data = {
+  organizer?: import("./standard-cup-operations").CupState;
   champions: {
     division1: PublicCupV2Team | null;
     division2: PublicCupV2Team | null;

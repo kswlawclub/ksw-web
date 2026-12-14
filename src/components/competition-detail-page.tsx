@@ -1,4 +1,6 @@
 import { use } from "react";
+import { OrganizerSchedule } from "@/components/organizer-schedule";
+import { officialStandings } from "@/lib/standard-cup-operations";
 import { getCopy } from "@/i18n/public-server";
 import Image from "next/image";
 import Link from "next/link";
@@ -450,12 +452,14 @@ function HonorChampion({ accent, initials, label, logoUrl, name }: { accent: "go
 }
 
 function TournamentOverview({
+  expected,
   competition,
   competitionType,
   matches,
   scheduledMatches,
   teams,
 }: {
+  expected?: number;
   competition: Row;
   competitionType: CompetitionType;
   matches: Row[];
@@ -469,7 +473,7 @@ function TournamentOverview({
     ["Dates", dateRange(competition, tr.locale)],
     ["Location", text(competition, ["location"], "")],
     ["Teams", teams.length ? String(teams.length) : ""],
-    ["Matches", String(matches.length + scheduledMatches.length)],
+    ["Matches", String(expected ?? matches.length + scheduledMatches.length)],
     ["Status", tr(statusLabel(text(competition, ["season_status"], "active"), competitionType))],
   ].filter(([, value]) => value);
 
@@ -1167,6 +1171,17 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
   const councilV2 = publicCupV2?.templateKey === "council_two_division" ? publicCupV2 : null;
   const councilPresentation = councilV2 ? derivePublicCouncilCupPresentationState({ data: councilV2, seasonStatus }) : null;
   const cupV2 = kswStandardV2 ?? councilV2;
+  const organizer = kswStandardV2?.organizer;
+  const organizerSection = organizer ? <>
+    <section className="mx-auto grid w-full max-w-7xl gap-2 px-4 pb-6 sm:px-6 lg:px-10" id="group-standings">
+      <h2 className="text-xl font-bold">{tr("Group Standings")}</h2>
+      {officialStandings(organizer).map(g=><details key={g.group_id} className="min-w-0 rounded-lg border border-slate-200 bg-white">
+        <summary className="cursor-pointer p-3 font-bold">{g.group_label} · {g.finished_matches}/{g.total_required_matches}</summary>
+        <ArchiveStandingTable standing={g}/>
+      </details>)}
+    </section>
+    <OrganizerSchedule state={organizer} tr={tr}/>
+  </> : null;
   const knockoutMatchIds = new Set(cupV2?.linkedMatches.map((match) => match.id) ?? []);
   const legacyMatches = cupV2 ? matches.filter((match) => !knockoutMatchIds.has(text(match, ["id"]))) : matches;
   const legacyScheduledMatches = cupV2 ? scheduledMatches.filter((match) => !knockoutMatchIds.has(text(match, ["id"]))) : scheduledMatches;
@@ -1200,11 +1215,11 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
         ] as const
       : [
           ["Overview", "#overview", true],
-          ["Fixtures", "#fixtures", legacyScheduledMatches.length > 0],
+          ["Fixtures", "#fixtures", Boolean(organizer) || legacyScheduledMatches.length > 0],
           ["KSW Journey", "#ksw-journey", legacyKswJourney.length > 0],
           ["Group Standings", "#group-standings", isCup && legacyCupGroupStandings.length > 0],
           [councilV2 ? "Division Brackets" : "Knockout Bracket", "#knockout-bracket", Boolean(cupV2?.nodes.length)],
-          [isCup ? "Cup Results" : "Tournament Results", "#tournament-results", legacyMatches.length > 0],
+          [isCup ? "Cup Results" : "Tournament Results", "#tournament-results", !organizer && legacyMatches.length > 0],
           ["Participating Teams", "#participating-teams", teams.length > 0],
           ["Partners", "#partners", sponsors.some((sponsor) => sponsor.is_active !== false)],
       ] as const;
@@ -1281,13 +1296,14 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
             <CompletedParticipatingTeams cupV2={cupV2} standings={standings} teams={teams} />
             {kswStandardV2 ? <PublicKnockoutBracket compact data={kswStandardV2} eyebrow={tr("การแข่งขันที่จบแล้ว")} sectionId="full-knockout-bracket" seasonCompleted title={tr("สายการแข่งขันทั้งหมด")} /> : null}
             {councilV2 ? <PublicCouncilCupBrackets compact data={councilV2} seasonCompleted showOverview={false} /> : null}
-            <CompletedMatchArchive cupGroups={canonicalCupGroups} cupV2={cupV2} error={publicCupGroupData?.status === "error" ? publicCupGroupData.error : null} matches={completedArchiveMatches} standings={legacyCupGroupStandings} />
+            {organizerSection ?? <CompletedMatchArchive cupGroups={canonicalCupGroups} cupV2={cupV2} error={publicCupGroupData?.status === "error" ? publicCupGroupData.error : null} matches={completedArchiveMatches} standings={legacyCupGroupStandings} />}
             <ChronicleSeasonSummary competition={competition} />
             <TournamentLegacy competition={competition} />
           </>
         ) : (
           <>
             <TournamentOverview
+              expected={organizer?.slots.length}
               competition={competition}
               competitionType={competitionType}
               matches={legacyMatches}
@@ -1296,7 +1312,7 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
             />
             {!isCup ? <UpcomingFixtures matches={legacyScheduledMatches} /> : null}
             <TournamentJourney matches={legacyKswJourney} />
-            {isCup ? <PublicCupGroupStandings matches={canonicalCupGroupMatches} standings={legacyCupGroupStandings} /> : null}
+            {organizerSection ?? (isCup ? <PublicCupGroupStandings matches={canonicalCupGroupMatches} standings={legacyCupGroupStandings} /> : null)}
             {kswStandardV2 ? <PublicKnockoutBracket data={kswStandardV2} seasonCompleted={false} /> : null}
             {councilV2 ? <PublicCouncilCupBrackets data={councilV2} seasonCompleted={false} /> : null}
             {!isCup && legacyMatches.length ? (

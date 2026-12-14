@@ -1,4 +1,10 @@
 [
+  ["อันดับ {rank} กลุ่ม {group}","Rank {rank} in group {group}","{group} 组第 {rank} 名"],
+  ["ผู้แพ้คู่ {ref}","Loser of #{ref}","第 {ref} 场负者"],
+  ["ผู้ชนะคู่ {ref}","Winner of #{ref}","第 {ref} 场胜者"],
+  ["โปรแกรมการแข่งขัน","Match schedule","赛程"],
+  ["ชิงอันดับ 3","Third-place play-off","季军赛"],
+  ["รอผล","Pending","待定"],
   ["พันธมิตรของชมรม","Club partners","俱乐部合作伙伴"],
   ["ร่วมสนับสนุนชุมชนฟุตบอลนักกฎหมาย KSW L.C.","Supporting the KSW L.C. legal football community","携手支持 KSW L.C. 法律界足球社群"],
   ["รู้จักพันธมิตร","Meet our partners","了解合作伙伴"],
