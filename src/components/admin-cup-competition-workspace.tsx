@@ -4,7 +4,7 @@ import { useCopy } from "@/i18n/admin-client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, type MouseEvent, useEffect, useMemo, useState, useTransition } from "react";
-import { Boxes, CalendarDays, CheckCircle2, Circle, Crown, Flag, ListChecks, LockKeyhole, ShieldCheck, Swords, Trophy, UsersRound } from "lucide-react";
+import { Boxes, CalendarDays, CheckCircle2, Circle, Crown, Flag, LockKeyhole, ShieldCheck, Swords, Trophy, UsersRound } from "lucide-react";
 import { updateMatch } from "@/app/admin/matches/actions";
 import { approveCupQualification, reopenCupQualification, saveCupQualificationSettings, type ApprovedQualificationSummary } from "@/app/admin/competitions/[id]/qualification-actions";
 import { AdminCompetitionGroupsManager, type AdminCompetitionGroup, type AdminCompetitionGroupTeam } from "@/components/admin-competition-groups-manager";
@@ -26,7 +26,7 @@ function asDateInput(value: string | null) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("en-CA", { dateStyle: "short", hour: "2-digit", hour12: false, minute: "2-digit", timeZone: "Asia/Bangkok" }).formatToParts(date);
+  const parts = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23", minute: "2-digit", timeZone: "Asia/Bangkok" }).formatToParts(date);
   const byType = new Map(parts.map((part) => [part.type, part.value]));
   return `${byType.get("year")}-${byType.get("month")}-${byType.get("day")}T${byType.get("hour")}:${byType.get("minute")}`;
 }
@@ -356,7 +356,7 @@ function CupCompetitionProgress({ steps }: { steps: CupCompetitionWorkflowStep[]
   } as const;
 
   return (
-    <><h2 className="inline-flex items-center gap-2 text-lg font-black text-[#061426]"><ListChecks aria-hidden="true" className="size-5 shrink-0 text-[#8a6418]" />{tr("ลำดับการจัดการแข่งขัน")}</h2><ol className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">{steps.map((step) => {
+    <><ol className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">{steps.map((step) => {
       const style = presentation[step.state];
       const isOpen = openStep === step.id;
       const StepIcon = icons[step.id];
@@ -367,40 +367,39 @@ function CupCompetitionProgress({ steps }: { steps: CupCompetitionWorkflowStep[]
 
 function CupWorkspaceNavigation({ steps, templateKey }: { steps: CupCompetitionWorkflowStep[]; templateKey: CompetitionEngineV2Config["templateKey"] | null }) {
   const tr = useCopy();
+  const current = steps.find(step=>step.state==="current");
   const shortcuts = [
-    { id: "teams", label: "ทีม", target: "cup-teams" },
-    { id: "group_matches", label: "รอบแบ่งกลุ่ม", target: "cup-group-stage" },
-    { id: "qualification", label: "ทีมผ่านเข้ารอบ", target: "cup-qualification" },
-    ...(templateKey === "council_two_division" ? [
-      { id: "knockout_setup", label: "Division 1", target: "cup-division-1" },
-      { id: "knockout_setup", label: "Division 2", target: "cup-division-2" },
-      { id: "knockout_matches", label: "Knockout D1", target: "cup-knockout-d1" },
-      { id: "knockout_matches", label: "Knockout D2", target: "cup-knockout-d2" },
-    ] : [{ id: "knockout_matches", label: "รอบน็อกเอาต์", target: "cup-knockout" }]),
-    { id: "champion", label: "แชมป์", target: "cup-champion" },
-  ] as const;
-  const statusLabels = { complete: "เสร็จแล้ว", current: "กำลังดำเนินการ", locked: "ล็อก", upcoming: "รอดำเนินการ" } as const;
-  const statusClasses = { complete: "border-emerald-200 bg-emerald-50 text-emerald-800", current: "border-[#d8ad45]/40 bg-[#fff7e6] text-[#8a6418]", locked: "border-slate-300 bg-slate-100 text-slate-600", upcoming: "border-slate-200 bg-slate-50 text-slate-600" } as const;
-
+    ["cup-teams","ทีม"], ["cup-group-stage","รอบแบ่งกลุ่ม"],
+    ["cup-qualification","ทีมผ่านเข้ารอบ"],
+    ["cup-knockout",templateKey==="council_two_division" ? "Division 1 / 2" : "รอบน็อกเอาต์"],
+    ...(templateKey==="council_two_division" ? [] : [["cup-champion","แชมป์"]]),
+  ];
+  function reveal(target: string) {
+    const node = document.getElementById(target);
+    if (!node) return;
+    const fold = node.closest("details.cc-fold");
+    if (fold instanceof HTMLDetailsElement) fold.open=true;
+    node.scrollIntoView({block:"start"});
+  }
   useEffect(() => {
     const targetId = window.location.hash.slice(1);
     if (!targetId) return;
-    requestAnimationFrame(() => document.getElementById(targetId)?.scrollIntoView({ block: "start" }));
+    requestAnimationFrame(() => reveal(targetId));
   }, []);
 
   function jump(event: MouseEvent<HTMLAnchorElement>, target: string) {
     event.preventDefault();
-    document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    reveal(target);
     window.history.replaceState(null, "", `#${target}`);
   }
 
   return (
-    <nav aria-label={tr("เมนูลัดพื้นที่จัดการแข่งขัน")} className="mt-3 border-t border-slate-200 pt-3" id="cup-workspace-nav">
-      <div className="flex flex-wrap gap-1.5">{shortcuts.map((shortcut) => {
-        const state = steps.find((item) => item.id === shortcut.id)?.state ?? "locked";
-        return <a className={`inline-flex min-h-9 items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-black ${statusClasses[state]}`} href={`#${shortcut.target}`} key={shortcut.target} onClick={(event) => jump(event, shortcut.target)}>{state === "complete" ? <CheckCircle2 aria-hidden="true" className="size-3.5 shrink-0" /> : <Circle aria-hidden="true" className="size-3 shrink-0 opacity-70" />}<span className="whitespace-nowrap">{tr(shortcut.label)}</span><span className="text-[10px] font-bold opacity-75">{tr(statusLabels[state])}</span></a>;
-      })}</div>
-    </nav>
+    <>
+      <div className="cc-step">{tr("cc.next")} <strong>{tr(current?.label ?? steps.at(-1)?.label ?? "cc.setup")}</strong></div>
+      <nav aria-label={tr("เมนูลัดพื้นที่จัดการแข่งขัน")} className="cc-nav" id="cup-workspace-nav">
+        {shortcuts.map(([target,label])=><a href={"#"+target} key={target} onClick={e=>jump(e,target)}>{tr(label)}</a>)}
+      </nav>
+    </>
   );
 }
 
@@ -434,6 +433,7 @@ export function AdminCupCompetitionWorkspace({
   teams: AdminCompetitionMatchTeam[];
 }) {
   const tr = useCopy();
+  const router = useRouter();
   const [matches, setMatches] = useState(initialMatches);
   const teamsById = useMemo(() => new Map(matchTeams.map((team) => [team.id, team])), [matchTeams]);
   const [showAllTeams, setShowAllTeams] = useState(false);
@@ -472,13 +472,16 @@ export function AdminCupCompetitionWorkspace({
       venue: form.venue.trim() || null,
     };
     setMatches((current) => current.map((item) => item.id === match.id ? updated : item));
+    router.refresh();
     return { ok: true };
   }
 
   return (
     <>
-      <section className="mx-auto w-full max-w-7xl px-4 pb-5 sm:px-6 lg:px-10"><article className="min-w-0 rounded-lg border border-slate-200 bg-white p-3.5 shadow-sm shadow-slate-900/5 sm:p-4"><CupCompetitionProgress steps={workflowSteps} /><CupWorkspaceNavigation steps={workflowSteps} templateKey={engineConfig?.templateKey ?? null} />{competitionStatus === "completed" ? <p className="mt-3 flex min-w-0 items-start gap-2.5 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm font-bold leading-6 text-emerald-900"><CheckCircle2 aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-emerald-700" />{tr("การแข่งขันเสร็จสิ้นแล้ว หากต้องแก้ไขผล ต้องเปิดการแข่งขันเพื่อแก้ไขก่อน เพราะอาจกระทบแชมป์")}</p> : null}</article></section>
-      <section className="mx-auto w-full max-w-7xl scroll-mt-28 px-4 pb-7 sm:px-6 lg:px-10" id="cup-teams">
+      <section className="mx-auto w-full max-w-7xl px-4 pb-5 sm:px-6 lg:px-10"><article className="min-w-0 rounded-lg border border-slate-200 bg-white p-3.5 shadow-sm shadow-slate-900/5 sm:p-4"><CupWorkspaceNavigation steps={workflowSteps} templateKey={engineConfig?.templateKey ?? null} />
+      <details className="cc-fold"><summary>{tr("ลำดับการจัดการแข่งขัน")}</summary><CupCompetitionProgress steps={workflowSteps}/></details>{competitionStatus === "completed" ? <p className="mt-3 flex min-w-0 items-start gap-2.5 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm font-bold leading-6 text-emerald-900"><CheckCircle2 aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-emerald-700" />{tr("การแข่งขันเสร็จสิ้นแล้ว หากต้องแก้ไขผล ต้องเปิดการแข่งขันเพื่อแก้ไขก่อน เพราะอาจกระทบแชมป์")}</p> : null}</article></section>
+      <details className="cc-fold" open={!teams.length}><summary>{tr("Teams")} · {teams.length}</summary>
+      <section className="scroll-mt-28" id="cup-teams">
         <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div><h2 className="text-2xl font-black text-[#061426]">{tr("ทีมที่เข้าแข่งขัน")}</h2><p className="mt-1 text-sm font-semibold text-slate-600">{tr("รายชื่อทีมในรายการนี้")}</p></div>
@@ -491,7 +494,8 @@ export function AdminCupCompetitionWorkspace({
           {sortedTeams.length > 16 ? <button className="mt-4 min-h-11 rounded-md border border-slate-200 px-4 py-2 text-sm font-black text-[#061426] hover:border-[#d8ad45]" onClick={() => setShowAllTeams((current) => !current)} type="button">{showAllTeams ? tr("แสดงน้อยลง") : "แสดงทั้งหมด / Show all"}</button> : null}
         </article>
       </section>
-      <div className="scroll-mt-28" id="cup-group-stage"><AdminCompetitionGroupsManager competitionId={competitionId} competitionStatus={competitionStatus} groups={groups} matches={matches} onMatchesChange={(nextMatches) => setMatches(nextMatches as AdminCompetitionMatch[])} renderGroupProgram={(group) => <CupGroupProgram group={group} matches={matches} onSave={saveGroupMatch} teamsById={teamsById} />} schemaReady={groupDataReady} teams={groupTeams} /></div>
+      </details>
+      <div className="scroll-mt-28" id="cup-group-stage"><AdminCompetitionGroupsManager competitionId={competitionId} groups={groups} matches={matches} onMatchesChange={(nextMatches) => {setMatches(nextMatches as AdminCompetitionMatch[]);router.refresh();}} renderGroupProgram={(group) => <CupGroupProgram group={group} matches={matches} onSave={saveGroupMatch} teamsById={teamsById} />} schemaReady={groupDataReady} teams={groupTeams} /></div>
       <CupQualificationPanel competitionId={competitionId} config={engineConfig} groups={groups} matches={matches} teams={groupTeams} />
       <AdminCompetitionTreeEngineV2 bracketCapacity={engineConfig?.bracketCapacity ?? null} competitionId={competitionId} competitionStatus={competitionStatus} configReady={Boolean(engineConfig)} entryMode={engineConfig?.entryMode ?? "bye"} groupNames={groups.map(({ id, name }) => ({ id, name }))} initialMatches={matches.filter((match) => match.competition_stage === "knockout").map((match) => ({ ...match, manual_winner_team_id: match.manual_winner_team_id ?? null, penalty_away_score: match.penalty_away_score ?? null, penalty_home_score: match.penalty_home_score ?? null, winner_team_id: match.winner_team_id ?? null })) as CompetitionKnockoutMatchV2[]} initialSummary={engineSummary} key={engineConfig?.qualificationApprovedAt ?? "qualification-pending"} nodes={nodes} qualificationApproved={engineConfig?.qualificationStatus === "approved"} qualificationSnapshot={engineConfig?.qualificationSnapshot ?? []} teams={matchTeams.map(({ id, logo_url, name, short_name }) => ({ id, logo_url, name, short_name }))} templateKey={engineConfig?.templateKey ?? null} workflow={engineWorkflow} />
     </>

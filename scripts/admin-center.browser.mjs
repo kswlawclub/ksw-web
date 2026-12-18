@@ -3,6 +3,22 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 
+export function registerRows(res,u,list){
+  const q=u.searchParams,start=Number(q.get("offset")??0),limit=Number(q.get("limit")??20);
+  let rows=list.map(l=>({classification:"unknown",team_count:0,group_count:null,progress:{finished:0,total:0},...l}));
+  for(const key of ["id","classification","competition_type","season_status","is_published"]){
+    const op=q.get(key);
+    if(op?.startsWith("eq."))rows=rows.filter(l=>String(l[key])===op.slice(3));
+    if(op?.startsWith("neq."))rows=rows.filter(l=>String(l[key])!==op.slice(4));
+  }
+  const search=q.get("search_text");
+  if(search)rows=rows.filter(l=>[l.name,l.season,l.slug].join(" ").toLowerCase().includes(search.slice(7,-1).toLowerCase()));
+  if(q.get("order")?.startsWith("name"))rows.sort((a,b)=>a.name.localeCompare(b.name));
+  res.setHeader("Content-Range",start+"-"+Math.max(start,Math.min(start+limit,rows.length)-1)+"/"+rows.length);
+  res.end(JSON.stringify(rows.slice(start,start+limit)));
+  return true;
+}
+
 export async function handleFixture({req,res,u,table,leagues}) {
   const origin = req.headers.origin;
   if (origin && /^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) {
@@ -10,6 +26,7 @@ export async function handleFixture({req,res,u,table,leagues}) {
     res.setHeader("access-control-allow-headers", "apikey,authorization,content-type,x-client-info,accept-profile,prefer");
   }
   if (req.method === "OPTIONS") {res.end(); return true;}
+  if (table === "admin_competition_register") return registerRows(res,u,leagues);
   if (table === "club_members" && req.method === "GET") {
     res.end(JSON.stringify([{id:"00000000-0000-4000-8000-000000000088",nickname:"ทดสอบ",is_active:true,membership_type:"ordinary",club_role:"member",lineup_enabled:false}]));
     return true;
@@ -59,26 +76,29 @@ export async function checkAdminCenter({p,ctx,base,password,leagues,visit,choose
   assert.equal(await p.locator(".ov-metric").count(),4);
   await p.locator(".mc-collapse").click();assert.equal(await p.locator(".mc-rail .mc-nav a:visible").count(),8);await p.locator(".mc-collapse").click();
   await p.locator('.mc-side a[href="/admin/competitions"]').click();
-  await p.locator(".mc-row").first().waitFor();await capture("desktop-register");
+  await p.locator(".cc-row").first().waitFor();await capture("desktop-register");
   assert.equal(await editor.isVisible(),false);
-  await p.locator(".mc-primary").click();await actualThai(ctx,p,".mc-form-head h2");await actualThai(ctx,p,".mc-form-dialog label");
+  await p.locator(".mc-heading .mc-primary").click();await actualThai(ctx,p,".mc-form-head h2");await actualThai(ctx,p,".mc-form-dialog label");
   await capture("desktop-form");await p.keyboard.press("Escape");
   await choose("en");
-  const rows=p.locator(".mc-row");
-  await p.locator(".mc-filter input").fill("Cup");assert.equal(await rows.count(),1);
-  await p.locator(".mc-filter select").first().selectOption("league");assert.equal(await rows.count(),0);
-  await p.locator(".mc-filter input").fill("");assert.equal(await rows.count(),1);
-  await p.locator(".mc-filter select").first().selectOption("");
-  await p.locator(".mc-filter select").nth(1).selectOption("completed");assert.equal(await rows.count(),1);
-  await button(rows.first(),"Edit").click();assert(await editor.locator('input[pattern]').isDisabled());await p.keyboard.press("Escape");
-  await p.locator(".mc-filter select").nth(1).selectOption("");
-  await p.locator(".mc-filter select").nth(2).selectOption("hidden");assert.equal(await rows.count(),0);
-  await p.locator(".mc-filter select").nth(2).selectOption("all");
-  for (const target of [rows.first().getByTitle("Delete"),rows.first().locator("button").nth(1)]) {
+  const rows=p.locator(".cc-row");
+  const count=n=>p.waitForFunction(n=>n?document.querySelectorAll(".cc-row").length===n:!!document.querySelector(".cc-list>p"),n);
+  await p.locator(".cc-search input").fill("Cup");await count(1);
+  await p.locator(".cc-filters select").first().selectOption("league");await count(0);
+  await p.locator(".cc-search input").fill("");await count(1);
+  await p.locator(".cc-filters select").first().selectOption("");
+  await p.locator(".cc-filters select").nth(1).selectOption("completed");await count(1);
+  await rows.first().locator(".cc-go button").click();await button(p.locator(".cc-dialog"),"Edit").click();assert(await editor.locator('input[pattern]').isDisabled());await p.keyboard.press("Escape");
+  await p.locator(".cc-filters select").nth(1).selectOption("");
+  await p.locator(".cc-filters select").nth(2).selectOption("hidden");await count(0);
+  await p.locator(".cc-filters select").nth(2).selectOption("all");
+  for (const i of [2,1]) {
+    await rows.first().locator(".cc-go button").click();
+    const target=p.locator(".cc-actions button").nth(i);
     const prompt=p.waitForEvent("dialog").then(d=>d.dismiss());await target.click();await prompt;
   }
   const before=leagues.length;
-  await p.locator(".mc-primary").click();
+  await p.locator(".mc-heading .mc-primary").click();
   await editor.locator('button[type=submit]').click();assert(await editor.locator("input:invalid").count()>0);
   const name=editor.locator("input").first();
   await name.fill("Fixture rehearsal");
@@ -86,17 +106,17 @@ export async function checkAdminCenter({p,ctx,base,password,leagues,visit,choose
   assert.equal(await name.inputValue(),"Fixture rehearsal");
   const discard=p.waitForEvent("dialog").then(d=>d.accept());await button(editor,"Cancel").click();await discard;
   assert.equal(await editor.isVisible(),false);assert.equal(leagues.length,before);
-  await p.locator(".mc-primary").click();await name.fill("Fixture rehearsal");
+  await p.locator(".mc-heading .mc-primary").click();await name.fill("Fixture rehearsal");
   await editor.locator('button[type=submit]').click();await editor.locator('button[type=submit]:disabled').waitFor();
   await editor.waitFor({state:"hidden"});assert.equal(leagues.length,before+1);
   const created=leagues.at(-1);assert.equal(created.slug,"fixture-rehearsal");assert.equal(created.is_published,false);
   const row=rows.filter({has:p.getByRole("heading",{name:"Fixture rehearsal",exact:true})});
-  await button(row,"Edit").click();await name.fill("Fixture revised");await editor.locator('button[type=submit]').click();
+  await row.locator(".cc-go button").click();await button(p.locator(".cc-dialog"),"Edit").click();await name.fill("Fixture revised");await editor.locator('button[type=submit]').click();
   await editor.waitFor({state:"hidden"});assert.equal(created.name,"Fixture revised");assert.equal(leagues.length,before+1);
   await choose("th");
   for(const w of [320,390,1280,1440]) {
     await width(w);await visit("/admin/competitions","th");await rows.first().waitFor();
-    await fits(".mc-heading button,.mc-actions button,.mc-actions a,.mc-filter select");
+    await fits(".mc-heading button,.cc-go button,.cc-go a,.cc-filters select:visible");
     if(w===390){await capture("mobile-register");await p.locator(".mc-menu").click();await capture("mobile-drawer");
       await p.keyboard.press("Escape");assert(await p.locator(".mc-menu").evaluate(el=>el===document.activeElement));
       await p.locator(".mc-menu").click();await p.locator('.mc-drawer a[href="/admin/members"]').click();await p.waitForURL(base+"/admin/members");

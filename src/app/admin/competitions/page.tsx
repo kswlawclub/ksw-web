@@ -1,12 +1,12 @@
 "use client";
 
 import { useCopy } from "@/i18n/admin-client";
-import Link from "next/link";
-import { Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
-import { seasonStatusLabels as statuses } from "@/lib/admin-competition-labels";
+import { Plus } from "lucide-react";
+import { CompetitionRegister } from "./competition-register";
+import type { Competition, SeasonStatus } from "./register-model";
+import "./center.css";
 import { AdminPageHeading } from "@/components/admin-page-heading";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { getSupabase } from "@/lib/supabase";
 import { normalizeMapsUrl } from "@/lib/venue-maps";
 import {
   createCompetition,
@@ -14,37 +14,13 @@ import {
   setCompetitionPublication,
   updateCompetition,
 } from "./actions";
-import { ActionButton, useActionFeedback } from "@/components/admin-action-feedback";
+import { useActionFeedback } from "@/components/admin-action-feedback";
 import {
   COMPETITION_TYPES,
   getCompetitionTypeLabel,
   normalizeCompetitionType,
   type CompetitionType,
 } from "@/lib/competition-format";
-
-type SeasonStatus = "upcoming" | "active" | "completed";
-
-type Competition = {
-  id: string;
-  name: string;
-  season: string | null;
-  slug: string | null;
-  short_description: string | null;
-  description: string | null;
-  cover_image_url: string | null;
-  edition_number: number | null;
-  start_date: string | null;
-  end_date: string | null;
-  location: string | null;
-  location_maps_url: string | null;
-  display_order: number | null;
-  competition_type: CompetitionType;
-  season_status: SeasonStatus;
-  is_active: boolean;
-  is_featured: boolean;
-  is_published: boolean;
-  created_at: string;
-};
 
 type CompetitionForm = {
   id: string;
@@ -246,20 +222,6 @@ function toSeasonStatus(value: string | null): SeasonStatus {
   return value && isSeasonStatus(value) ? value : "active";
 }
 
-function formatDate(value: string, locale: string) {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return new Intl.DateTimeFormat(locale, {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(date);
-}
-
 function normalizeSlug(value: string) {
   return value
     .trim()
@@ -287,9 +249,10 @@ function nullableNumber(value: string) {
 export default function AdminCompetitionsPage() {
   const tr = useCopy();
   const { runAction } = useActionFeedback();
-  const [loading, setLoading] = useState(true);
+  const [version, refresh] = useState(0);
   const [saving, setSaving] = useState(false);
-  const [competitions, setCompetitions] = useState<Competition[]>([]);
+  const submitting = useRef(false);
+  const [created, setCreated] = useState<{id:string;name:string} | null>(null);
   const [deletingCompetitionId, setDeletingCompetitionId] = useState("");
   const [form, setForm] = useState<CompetitionForm>(emptyForm);
   const [startDateParts, setStartDateParts] = useState<ThaiDateParts>(emptyThaiDateParts);
@@ -300,13 +263,9 @@ export default function AdminCompetitionsPage() {
   const [slugEditedManually, setSlugEditedManually] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [publicationFilter, setPublicationFilter] = useState<"all" | "hidden" | "published">("all");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [editing, setEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [query, setQuery] = useState("");
-  const [typeFilter, setTypeFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
   useEffect(() => {
     if (!dirty) return;
     const guard = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -317,53 +276,12 @@ export default function AdminCompetitionsPage() {
   const coverObjectUrlRef = useRef("");
 
   useEffect(() => {
-    void loadData();
-  }, []);
-
-  useEffect(() => {
     return () => {
       if (coverObjectUrlRef.current) {
         URL.revokeObjectURL(coverObjectUrlRef.current);
       }
     };
   }, []);
-
-  async function loadData() {
-    const supabase = getSupabase();
-
-    setLoading(true);
-    setError("");
-
-    if (!supabase) {
-      setError("Supabase is not configured.");
-      setLoading(false);
-      return;
-    }
-
-    const result = await supabase
-      .from("leagues")
-      .select(
-        "id, name, season, slug, short_description, description, cover_image_url, edition_number, start_date, end_date, location, location_maps_url, display_order, competition_type, season_status, is_active, is_featured, is_published, created_at",
-      )
-      .order("created_at", { ascending: false });
-
-    if (result.error) {
-      console.error("admin competitions query failed", result.error.message);
-      setError(
-        `Could not load competitions from leagues. Apply the competition metadata migration if it has not been applied yet. ${result.error.message}`,
-      );
-    } else {
-      setCompetitions(
-        ((result.data ?? []) as Competition[]).map((competition) => ({
-          ...competition,
-          competition_type: toCompetitionType(competition.competition_type),
-          season_status: toSeasonStatus(competition.season_status),
-        })),
-      );
-    }
-
-    setLoading(false);
-  }
 
   async function setPublication(competition: Competition, published: boolean) {
     if (!published && competition.is_published && !window.confirm(tr("ต้องการซ่อน “{name}” จากเว็บไซต์ใช่หรือไม่", {name:competition.name}))) return;
@@ -374,10 +292,12 @@ export default function AdminCompetitionsPage() {
       successMessage: published ? "เผยแพร่แล้ว" : "ซ่อนแล้ว",
     }, () => setCompetitionPublication(competition.id, published));
     if (!result?.ok) { setError(result?.error ?? "ไม่สามารถอัปเดตสถานะการเผยแพร่ได้"); return; }
-    setCompetitions((current) => current.map((item) => item.id === competition.id ? { ...item, is_published: published } : item));
+    setError("");
+    refresh(n => n+1);
   }
 
   function resetForm() {
+    setCreated(null);
     setForm(emptyForm);
     setStartDateParts(emptyThaiDateParts());
     setEndDateParts(emptyThaiDateParts());
@@ -451,6 +371,7 @@ export default function AdminCompetitionsPage() {
 
   async function saveCompetition(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting.current) return;
 
     const startDateValidation = validateThaiDateParts("กรุณาเลือกวัน เดือน และปีของวันเริ่มการแข่งขันให้ครบถ้วน", startDateParts);
     const endDateValidation = validateThaiDateParts("กรุณาเลือกวัน เดือน และปีของวันสิ้นสุดการแข่งขันให้ครบถ้วน", endDateParts);
@@ -489,6 +410,7 @@ export default function AdminCompetitionsPage() {
       is_published: form.isPublished,
     };
 
+    submitting.current = true;
     setSaving(true);
     setMessage("");
     setError("");
@@ -509,6 +431,7 @@ export default function AdminCompetitionsPage() {
       setError("Could not save competition.");
       return;
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
 
@@ -520,6 +443,7 @@ export default function AdminCompetitionsPage() {
     setEditing(false);
     dialogRef.current?.close();
     setDirty(false);
+    setCreated(!form.id && result.id ? {id:result.id, name:form.name} : null);
     setMessage(form.id ? "Competition updated." : "Competition added.");
     setForm(emptyForm);
     setStartDateParts(emptyThaiDateParts());
@@ -532,7 +456,7 @@ export default function AdminCompetitionsPage() {
     setCoverPreviewUrl("");
     setRemoveCoverImage(false);
     setSlugEditedManually(false);
-    await loadData();
+    refresh(n => n+1);
   }
 
   function selectCoverFile(file: File | null) {
@@ -663,8 +587,10 @@ export default function AdminCompetitionsPage() {
       return;
     }
 
+    setCreated(null);
+    setError("");
     setMessage("Competition deleted.");
-    await loadData();
+    refresh(n => n+1);
   }
 
   const displayedCoverUrl = coverPreviewUrl || (!removeCoverImage ? form.coverImageUrl : "");
@@ -679,13 +605,8 @@ export default function AdminCompetitionsPage() {
   );
   const isCompletedCompetition = Boolean(form.id && form.seasonStatus === "completed");
 
-  const term = query.trim().toLocaleLowerCase();
-  const visibleCompetitions = competitions.filter(c =>
-    (publicationFilter === "all" || c.is_published === (publicationFilter === "published")) &&
-    (!typeFilter || c.competition_type === typeFilter) && (!statusFilter || c.season_status === statusFilter) &&
-    (!term || [c.name, c.slug, c.season].some(v => v?.toLocaleLowerCase().includes(term))));
   return (
-    <main className="mc-page">
+    <main className="mc-page cc-register">
       <AdminPageHeading title={tr("mc.register")}><button className="mc-primary" type="button" onClick={() => { resetForm(); openEditor(); }}><Plus size={17}/>{tr("Add Competition")}</button></AdminPageHeading>
       <dialog className="mc-form-dialog" aria-labelledby="competition-editor-title" ref={dialogRef}
         onCancel={event => { event.preventDefault(); cancelEditor(); }}>
@@ -1102,45 +1023,11 @@ export default function AdminCompetitionsPage() {
           </div>
         </form>
       </dialog>
-      <section className="mc-register" aria-label={tr("mc.register")}>
-        <div className="mc-filter">
-          <label>{tr("mc.search")}<input type="search" value={query} onChange={e => setQuery(e.target.value)}/></label>
-          <label>{tr("Type")}<select value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
-            <option value="">{tr("mc.allTypes")}</option>{COMPETITION_TYPES.map(t => <option key={t} value={t}>{tr(getCompetitionTypeLabel(t))}</option>)}
-          </select></label>
-          <label>{tr("Season Status")}<select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-            <option value="">{tr("mc.allStatuses")}</option>{Object.entries(statuses).map(([k,v]) => <option key={k} value={k}>{tr(v)}</option>)}
-          </select></label>
-          <label>{tr("Public")}<select value={publicationFilter} onChange={e => setPublicationFilter(e.target.value as typeof publicationFilter)}>
-            <option value="all">{tr("mc.allPublication")}</option><option value="published">{tr("Published")}</option><option value="hidden">{tr("Hidden")}</option>
-          </select></label>
-        </div>
-        {error && !editing && <p role="alert" className="p-3 text-red-800">{tr(error)}</p>}
-        {message && <p role="status" className="p-3 text-emerald-800">{tr(message)}</p>}
-        <p className="mc-result" role="status">{loading ? tr("Loading competitions...") : tr(visibleCompetitions.length === 1 ? "competition.count.one" : "competition.count.other", {count:visibleCompetitions.length})}</p>
-        {!loading && visibleCompetitions.map(c => {
-          const href = `/admin/competitions/${c.id}`;
-          const publishLabel = tr(c.is_published ? "ซ่อนจากเว็บไซต์" : "เผยแพร่สู่เว็บไซต์");
-          return <article className="mc-row" key={c.id}>
-            <div><h2><Link href={href}>{c.name}</Link></h2><div className="mc-meta">{[tr(getCompetitionTypeLabel(c.competition_type)), c.season].filter(Boolean).join(" · ")}</div>
-              <details><summary>{tr("mc.details")}</summary><dl className="mc-meta">
-                {[[tr("Slug"), c.slug], [tr("competition.dates"), [c.start_date,c.end_date].filter(Boolean).join(" - ")], [tr("Location"), c.location], [tr("Display Order"), c.display_order ?? 0], [tr("Created At"), formatDate(c.created_at, tr.locale)]].map(([label,value]) => <div key={label} className="flex flex-wrap gap-2"><dt>{label}</dt><dd>{value || (value === 0 ? 0 : "-")}</dd></div>)}
-              </dl></details>
-            </div>
-            <div className="mc-state">
-              <span data-season={c.season_status}>{tr(statuses[c.season_status])}</span>
-              <span data-published={Boolean(c.is_published)}>{tr(c.is_published ? "Published" : c.season_status === "completed" ? "Completed · Hidden" : "Hidden")}</span>
-            </div>
-            <div className="mc-actions">
-              <Link className="rounded border border-amber-300 px-2 text-xs font-semibold" href={href}>{tr("Open Workspace")}</Link>
-              <button title={tr("Edit")} aria-label={tr("Edit")} onClick={() => editCompetition(c)}><Pencil size={16}/></button>
-              <ActionButton aria-label={publishLabel} title={publishLabel} actionId={`competition-publication:${c.id}`} loadingLabel={tr(c.is_published ? "กำลังซ่อน…" : "กำลังเผยแพร่…")} successLabel={tr(c.is_published ? "ซ่อนแล้ว" : "เผยแพร่แล้ว")} onClick={() => void setPublication(c, !c.is_published)}>{c.is_published ? <EyeOff size={16}/> : <Eye size={16}/>}</ActionButton>
-              <button className="text-red-800" title={tr("Delete")} aria-label={tr("Delete")} disabled={deletingCompetitionId === c.id} onClick={() => void deleteCompetition(c)}>{deletingCompetitionId === c.id ? tr("Deleting...") : <Trash2 size={16}/>}</button>
-            </div>
-          </article>;
-        })}
-        {!loading && !visibleCompetitions.length && <p className="p-5 text-slate-600">{tr("No competitions found.")}</p>}
-      </section>
+      {error && !editing && <p role="alert" className="cc-error">{tr(error)}</p>}
+      {message && <p role="status" className="p-3 text-emerald-800">{tr(message)}</p>}
+      <CompetitionRegister version={version} created={created} dismiss={() => setCreated(null)}
+        onEdit={editCompetition} onDelete={deleteCompetition} deleting={deletingCompetitionId}
+        onPublish={setPublication} refresh={() => refresh(n => n+1)} />
     </main>
   );
 }

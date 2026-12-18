@@ -1,5 +1,8 @@
 import { seasonStatusLabel } from "@/lib/admin-competition-labels";
-import { AdminPageHeading } from "@/components/admin-page-heading";
+import { ArrowLeft, CalendarDays, Users } from "lucide-react";
+import { dateRange, type Metrics } from "../register-model";
+import { cupProgress } from "@/lib/standard-cup-operations";
+import "../center.css";
 import { use } from "react";
 import { getCopy } from "@/i18n/admin-server";
 import Link from "next/link";
@@ -389,7 +392,9 @@ async function loadWorkspaceData(id: string) {
 
   const competitionType = normalizeCompetitionType(competition.competition_type);
   const isCup = isCupCompetition(competitionType);
-  const [teams, matches, groupResult, competitionTeamResult, engineV2ConfigResult, engineV2TreeResult, councilPartitionsResult, leagueConfigResult, rescheduleHistoryResult] = await Promise.all([
+  const [metrics, teams, matches, groupResult, competitionTeamResult, engineV2ConfigResult, engineV2TreeResult, councilPartitionsResult, leagueConfigResult, rescheduleHistoryResult] = await Promise.all([
+    runQueryStatus<Metrics>("workspace_metrics", supabase.from("admin_competition_register")
+      .select("team_count,group_count,progress").eq("id",id).limit(1)),
     loadCompetitionParticipants(supabase, id, {
       includeInactiveParticipants: false,
     }),
@@ -573,6 +578,7 @@ async function loadWorkspaceData(id: string) {
 
   return {
     competition,
+    metrics: metrics.data[0],
     groupDataReady: groupResult.ok && competitionTeamResult.ok,
     groupTeams,
     leagueConfig,
@@ -625,7 +631,7 @@ export default async function AdminCompetitionWorkspacePage({
 }) {
   const tr = await getCopy();
   const { id } = await params;
-  const { competition, organizerEnabled, councilWorkflowPartitions, engineV2Config, engineV2TreeNodes, engineV2TreeSummary, engineV2Workflow, groupDataReady, groupTeams, groups, leagueConfig, leagueMatchweeks, matchTeams, matches, rescheduleHistory, teams } = await loadWorkspaceData(id);
+  const { competition, metrics, organizerEnabled, councilWorkflowPartitions, engineV2Config, engineV2TreeNodes, engineV2TreeSummary, engineV2Workflow, groupDataReady, groupTeams, groups, leagueConfig, leagueMatchweeks, matchTeams, matches, rescheduleHistory, teams } = await loadWorkspaceData(id);
 
   if (!competition) {
     notFound();
@@ -678,21 +684,38 @@ export default async function AdminCompetitionWorkspacePage({
     ["Description", tr(text(competition, ["description"], "") ? "Available" : "Not set")],
     ["Slug", slug || tr("Not set")],
   ];
+  const progress = organizer?.revision ? cupProgress(organizer.slots) : metrics?.progress;
+  const dates = dateRange(text(competition,["start_date"],""), text(competition,["end_date"],""), tr.locale);
+  const format = engineV2Config?.templateKey === "council_two_division" ? "Council Cup"
+    : engineV2Config?.templateKey === "ksw_standard" ? "Standard Cup" : competitionTypeLabel;
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#f6f2ea] text-[#061426]">
-      {!isStandardLeague && <div className="mc-outer"><AdminPageHeading title={competitionName}/></div>}
-      {!isStandardLeague ? <section className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10">
-        <details className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-          <summary className="cursor-pointer text-xl font-black text-[#061426]">{tr("ข้อมูลรายการแข่งขัน")}</summary>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <StatCard label={tr("ชื่อรายการ")} value={competitionName} />
-            <StatCard label={tr("ประเภท")} value={competitionTypeLabel} />
-            <StatCard label={tr("สถานะ")} value={tr(seasonStatusLabel(seasonStatus))} />
+    <main className="mc-page cc-work">
+      <Link href="/admin/competitions" className="cc-back"><ArrowLeft size={16}/>{tr("cc.back")}</Link>
+      <header className="cc-banner">
+        <div>
+          <div className="cc-kicker">{[format,season].filter(Boolean).join(" · ")}</div>
+          <h1>{competitionName}</h1>
+          <div className="cc-dates"><CalendarDays size={15}/>{dates || tr("cc.noDate")}
+            {metrics && <><Users size={15}/>{tr("cc.teams",{n:metrics.team_count})}
+              {!!metrics.group_count && <span>· {tr("cc.groups",{n:metrics.group_count})}</span>}</>}
           </div>
-        </details>
-      </section> : null}
+        </div>
+        <div className="cc-meter">
+          <strong>{!progress ? tr("cc.unknownCount") : progress.total ? tr("cc.score",{n:progress.finished,total:progress.total}) : tr("cc.notSet")}</strong>
+          {!!progress?.total && <progress aria-label={tr("cc.stats")} max={progress.total} value={progress.finished}/>}
+        </div>
+        <AdminCompetitionPublicationControl competitionId={id} initiallyPublished={isPublished} seasonStatus={seasonStatus}/>
+      </header>
 
-      {!isCup && !isStandardLeague ? <section className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6 lg:px-10">
+      {!isCup && !isStandardLeague ? <>
+        <nav className="cc-nav" aria-label={tr("cc.manage")}>
+          <a href="#teams-summary">{tr("Teams")}</a>
+          <a href="#match-list">{tr("cc.matchday")}</a>
+          <a href="#match-form">{tr("Add Match")}</a>
+          <a href="#publishing-summary">{tr("mc.details")}</a>
+        </nav>
+        <details className="cc-fold" open={teams.length===0}>
+          <summary>{tr("Teams")} · {teams.length}</summary>
         <article className="min-w-0 scroll-mt-28 rounded-lg border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10" id="teams-summary">
           <div className="mb-4 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -735,9 +758,8 @@ export default async function AdminCompetitionWorkspacePage({
             )}
           </div>
         </article>
-      </section> : null}
-
-      <AdminCompetitionPublicationControl competitionId={id} initiallyPublished={competition.is_published === true} seasonStatus={seasonStatus} />
+        </details>
+      </> : null}
 
       {organizerEnabled && !organizer ? <p role="alert" className="p-4 text-center text-red-800">{tr("ตรวจข้อมูลล่าสุดก่อนลองใหม่")}</p> : null}
       {organizer ?
@@ -761,7 +783,6 @@ export default async function AdminCompetitionWorkspacePage({
       ) : isStandardLeague ? (
         <AdminLeagueCompetitionWorkspace
           competitionId={id}
-          competitionName={competitionName}
           competitionStatus={seasonStatus}
           initialConfig={leagueConfig}
           initialMatches={workspaceMatches}
@@ -789,8 +810,8 @@ export default async function AdminCompetitionWorkspacePage({
         />
       )}
 
-      {!isCup && !isStandardLeague ? <>
-        <section className="mx-auto grid w-full max-w-7xl scroll-mt-28 gap-4 px-4 pb-8 sm:px-6 lg:grid-cols-3 lg:px-10" id="publishing-summary">
+      {!isCup && !isStandardLeague ? <details className="cc-fold"><summary>{tr("mc.details")}</summary>
+        <section id="publishing-summary" className="mx-auto grid w-full max-w-7xl scroll-mt-28 gap-4 px-4 pb-8 sm:px-6 lg:grid-cols-3 lg:px-10">
           <DetailCard items={detailItems} title={tr("Competition Details")} />
           <DetailCard items={publishingItems} title={tr("Publishing")} />
           <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10">
@@ -813,7 +834,7 @@ export default async function AdminCompetitionWorkspacePage({
           </article>
         </section>
         <section className="mx-auto w-full max-w-7xl scroll-mt-28 px-4 pb-12 sm:px-6 lg:px-10" id="settings-summary"><article className="rounded-lg border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10"><div className="mb-4 h-0.5 w-12 rounded-full bg-[#d8ad45]" /><h2 className="text-2xl font-black">{tr("Settings")}</h2><p className="mt-2 text-sm font-semibold leading-6 text-slate-600">{tr("Competition settings are edited from the existing Competitions module in Phase 1. Open the module and choose Edit for this competition.")}</p><Link className="mt-4 inline-flex rounded-md bg-[#061426] px-4 py-2 text-sm font-black text-[#f4d58a] hover:bg-[#091f39]" href="/admin/competitions">{tr("Open Competitions")}</Link></article></section>
-      </> : null}
+      </details> : null}
     </main>
   );
 }

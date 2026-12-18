@@ -1,5 +1,7 @@
 # Decision log
 
+18 Dec 2026: [#117](https://github.com/kswlawclub/ksw-web/issues/117) · [Competition Admin Center V1.1](COMPETITION_ADMIN.md). Keep actual/test metadata separate from competition state and team classification. No row means unknown and stays visible. Use an Admin-only invoker projection with independent aggregates, a guarded manual save and no public change. Reuse existing engine and action contracts. Draft review only; require a separate Tier C release decision. #87 activation remains independent.
+
 18 Dec 2026: [#116 revised Tier C gate](https://github.com/kswlawclub/ksw-web/pull/116#issuecomment-7689142268). Release the exact reviewed [Standard Cup V1.1](STANDARD_CUP.md#production-release-and-recovery) application without event activation. Git merge `144a62b` is Production READY. Roll back only the application to `3d848ce` on incompatibility. A successful authorized HTTP read of `standard_cup_state`, organizer rule confirmation and separate Owner approval remain mandatory before real setup. No new endpoint, access change or test event. Carry the release notes with the next authorized change, without a documentation deployment.
 
 14 Dec 2026: [#116 Tier C checkpoint](https://github.com/kswlawclub/ksw-web/pull/116#issuecomment-7684682112). Reviewed migration installed and verified once. The initial pre-merge hold on `3d848ce` was superseded by the 18 Dec inactive release decision. Do not use an activation, a write RPC, privilege change or secret export to obtain evidence. Keep the additive schema; no separate docs deployment.

@@ -13,7 +13,8 @@
       "codex/member-admin-v1-1-2": false,
       "codex/member-admin-v1-1-3": false,
       "codex/member-profile-v1-1-4": false,
-      "codex/team-center-v1-1": false
+      "codex/team-center-v1-1": false,
+      "codex/competition-admin-v1-1": false
     }
   }
 }
