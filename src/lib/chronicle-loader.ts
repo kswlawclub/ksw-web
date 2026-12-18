@@ -1,4 +1,5 @@
 import "server-only";
+import { organizerSummary } from "@/lib/standard-cup-operations";
 
 import { text, type Row } from "@/lib/competition-data";
 import { calculateStandardLeagueStandings } from "@/lib/league-template/standings";
@@ -246,6 +247,7 @@ export async function loadChronicleGroups(): Promise<ChronicleGroup[]> {
         matchCount: cupV2.linkedMatches.length,
         teamCount: cupV2.teams.length,
         templateKey: "ksw_standard",
+        ...(cupV2.organizer ? organizerSummary(cupV2.organizer) : {}),
       });
     }
 

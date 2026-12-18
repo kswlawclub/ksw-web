@@ -58,6 +58,7 @@ async function render({ embed = "ok", failTable } = {}) {
   const cup = load("src/lib/public-cup-v2-loader.ts", {...admin,"@/lib/public-cup-v2-types":cupTypes});
   const loader = load("src/lib/chronicle-loader.ts", {
     ...admin, "@/lib/competition-data":data, "@/lib/chronicle-view-model":models,
+    "@/lib/standard-cup-operations":{},
     "@/lib/league-template/standings":standings, "@/lib/public-cup-v2-loader":cup,
   });
   return {groups:await loader.loadChronicleGroups(), plain, names};

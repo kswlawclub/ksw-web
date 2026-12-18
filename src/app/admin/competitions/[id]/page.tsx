@@ -13,6 +13,8 @@ import {
   type AdminCompetitionGroup,
   type AdminCompetitionGroupTeam,
 } from "@/components/admin-competition-groups-manager";
+import { readStandardCup } from "@/lib/standard-cup-server";
+import { OrganizerWorkspace } from "@/components/admin-organizer-cup";
 import { AdminCupCompetitionWorkspace } from "@/components/admin-cup-competition-workspace";
 import { AdminCompetitionPublicationControl } from "@/components/admin-competition-publication-control";
 import { AdminLeagueCompetitionWorkspace } from "@/components/admin-league-competition-workspace";
@@ -51,7 +53,7 @@ const teamColumns = "id, name, short_name, logo_url, is_ksw";
 const groupColumns = "id, competition_id, name, label, sort_order, qualifiers_count, created_at, updated_at";
 const competitionTeamGroupColumns = "id, competition_id, team_id, group_id, is_active, display_order";
 const engineV2ConfigColumns =
-  "competition_id, entrant_count, bracket_capacity, entry_mode, group_stage_enabled, status, template_key, extra_rank_enabled, extra_rank, extra_qualifier_count, qualification_status, qualification_approved_at, qualification_approved_by_label, qualification_snapshot";
+  "competition_id, entrant_count, bracket_capacity, entry_mode, group_stage_enabled, status, template_key, extra_rank_enabled, extra_rank, extra_qualifier_count, qualification_status, qualification_approved_at, qualification_approved_by_label, qualification_snapshot, organizer_revision";
 const bracketNodeColumns =
   "id, competition_id, partition_key, round_index, round_label, match_order, bracket_position, home_source_type, away_source_type, home_source_group_id, home_source_rank, home_source_team_id, home_source_node_id, home_source_best_order, away_source_group_id, away_source_rank, away_source_team_id, away_source_node_id, away_source_best_order, linked_match_id";
 
@@ -577,6 +579,7 @@ async function loadWorkspaceData(id: string) {
     leagueMatchweeks,
     rescheduleHistory,
     groups,
+    organizerEnabled: Boolean(engineV2ConfigResult.data[0]?.organizer_revision),
     engineV2Config,
     councilWorkflowPartitions,
     engineV2TreeNodes,
@@ -622,7 +625,7 @@ export default async function AdminCompetitionWorkspacePage({
 }) {
   const tr = await getCopy();
   const { id } = await params;
-  const { competition, councilWorkflowPartitions, engineV2Config, engineV2TreeNodes, engineV2TreeSummary, engineV2Workflow, groupDataReady, groupTeams, groups, leagueConfig, leagueMatchweeks, matchTeams, matches, rescheduleHistory, teams } = await loadWorkspaceData(id);
+  const { competition, organizerEnabled, councilWorkflowPartitions, engineV2Config, engineV2TreeNodes, engineV2TreeSummary, engineV2Workflow, groupDataReady, groupTeams, groups, leagueConfig, leagueMatchweeks, matchTeams, matches, rescheduleHistory, teams } = await loadWorkspaceData(id);
 
   if (!competition) {
     notFound();
@@ -633,6 +636,11 @@ export default async function AdminCompetitionWorkspacePage({
   const competitionType = normalizeCompetitionType(text(competition, ["competition_type"], ""));
   const competitionTypeLabel = tr(getCompetitionTypeLabel(competitionType));
   const isCup = isCupCompetition(competitionType);
+  const canSchedule = isCup && engineV2Config?.templateKey === "ksw_standard" && !engineV2Config.extraRankEnabled
+    && !matches.length && !engineV2TreeNodes.length && groups.length > 0 && groupTeams.length > 0
+    && engineV2Config.qualificationStatus !== "approved" && competition.season_status !== "completed";
+  const organizer = organizerEnabled || canSchedule
+    ? await readStandardCup(id) : null;
   const seasonStatus = text(competition, ["season_status"], "Not set");
   const slug = text(competition, ["slug"], "");
   const coverImageUrl = text(competition, ["cover_image_url"], "");
@@ -731,7 +739,10 @@ export default async function AdminCompetitionWorkspacePage({
 
       <AdminCompetitionPublicationControl competitionId={id} initiallyPublished={competition.is_published === true} seasonStatus={seasonStatus} />
 
-      {isCup ? (
+      {organizerEnabled && !organizer ? <p role="alert" className="p-4 text-center text-red-800">{tr("ตรวจข้อมูลล่าสุดก่อนลองใหม่")}</p> : null}
+      {organizer ?
+        <OrganizerWorkspace state={organizer}/> : null}
+      {isCup ? organizerEnabled || organizer?.revision ? null : (
         <AdminCupCompetitionWorkspace
           competitionId={id}
           competitionStatus={seasonStatus}
