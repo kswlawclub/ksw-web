@@ -669,13 +669,7 @@ export function AdminCompetitionMatchManager({
         <div className="mb-4 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-black uppercase tracking-[0.18em] text-[#8a6418]">
-              {isCup ? tr("โปรแกรมรอบแบ่งกลุ่ม") : tr("Matches Workspace")}
-            </p>
-            <h2 className="mt-2 text-2xl font-black">{isCup ? tr("โปรแกรมแข่งขันและผลการแข่งขัน") : competition.name}</h2>
-            <p className="mt-1 text-sm font-semibold text-slate-600">
-              {[competition.season, competition.status].filter(Boolean).join(" - ")}
-            </p>
+            <h2 className="text-lg font-bold">{tr(isCup ? "โปรแกรมแข่งขันและผลการแข่งขัน" : "cc.matchday")}</h2>
           </div>
           <button
             className="inline-flex w-fit rounded-md bg-[#061426] px-4 py-2 text-sm font-black text-[#f4d58a] hover:bg-[#091f39]"
@@ -694,7 +688,7 @@ export function AdminCompetitionMatchManager({
           {otherCount > 0 ? <StatCard label={tr("Other")} value={otherCount} /> : null}
         </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+        <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
           <form
             className="min-w-0 scroll-mt-28 rounded-lg border border-[#d8ad45]/30 bg-slate-50 p-4"
             id="match-form"
@@ -914,7 +908,7 @@ export function AdminCompetitionMatchManager({
             </div>
           </form>
 
-          <div className="min-w-0 rounded-lg border border-slate-200 bg-white">
+          <div id="match-list" className="min-w-0 rounded-lg border border-slate-200 bg-white max-xl:-order-1">
             <div className="flex flex-col gap-2 border-b border-slate-200 p-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h3 className="text-xl font-black">{tr("Match List")}</h3>

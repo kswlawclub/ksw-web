@@ -49,10 +49,10 @@ export async function checkAdminColors({p,base,password,leagues,visit,choose,cap
   }
   async function badges(locale) {
     const chips=p.locator(".mc-state > span");
-    await p.locator(".mc-row").first().waitFor();
+    await p.locator(".cc-row").first().waitFor();
     const labels=locale==="th"
-      ? ["กำลังดำเนินอยู่","เผยแพร่แล้ว","ยังไม่เริ่ม","ซ่อนอยู่","จบการแข่งขัน","แข่งขันจบแล้ว · ซ่อนอยู่","จบการแข่งขัน","เผยแพร่แล้ว"]
-      : ["Ongoing","Published","Upcoming","Hidden","Completed","Completed · Hidden","Completed","Published"];
+      ? ["กำลังดำเนินอยู่","เผยแพร่แล้ว","ยังไม่เริ่ม","ซ่อนอยู่","จบการแข่งขัน","ซ่อนอยู่","จบการแข่งขัน","เผยแพร่แล้ว"]
+      : ["Ongoing","Published","Upcoming","Hidden","Completed","Hidden","Completed","Published"];
     assert.deepEqual(await chips.allTextContents(),labels);
     const rendered=await samples(chips);
     assert.equal(new Set(rendered.map(x=>x.rgb)).size,5,"three season and two visibility colors");
@@ -65,7 +65,7 @@ export async function checkAdminColors({p,base,password,leagues,visit,choose,cap
     await visit("/admin/competitions",locale);await nav(".mc-side",true);await badges(locale);
     if(locale==="th") {
       await capture("desktop-register");
-      await p.locator(".mc-primary").click();await capture("desktop-form");await p.keyboard.press("Escape");
+      await p.locator(".mc-heading .mc-primary").click();await capture("desktop-form");await p.keyboard.press("Escape");
     }
     await p.locator(".mc-collapse").click();await nav(".mc-side",true);
     if(locale==="en") await capture("desktop-rail-en");
