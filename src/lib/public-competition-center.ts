@@ -19,6 +19,7 @@ export function projectCenter(
   badges: PublicCupV2Team[],
   registrations: Record<string, unknown>[],
   tr: ReturnType<typeof translator>,
+  standings = officialStandings(state),
   now = Date.now(),
 ) {
   const logos = new Map(badges.map(t => [t.id, t]));
@@ -30,7 +31,6 @@ export function projectCenter(
       short: badge?.shortName ?? "", logo: badge?.logoUrl ?? "", ksw: clubIds.has(t.team_id),
     };
   });
-  const standings = officialStandings(state);
   const groups = state.groups.map(g => {
     const standing = standings.find(s => s.group_id === g.id);
     const rows = (standing?.rows ?? []).map(r => ({

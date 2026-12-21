@@ -113,10 +113,10 @@ try{
     await p.locator(`header [role="menuitemradio"][lang="${value}"]`).click();
     await p.waitForFunction(v=>document.documentElement.lang===v,value);
   }
-  async function capture(name, options = {}){
+  async function capture(name, options = {}, page = p){
     if(!process.env.KSW_QA_OUTPUT)return;
-    await mkdir(process.env.KSW_QA_OUTPUT,{recursive:true});await p.evaluate(()=>document.fonts.ready);
-    await sharp(await p.screenshot(options)).webp({quality:83}).toFile(join(process.env.KSW_QA_OUTPUT,name+".webp"));
+    await mkdir(process.env.KSW_QA_OUTPUT,{recursive:true});await page.evaluate(()=>document.fonts.ready);
+    await sharp(await page.screenshot(options)).webp({quality:83}).toFile(join(process.env.KSW_QA_OUTPUT,name+".webp"));
   }
   async function checkAdminChoices() {
     const picker=p.locator('header button[aria-haspopup="menu"]');await picker.click();

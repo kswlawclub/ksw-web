@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ArrowRight, CalendarDays, Check, ChevronRight, Copy, GitBranch, LayoutGrid, ListFilter,
+  ArrowLeft, ArrowRight, CalendarDays, Check, ChevronRight, Copy, GitBranch, LayoutGrid, ListFilter,
   MapPin, Search, Share2, Shield, Star, TableProperties, Trophy, Users, X,
 } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -243,11 +243,11 @@ function GroupView() {
   </>;
 }
 
-function TeamView({ team }: { team: CenterTeam }) {
+function TeamView({ team, completed }: { team: CenterTeam; completed: boolean }) {
   const { data, favorite, tr, follow } = useCenter();
   const group = data.groups.find(g => g.id === team.group);
   const slots = data.slots.filter(s => s.ids.includes(team.id));
-  const next = slots.find(s => !s.result && s.start >= data.now);
+  const next = !completed && slots.find(s => !s.result && s.start >= data.now);
   const watching = favorite?.id === team.id;
   const remaining = slots.filter(s => s !== next);
   return <>
@@ -265,7 +265,7 @@ function TeamView({ team }: { team: CenterTeam }) {
         <Share title={team.name} team={team}/>
       </div>
     </div>
-    <div className={css.columns}>
+    <div className={completed ? `${css.columns} ${css.history}` : css.columns}>
       <section>
         {next && <>
           <Heading title={tr("นัดถัดไป")} icon={CalendarDays}/>
@@ -274,7 +274,7 @@ function TeamView({ team }: { team: CenterTeam }) {
         {group && <><Heading icon={TableProperties} title={tr("ตารางคะแนน")}/><Standings group={group}/></>}
       </section>
       {(!next || remaining.length > 0) && <section>
-        <Heading title={tr("โปรแกรมและผล")} icon={CalendarDays} count={remaining.length}/>
+        <Heading title={completed ? tr("ผลการแข่งขัน") : tr("โปรแกรมและผล")} icon={CalendarDays} count={remaining.length}/>
         {remaining.length ? <Games slots={remaining}/> : <p className={css.empty}>{tr("ยังไม่มีคู่แข่งขัน")}</p>}
       </section>}
     </div>
@@ -406,10 +406,11 @@ type Props = {
   venue: string;
   status: string;
   cover: string;
+  chronicle?: React.ReactNode;
   children: React.ReactNode;
 };
 
-export function PublicCompetitionCenter({ data, title, range, venue, status, cover, children }: Props) {
+export function PublicCompetitionCenter({ data, title, range, venue, status, cover, chronicle, children }: Props) {
   const context = useCenterState(data);
   const { tr, view, selected, favorite, navigate } = context;
   const club = data.teams.find(t => t.ksw);
@@ -419,14 +420,25 @@ export function PublicCompetitionCenter({ data, title, range, venue, status, cov
   ] as const;
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    let frame = 0;
     function move() {
-      const node = panel.current;
+      // A completed team link swaps the Chronicle and the panel in the same render.
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(focusView);
+    }
+    function focusView() {
+      const node = panel.current ?? (location.hash === "#chronicle" ? document.getElementById("chronicle") : null);
       if (node && node.getBoundingClientRect().top < 0) node.scrollIntoView({ block:"start", behavior:"instant" });
       node?.focus({ preventScroll:true });
     }
     window.addEventListener("hashchange", move);
-    return () => window.removeEventListener("hashchange", move);
+    return () => {
+      window.removeEventListener("hashchange", move);
+      cancelAnimationFrame(frame);
+    };
   }, []);
+  // Fragments are client-only. Keep the server-rendered Chronicle for the bare URL and its anchors.
+  if (chronicle && view !== "team") return chronicle;
   return <Center.Provider value={context}>
     <main className={css.center}>
       <header className={css.mast}>
@@ -457,14 +469,16 @@ export function PublicCompetitionCenter({ data, title, range, venue, status, cov
       </header>
       <div className={css.wrap}>
         <div className={css.tools}>
-          <a href={href("team", {team:""})}><Search size={18}/>{tr("ค้นหาทีม")}<ChevronRight size={16}/></a>
+          {chronicle
+            ? <a href="#chronicle"><ArrowLeft size={18}/>{tr("บทสรุปของฤดูกาล")}</a>
+            : <a href={href("team", {team:""})}><Search size={18}/>{tr("ค้นหาทีม")}<ChevronRight size={16}/></a>}
           {club && <a href={teamLink(club)}><Badge team={club}/>KSW</a>}
           {favorite && <a className={css.following} href={teamLink(favorite)}><Star size={15} fill="currentColor"/><span>{favorite.name}</span></a>}
           <span className={css.signature} lang="en">Built by KSW. <em>For Every Team.</em></span>
         </div>
       </div>
       <div ref={panel} tabIndex={-1} className={css.panel}>
-        <nav className={css.nav} aria-label={tr("การแข่งขัน")}>
+        {!chronicle && <nav className={css.nav} aria-label={tr("การแข่งขัน")}>
           <div className={css.wrap}>
             {views.map((v,i) => {
               const [Icon, label] = tabs[i];
@@ -473,14 +487,14 @@ export function PublicCompetitionCenter({ data, title, range, venue, status, cov
               </a>;
             })}
           </div>
-        </nav>
+        </nav>}
         <div className={css.wrap}>
+          {children}
           {view === "overview" && <Overview/>}
-          {view === "team" && (selected ? <TeamView key={selected.id} team={selected}/> : <Directory/>)}
+          {view === "team" && (selected ? <TeamView key={selected.id} team={selected} completed={!!chronicle}/> : <Directory/>)}
           {view === "program" && <Program key={context.params.toString()}/>}
           {view === "standings" && <GroupView/>}
           {view === "bracket" && <Bracket/>}
-          {children}
           <aside className={css.note}>
             <Shield size={23}/>
             <div><strong lang="en">Built by KSW. <em>For Every Team.</em></strong>

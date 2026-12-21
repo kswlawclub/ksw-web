@@ -4,6 +4,7 @@ import * as organizer from "./standard-cup.browser.mjs";
 
 let cup, published = false, status = "upcoming", reads = 0;
 const sponsor = randomUUID();
+let hasPartners = true;
 const title = "ฟุตบอลถ้วยมิตรภาพ · รุ่นทั่วไป";
 const slug = "friendship-fixture";
 export function bind(local) {
@@ -35,6 +36,7 @@ export async function fixture(req, res, u, table, leagues) {
   }
   if (table === "gallery_items") return send([{ id: "team", title:"Club", category:"team-photo", is_active:true,
     is_featured:true, image_url:"/images/ksw-highlights/highlight-team-huddle.jpg" }]);
+  if (table === "sponsors" && !hasPartners) return send([]);
   if (table === "sponsors") return send([
     {id:sponsor, name:"Peak", logo_url:"/sample/01.svg", website_url:"https://example.invalid/partner", tier:"main", is_active:true},
     {id:"test", name:"Coast", logo_url:"/sample/02.svg", tier:"official", is_active:true},
@@ -68,7 +70,7 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
     events.push(route.request().postDataJSON());
     return route.fulfill({status:204});
   });
-  await ctx.route(base + "/sample/*.svg", route => {
+  const sampleLogos = context => context.route(base + "/sample/*.svg", route => {
     const id = route.request().url().split("/").at(-1).split(".")[0];
     const color = ["#225685","#0f634e","#8e2932","#182d40","#5e446f"][Number(id) % 5];
     const body = id.startsWith("0")
@@ -76,35 +78,39 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
       : `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><path d="M5 6L24 2l19 4v19q0 13-19 21Q5 38 5 25z" fill="${color}"/><path fill="#f6cb71" d="M6 9h36v5H6z"/><text x="24" y="33" text-anchor="middle" fill="white" font-size="19" font-family="sans-serif" font-weight="bold">${id}</text></svg>`;
     return route.fulfill({contentType:"image/svg+xml",body});
   });
+  await sampleLogos(ctx);
   const link = name => main.getByRole("link",{ name, exact:true }).first();
   const button = name => main.getByRole("button",{ name, exact:true }).first();
   const tab = async name => {
     await link(name).click();
     await main.locator('nav [aria-current="page"]').filter({hasText:name}).waitFor();
   };
-  const sizes = async (name, anchor) => {
+  const sizes = async (name, anchor, page = p) => {
+    const content = page.locator("main");
     for (const width of widths) {
-      await p.setViewportSize({width,height:width<760?844:name==="bracket" && width===1440?1920:960});
-      await p.mouse.move(1,1);
-      await p.evaluate(async () => {
+      const height = width===390 && name==="completed" ? 1330 : width===1440 && name==="history" ? 1630
+        : width<760 ? 844 : name==="bracket" && width===1440 ? 1920 : 960;
+      await page.setViewportSize({width,height});
+      await page.mouse.move(1,1);
+      await page.evaluate(async () => {
         await document.fonts.ready;
         window.scrollTo({top:0,behavior:"instant"});
         await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
       });
-      const overflow = await main.evaluate(node => [...node.querySelectorAll("button, a, select, input, h1, h2, article")]
+      const overflow = await content.evaluate(node => [...node.querySelectorAll("button, a, select, input, h1, h2, article")]
         .filter(e => {
           const rect = e.getBoundingClientRect();
           return rect.width && (rect.left < -1 || rect.right > innerWidth+1) && !e.closest('[role="region"],table,.overflow-x-auto');
         }).map(e=>e.tagName+":"+e.textContent.slice(0,25)));
       assert.deepEqual(overflow,[],name+" "+width+" "+overflow);
-      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       if (width===390 || width===1440) {
         if (anchor) await anchor.evaluate(el=>window.scrollTo({top:el.getBoundingClientRect().top+scrollY-80,behavior:"instant"}));
-        await p.evaluate(async()=>Promise.all([...document.querySelectorAll("main img")].filter(i=>i.getBoundingClientRect().top<innerHeight).map(i=>i.decode().catch(()=>{}))));
-        if (name !== "english") await capture(name+"-"+width);
+        await page.evaluate(async()=>Promise.all([...document.querySelectorAll("main img")].filter(i=>i.getBoundingClientRect().top<innerHeight).map(i=>i.decode().catch(()=>{}))));
+        if (name !== "english") await capture(name+"-"+width,{},page);
       }
     }
-    await p.setViewportSize({width:390,height:844});
+    await page.setViewportSize({width:390,height:844});
   };
   const play = (ref, home, away, ph, pa) => cup.play({ type:"score", score:{ref,home,away,ph,pa} });
   const card = ref => main.locator('[data-ref="'+ref+'"]');
@@ -114,6 +120,141 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
     assert.deepEqual(await main.locator("dd").allTextContents(),["36","80",String(cup.current.slots.filter(s=>s.match).length),
       String(cup.current.slots.filter(s=>s.match?.status==="finished").length)]);
   };
+
+  if (process.argv.includes("--team-history")) {
+    published = true;
+    status = "active";
+    await play(1,2,1);
+    await play(2,0,3);
+    await play(4,0,0);
+    await publishedPage();
+    const views = () => events.filter(e=>e.eventType==="competition_view" && e.competitionId===cup.id).length;
+    const partners = main.getByRole("region",{name:"พันธมิตรของชมรม"});
+    const ad = partners.getByRole("link",{name:"Peak"});
+    async function earlyPartners() {
+      await p.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+      assert.equal(await partners.count(),1);
+      assert.deepEqual(await partners.locator("img").evaluateAll(list=>list.map(e=>e.alt)),["Peak","Coast"]);
+      const strip = await partners.boundingBox();
+      assert(strip.y >= 0 && strip.y + strip.height <= 844 && strip.height <= 64);
+      assert((await ad.boundingBox()).height >= 44);
+      assert.equal(await ad.getAttribute("href"),"https://example.invalid/partner");
+      assert(strip.y + strip.height <= (await main.locator("h2").first().boundingBox()).y);
+    }
+    await earlyPartners();
+    await sizes("overview");
+    await ad.evaluate(a=>a.addEventListener("click",e=>e.preventDefault()));
+    await ad.tap();
+    await ad.tap();
+    await tab("โปรแกรม");
+    await earlyPartners();
+    assert(await main.locator("[data-ref]").count()>40);
+    await button("ตัวกรอง").tap();
+    await main.getByLabel("สนาม",{exact:true}).selectOption({label:"Field 1"});
+    await main.getByLabel("สถานะ",{exact:true}).selectOption("scheduled");
+    await sizes("program",main.locator("nav").first());
+    assert.equal(events.filter(e=>e.eventType==="sponsor_click" && e.sponsorId===sponsor).length,1);
+    assert.equal(views(),1);
+
+    hasPartners = false;
+    await p.reload();
+    await main.locator("#fixtures").waitFor();
+    assert.equal(await partners.count(),0);
+    assert.equal(await main.locator("#fixtures").evaluate(el=>el.previousElementSibling===null),true);
+    hasPartners = true;
+    await cup.advanceTo(86);
+    await play(86,1,1,3,5);
+    const opponent = cup.current.slots.find(s=>s.ref===86).match.away_team_id;
+    const name = cup.current.teams.find(t=>t.team_id===opponent).name;
+    assert.notEqual(name,"KSW L.C.");
+    await publishedPage();
+    await tab("สายแข่ง");
+    await card(86).getByRole("link").last().tap();
+    await button("แชร์ทีม").click();
+    const shared = await p.locator("dialog[open] input").inputValue();
+    assert.equal(shared,base+path+"#view=team&team="+opponent);
+    await p.keyboard.press("Escape");
+    await earlyPartners();
+    await button("แชร์ทีม").blur();
+    await sizes("team");
+    console.log("PASS one early partner strip on overview/program/team, no empty placement, tier order, tap and view dedupe");
+
+    await cup.advanceTo(107);
+    await play(107,2,2,4,3);
+    await play(109,1,0);
+    await cup.play({type:"complete",confirm:true});
+    status = "completed";
+    // Force a fresh document: a same-path navigation from a fragment can stay on the active client.
+    await visit("/competitions","th");
+    await visit(path,"th");
+    const summary = main.locator("#ksw-tournament-summary");
+    const podium = main.locator("#champion-summary");
+    await podium.waitFor();
+    assert.match(await podium.innerText(),/80 แมตช์/);
+    assert.equal(await main.locator("#match-archive li").count(),80);
+    assert.equal(await main.count(),1);
+    assert.match(await summary.innerText(),/สถิติรอบแบ่งกลุ่ม/);
+    for(const [label,value] of [["อันดับกลุ่ม","1"],["แข่ง","3"],["ชนะ","3"],["แพ้","0"]]){
+      assert.equal(await summary.getByText(label,{exact:true}).locator("..").locator("p").last().innerText(), value);
+    }
+    const pathText = await summary.locator("ol").innerText();
+    assert.match(pathText,/กลุ่ม E[\s\S]*รอบ 16 ทีม[\s\S]*#86[\s\S]*1 : 1[\s\S]*จุดโทษ 3 : 5/);
+    assert.doesNotMatch(pathText,/รอบก่อนรอง|รอบรอง|รอบชิง|ชิงอันดับ 3/);
+    await sizes("completed",podium);
+    const before = views();
+    await link("ผลรายทีม").press("Enter");
+    await main.getByRole("searchbox").waitFor();
+    assert.equal(await main.locator("li a[href*='team=']").count(),36);
+    await main.locator('li a[href$="'+opponent+'"]').tap();
+    await main.getByRole("heading",{name,exact:true}).waitFor();
+    await button("ติดตามทีม").tap();
+    await link("บทสรุปของฤดูกาล").click();
+    await podium.waitFor();
+    assert.equal(await main.locator("#match-archive li").count(),80);
+    assert.equal(views(),before);
+    await link("ผลรายทีม").tap();
+    await button("ติดตามแล้ว").waitFor();
+    console.log("PASS Chronicle default, 80-match archive, explicit group record, actual R16 exit, keyboard and followed team");
+
+    const device = await ctx.browser().newContext({serviceWorkers:"block",viewport:{width:390,height:844},hasTouch:true});
+    try {
+      device.setDefaultTimeout(8000);
+      await device.route("**/*",r=>new URL(r.request().url()).origin===base ? r.continue() : r.abort());
+      await sampleLogos(device);
+      const recorded = [];
+      await device.route("**/api/analytics/events",r=>{
+        recorded.push(r.request().postDataJSON());
+        return r.fulfill({status:204});
+      });
+      const fresh = await device.newPage();
+      await fresh.goto(shared);
+      const history = fresh.locator("main");
+      await history.getByRole("heading",{name,exact:true}).waitFor();
+      assert.equal(await history.count(),1);
+      assert.equal(await history.locator("#match-archive,#champion-summary").count(),0);
+      assert.equal(await history.getByRole("region",{name:"พันธมิตรของชมรม"}).count(),1);
+      assert.equal(await history.getByRole("button",{name:"ติดตามทีม",exact:true}).count(),1);
+      assert.equal(await history.getByText("นัดถัดไป",{exact:true}).count(),0);
+      const expected = cup.current.slots.filter(s=>[s.match.home_team_id,s.match.away_team_id].includes(opponent));
+      assert.deepEqual(await history.locator("[data-ref]").evaluateAll(list=>list.map(el=>Number(el.dataset.ref))),
+        expected.sort((a,b)=>a.start.localeCompare(b.start)||a.ref-b.ref).map(s=>s.ref));
+      assert.equal(await history.locator('[data-state="finished"]').count(),expected.length);
+      assert.match(await history.locator('[data-ref="86"]').innerText(),/จุดโทษ 3 : 5/);
+      assert.match(await history.locator('[data-ref="107"]').innerText(),/จุดโทษ 4 : 3/);
+      await sizes("history",null,fresh);
+      await fresh.goto(base+path+"#view=team&team=invalid");
+      await history.getByRole("searchbox").waitFor();
+      await history.getByRole("link",{name:"บทสรุปของฤดูกาล"}).click();
+      await history.locator("#champion-summary").waitFor();
+      assert.equal(recorded.filter(e=>e.eventType==="competition_view").length,1);
+    } finally { await device.close(); }
+    published = false;
+    const denial = await fetch(shared);
+    assert.equal(denial.status,404);
+    assert(!(await denial.text()).includes(cup.id));
+    console.log("PASS same pre-completion link in a clean browser, exact bound results including bronze, invalid team, unpublished denial");
+    return;
+  }
 
   for (const url of ["/","/competitions",path,path+"?team=invalid#view=program"]) {
     const response = await fetch(base+url);

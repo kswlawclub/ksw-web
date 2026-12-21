@@ -198,7 +198,7 @@ export async function verify({ p, ctx, password, base, visit, capture }) {
     assert.equal(await honor.getByText(teamName(final.home_team_id), { exact: true }).count(), 1);
     assert(summary.includes("รองชนะเลิศ: " + teamName(final.away_team_id)));
     assert(summary.includes("อันดับ 3 " + teamName(bronze.away_team_id)));
-    const rank = p.locator("#ksw-tournament-summary").getByText("อันดับ", { exact: true });
+    const rank = p.locator("#ksw-tournament-summary").getByText("อันดับกลุ่ม", { exact: true });
     assert.equal(await rank.locator("..").locator("p").last().innerText(), "2");
     assert.match(await p.locator("#match-archive li").last().innerText(), /#107.*Field 6/);
     await honor.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 90));

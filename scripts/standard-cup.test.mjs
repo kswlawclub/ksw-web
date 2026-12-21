@@ -322,7 +322,8 @@ test("V2 organizer cup: real transactions, two concurrent operators, title + opt
     id = randomUUID();
     s = await seed([5, 5, 5, 5, 4, 4, 4, 4]);
     // Alphabetical fallback puts A4 first; the official ruling below must put KSW second.
-    await sql("update teams set name='KSW A4' where id='" + team("A4") + "'");
+    const clubId = team("A4");
+    await sql("update teams set name='KSW A4' where id='" + clubId + "'");
     const local = {
       id,
       lines,
@@ -348,6 +349,7 @@ test("V2 organizer cup: real transactions, two concurrent operators, title + opt
             await sql("select coalesce(json_agg(t),'[]') from " + table + " t where " + filter),
           );
         }
+        this.tables.teams.find(t => t.id === clubId).is_ksw = true;
       },
       async finishGroups() {
         for (const f of s.slots.filter((f) => f.kind === "group" && !ops.played(f)))

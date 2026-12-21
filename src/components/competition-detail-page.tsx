@@ -1,7 +1,7 @@
 import { use } from "react";
 import { AnalyticsSponsorLink } from "@/components/analytics-sponsor-link";
 import { PublicCompetitionCenter } from "@/components/public-competition-center";
-import { projectCenter } from "@/lib/public-competition-center";
+import { projectCenter, type CenterData } from "@/lib/public-competition-center";
 import centerStyles from "./public-competition-center.module.css";
 import { OrganizerSchedule } from "@/components/organizer-schedule";
 import { officialStandings, organizerSummary, played } from "@/lib/standard-cup-operations";
@@ -1051,7 +1051,44 @@ function cupRoundLabel(label: string) {
   return label;
 }
 
-function CompletedKswTournamentSummary({ cupV2, groupStandings, league = false, matches, standings, teams }: {
+function CompletedClubPath({ center, clubId }: { center: CenterData; clubId: string }) {
+  const tr = use(getCopy());
+  // Only completed bindings prove participation, including any separate placement match.
+  const games = center.slots.filter(s => s.result && s.ids.includes(clubId));
+  const groupId = games.find(s => s.kind === "group")?.group;
+  const group = center.groups.find(g => g.id === groupId);
+  const knockout = games.filter(s => s.kind !== "group");
+  const name = (id: string) => center.teams.find(t => t.id === id)?.name;
+  return (
+    <div className="min-w-0 border-l-2 border-[#d8ad45] pl-4">
+      <h3 className="text-sm font-black text-[#061426]">{tr("เส้นทางในฟุตบอลถ้วย")}</h3>
+      <ol className="mt-3 divide-y divide-slate-200 text-sm">
+        {group && <li className="flex justify-between gap-2 py-2">
+          <span>{tr("รอบแบ่งกลุ่ม")}</span><strong>{tr("กลุ่ม {group}", { group:group.name })}</strong>
+        </li>}
+        {knockout.map(slot => {
+          const result = slot.result!;
+          return <li key={slot.ref} className="py-2">
+            <div className="flex justify-between gap-2 font-bold text-[#805a14]">
+              <span>{slot.stage}</span><span>#{slot.ref}</span>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 [overflow-wrap:anywhere]">
+              <span>{name(slot.ids[0])}</span>
+              <strong className="whitespace-nowrap">{result.scores.join(" : ")}</strong>
+              <span>{name(slot.ids[1])}</span>
+            </div>
+            {result.penalties && <p className="mt-1 text-xs font-semibold text-slate-600">
+              {tr("จุดโทษ")} {result.penalties.join(" : ")}
+            </p>}
+          </li>;
+        })}
+      </ol>
+    </div>
+  );
+}
+
+function CompletedKswTournamentSummary({ center, cupV2, groupStandings, league = false, matches, standings, teams }: {
+  center?: CenterData;
   cupV2: PublicCupV2Data | null;
   groupStandings: CupGroupStanding[];
   league?: boolean;
@@ -1060,9 +1097,11 @@ function CompletedKswTournamentSummary({ cupV2, groupStandings, league = false, 
   teams: Row[];
 }) {
   const tr = use(getCopy());
-  const kswTeam = teams.find(isKswRow) ?? cupV2?.teams.find((team) => `${team.name} ${team.shortName ?? ""}`.toLowerCase().includes("ksw"));
+  const kswTeam = center ? center.teams.find(t => t.ksw) : teams.find(isKswRow) ?? cupV2?.teams.find((team) => `${team.name} ${team.shortName ?? ""}`.toLowerCase().includes("ksw"));
   const kswTeamId = kswTeam && typeof kswTeam.id === "string" ? kswTeam.id : "";
-  const kswGroupRow = groupStandings.flatMap((standing) => standing.rows).find((row) => row.team_id === kswTeamId || row.is_ksw);
+  const kswGroupRow = groupStandings.flatMap((standing) => standing.rows).find((row) =>
+    row.team_id === kswTeamId || (!center && row.is_ksw));
+  if (center && (!kswTeam || !kswGroupRow)) return null;
   const leagueStandings = league ? sortStandings(standings) : standings;
   const kswLeagueRow = leagueStandings.find((standing) => text(standing, ["team_id"], "") === kswTeamId || isKswRow(standing));
   const kswMatches = kswMatchesForSummary(matches, kswTeamId);
@@ -1085,16 +1124,16 @@ function CompletedKswTournamentSummary({ cupV2, groupStandings, league = false, 
     return total;
   }, { drawn: 0, goalsAgainst: 0, goalsFor: 0, lost: 0, played: 0, won: 0 });
   const standing = kswGroupRow ?? kswLeagueRow;
-  const kswNodes = cupV2?.nodes.filter((node) => [node.linkedMatch?.homeTeam, node.linkedMatch?.awayTeam, node.homeSource.team, node.awaySource.team].some((team) => team?.id === kswTeamId || `${team?.name ?? ""} ${team?.shortName ?? ""}`.toLowerCase().includes("ksw"))) ?? [];
+  const kswNodes = center ? [] : cupV2?.nodes.filter((node) => [node.linkedMatch?.homeTeam, node.linkedMatch?.awayTeam, node.homeSource.team, node.awaySource.team].some((team) => team?.id === kswTeamId || `${team?.name ?? ""} ${team?.shortName ?? ""}`.toLowerCase().includes("ksw"))) ?? [];
   const partition = kswNodes.length ? cupV2?.partitions.find((item) => item.key === kswNodes[0].partitionKey) : undefined;
-  const stages = ["Group", "Quarterfinal", "Semifinal", "Final"].map((stage) => ({
+  const stages = center ? [] : ["Group", "Quarterfinal", "Semifinal", "Final"].map((stage) => ({
     label: stage,
     reached: stage === "Group" ? Boolean(kswGroupRow) : kswNodes.some((node) => cupRoundLabel(node.roundLabel) === stage),
   }));
   const leaguePosition = league && kswLeagueRow ? leagueStandings.findIndex((row) => row === kswLeagueRow) + 1 : 0;
   const statItems = standing
     ? [
-        ["อันดับ", String(leaguePosition || ("position" in standing ? standing.position : standings.findIndex((row) => row === standing) + 1))],
+        [center ? "อันดับกลุ่ม" : "อันดับ", String(leaguePosition || ("position" in standing ? standing.position : standings.findIndex((row) => row === standing) + 1))],
         ["แข่ง", String("played" in standing ? standing.played : number(standing as Row, ["played", "p"]))],
         ["ชนะ", String("won" in standing ? standing.won : number(standing as Row, ["won", "w"]))],
         ["เสมอ", String("drawn" in standing ? standing.drawn : number(standing as Row, ["drawn", "draws", "d"]))],
@@ -1111,8 +1150,11 @@ function CompletedKswTournamentSummary({ cupV2, groupStandings, league = false, 
       <div className="rounded-xl border border-[#d8ad45]/30 bg-[#fffdf8] px-5 py-5 shadow-sm shadow-slate-900/10 sm:px-6 sm:py-6">
         <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-[#8a6418]"><FileText aria-hidden="true" className="size-4 shrink-0" />{league ? tr("KSW League Summary") : tr("KSW Tournament Summary")}</p><h2 className="mt-2 text-2xl font-black text-[#061426]">{tr("ผลงานของ KSW")}</h2></div>{partition ? <span className="rounded-full bg-[#fff0c8] px-3 py-1 text-xs font-black text-[#8a6418]">{partition.label}</span> : null}</div>
         <div className={cupV2 ? "mt-5 grid gap-5 lg:grid-cols-2" : "mt-5"}>
-          <div className={league ? "grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" : "grid grid-cols-3 gap-2 sm:grid-cols-5"}>{statItems.map(([label, value]) => { const StatIcon = label === "แข่ง" ? CalendarDays : label === "ได้" ? CircleDot : null; return <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-center" key={label}><p className="flex items-center justify-center gap-1 text-[10px] font-black text-slate-500">{StatIcon ? <StatIcon aria-hidden="true" className="size-3 shrink-0" /> : null}{tr(label)}</p><p className="mt-1 text-lg font-black text-[#061426]">{value}</p></div>; })}</div>
-          {cupV2 ? <div className="border-l-2 border-[#d8ad45] pl-4"><p className="text-sm font-black text-[#061426]">{tr("เส้นทางในฟุตบอลถ้วย")}</p><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{stages.map((stage) => <div className={`rounded-md px-3 py-2 text-center text-xs font-black ${stage.reached ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`} key={stage.label}>{stage.reached ? "✓" : "✕"} {tr(stage.label)}</div>)}</div></div> : null}
+          <div>
+            {center && <h3 className="mb-3 text-sm font-black text-[#061426]">{tr("สถิติรอบแบ่งกลุ่ม")}</h3>}
+            <div className={league ? "grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" : "grid grid-cols-3 gap-2 sm:grid-cols-5"}>{statItems.map(([label, value]) => { const StatIcon = label === "แข่ง" ? CalendarDays : label === "ได้" ? CircleDot : null; return <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-center" key={label}><p className="flex items-center justify-center gap-1 text-[10px] font-black text-slate-500">{StatIcon ? <StatIcon aria-hidden="true" className="size-3 shrink-0" /> : null}{tr(label)}</p><p className="mt-1 text-lg font-black text-[#061426]">{value}</p></div>; })}</div>
+          </div>
+          {center ? <CompletedClubPath center={center} clubId={kswTeamId}/> : cupV2 ? <div className="border-l-2 border-[#d8ad45] pl-4"><p className="text-sm font-black text-[#061426]">{tr("เส้นทางในฟุตบอลถ้วย")}</p><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{stages.map((stage) => <div className={`rounded-md px-3 py-2 text-center text-xs font-black ${stage.reached ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`} key={stage.label}>{stage.reached ? "✓" : "✕"} {tr(stage.label)}</div>)}</div></div> : null}
         </div>
       </div>
     </section>
@@ -1205,20 +1247,22 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
   const councilPresentation = councilV2 ? derivePublicCouncilCupPresentationState({ data: councilV2, seasonStatus }) : null;
   const cupV2 = kswStandardV2 ?? councilV2;
   const organizer = kswStandardV2?.organizer;
-  if (organizer && isCup && competition.is_published === true && organizer.id === competition.id &&
-      !organizer.completed && ["upcoming", "active", "in_progress"].includes(seasonStatus)) {
-    return <PublicCompetitionCenter
-      data={projectCenter(organizer, kswStandardV2.teams, teams, tr)}
-      title={text(competition, ["name"])}
-      range={dateRange(competition, tr.locale)}
-      venue={text(competition, ["location"])}
-      cover={text(competition, ["cover_image_url"])}
-      status={seasonStatus === "upcoming" ? tr("กำลังจะเริ่ม") : tr("กำลังแข่งขัน")}
-    >
-      <CenterPartners sponsors={sponsors}/>
-    </PublicCompetitionCenter>;
-  }
   const organizerStandings = organizer && officialStandings(organizer);
+  const center = organizer && organizerStandings && isCup && competition.is_published === true &&
+    organizer.id === competition.id && (organizer.completed
+      ? seasonStatus === "completed"
+      : ["upcoming", "active", "in_progress"].includes(seasonStatus)) ? {
+    data: projectCenter(organizer, kswStandardV2.teams, teams, tr, organizerStandings),
+    title: text(competition, ["name"]),
+    range: dateRange(competition, tr.locale),
+    venue: text(competition, ["location"]),
+    cover: text(competition, ["cover_image_url"]),
+    status: organizer.completed ? tr("การแข่งขันเสร็จสิ้น")
+      : seasonStatus === "upcoming" ? tr("กำลังจะเริ่ม") : tr("กำลังแข่งขัน"),
+  } : null;
+  if (center && seasonStatus !== "completed") {
+    return <PublicCompetitionCenter {...center}><CenterPartners sponsors={sponsors}/></PublicCompetitionCenter>;
+  }
   const organizerSection = organizer && organizerStandings ? <>
     <section className="mx-auto grid w-full max-w-7xl gap-2 px-4 pb-6 sm:px-6 lg:px-10" id="group-standings">
       <h2 className="text-xl font-bold">{tr("Group Standings")}</h2>
@@ -1257,6 +1301,7 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
     const tournamentCtas = seasonStatus === "completed"
       ? [
           ["สรุปแชมป์", "#champion-summary", true],
+          ["ผลรายทีม", "#view=team", !!center],
           ["สายการแข่งขันทั้งหมด", "#full-knockout-bracket", Boolean(kswStandardV2?.nodes.length)],
           ["ประวัติการแข่งขัน", "#match-archive", completedArchiveMatches.length > 0],
           ["สรุปฤดูกาล", "#season-summary", Boolean(text(competition, ["description", "short_description"], ""))],
@@ -1283,8 +1328,8 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
       );
     }
 
-    return (
-      <main className="min-h-screen overflow-x-hidden bg-slate-100 text-[#061426]">
+    const archive = (
+      <main id={center ? "chronicle" : undefined} tabIndex={center ? -1 : undefined} className="min-h-screen overflow-x-hidden bg-slate-100 text-[#061426]">
         <section className="bg-[radial-gradient(circle_at_top_right,rgba(216,173,69,0.2),transparent_34%),linear-gradient(135deg,#061426,#091f39)] text-white">
           <div className={completedTournament ? "mx-auto grid w-full max-w-7xl items-stretch gap-7 px-4 py-10 sm:px-6 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(300px,0.72fr)] lg:gap-10 lg:px-10" : "mx-auto grid w-full max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.72fr)] lg:px-10"}>
             <div className={completedTournament ? "flex min-w-0 flex-col justify-center" : ""}>
@@ -1315,7 +1360,9 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
                   .filter(([, , visible]) => visible)
                   .map(([label, href]) => {
                     const CtaIcon = completedTournament && href === "#champion-summary" ? Trophy : completedTournament && href === "#match-archive" ? History : null;
-                    return <Link
+                    // Native fragment navigation notifies the team view without a route transition.
+                    const Cta = href === "#view=team" ? "a" : Link;
+                    return <Cta
                       className={`inline-flex items-center justify-center gap-2 rounded-md px-5 py-3 text-sm font-black transition-colors ${
                         href === "#overview" || href === "#champion-summary"
                           ? completedTournament
@@ -1328,7 +1375,7 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
                     >
                       {CtaIcon ? <CtaIcon aria-hidden="true" className="size-4 shrink-0" /> : null}
                       {tr(label)}
-                    </Link>
+                    </Cta>;
                   })}
               </div>
             </div>
@@ -1340,7 +1387,7 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
         {seasonStatus === "completed" ? (
           <>
             <CompletedChampionSummary competition={competition} cupV2={cupV2} matches={completedArchiveMatches} standardChampion={standardChampion} standardLeague={standardLeague} standings={standings} teams={teams} />
-            <CompletedKswTournamentSummary cupV2={cupV2} groupStandings={legacyCupGroupStandings} matches={organizerResults ?? matches} standings={standings} teams={teams} />
+            <CompletedKswTournamentSummary center={center?.data} cupV2={cupV2} groupStandings={legacyCupGroupStandings} matches={organizerResults ?? matches} standings={standings} teams={teams} />
             <CompletedParticipatingTeams cupV2={cupV2} standings={standings} teams={teams} />
             {kswStandardV2 ? <PublicKnockoutBracket compact data={kswStandardV2} eyebrow={tr("การแข่งขันที่จบแล้ว")} sectionId="full-knockout-bracket" seasonCompleted title={tr("สายการแข่งขันทั้งหมด")} /> : null}
             {councilV2 ? <PublicCouncilCupBrackets compact data={councilV2} seasonCompleted showOverview={false} /> : null}
@@ -1378,6 +1425,11 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
         <SponsorsSection sponsors={sponsors} />
       </main>
     );
+    return center ? (
+      <PublicCompetitionCenter {...center} chronicle={archive}>
+        <CenterPartners sponsors={sponsors}/>
+      </PublicCompetitionCenter>
+    ) : archive;
   }
 
   return (

@@ -41,7 +41,7 @@
 .tools { padding-block:.9rem; flex-wrap:wrap; }
 .tools a { min-height:46px; background:white; border:1px solid #cfdae0; border-radius:6px; padding:.45rem .75rem; font-weight:600; font-size:.93rem; }
 .tools a:first-child { flex:1; font-weight:500; gap:.65rem; }
-.tools a:first-child svg:last-child { margin-left:auto; }
+.tools a:first-child svg:not(:first-child) { margin-left:auto; }
 .tools .following { flex:1 0 100%; background:#fff8e9; color:var(--gold); border-color:#ddc18e; }
 .tools .following span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .panel { scroll-margin-top:4.5rem; outline:0; }
@@ -154,9 +154,9 @@
 .tie .winner { display:none; }
 .bronze { margin:auto; max-width:34rem; }
 .bronze > p { font-size:.88rem; color:var(--muted); margin-bottom:.65rem; }
-.partners { margin-top:1.65rem; display:flex; align-items:center; flex-wrap:wrap; gap:.6rem 1.6rem; padding-block:.75rem; border-block:1px solid var(--rule); }
-.partners > span { text-transform:uppercase; color:var(--muted); font-size:.75rem; font-weight:600; }
-.partners ul { display:flex; align-items:center; gap:1.3rem; overflow-x:auto; padding:.35rem; }
+.partners { display:flex; align-items:center; gap:clamp(.6rem,3%,1.6rem); border-bottom:1px solid var(--rule); }
+.partners > span { color:var(--muted); font-size:.75rem; font-weight:600; flex:none; }
+.partners ul { display:flex; align-items:center; gap:1rem; overflow-x:auto; padding:.35rem; }
 .partners :is(a,li) { display:grid; place-items:center; min-height:44px; flex:none; }
 .partners img { height:2rem; width:4.4rem; object-fit:contain; }
 .partners [data-tier=main] img { height:3rem; width:6rem; }
@@ -170,6 +170,7 @@
   .groups { display:grid; grid-template-columns:repeat(4,1fr); }
 }
 @media (max-width:759px) {
+  .history { display:flex; flex-direction:column-reverse; }
   .columns > section:has(+section) > .list li:nth-child(n+3) { display:none; }
   .filters > div[data-open=false], .tree[data-all=false] section[data-current=false] { display:none; }
   .tree[data-all=false] li::after, .tree[data-all=false] li::before { display:none; }
@@ -204,8 +205,6 @@
   .groupList .badge { width:2rem; height:2rem; }
   .heading { margin:1.4rem 0 .8rem; }
   .heading h2 { font-size:1.25rem; }
-  .partners { flex-wrap:nowrap; }
-  .partners > span { flex:none; }
 }
 @media (min-width:990px) {
   .signature { display:block; }
