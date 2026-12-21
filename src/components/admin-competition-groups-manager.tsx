@@ -5,7 +5,6 @@ import { FormEvent, type ReactNode, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CalendarDays,
-  Check,
   ChevronRight,
   ClipboardList,
   Layers3,
@@ -86,35 +85,7 @@ function unassignedFirst(groups: AdminCompetitionGroup[]) {
   });
 }
 
-function WorkflowStep({
-  completedPresentation = false,
-  label,
-  status,
-}: {
-  completedPresentation?: boolean;
-  label: string;
-  status: "available" | "coming" | "done";
-}) {
-  const tr = useCopy();
-  const className =
-    status === "done"
-      ? "border-emerald-700/20 bg-emerald-50 text-emerald-800"
-      : status === "available"
-        ? "border-[#d8ad45]/35 bg-[#fff7e6] text-[#8a6418]"
-        : "border-slate-200 bg-slate-50 text-slate-500";
-
-  return (
-    <li className={`flex min-w-0 items-center justify-between gap-2 rounded-md border px-3 py-2.5 text-xs font-black ${className}`}>
-      <span className="min-w-0">{label}</span>
-      <span className="inline-flex shrink-0 items-center rounded-full bg-white/70 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em]">
-        {completedPresentation ? <span className="inline-flex items-center gap-1"><Check aria-hidden="true" className="size-3 shrink-0" />{tr("COMPLETED")}</span> : status === "coming" ? tr("Coming next") : tr("Available")}
-      </span>
-    </li>
-  );
-}
-
 export function AdminCompetitionGroupsManager({
-  competitionStatus,
   competitionId,
   groups,
   matches,
@@ -123,7 +94,6 @@ export function AdminCompetitionGroupsManager({
   schemaReady,
   teams,
 }: {
-  competitionStatus?: string | null;
   competitionId: string;
   groups: AdminCompetitionGroup[];
   matches: CupGroupRow[];
@@ -198,7 +168,7 @@ export function AdminCompetitionGroupsManager({
   const [showAllUnassignedTeams, setShowAllUnassignedTeams] = useState(false);
   const visibleUnassignedTeams = showAllUnassignedTeams ? unassignedTeams : unassignedTeams.slice(0, 16);
   const requestedGroupCount = Number(groupCount);
-  const isCompetitionCompleted = competitionStatus === "completed";
+
   const groupsToAdd = Number.isInteger(requestedGroupCount) && requestedGroupCount > localGroups.length
     ? nextAvailableCompetitionGroupNames(localGroups.map((group) => group.name), requestedGroupCount - localGroups.length)
     : [];
@@ -506,7 +476,6 @@ export function AdminCompetitionGroupsManager({
         <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
-            <p className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.18em] text-[#8a6418]"><Layers3 aria-hidden="true" className="size-4 shrink-0" />{tr("Cup Workspace")}</p>
             <h2 className="mt-2 inline-flex items-center gap-2 text-2xl font-black"><ClipboardList aria-hidden="true" className="size-5 shrink-0 text-[#061426]" />{tr("Group Stage")}</h2>
             <p className="mt-1 text-sm font-semibold text-slate-600">
               {tr("Create cup groups and assign participating teams before building group-stage fixtures.")}
@@ -535,14 +504,6 @@ export function AdminCompetitionGroupsManager({
           </p>
         ) : null}
 
-        <ol className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          <WorkflowStep completedPresentation={isCompetitionCompleted} label={tr("1. เพิ่มทีม")} status={isCompetitionCompleted ? "done" : teams.length ? "done" : "available"} />
-          <WorkflowStep completedPresentation={isCompetitionCompleted} label={tr("2. สร้างกลุ่ม")} status={isCompetitionCompleted ? "done" : localGroups.length ? "done" : "available"} />
-          <WorkflowStep completedPresentation={isCompetitionCompleted} label={tr("3. จัดทีมลงกลุ่ม")} status={isCompetitionCompleted ? "done" : assignedCount ? "done" : "available"} />
-          <WorkflowStep completedPresentation={isCompetitionCompleted} label={tr("4. สร้างการแข่งขันรอบแบ่งกลุ่ม")} status={isCompetitionCompleted ? "done" : assignedCount ? "available" : "coming"} />
-          <WorkflowStep completedPresentation={isCompetitionCompleted} label={tr("5. ตารางคะแนนและทีมเข้ารอบ")} status={isCompetitionCompleted ? "done" : "coming"} />
-          <WorkflowStep completedPresentation={isCompetitionCompleted} label={tr("6. Knockout bracket")} status={isCompetitionCompleted ? "done" : "coming"} />
-        </ol>
 
         {form.id ? <form className="mt-5 grid gap-3 rounded-md border border-[#d8ad45]/30 bg-[#fffaf0] p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_140px_auto] lg:items-end" onSubmit={saveGroup}>
           <label className="grid min-w-0 gap-2 text-sm font-black">

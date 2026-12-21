@@ -95,15 +95,15 @@ export async function verify({ p, ctx, password, base, visit, capture }) {
     const confirmMove = field.getByRole("button", { name: "ยืนยันกำหนดการใหม่" });
     await move.tap();
     await add.selectOption("107");
-    await field.getByLabel("วันที่").fill("2027-01-11");
-    await field.getByLabel("สนาม", { exact: true }).fill("Field 6");
+    await field.getByLabel("วันที่", { exact: true }).fill("2027-01-11");
+    await field.locator('input').and(field.getByLabel("สนาม", { exact: true })).fill("Field 6");
     await add.selectOption("85");
-    await field.getByLabel("สนาม", { exact: true }).last().fill("Field 2");
+    await field.locator('input').and(field.getByLabel("สนาม", { exact: true })).last().fill("Field 2");
     assert(await confirmMove.isDisabled());
     await field.getByLabel("เหตุผลการเลื่อนนัด").fill("Synthetic venue change");
     await confirmMove.tap();
     assert.match(await field.getByRole("alert").innerText(), /สนามซ้อน/);
-    await field.getByLabel("สนาม", { exact: true }).last().fill("Field 7");
+    await field.locator('input').and(field.getByLabel("สนาม", { exact: true })).last().fill("Field 7");
     await field.getByLabel("เวลาเริ่ม").last().fill("12:35");
     await field.getByLabel("เวลาจบ").last().fill("13:28");
     await field.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 70));
@@ -121,7 +121,7 @@ export async function verify({ p, ctx, password, base, visit, capture }) {
     await fit();
     await capture("cup-mobile-score");
     await field.getByText("บันทึกผล", { exact: true }).tap();
-    await field.getByText(/1\/80/).first().waitFor();
+    await p.locator(".cc-meter").getByText(/1\/80/).waitFor();
     await move.tap();
     assert.equal(await add.locator('option[value="85"]').count(), 0);
     await visit(publicPath, "th");
@@ -140,7 +140,7 @@ export async function verify({ p, ctx, password, base, visit, capture }) {
     await field.getByText("ตรวจผู้ผ่านเข้ารอบ", { exact: true }).click();
     const approve = field.getByText("ยืนยันผลและอันดับเข้ารอบ", { exact: true });
     assert(await approve.isDisabled());
-    const rulings = field.locator("select");
+    const rulings = field.locator("label select");
     assert.equal(await rulings.count(), 2);
     await rulings.nth(0).selectOption({ index: 2 });
     await rulings.nth(1).selectOption({ index: 1 });

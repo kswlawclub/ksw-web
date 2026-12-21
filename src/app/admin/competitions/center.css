@@ -1,0 +1,149 @@
+.cc-register, .cc-work {overflow-wrap:anywhere; font-variant-numeric:tabular-nums}
+.cc-register :is(input:not([type=checkbox]),select), .cc-work :is(select,input:not([type=checkbox],[type=radio])) {min-height:44px;min-width:0;max-width:100%}
+.cc-register button, .cc-work button {min-height:44px;cursor:pointer}
+.cc-register button:disabled, .cc-work button:disabled {cursor:default}
+body:has(.cc-register dialog[open]) {overflow:hidden}
+.cc-register .mc-form-dialog {overflow-y:auto}
+.cc-register .mc-form-dialog form {padding-top:0}
+.cc-register .mc-form-head {margin-top:0}
+.cc-register .mc-form-dialog button[type=submit] {position:sticky;bottom:.35rem}
+.cc-register .mc-form-dialog :is(input,textarea,select) {scroll-margin-block:5rem}
+@container (max-width:550px) {
+  .cc-register .mc-heading {gap:.45rem;padding-bottom:.75rem;margin-bottom:.75rem}
+  .admin-center .cc-register .mc-heading h1 {font-size:1.2rem}
+  .cc-register .mc-heading button {padding:.4rem .55rem;font-size:.86rem}
+  .cc-register .cc-row {gap:.45rem;padding:.75rem}
+  .cc-register .cc-id h2 {font-size:1.02rem}
+  .cc-register .cc-filters label:nth-child(4) {grid-column:1/-1}
+  .cc-register .cc-filters label:nth-child(3) {grid-column:1/-1}
+}
+.cc-list {scroll-margin-top:66px}
+.cc-toolbar,.cc-row,.cc-created {border:1px solid var(--rule);border-radius:7px;background:white;padding:.85rem}
+.cc-toolbar {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.6rem;padding:.65rem}
+.cc-toolbar :is(select,input),.cc-classify select {width:100%;min-width:0;font-size:.9rem;border-radius:5px;border:1px solid #c8d2dc;padding:.5rem;background:white;font-weight:400;color:var(--navy)}
+.cc-toolbar label,.cc-classify label {min-width:0;display:grid;gap:.25rem;color:#46596a;font-size:.8rem;font-weight:600}
+.cc-search {position:relative}
+.cc-search svg {position:absolute;left:.65rem;top:50%;transform:translateY(-50%);color:#546777}
+.cc-search input {padding-left:2.15rem}
+.cc-filter-btn,.cc-go button,.cc-pager button {border:1px solid #d0dae0;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;gap:.3rem;min-width:44px;font-weight:600;font-size:.85rem;padding:.4rem}
+.cc-filter-btn[aria-expanded=true] {background:#fff7e5;border-color:#d3ad58}
+.cc-filters {display:none;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.cc-filters[data-open=true] {display:grid}
+.cc-filters label:last-child {grid-column:1/-1}
+.cc-total,.cc-pager,.cc-actions,.cc-dialog header,.cc-kicker,.cc-dates,.cc-go,.cc-numbers span {display:flex;align-items:center;gap:.45rem}
+.cc-total {color:#4b5f70;justify-content:space-between;font-size:.88rem;padding:0 .25rem}
+.cc-total button,.cc-kicker {color:#7e5916;font-weight:600}
+.cc-row {display:grid;gap:.65rem;align-items:center;box-shadow:0 2px 5px #142b4310;margin-bottom:.65rem}
+.cc-kicker {font-size:.8rem;flex-wrap:wrap;gap:.2rem .4rem}
+.cc-kicker span {color:#56697a;font-weight:400}
+.cc-kicker small {font-size:.74rem;background:#eef2f5;color:#526674;border-radius:4px;padding:.1rem .35rem}
+.cc-kicker [data-kind=real] {background:#e8f6ef;color:#185f48}
+.cc-kicker [data-kind=test] {background:#f4eaf8;color:#693586}
+.cc-id h2 {font-size:1.08rem;line-height:1.35;font-weight:650}
+.cc-id h2 button {text-align:left;display:block}
+.cc-id h2 button:hover,.cc-total button:hover {text-decoration:underline}
+.cc-dates,.cc-numbers {font-size:.82rem;color:#526678}
+.cc-numbers {display:flex;flex-wrap:wrap;gap:.35rem 1rem;font-weight:500;color:#243e54}
+.cc-numbers svg,.cc-dates svg {flex:none;color:#8d691e}
+.cc-go .mc-primary {flex:1;font-size:.9rem}
+.cc-go .mc-primary:hover {background:#1c405d}
+.cc-go button:hover,.cc-actions button:hover,.cc-pager button:hover {background:#f1f5f7}
+.cc-pager {justify-content:center;margin:1rem 0;gap:1rem;font-size:.87rem}
+.cc-pager button:disabled,.cc-classify button:disabled {opacity:.5}
+.cc-error {color:#992825;padding:.6rem;font-size:.9rem}
+.cc-created {border-left:3px solid #c19440;margin:1rem 0}
+.cc-dialog {width:min(30rem,calc(100% - 1.5rem));margin:auto;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:8px;color:var(--ink);padding:0 1rem .8rem}
+.cc-dialog::backdrop {background:#061a3199}
+.cc-dialog header {position:sticky;top:0;padding:.6rem 0;justify-content:space-between;background:white;border-bottom:1px solid var(--rule)}
+.cc-dialog h2 {font-size:1.1rem;font-weight:650}
+.cc-dialog header button,.cc-created button[aria-label] {display:grid;place-items:center;min-width:44px}
+.cc-dialog dl {padding:.6rem 0;font-size:.9rem}
+.cc-dialog dl div {display:grid;grid-template-columns:40% 1fr;gap:.4rem;padding:.25rem 0}
+.cc-dialog dt {color:#536777}
+.cc-classify {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem;align-items:end;padding:.75rem 0;border-block:1px solid var(--rule)}
+.cc-classify button {font-size:.86rem}
+.cc-classify p {grid-column:1/-1}
+.cc-actions {flex-wrap:wrap;padding-top:.6rem}
+.cc-actions button {display:flex;align-items:center;font-weight:600;gap:.5rem;padding:.45rem;font-size:.88rem}
+@container (min-width:730px) {
+  .cc-toolbar {padding:1rem;grid-template-columns:1fr}
+  .cc-filter-btn {display:none}
+  .cc-filters {display:grid;grid-template-columns:1.25fr 1fr 1fr 1.25fr 1fr}
+  .cc-filters label:last-child {grid-column:auto}
+  .cc-row {grid-template-columns:minmax(0,1fr) minmax(8rem,.55fr) minmax(8.8rem,.55fr) auto;padding:.85rem 1rem;gap:1rem;box-shadow:none;margin:0;border-radius:0}
+  .cc-row+.cc-row {border-top:0}
+  .cc-row:hover {background:#fffcf5}
+  .cc-numbers {display:grid}
+  .cc-row .mc-state {flex-direction:column;align-items:start}
+  .cc-go .mc-primary {padding-inline:.65rem}
+}
+@container (min-width:1020px) {
+  .cc-toolbar {grid-template-columns:minmax(13rem,1.45fr) minmax(0,5fr);align-items:end}
+  .cc-filters {grid-column:auto}
+  .cc-row {grid-template-columns:minmax(0,1fr) 10rem 11rem auto}
+  .cc-row .cc-go .mc-primary {min-width:9rem}
+  .cc-register .cc-toolbar {grid-template-columns:minmax(13rem,1.35fr) minmax(0,5fr)}
+  .cc-register .cc-filters {grid-template-columns:1.1fr 1fr 1.25fr 1.3fr 1fr}
+}
+
+/* Workspaces share a compact identity strip. Keep the existing engine panels intact. */
+.cc-work {color:var(--ink);padding-block-start:.45rem}
+.cc-back,.cc-publish button,.cc-nav a,.cc-step {display:inline-flex;align-items:center;gap:.45rem;font-weight:600;font-size:.88rem;min-height:44px}
+.cc-back {color:#475e72}
+.cc-back:hover,.cc-nav a:hover {color:#895b08}
+.cc-banner {display:grid;gap:.6rem;padding:.95rem;border:1px solid var(--rule);border-top:3px solid #b78a31;background:white;border-radius:6px;margin-bottom:.8rem}
+.admin-center .cc-banner h1 {margin:.15rem 0 .3rem;font-size:1.3rem;font-weight:700}
+.cc-dates {flex-wrap:wrap;gap:.25rem .4rem}
+.cc-publish button,.cc-publish span {padding:.35rem .65rem;border-radius:5px;font-size:.82rem;border:1px solid transparent}
+.cc-publish button {text-decoration:underline;text-underline-offset:.18rem}
+.cc-meter {display:grid;gap:.35rem;font-size:.84rem;min-width:0}
+.cc-meter progress {width:100%;height:5px;overflow:hidden;border:0;border-radius:4px;appearance:none;background:#e6ebf0}
+.cc-meter progress::-webkit-progress-bar {background:#e6ebf0}
+.cc-meter progress::-webkit-progress-value {background:#b5882c}
+.cc-work > section:not(.cc-organizer),.cc-work #cup-group-stage > section {width:100%;max-width:none;padding:0;margin-bottom:.75rem}
+.cc-work :is(section,article,fieldset,form,details,div) {min-width:0}
+.cc-work :is(h2.text-2xl,h2.text-xl) {font-size:1.08rem;line-height:1.35}
+.cc-work .shadow-xl {box-shadow:0 1px 4px #1225390b}
+.cc-work :is([id],summary,button,input,select) {scroll-margin-top:74px}
+.cc-work :is([type=number],[type=date],[type=time]) {max-width:100%;min-width:0}
+.cc-work summary {min-height:44px;cursor:pointer}
+.cc-fold {margin:.65rem 0;background:#fff;border-radius:6px;border:1px solid var(--rule);padding:.1rem .8rem}
+.cc-fold > summary {padding:.7rem 0;font-size:.9rem;font-weight:600}
+.cc-fold[open] {padding-bottom:.7rem}
+.cc-fold > article,.cc-fold > section,.cc-fold > section > article {padding:.45rem 0;border:0;box-shadow:none}
+.cc-work .cc-step {color:#586b7b;flex-wrap:wrap}
+.cc-step strong {color:#805611}
+.cc-nav {display:flex;flex-wrap:wrap;gap:.25rem;margin-bottom:.6rem}
+.cc-nav a {padding:0 .6rem;border:1px solid #d5dee5;border-radius:5px;color:#15354e;background:white}
+.cc-nav a:hover {background:#fffbf0;border-color:#b18d45}
+.cc-organizer .cc-fold {border-inline:none;background:#f6f8fa}
+.cc-organizer .cc-fold[open] {background:white}
+.cc-fixture-filter {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin-top:.7rem}
+.cc-fixture-filter input {grid-column:1/-1}
+.cc-fixture-filter :is(input,select) {font-weight:500}
+.cc-fixtures {border-top:1px solid var(--rule)}
+.cc-fixtures > li {border-bottom:1px solid var(--rule)}
+.cc-fixtures > li > button {padding:.75rem .55rem;border-left:3px solid #c69a45;border-radius:0}
+.cc-fixtures > li > button[aria-expanded=true] {background:#fff9ec}
+.cc-fixtures > li[data-state=played] > button {border-color:#32805e}
+.cc-fixtures > li[data-state=played] > button .tabular-nums {color:#1a7050}
+.cc-fixtures > li[data-state=wait] > button {border-color:#b4c1cc;color:#5a6b7b;background:#f8fafc}
+.cc-fixtures > li > button > span:first-child {line-height:1.65}
+.cc-fixtures .tabular-nums {white-space:nowrap;min-width:3rem}
+@container (min-width:780px) {
+  .cc-banner {grid-template-columns:minmax(0,1fr) minmax(8rem,15%) auto;align-items:center;gap:1.4rem;padding:1rem 1.25rem}
+  .cc-fixture-filter {grid-template-columns:1.6fr repeat(4,1fr)}
+  .cc-fixture-filter input {grid-column:auto}
+  .cc-fixtures > li > button {padding:.85rem 1rem}
+}
+@container (max-width:550px) {
+  .cc-work :is(article.p-5,article.p-4,section.p-4,fieldset.p-4) {padding:.75rem}
+  .cc-work .cc-banner {grid-template-columns:minmax(0,1fr) auto;gap:.45rem}
+  .cc-banner > div:first-child {grid-column:1/-1}
+  .cc-banner .cc-publish {gap:.2rem}
+  .cc-publish button,.cc-publish span {font-size:.77rem;padding:.25rem .4rem}
+  .cc-work .cc-nav a {padding:0 .45rem;font-size:.82rem}
+  .cc-work #matches-summary > article > div.grid.grid-cols-2 {display:flex;flex-wrap:wrap;gap:.35rem}
+  .cc-work #matches-summary > article > div.grid.grid-cols-2 > * {flex:1;padding:.45rem}
+  .cc-work :is(.cc-fixture-filter,.cc-fixtures) input {font-size:1rem}
+}

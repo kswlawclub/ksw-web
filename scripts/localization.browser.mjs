@@ -11,6 +11,7 @@ import sharp from "sharp";
 import { knockoutFixture, runReview } from "./localization-review-fixture.mjs";
 import { checkSelector } from "./localization-selector-fixture.mjs";
 
+const center = process.argv.includes("--competition-center") ? await import("./competition-center.browser.mjs") : null;
 const organizer=process.env.KSW_CUP_BROWSER==="1"?await import("./standard-cup.browser.mjs"):null;
 const review = process.argv.includes("--review");
 const selectorOnly = process.argv.includes("--selector");
@@ -46,6 +47,7 @@ const financeRegister = process.argv.includes("--finance-register") ? await impo
 const db=createServer(async (req,res)=>{
   const u=new URL(req.url,fixture), table=u.pathname.split("/").at(-1);
   res.setHeader("Content-Type","application/json");
+  if (center && await center.fixture(req,res,u,table,leagues)) return;
   if (organizer && await organizer.fixture(req,res,u,table,leagues))return;
   if (teamAdmin && await teamAdmin.fixture(req,res,u,table,leagues)) return;
   if (memberAdmin && await memberAdmin.fixture(req,res,u,table)) return;
@@ -84,7 +86,7 @@ try{
   const base="http://127.0.0.1:"+server.address().port;localOrigins.add(base);
   const {chromium}=createRequire(import.meta.url)(process.env.KSW_PLAYWRIGHT_MODULE||"playwright");
   browser=await chromium.launch({channel:"chrome",headless:true,args:["--disable-sync","--disable-background-networking","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]});
-  const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:selectorOnly||Boolean(organizer),serviceWorkers:"block",reducedMotion:"reduce"});
+  const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:selectorOnly||Boolean(organizer || center),serviceWorkers:"block",reducedMotion:"reduce"});
   ctx.setDefaultTimeout(8000);
   await ctx.route("**/api/analytics/events",r=>r.fulfill({status:204}));
   await ctx.route("**/*",r=>new URL(r.request().url()).origin===base || ((management || sponsorAdmin) && new URL(r.request().url()).origin===fixture) ? r.fallback() : r.abort());
@@ -121,7 +123,9 @@ try{
     assert.equal(await p.getByRole("menuitemradio").count(),2);
     await p.keyboard.press("Escape");
   }
-  if (organizer) {
+  if (center) {
+    await center.verify({p,ctx,base,password,visit,choose,capture,leagues});
+  } else if (organizer) {
     await organizer.verify({p,ctx,password,base,visit,capture});
   } else if (teamAdmin) {
     await teamAdmin.verify({p,ctx,base,password,visit,choose,capture,leagues});
