@@ -16,6 +16,7 @@ const ops = load("src/lib/standard-cup-operations.ts", {
 });
 const read = (file) => readFileSync(file, "utf8");
 const id = randomUUID();
+const scoreEntry = process.argv.includes("--score-entry");
 const adminView = "admin_competition_register";
 const metadata = "competition_admin_classifications";
 
@@ -106,6 +107,11 @@ test("competition register: isolated RLS, active teams, current league version, 
       seed += `insert into teams values('${tid}','Team ${letter + n}');insert into competition_teams(competition_id,team_id,group_id,display_order) values('${id}','${tid}','${gid}',${n});`;
     }
   }
+  if (scoreEntry) {
+    seed = seed.replace("Team E1", "ชมรมทนายความฟุตบอลกรุงเทพมหานคร")
+      .replace("Team E2", "AuroraUnitedFootballAcademy")
+      .replace("Team F2", "Athletic Football Club International");
+  }
   await sql(seed);
   const state = async () => JSON.parse(await sql(`select standard_cup_state('${id}')`));
   const current = await state();
@@ -139,6 +145,24 @@ test("competition register: isolated RLS, active teams, current league version, 
     id,
     write,
     tables: {},
+    // Advance only the disposable fixture to exercise bound knockout and placement inputs.
+    async advanceTo(ref) {
+      let next = await state();
+      while (!next.slots.find((f) => f.ref === ref).match) {
+        const slot = next.slots.find((f) => f.match && !ops.played(f));
+        if (!slot) {
+          assert.equal(next.snapshot.length, 0);
+          assert.equal(ops.qualification(next).ties.length, 0);
+          await write(next, ops.confirmedChange(next, { type: "approve", confirm: true }));
+        } else {
+          const [home, away] = slot.kind !== "group" ? [1, 0] : slot.home < slot.away
+            ? [9 - Number(slot.home.at(-1)), 0] : [0, 9 - Number(slot.away.at(-1))];
+          await write(next, ops.confirmedChange(next, { type: "score", score: { ref: slot.ref, home, away } }));
+        }
+        next = await state();
+      }
+      await this.refresh();
+    },
     async refresh() {
       this.current = await state();
       this.metrics = await register(id);
@@ -163,5 +187,5 @@ test("competition register: isolated RLS, active teams, current league version, 
   (await import("./competition-center.browser.mjs")).bind(cup);
   await import("./localization.browser.mjs");
   assert.ok(!process.exitCode);
-  assert.deepEqual((await register(id)).progress, { finished: 2, total: 80 });
+  assert.deepEqual((await register(id)).progress, { finished: scoreEntry ? 79 : 2, total: 80 });
 });

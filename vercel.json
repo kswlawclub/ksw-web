@@ -15,7 +15,8 @@
       "codex/member-profile-v1-1-4": false,
       "codex/team-center-v1-1": false,
       "codex/competition-admin-v1-1": false,
-      "codex/cup-workspace-v1-2": false
+      "codex/cup-workspace-v1-2": false,
+      "codex/score-entry-v1": false
     }
   }
 }

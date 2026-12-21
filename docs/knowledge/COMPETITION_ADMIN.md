@@ -17,9 +17,15 @@ Focused local evidence (synthetic only): [view tests](../../scripts/cup-workspac
 
 [PR #120 release and smoke](https://github.com/kswlawclub/ksw-web/pull/120#issuecomment-7917386707): merged with an expected-head check onto `8324984` as `272f927`. The reviewed and merged Git trees match. One Git-triggered Production deployment; canonical alias READY on the merge SHA at 15:31 UTC. No preview or database step. If needed, restore only the application to `8324984`.
 
-Guest checks: archive 200 without the private draft; its public detail returned the expected Next.js 404 boundary, not a server error. Register and draft workspace each redirected to Admin login (307), form 200. The designated browser profile was unavailable; no signed-in Production UI claim.
+Guest checks: archive 200 without the private draft; its public detail returned the expected Next.js 404 boundary, not a server error. Register and draft workspace each redirected to Admin login (307), form 200. No signed-in Production UI claim at release. Later [#87 organizer use](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7918899601) verified the authorized reader and one successful lock, not general UAT.
 
-Owner next: inspect the existing hidden draft privately. Switch teams, groups and program views without saving. Do not change rules, generate fixtures, lock, activate, score or publish. Keep #119 and #117 acceptance separate. The [#87 operational gate](STANDARD_CUP.md#draft-preparation-gate) is unchanged.
+Owner next: inspect the existing hidden draft privately. Switch teams, groups and program views without saving. Do not change rules, generate fixtures, lock, activate, score or publish. Keep #119 and #117 acceptance separate. The [#87 program](STANDARD_CUP.md#draft-preparation-gate) is now locked at revision 1, still private. Official rule differences remain pending.
+
+## Score Entry Refinement V1.0
+
+[Owner scope #121](https://github.com/kswlawclub/ksw-web/issues/121) starts at `272f927`. [Organizer editor](../../src/components/admin-organizer-cup.tsx) only. Collapsed rows retain the matchup. Expanded rows keep fixture context and the existing result; each team name labels the column bound to that match's team ID. A non-group tie with both scores filled exposes a second aligned row. No draw-order inference, engine, save, scheduling or ordinary home/away changes.
+
+Run the local harness below with `--score-entry` after `--competition-center`. [Synthetic browser checks](../../scripts/score-entry.browser.mjs): keyed readback of 2-1, 0-3 and 0-0 group scores, knockout 0-0 (3-5), placement 1-1 (5-4), protected corrections, pending sources, double submit, keyboard and filter/focus retention. Inspect [group](../evidence/issue-121/score-390.webp) and shootouts at [320](../evidence/issue-121/shootout-320.webp), [390](../evidence/issue-121/shootout-390.webp) and [1440](../evidence/issue-121/shootout-1440.webp). All writes and screenshots are synthetic. No live result-entry test.
 
 ## Register and matchday
 
