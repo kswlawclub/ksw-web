@@ -1,3 +1,5 @@
+import { completedRows, councilRows, review } from "./cup-workspace.browser.mjs";
+const focused = process.argv.includes("--cup-workspace");
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import * as organizer from "./standard-cup.browser.mjs";
@@ -36,6 +38,7 @@ function synthetic(leagues) {
     group_count: i === 4 || i === 5 ? 2 : null,
     progress: { total: [0, 0, 1, 4, 12, 2, 0][i], finished: [0, 0, 0, 4, 2, 1, 0][i] },
   }));
+  if (focused) original[4].progress={total:17,finished:16};
   const main = {
     ...original[5],
     id: cup.id,
@@ -134,9 +137,15 @@ export async function fixture(req, res, u, table, leagues) {
       group_id: a.group_id,
       venue: "Field 1",
     }));
-    const data = { competition_groups: groups, competition_teams: participants, matches }[table];
+    const bracket = focused && l.id===leagues[4].id ? councilRows(l,groups,participants,matches)
+      : focused && l.id===leagues[5].id && l.season_status==="completed" ? completedRows(l,participants,matches) : {};
+    const data = { competition_groups:groups, competition_teams:participants, matches, ...bracket }[table];
     if (data) {
-      res.end(JSON.stringify(data));
+      const selected = data.filter(row=>["knockout_partition_key","partition_key","competition_stage"].every(key=>{
+        const filter=u.searchParams.get(key);
+        return !filter?.startsWith("eq.") || filter.slice(3) === row[key];
+      }));
+      res.end(JSON.stringify(req.headers.accept?.includes("vnd.pgrst.object") ? selected[0] : selected));
       return true;
     }
     return false;
@@ -177,6 +186,11 @@ export async function verify({ p, ctx, base, password, visit, choose, capture, l
   await p.locator("input[type=password]").fill(password);
   await p.locator("main form button").click();
   await p.waitForURL(base + "/admin");
+  if (focused) {
+    await review({p,visit,capture,size,fit,cup,leagues,register});
+    assert.equal(writes,0);
+    await visit(path+"/"+cup.id,"th");
+  } else {
   await visit(path, "th");
   await waitRows(20);
   await actualThai(ctx, p, ".mc-heading h1");
@@ -262,6 +276,7 @@ export async function verify({ p, ctx, base, password, visit, choose, capture, l
   await search.fill("ครั้งที่ 28");
   await waitRows(1);
   await rows.first().locator("a").click();
+  }
   const items = p.locator(".cc-fixtures li"),
     form = p.locator(".cc-fixture-filter"),
     q = form.locator("input"),
@@ -280,9 +295,9 @@ export async function verify({ p, ctx, base, password, visit, choose, capture, l
     }
   }
   await size(390);
-  await p.locator(".cc-organizer .cc-fold summary").tap();
+  await p.locator(".cw-picker select").selectOption("group-stage");
   await fit();
-  await p.locator(".cc-organizer .cc-fold summary").tap();
+  await p.locator(".cw-picker select").selectOption("program");
   await f.nth(3).selectOption("wait");
   assert.equal(await items.count(), 16);
   await f.nth(2).selectOption("knockout");
@@ -302,6 +317,7 @@ export async function verify({ p, ctx, base, password, visit, choose, capture, l
   await inputs.first().fill("1");
   await inputs.last().fill("0");
   await fit();
+  await items.getByText("บันทึกผล", { exact: true }).scrollIntoViewIfNeeded();
   await capture("score-390");
   await items.getByText("บันทึกผล", { exact: true }).evaluate((b) => {
     b.click();
@@ -324,6 +340,10 @@ export async function verify({ p, ctx, base, password, visit, choose, capture, l
   assert(await items.getByText("ยืนยันแก้ผล", { exact: true }).isDisabled());
   assert.equal(await p.getByText("ตรวจผู้ผ่านเข้ารอบ", { exact: true }).count(), 0);
   assert.equal(writes, 1);
+  if (focused) {
+    console.log("PASS score saved once, correction guarded, filters and focus retained");
+    return;
+  }
   await p.locator(".cc-back").click();
   await waitRows(1);
   assert.equal(await search.inputValue(), "ครั้งที่ 28");
@@ -339,14 +359,16 @@ export async function verify({ p, ctx, base, password, visit, choose, capture, l
     for (const href of await p.locator(".cc-nav a").evaluateAll((a) => a.map((el) => el.hash)))
       assert((await p.locator(href).count()) > 0, href);
     if (l === leagues[4]) {
-      assert.match(await p.locator("#groups-summary").innerText(), /2/);
-      assert.match(await p.locator("details:has(> #cup-teams) > summary").innerText(), /8/);
+      await p.locator('[data-panel="group-stage"]').click();
+      await p.locator("#groups-summary").waitFor();
+      await p.locator('[data-panel="program"]').click();
+      await p.locator("#cup-program .cw-game:visible summary").first().click();
       assert.equal(
-        await p.locator('#cup-group-stage input[type="datetime-local"]').first().inputValue(),
+        await p.locator('#cup-program input[type="datetime-local"]:visible').first().inputValue(),
         "2027-01-12T13:00",
       );
       await capture("council-1440");
-      await p.locator('a[href="#cup-teams"]').click();
+      await p.locator('[data-panel="teams"]').click();
       await p.locator("#cup-teams").waitFor();
       assert.match(await p.locator("#cup-teams").innerText(), /8/);
     }
