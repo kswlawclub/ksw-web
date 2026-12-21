@@ -1,8 +1,12 @@
 # Current handoff
 
+**Candidate for review · [Public Competition Center V1.0](PUBLIC_COMPETITION_CENTER.md) · 22 Dec 2026.** [Issue #122](https://github.com/kswlawclub/ksw-web/issues/122) · Tier B · from released main `6e19cec`, including the #121 release notes. Public Home and archive entry, neutral organizer-mode Standard Cup detail, team search, local following and sharing, filters, standings, bracket and club partners. [Mobile and desktop evidence](PUBLIC_COMPETITION_CENTER.md#synthetic-review) is synthetic. Local browser checks, 47 regressions, Standard Cup compatibility, lint and build passed.
+
+**Next: independent design and publication-boundary review on the #122 draft, then Owner decision.** No merge, deployment, live testing or event changes. Keep #87 locked and unpublished. Assign matchday result collection, verification and update responsibilities before any operational launch. No standalone documentation release.
+
 **Production READY · [Score Entry Refinement V1.0](COMPETITION_ADMIN.md#score-entry-refinement-v10) · 21 Dec 2026.** [#121 scope](https://github.com/kswlawclub/ksw-web/issues/121) · [PR #123 release verification](https://github.com/kswlawclub/ksw-web/pull/123#issuecomment-7919630310). Reviewed `484c240` merged as `6e19cec` with identical tree. One canonical Git deployment READY on main. Signed-in, read-only group editor and guest access checks passed. Before/after: locked revision 1, 80 slots, 64 scheduled, no results, still hidden. Application-only recovery: `272f927`.
 
-**Next: [#121 Owner UAT](https://github.com/kswlawclub/ksw-web/issues/121#issuecomment-7919637886).** Inspect a bound fixture without entering scores. Use synthetic PR evidence for penalties. No event operations; #87 decisions stay separate. No separate deployment for these notes.
+**[Owner UAT PASS, #121 closed](https://github.com/kswlawclub/ksw-web/issues/121#issuecomment-7919861071).** Score Entry is complete. Retain the read-only evidence and use synthetic fixtures only for penalties. This does not authorize event operations.
 
 **Previous release · [Cup Workspace V1.2](COMPETITION_ADMIN.md#cup-workspace-release-and-recovery) · 21 Dec 2026.** [Owner Tier B authorization](https://github.com/kswlawclub/ksw-web/pull/120#issuecomment-7917224763). [PR #120 release](https://github.com/kswlawclub/ksw-web/pull/120#issuecomment-7917386707): reviewed `cb35edd` merged as `272f927`, identical tree. One canonical Git deployment, READY on main. Archive 200, hidden detail 404; guest register and workspace redirected to login (307), login 200. Application-only recovery to `8324984` if needed.
 

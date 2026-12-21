@@ -2,12 +2,16 @@
 
 import { getCopy } from "@/i18n/public-server";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Trophy } from "lucide-react";
 import { AnalyticsPageView } from "@/components/analytics-page-view";
 import { AnalyticsSponsorLink } from "@/components/analytics-sponsor-link";
 import { SignatureJournal, SignatureOpening } from "@/components/home-signature";
 import signatureStyles from "@/components/home-signature.module.css";
 import { selectHomeGallery, type HomeGalleryRow } from "@/lib/home-gallery";
+import { selectHomeCompetition } from "@/lib/home-competition-data";
+import { loadPublishedCompetitions, matchTime, withMatchTeams } from "@/lib/competition-data";
+import { loadPublicCompetitionParticipants } from "@/lib/competition-participants";
+import { isHomeFinishedFixture } from "@/lib/home-competition-contract";
 import { getSupabase } from "@/lib/supabase";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
@@ -174,9 +178,58 @@ async function loadHomeGallery() {
   return selectHomeGallery((data ?? []) as HomeGalleryRow[]);
 }
 
+async function CompetitionSpotlight() {
+  const tr = await getCopy();
+  const db = getSupabase();
+  if (!db) return null;
+  const now = new Date().getTime();
+  const published = await loadPublishedCompetitions();
+  const eligible = published.filter(c => c.is_published === true && text(c, ["slug"]) &&
+    ["active", "upcoming", "in_progress"].includes(text(c, ["season_status"])));
+  const { primaryCompetition: competition } = selectHomeCompetition(eligible.map(c =>
+    c.season_status === "in_progress" ? { ...c, season_status: "active" } : c), now);
+  if (!competition) return null;
+
+  // Only read the selected event's public roster and bound fixtures, not the full archive.
+  const id = text(competition, ["id"]);
+  const [teams, { data }] = await Promise.all([
+    loadPublicCompetitionParticipants(db, id),
+    db.from("matches").select("home_team_id,away_team_id,match_date,status,home_score,away_score,penalty_home_score,penalty_away_score")
+      .eq("league_id", id).in("status", ["scheduled", "finished", "completed"]).order("match_date"),
+  ]);
+  const ids = new Set(teams.map(t => t.id));
+  const fixtures = withMatchTeams((data ?? []).filter(m => ids.has(m.home_team_id) && ids.has(m.away_team_id)), teams)
+    .filter(m => m.home_team_is_ksw || m.away_team_is_ksw);
+  const next = fixtures.find(m => m.status === "scheduled" && matchTime(m) >= now);
+  const match = next ?? fixtures.findLast(m => isHomeFinishedFixture(text(m, ["status"])) &&
+    typeof m.home_score === "number" && typeof m.away_score === "number");
+  const date = next ? new Date(matchTime(next)).toLocaleString(tr.locale, {
+    day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", hourCycle:"h23", timeZone:"Asia/Bangkok",
+  }) : "";
+  const shootout = match && !next && match.penalty_home_score != null && match.penalty_away_score != null;
+
+  return <section className={signatureStyles.spotlight} aria-labelledby="competition-title">
+    <div className={signatureStyles.wrap}>
+      <div>
+        <p className={signatureStyles.kicker}><Trophy size={15}/>KSW · Competition Center</p>
+        <h2 id="competition-title">{text(competition, ["name"])}</h2>
+      </div>
+      {match && <div>
+        <small>{next ? tr("นัดถัดไป") + " · " + date : tr("ผลล่าสุด")}</small>
+        <p>{text(match, ["home_team_name"])} <strong>{next ? "VS" : match.home_score + " : " + match.away_score}</strong> {text(match, ["away_team_name"])}
+          {shootout && <small> ({tr("จุดโทษ")} {text(match, ["penalty_home_score"])}:{text(match, ["penalty_away_score"])})</small>}
+        </p>
+      </div>}
+      <Link prefetch={false} href={`/competitions/${text(competition, ["slug"])}`}>
+        {tr("ดูโปรแกรมและผล")}<ArrowRight size={17}/>
+      </Link>
+    </div>
+  </section>;
+}
+
 export default async function Home() {
   const tr = await getCopy();
-  const [sponsors, { hero, journal }] = await Promise.all([loadHomeSponsors(), loadHomeGallery()]);
+  const [sponsors, { hero, journal }, spotlight] = await Promise.all([loadHomeSponsors(), loadHomeGallery(), CompetitionSpotlight()]);
   const sponsorGroups = groupSponsorsByTier(sponsors);
   const sponsorSections = [
     {
@@ -202,7 +255,7 @@ export default async function Home() {
   return (
     <main className={`${signatureStyles.home} flex min-h-screen flex-col text-slate-100`}>
       <AnalyticsPageView />
-      <SignatureOpening hero={hero} />
+      <SignatureOpening hero={hero}>{spotlight}</SignatureOpening>
       <SignatureJournal photos={journal} />
 
       <section id="sponsors" className={signatureStyles.partners} aria-labelledby="signature-partners">

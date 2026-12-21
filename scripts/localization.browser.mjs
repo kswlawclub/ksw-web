@@ -11,7 +11,7 @@ import sharp from "sharp";
 import { knockoutFixture, runReview } from "./localization-review-fixture.mjs";
 import { checkSelector } from "./localization-selector-fixture.mjs";
 
-const center = process.argv.includes("--competition-center") ? await import("./competition-center.browser.mjs") : null;
+const center = process.argv.includes("--public-center") ? await import("./public-competition-center.browser.mjs") : process.argv.includes("--competition-center") ? await import("./competition-center.browser.mjs") : null;
 const organizer=process.env.KSW_CUP_BROWSER==="1"?await import("./standard-cup.browser.mjs"):null;
 const review = process.argv.includes("--review");
 const selectorOnly = process.argv.includes("--selector");

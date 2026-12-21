@@ -13,7 +13,7 @@ const shortcuts = [
   { href: "/competitions", label: "บันทึกการแข่งขัน", Icon: BookOpen },
 ] as const;
 
-export function SignatureOpening({ hero }: { hero?: HomeGalleryPhoto }) {
+export function SignatureOpening({ hero, children }: { hero?: HomeGalleryPhoto; children?: React.ReactNode }) {
   const tr = use(getCopy());
   return (
     <>
@@ -41,6 +41,7 @@ export function SignatureOpening({ hero }: { hero?: HomeGalleryPhoto }) {
           ))}
         </div>
       </nav>
+      {children}
       <section className={styles.wrap + " " + styles.intro} aria-labelledby="club-intro-title">
         <p className={styles.kicker}>{tr("THE CLUB")}</p>
         <div>

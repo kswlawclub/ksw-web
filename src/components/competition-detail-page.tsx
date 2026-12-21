@@ -1,4 +1,8 @@
 import { use } from "react";
+import { AnalyticsSponsorLink } from "@/components/analytics-sponsor-link";
+import { PublicCompetitionCenter } from "@/components/public-competition-center";
+import { projectCenter } from "@/lib/public-competition-center";
+import centerStyles from "./public-competition-center.module.css";
 import { OrganizerSchedule } from "@/components/organizer-schedule";
 import { officialStandings, organizerSummary, played } from "@/lib/standard-cup-operations";
 import { getCopy } from "@/i18n/public-server";
@@ -320,6 +324,27 @@ function ResultCard({ match }: { match: Row }) {
       </div>
     </article>
   );
+}
+
+function CenterPartners({ sponsors }: { sponsors: Row[] }) {
+  const tr = use(getCopy());
+  const partners = sortSponsorsForWall(sponsors).filter(s =>
+    s.is_active === true && text(s, ["logo_url"]) && text(s, ["name"]) && text(s, ["id"]));
+  if (!partners.length) return null;
+  return <section className={centerStyles.partners} aria-label={tr("พันธมิตรของชมรม")}>
+    <span>{tr("พันธมิตรของชมรม")}</span>
+    <ul>{partners.map(s => {
+      const id = text(s, ["id"]);
+      const href = text(s, ["website_url"]);
+      // eslint-disable-next-line @next/next/no-img-element -- Reuse sponsor assets.
+      const logo = <img src={text(s, ["logo_url"])} loading="lazy" alt={text(s, ["name"])}/>;
+      return <li key={id} data-tier={sponsorTierGroup(s)}>
+        {/^https?:\/\//i.test(href) ? <AnalyticsSponsorLink sponsorId={id} href={href} target="_blank" rel="noopener noreferrer">
+          {logo}
+        </AnalyticsSponsorLink> : logo}
+      </li>;
+    })}</ul>
+  </section>;
 }
 
 function SponsorsSection({ sponsors }: { sponsors: Row[] }) {
@@ -1180,6 +1205,19 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
   const councilPresentation = councilV2 ? derivePublicCouncilCupPresentationState({ data: councilV2, seasonStatus }) : null;
   const cupV2 = kswStandardV2 ?? councilV2;
   const organizer = kswStandardV2?.organizer;
+  if (organizer && isCup && competition.is_published === true && organizer.id === competition.id &&
+      !organizer.completed && ["upcoming", "active", "in_progress"].includes(seasonStatus)) {
+    return <PublicCompetitionCenter
+      data={projectCenter(organizer, kswStandardV2.teams, teams, tr)}
+      title={text(competition, ["name"])}
+      range={dateRange(competition, tr.locale)}
+      venue={text(competition, ["location"])}
+      cover={text(competition, ["cover_image_url"])}
+      status={seasonStatus === "upcoming" ? tr("กำลังจะเริ่ม") : tr("กำลังแข่งขัน")}
+    >
+      <CenterPartners sponsors={sponsors}/>
+    </PublicCompetitionCenter>;
+  }
   const organizerStandings = organizer && officialStandings(organizer);
   const organizerSection = organizer && organizerStandings ? <>
     <section className="mx-auto grid w-full max-w-7xl gap-2 px-4 pb-6 sm:px-6 lg:px-10" id="group-standings">

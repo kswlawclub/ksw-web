@@ -16,6 +16,7 @@ const ops = load("src/lib/standard-cup-operations.ts", {
 });
 const read = (file) => readFileSync(file, "utf8");
 const id = randomUUID();
+const publicCenter = process.argv.includes("--public-center");
 const scoreEntry = process.argv.includes("--score-entry");
 const adminView = "admin_competition_register";
 const metadata = "competition_admin_classifications";
@@ -107,6 +108,13 @@ test("competition register: isolated RLS, active teams, current league version, 
       seed += `insert into teams values('${tid}','Team ${letter + n}');insert into competition_teams(competition_id,team_id,group_id,display_order) values('${id}','${tid}','${gid}',${n});`;
     }
   }
+  if (publicCenter) {
+    const clubs = ["สายน้ำ", "ริมคลอง", "นครเหนือ", "ภูผา", "อรุณ", "วายุ", "ชลธาร", "ปทุม"];
+    const special = { E1:"KSW L.C.", E2:"ธารานคร ยูไนเต็ด", A1:"สโมสรฟุตบอลมิตรภาพแห่งลุ่มแม่น้ำเจ้าพระยา",
+      A2:"Riverside International Football Association" };
+    seed = seed.replace(/Team ([A-H])([1-5])/g, (_, letter, n) =>
+      special[letter+n] ?? clubs[letter.charCodeAt(0)-65]+" "+["ซิตี้","ยูไนเต็ด","เอฟซี","สปอร์ต","คลับ"][n-1]);
+  }
   if (scoreEntry) {
     seed = seed.replace("Team E1", "ชมรมทนายความฟุตบอลกรุงเทพมหานคร")
       .replace("Team E2", "AuroraUnitedFootballAcademy")
@@ -119,11 +127,12 @@ test("competition register: isolated RLS, active teams, current league version, 
     sql(
       `select apply_standard_cup('${id}',${Number(s.revision)},'${JSON.stringify(change).replaceAll("'", "''")}'::jsonb)`,
     );
+  const program = read("scripts/fixtures/standard-cup-87.txt").trim();
   await write(
     current,
     ops.openingPayload(
       current,
-      read("scripts/fixtures/standard-cup-87.txt").trim(),
+      publicCenter ? program.replaceAll("2027-", (new Date().getUTCFullYear() + 1) + "-") : program,
       true,
       schedule.drawMap(current).map((t) => t.team_id),
       randomUUID,
@@ -137,14 +146,18 @@ test("competition register: isolated RLS, active teams, current league version, 
   const s = await state();
   assert.equal(s.slots.filter((f) => f.match).length, 64);
   const score = { type: "score", score: { ref: 2, home: 2, away: 1 } };
-  await write(s, ops.confirmedChange(s, score));
-  assert.deepEqual((await register(id)).progress, { finished: 1, total: 80 });
+  if (!publicCenter) await write(s, ops.confirmedChange(s, score));
+  assert.deepEqual((await register(id)).progress, { finished: publicCenter ? 0 : 1, total: 80 });
   assert.equal(await admin(read("scripts/sql/verify_competition_admin_register.sql")), "t|{}");
-  if (!process.argv.includes("--competition-center")) return;
+  if (!process.argv.includes("--competition-center") && !publicCenter) return;
   const cup = {
     id,
     write,
     tables: {},
+    async play(change) {
+      await write(this.current, ops.confirmedChange(this.current, change));
+      await this.refresh();
+    },
     // Advance only the disposable fixture to exercise bound knockout and placement inputs.
     async advanceTo(ref) {
       let next = await state();
@@ -184,8 +197,9 @@ test("competition register: isolated RLS, active teams, current league version, 
     },
   };
   await cup.refresh();
-  (await import("./competition-center.browser.mjs")).bind(cup);
+  if (publicCenter) (await import("./public-competition-center.browser.mjs")).bind(cup);
+  else (await import("./competition-center.browser.mjs")).bind(cup);
   await import("./localization.browser.mjs");
   assert.ok(!process.exitCode);
-  assert.deepEqual((await register(id)).progress, { finished: scoreEntry ? 79 : 2, total: 80 });
+  assert.deepEqual((await register(id)).progress, { finished: publicCenter ? 80 : scoreEntry ? 79 : 2, total: 80 });
 });

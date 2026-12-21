@@ -31,7 +31,7 @@ Run the local harness below with `--score-entry` after `--competition-center`. [
 
 [PR #123](https://github.com/kswlawclub/ksw-web/pull/123#issuecomment-7919630310) · 21 Dec 2026 16:47 UTC. Focused tests 2/2, lint, build and diff passed. Exact-head merge of `484c240` as `6e19cec`, identical tree. One Git deployment READY on canonical main. Restore application only to `272f927` if necessary.
 
-Signed-in read-only Production: both visible labels and numeric accessible names matched the bound pair in order. Group filter and fixture metadata remained. Both fields blank, save disabled, no group shootout. No input or save. Guest register/workspace 307 to login, login 200, archive 200 without draft, hidden detail 404. Scoped before/after: revision 1, 80 planned, 64 scheduled, zero results, hidden. [#121 Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/121#issuecomment-7919637886); do not use the live draft for shootout testing.
+Signed-in read-only Production: both visible labels and numeric accessible names matched the bound pair in order. Group filter and fixture metadata remained. Both fields blank, save disabled, no group shootout. No input or save. Guest register/workspace 307 to login, login 200, archive 200 without draft, hidden detail 404. Scoped before/after: revision 1, 80 planned, 64 scheduled, zero results, hidden. [Owner UAT PASS, #121 closed](https://github.com/kswlawclub/ksw-web/issues/121#issuecomment-7919861071); do not use the live draft for shootout testing.
 
 ## Register and matchday
 
