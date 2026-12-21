@@ -1,5 +1,8 @@
 "use client";
 
+import { changeCupView, CupSwitch, GroupSwitch, useCupLocation } from "./admin-cup-navigation";
+import { GroupStandingsTable, type AdminCompetitionGroup, type AdminCompetitionGroupTeam } from "./admin-competition-groups-manager";
+import type { CupPanel } from "@/lib/admin-cup-view";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { CalendarClock, ChevronDown, Trophy, X } from "lucide-react";
 import { knockoutRoundText } from "@/i18n/knockout-round";
@@ -401,9 +404,20 @@ function AmendSchedule({ state, submit, cancel }: { state: CupState; submit: Sub
 
 const emptyFilters={search:"",date:"",venue:"",stage:"",status:""};
 
-function Schedule({ state, submit }: { state: CupState; submit: Submit }) {
+type WorkspaceProps = {
+  state: CupState; panel: CupPanel; selected: string;
+  groups: AdminCompetitionGroup[]; teams: AdminCompetitionGroupTeam[];
+};
+
+function Schedule({ state, submit, panel, selected, groups, teams }: WorkspaceProps & { submit: Submit }) {
   const tr = useCopy();
-  const [filters,setFilters] = useState(emptyFilters);
+  const { params } = useCupLocation();
+  const filters = {
+    search:params.get("search") ?? "", date:params.get("date") ?? "",
+    venue:params.get("venue") ?? "", stage:params.get("stage") ?? "", status:params.get("status") ?? "",
+  };
+  const dirty = useRef(false);
+  const canLeave = () => !dirty.current || window.confirm(tr("cw.changes"));
   // A new revision invalidates a decision, not the user's place in the schedule.
   const [revision,setRevision] = useState(state.revision);
   const focusRef = useRef<number | null>(null);
@@ -419,6 +433,7 @@ function Schedule({ state, submit }: { state: CupState; submit: Submit }) {
     setEdited(undefined);
   }
   useEffect(()=>{
+    dirty.current=false;
     const ref=focusRef.current;
     if(ref==null)return;
     focusRef.current=null;
@@ -437,8 +452,24 @@ function Schedule({ state, submit }: { state: CupState; submit: Submit }) {
   };
   const stage=(slot:Fixture)=>slot.kind==="group" ? groupLabel(slot) ?? tr("รอบแบ่งกลุ่ม")
     : slot.kind==="bronze"?tr("ชิงอันดับ 3"):knockoutRoundText(slot.node?.roundLabel ?? "Final",tr);
-  const update=(patch:Partial<typeof emptyFilters>)=>{setFilters(f=>({...f,...patch}));setEdited(undefined);};
+  const update=(patch:Partial<typeof emptyFilters>) => changeCupView(patch);
+  const knockout = panel === "knockout";
+  const matches = knockout || panel === "program";
+  const roundKey = (s: Fixture) => s.kind === "bronze" ? "bronze" : String(s.node?.roundIndex ?? s.kind);
+  const knockoutSlots = state.slots.filter(s=>s.kind !== "group");
+  const rounds = new Map(knockoutSlots.map(s=>[roundKey(s),stage(s)]));
+  const requested = params.get("round") ?? "";
+  const next = knockoutSlots.find(s=>s.match && !played(s)) ?? knockoutSlots.find(s=>!played(s)) ?? knockoutSlots.at(-1);
+  const selectedRound = rounds.has(requested) ? requested : next ? roundKey(next) : "";
+  const table = (state.snapshot.length ? officialStandings(state,q) : q.standings).find(g=>g.group_id === selected);
+  const final = state.slots.find(s=>s.kind==="final")?.match;
+  const runner = final && progress.champion ? (final.home_team_id === progress.champion ? final.away_team_id : final.home_team_id) : null;
+  const podium: [string, string | null | undefined][] = [
+    ["Champion",progress.champion],["cw.place2",runner],
+  ];
+  if (state.slots.some(s=>s.kind==="bronze")) podium.push(["cw.place3",progress.third]);
   const visible=state.slots.filter(s=>{
+    if (knockout) return s.kind !== "group" && roundKey(s) === selectedRound;
     const match=s.match;
     const teamNames=match?[names.get(match.home_team_id),names.get(match.away_team_id)]:[];
     const query=filters.search.trim().toLowerCase();
@@ -453,54 +484,67 @@ function Schedule({ state, submit }: { state: CupState; submit: Submit }) {
     if(seed)return tr("cc.sourceSeed",{group:seed[1],rank:seed[2]});
     return /^[WL]\d+$/.test(ref)?tr(ref.startsWith("W")?"cc.sourceWin":"cc.sourceLose",{n:ref.slice(1)}):ref;
   };
-  if (amending) return <AmendSchedule state={state} submit={submit} cancel={() => setAmending(false)} />;
+  const visibleRefs = new Set(visible.map(s=>s.ref));
+  const reviewing = panel === "qualification" || panel === "champion";
+  const decide = (type: "approve" | "complete") => {
+    if (!canLeave()) return;
+    dirty.current = false;
+    setEdited(undefined);
+    setDecision({type});
+  };
   return (
     <>
+      <div hidden={panel !== "group-stage" && panel !== "qualification"}>
+        <h2>{tr(panel === "qualification" ? "cc.shortlist" : "cc.standings")}</h2>
+        <GroupSwitch groups={groups} teams={teams} results={q.standings} selected={selected}/>
+        {table && <GroupStandingsTable standings={table} approved={new Set(state.snapshot.map(e=>e.teamId))}/>}
+        {panel === "qualification" && <p className="cw-note">{tr(state.snapshot.length ? "อนุมัติแล้ว" : q.ready ? "cw.review" : "รอผลการแข่งขัน")}</p>}
+      </div>
+      <div hidden={panel !== "champion"} id="cup-champion">
+        <h2>{tr("cw.summary")}</h2>
+        <div className="cw-stats">{podium.map(([label,id]) => (
+          <div key={label}><small>{tr(label)}</small><strong>{id ? names.get(id) : tr("รอผล")}</strong></div>
+        ))}</div>
+      </div>
+      {(matches || panel === "champion") && <div className="cw-stats">
+        <div><small>{tr("cw.planned")}</small><strong>{progress.total}</strong></div>
+        <div><small>{tr("cw.bound")}</small><strong>{state.slots.filter(s=>s.match).length}</strong></div>
+        <div><small>{tr("cc.played")}</small><strong>{progress.finished}</strong></div>
+      </div>}
+      {reviewing && q.ready && !amending && !decision && !state.completed && (
+        <div className="mt-3">
+          {panel === "qualification" && <button type="button" className={button} onClick={() => decide("approve")}>
+            {tr(state.snapshot.length ? "ทบทวนอันดับเข้ารอบ" : "ตรวจผู้ผ่านเข้ารอบ")}
+          </button>}
+          {panel === "champion" && progress.canComplete && (
+            <button type="button" className={button} onClick={() => decide("complete")}>{tr("ปิดรายการ")}</button>
+          )}
+        </div>
+      )}
+      <div hidden={panel !== (decision?.type === "complete" ? "champion" : "qualification")}>
+        {decision && <Decision state={state} change={decision} submit={submit} cancel={() => setDecision(null)} />}
+      </div>
+      <div hidden={!matches}>
+      <div hidden={knockout}>
+        {amending && <AmendSchedule state={state} submit={submit} cancel={() => setAmending(false)} />}
+        <div hidden={amending}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-lg font-black">
           <Trophy size={18} aria-hidden />
           {tr("โปรแกรมผู้จัด")}
         </h2>
         {!state.completed && !decision && state.slots.some(canReschedule) && (
-          <button type="button" className="flex min-h-11 items-center gap-2 text-sm font-bold text-[#79560e]" onClick={() => setAmending(true)}>
+          <button type="button" className="flex min-h-11 items-center gap-2 text-sm font-bold text-[#79560e]" onClick={() => {
+              if (!canLeave()) return;
+              dirty.current=false;
+              setEdited(undefined);
+              setAmending(true);
+            }}>
             <CalendarClock size={17} aria-hidden />{tr("เลื่อนกำหนดการแข่งขัน")}
           </button>
         )}
         {state.completed && <strong>{tr("จบการแข่งขัน")}</strong>}
       </div>
-      <details className="cc-fold">
-        <summary className="cursor-pointer py-3 font-bold">{tr("ตารางคะแนนกลุ่ม")}</summary>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {officialStandings(state, q).map((g) => (
-            <div key={g.group_id}>
-              <strong>
-                {g.group_name} · {g.finished_matches}/{g.total_required_matches}
-              </strong>
-              {g.rows.map((r) => (
-                <p className="flex justify-between gap-2 border-b border-slate-100 py-1 text-sm" key={r.team_id}>
-                  <span>
-                    {r.position}. {r.team_name} {r.tie_unresolved ? "?" : ""}
-                  </span>
-                  <b>{r.points}</b>
-                </p>
-              ))}
-            </div>
-          ))}
-        </div>
-      </details>
-      {q.ready && !decision && !state.completed && (
-        <div className="my-3 flex flex-wrap gap-2">
-          <button type="button" className={button} onClick={() => setDecision({ type: "approve" })}>
-            {tr(state.snapshot.length ? "ทบทวนอันดับเข้ารอบ" : "ตรวจผู้ผ่านเข้ารอบ")}
-          </button>
-          {progress.canComplete && (
-            <button type="button" className={button} onClick={() => setDecision({ type: "complete" })}>
-              {tr("ปิดรายการ")}
-            </button>
-          )}
-        </div>
-      )}
-      {decision && <Decision state={state} change={decision} submit={submit} cancel={() => setDecision(null)} />}
       <div className="cc-fixture-filter">
       <input
         ref={search}
@@ -533,26 +577,36 @@ function Schedule({ state, submit }: { state: CupState; submit: Submit }) {
       <div className="cc-total"><span aria-live="polite">{visible.length ? tr("cc.total",{n:visible.length}) : tr("cc.empty")}</span>
         <button type="button" onClick={()=>update(emptyFilters)}>{tr("tc.reset")}</button>
       </div>
+        </div>
+      </div>
+      {knockout && <CupSwitch field="round" label={tr("cc.stage")} selected={selectedRound}
+        options={Array.from(rounds,([value,text])=>({value,text}))}/>}
+      <div hidden={amending && !knockout}>
       <ul className="cc-fixtures" ref={list}>
-        {visible.map((s) => {
+        {state.slots.filter(s => visibleRefs.has(s.ref) || s.ref === edited).map((s) => {
           const m = s.match;
           const home = m ? names.get(m.home_team_id) : pendingName(s.home),
             away = m ? names.get(m.away_team_id) : pendingName(s.away);
           return (
-            <li key={s.ref} data-state={played(s)?"played":m?"ready":"wait"}>
+            <li hidden={!visibleRefs.has(s.ref)} key={s.ref} onChange={()=>{dirty.current=true;}} data-state={played(s)?"played":m?"ready":"wait"}>
 
               <button
                 type="button"
                 data-ref={s.ref}
-                disabled={!m || !!decision}
+                disabled={!m || !!decision || amending}
                 aria-expanded={edited === s.ref}
-                onClick={() => setEdited(edited === s.ref ? undefined : s.ref)}
+                onClick={() => {
+                  if (!canLeave()) return;
+                  dirty.current=false;
+                  setEdited(edited === s.ref ? undefined : s.ref);
+                }}
                 className="grid w-full min-w-0 items-center gap-1 rounded-md py-3 text-left text-sm enabled:hover:bg-slate-50 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
               >
                 <span className="text-xs font-semibold text-slate-600">
                   <b className="text-[#875d0c]">#{s.ref}</b> · {s.start.slice(8, 10)}/{s.start.slice(5, 7)}{" "}
                   {s.start.slice(11, 16)}–{s.end.slice(11, 16)} · {s.venue} ·{" "}
                   {stage(s)}
+                  {knockout && m && <small className="block">{pendingName(s.home)} · {pendingName(s.away)}</small>}
                 </span>
                 <span className="flex min-w-0 items-center gap-2 font-bold">
                   <span className="min-w-0 flex-1">{home}</span>
@@ -573,11 +627,14 @@ function Schedule({ state, submit }: { state: CupState; submit: Submit }) {
           );
         })}
       </ul>
+      </div>
+      </div>
     </>
   );
 }
 
-export function OrganizerWorkspace({ state }: { state: CupState }) {
+export function OrganizerWorkspace(props: WorkspaceProps) {
+  const { state } = props;
   const tr = useCopy();
   const [busy, start] = useTransition();
   const saving=useRef(false);
@@ -609,9 +666,9 @@ export function OrganizerWorkspace({ state }: { state: CupState }) {
         className="min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm [overflow-wrap:anywhere]"
       >
         {state.revision ? (
-          <Schedule key={state.id} state={state} submit={submit} />
+          <Schedule key={state.id} {...props} submit={submit} />
         ) : (
-          <OpenPlan state={state} submit={submit} />
+          <OpenPlan key={JSON.stringify([state.groups,state.teams])} state={state} submit={submit} />
         )}
       </fieldset>
       {(busy || message) && (

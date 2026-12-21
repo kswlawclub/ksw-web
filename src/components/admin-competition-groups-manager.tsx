@@ -1,11 +1,12 @@
 "use client";
 
+import { GroupSwitch, RetainedPanel } from "./admin-cup-navigation";
+import { standingMark } from "@/lib/admin-cup-view";
 import { useCopy } from "@/i18n/admin-client";
 import { FormEvent, type ReactNode, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CalendarDays,
-  ChevronRight,
   ClipboardList,
   Layers3,
   ListOrdered,
@@ -85,6 +86,68 @@ function unassignedFirst(groups: AdminCompetitionGroup[]) {
   });
 }
 
+export function GroupStandingsTable({ standings, approved }: { standings: CupGroupStanding; approved: Set<string> }) {
+  const tr = useCopy();
+  const [expanded, setExpanded] = useState(false);
+    if (!standings.team_count) {
+      return (
+        <p className="mt-4 rounded-md border border-slate-100 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-600">
+          {tr("ยังไม่มีทีมในกลุ่มนี้")}
+        </p>
+      );
+    }
+
+    return (
+      <div className="mt-4 overflow-hidden rounded-md border border-slate-200 bg-white">
+        <div className="flex flex-col gap-2 border-b border-slate-200 bg-[#fffdf8] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="inline-flex items-center gap-1.5 text-xs font-black text-[#8a6418]"><ListOrdered aria-hidden="true" className="size-3.5 shrink-0" />{tr("cw.quota")} · {standings.qualifiers_count}</p>
+            <p className="mt-1 text-xs font-bold text-slate-500">
+              {standings.finished_matches && standings.is_complete ? tr("แข่งครบแล้ว") : tr("สถานะชั่วคราว")} · {standings.finished_matches}/{standings.total_required_matches} {tr("results")}
+            </p>
+          </div>
+          {!standings.finished_matches ? (
+            <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-slate-500">
+              {tr("No results yet")}
+            </span>
+          ) : null}
+        </div>
+        <div className="overflow-x-auto">
+          <table className={"w-full min-w-[620px] border-separate border-spacing-0 text-left text-xs"+(expanded ? " cw-expanded" : "")}>
+            <thead className="bg-[#061426] text-white">
+              <tr>
+                {["#", "Team", "P", "W", "D", "L", "GF", "GA", "GD", "Pts", "Status"].map((label) => (
+                  <th className="px-3 py-2 font-black" key={label}>{label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {standings.rows.map(row => {
+                const mark = standingMark(standings.finished_matches, row, approved.has(row.team_id));
+                return <tr key={row.team_id} className={mark === "confirmed" ? "bg-emerald-50" : "bg-white"}>
+                  <td className="border-b border-slate-100 px-3 py-2.5 font-black">{standings.finished_matches ? row.position : "–"}</td>
+                  <td className="min-w-44 border-b border-slate-100 px-3 py-2.5 font-black text-[#061426]">
+                    <span className="break-words">{row.team_name}</span>
+                    {mark && <span className={"cw-inline-rank cw-rank cw-"+mark}>{tr("cw."+mark)}</span>}
+                  </td>
+                  {[row.played, row.won, row.drawn, row.lost, row.goals_for, row.goals_against, row.goal_difference, row.points].map((value, index) => (
+                    <td className="border-b border-slate-100 px-3 py-2.5 font-bold" key={index}>{value}</td>
+                  ))}
+                  <td className="border-b border-slate-100 px-3 py-2.5">
+                    {mark && <span className={"cw-rank cw-"+mark}>{tr("cw."+mark)}</span>}
+                  </td>
+                </tr>;
+              })}
+            </tbody>
+          </table>
+        </div>
+        <button className="cw-expand mx-auto" type="button" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
+          {tr(expanded ? "แสดงน้อยลง" : "แสดงรายละเอียด")}
+        </button>
+      </div>
+    );
+  }
+
 export function AdminCompetitionGroupsManager({
   competitionId,
   groups,
@@ -93,6 +156,7 @@ export function AdminCompetitionGroupsManager({
   renderGroupProgram,
   schemaReady,
   teams,
+  program, selected, approved, organizerPath, confirmSetupChange,
 }: {
   competitionId: string;
   groups: AdminCompetitionGroup[];
@@ -101,6 +165,11 @@ export function AdminCompetitionGroupsManager({
   renderGroupProgram?: (group: AdminCompetitionGroup, teams: AdminCompetitionGroupTeam[]) => ReactNode;
   schemaReady: boolean;
   teams: AdminCompetitionGroupTeam[];
+  program: boolean;
+  selected: string;
+  approved: Set<string>;
+  organizerPath: boolean;
+  confirmSetupChange: () => boolean;
 }) {
   const tr = useCopy();
   const router = useRouter();
@@ -120,14 +189,6 @@ export function AdminCompetitionGroupsManager({
     return unassignedFirst([...groups, ...createdGroups.filter((group) => !groupIds.has(group.id))]);
   }, [createdGroups, groups]);
   const sortedGroups = useMemo(() => unassignedFirst(localGroups), [localGroups]);
-  const groupStandings = useMemo(
-    () => calculateCupGroupStandings({ groups: localGroups, matches, teams }),
-    [localGroups, matches, teams],
-  );
-  const standingsByGroup = useMemo(
-    () => new Map(groupStandings.map((standing) => [standing.group_id, standing])),
-    [groupStandings],
-  );
   const effectiveTeams = useMemo(
     () => teams.map((team) => ({
       ...team,
@@ -137,6 +198,17 @@ export function AdminCompetitionGroupsManager({
     })),
     [groupOverrides, teams],
   );
+  const groupStandings = useMemo(
+    () => calculateCupGroupStandings({ groups: localGroups, matches, teams:effectiveTeams }),
+    [localGroups, matches, effectiveTeams],
+  );
+  const standingsByGroup = useMemo(
+    () => new Map(groupStandings.map((standing) => [standing.group_id, standing])),
+    [groupStandings],
+  );
+  const groupId = sortedGroups.find(g => g.id === selected)?.id ?? sortedGroups[0]?.id;
+  const [setup, setSetup] = useState(!groups.length);
+  const [quotas, setQuotas] = useState<Record<string,string>>({});
   const teamsByGroup = useMemo(() => {
     const grouped = new Map<string, AdminCompetitionGroupTeam[]>();
     effectiveTeams.forEach((team) => {
@@ -174,6 +246,8 @@ export function AdminCompetitionGroupsManager({
     : [];
 
   function editGroup(group: AdminCompetitionGroup) {
+    setSetup(true);
+    requestAnimationFrame(() => document.getElementById("cup-edit-group")?.focus());
     setForm({
       id: group.id,
       label: group.label,
@@ -191,6 +265,7 @@ export function AdminCompetitionGroupsManager({
 
   async function saveGroup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving || !confirmSetupChange()) return;
     setSaving(true);
     setMessage("");
     setError("");
@@ -219,6 +294,7 @@ export function AdminCompetitionGroupsManager({
 
   async function createGroups(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving || !confirmSetupChange()) return;
     setSaving(true);
     setMessage("");
     setError("");
@@ -245,7 +321,7 @@ export function AdminCompetitionGroupsManager({
       tr("ลบ {group} หรือไม่? ทีมจะยังอยู่ในรายการแข่งขันแต่ยังไม่มีกลุ่ม", {group:groupDisplayName(group)}),
     );
 
-    if (!confirmed) return;
+    if (!confirmed || !confirmSetupChange()) return;
 
     setMessage("");
     setError("");
@@ -263,6 +339,7 @@ export function AdminCompetitionGroupsManager({
   }
 
   async function assignTeam(team: AdminCompetitionGroupTeam, groupId: string) {
+    if (!confirmSetupChange()) return;
     setAssigningId(team.competition_team_id);
     setMessage("");
     setError("");
@@ -285,6 +362,7 @@ export function AdminCompetitionGroupsManager({
   }
 
   async function generateFixtures(group: AdminCompetitionGroup) {
+    if (fixtureActionGroupId || !confirmSetupChange()) return;
     setFixtureActionGroupId(group.id);
     setMessage("");
     setError("");
@@ -311,6 +389,7 @@ export function AdminCompetitionGroupsManager({
 
   async function updateQualifiers(group: AdminCompetitionGroup, value: string, teamCount: number) {
     const qualifiersCount = Number(value);
+    if (!value.trim()) { setError("Teams qualifying must be zero or a whole number."); return; }
 
     setMessage("");
     setError("");
@@ -325,6 +404,7 @@ export function AdminCompetitionGroupsManager({
       return;
     }
 
+    if (qualifierActionGroupId || !confirmSetupChange()) return;
     setQualifierActionGroupId(group.id);
     const result = await updateCompetitionGroupQualifiers({
       competitionId,
@@ -340,69 +420,6 @@ export function AdminCompetitionGroupsManager({
 
     setMessage(`${groupDisplayName(group)} qualification setting updated.`);
     router.refresh();
-  }
-
-  function GroupStandingsTable({ standings }: { standings: CupGroupStanding }) {
-  const tr = useCopy();
-    if (!standings.team_count) {
-      return (
-        <p className="mt-4 rounded-md border border-slate-100 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-600">
-          {tr("ยังไม่มีทีมในกลุ่มนี้")}
-        </p>
-      );
-    }
-
-    return (
-      <div className="mt-4 overflow-hidden rounded-md border border-slate-200 bg-white">
-        <div className="flex flex-col gap-2 border-b border-slate-200 bg-[#fffdf8] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <p className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.16em] text-[#8a6418]"><ListOrdered aria-hidden="true" className="size-3.5 shrink-0" />{tr("Group Standings")}</p>
-            <p className="mt-1 text-xs font-bold text-slate-500">
-              {standings.is_complete ? tr("แข่งครบแล้ว") : tr("สถานะชั่วคราว")} · {standings.finished_matches}/{standings.total_required_matches} {tr("results")}
-            </p>
-          </div>
-          {!standings.finished_matches ? (
-            <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-slate-500">
-              {tr("No results yet")}
-            </span>
-          ) : null}
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[620px] border-separate border-spacing-0 text-left text-xs">
-            <thead className="bg-[#061426] text-white">
-              <tr>
-                {["#", "Team", "P", "W", "D", "L", "GF", "GA", "GD", "Pts", "Status"].map((label) => (
-                  <th className="px-3 py-2 font-black" key={label}>{label}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {standings.rows.map((row) => (
-                <tr className={row.qualifies ? "bg-[#f0fdf4]" : "bg-white"} key={row.team_id}>
-                  <td className="border-b border-slate-100 px-3 py-2.5 font-black">{row.position}</td>
-                  <td className="min-w-44 border-b border-slate-100 px-3 py-2.5 font-black text-[#061426]">
-                    <span className="break-words">{row.team_name}</span>
-                    {row.tie_unresolved ? (
-                      <span className="mt-1 block text-[10px] font-bold text-[#8a6418]">{tr("อันดับยังเสมอกัน")}</span>
-                    ) : null}
-                  </td>
-                  {[row.played, row.won, row.drawn, row.lost, row.goals_for, row.goals_against, row.goal_difference, row.points].map((value, index) => (
-                    <td className="border-b border-slate-100 px-3 py-2.5 font-bold" key={index}>{value}</td>
-                  ))}
-                  <td className="border-b border-slate-100 px-3 py-2.5">
-                    {row.qualifies ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-black text-emerald-700">
-                        <ShieldCheck aria-hidden="true" className="size-3 shrink-0" />{tr("ผ่านเข้ารอบ")}
-                      </span>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    );
   }
 
   function TeamAssignmentRow({ team }: { team: AdminCompetitionGroupTeam }) {
@@ -471,40 +488,14 @@ export function AdminCompetitionGroupsManager({
   }
 
   return (
-    <section className="mx-auto w-full max-w-7xl scroll-mt-28 px-4 pb-10 sm:px-6 lg:px-10" id="groups-summary">
-      <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm shadow-slate-900/5 sm:p-5">
-        <div className="mb-3 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0">
-            <h2 className="mt-2 inline-flex items-center gap-2 text-2xl font-black"><ClipboardList aria-hidden="true" className="size-5 shrink-0 text-[#061426]" />{tr("Group Stage")}</h2>
-            <p className="mt-1 text-sm font-semibold text-slate-600">
-              {tr("Create cup groups and assign participating teams before building group-stage fixtures.")}
-            </p>
-            <a className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-black text-[#061426] hover:border-[#d8ad45]" href="#cup-workspace-nav">{tr("กลับเมนูลัด")}<ChevronRight aria-hidden="true" className="size-4 shrink-0" /></a>
-          </div>
-          <div className="grid w-full grid-cols-3 gap-2 text-center lg:w-auto lg:min-w-[300px]">
-            <div className="rounded-md border border-slate-200 bg-[#fffdf8] px-3 py-2.5">
-              <p className="text-[10px] font-black uppercase tracking-[0.12em] text-slate-500">{tr("Groups")}</p>
-              <p className="text-xl font-black">{localGroups.length}</p>
-            </div>
-            <div className="rounded-md border border-slate-200 bg-[#fffdf8] px-3 py-2.5">
-              <p className="text-[10px] font-black uppercase tracking-[0.12em] text-slate-500">{tr("Assigned")}</p>
-              <p className="text-xl font-black">{assignedCount}</p>
-            </div>
-            <div className="rounded-md border border-slate-200 bg-[#fffdf8] px-3 py-2.5">
-              <p className="text-[10px] font-black uppercase tracking-[0.12em] text-slate-500">{tr("Unassigned")}</p>
-              <p className="text-xl font-black">{unassignedTeams.length}</p>
-            </div>
-          </div>
+    <section className="cw-sheet" id="groups-summary">
+      <div hidden={program}>
+        <div className="cw-heading">
+          <h2><ClipboardList size={18} aria-hidden />{tr("Group Stage")}</h2>
+          <button type="button" aria-expanded={setup || !localGroups.length} disabled={!localGroups.length} onClick={() => setSetup(!setup)}>{tr("cc.setup")}</button>
         </div>
-
-        {!schemaReady ? (
-          <p className="mt-5 rounded-lg border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-4 py-3 text-sm font-bold text-[#9b1c1f]">
-            {tr("Group data could not be loaded. Apply the M13C migration before managing cup groups.")}
-          </p>
-        ) : null}
-
-
+        <div hidden={!setup && !!localGroups.length}>
+          <p className="cw-note">{tr("cc.groups",{n:localGroups.length})} · {tr("cc.teams",{n:assignedCount})} · {tr("cw.none")} {unassignedTeams.length}</p>
         {form.id ? <form className="mt-5 grid gap-3 rounded-md border border-[#d8ad45]/30 bg-[#fffaf0] p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_140px_auto] lg:items-end" onSubmit={saveGroup}>
           <label className="grid min-w-0 gap-2 text-sm font-black">
             {tr("Group Name")}
@@ -512,6 +503,7 @@ export function AdminCompetitionGroupsManager({
               className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20"
               disabled={!schemaReady}
               onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
+              id="cup-edit-group"
               placeholder="A"
               required
               value={form.name}
@@ -560,8 +552,15 @@ export function AdminCompetitionGroupsManager({
           <p className="text-sm font-bold text-slate-600 sm:col-span-2">{tr("มีอยู่แล้ว")} {localGroups.length} {tr("กลุ่ม")}{groupsToAdd.length ? ` · จะเพิ่ม ${groupsToAdd.length} กลุ่ม: Group ${groupsToAdd[0]} ถึง Group ${groupsToAdd[groupsToAdd.length - 1]}` : requestedGroupCount === localGroups.length && requestedGroupCount > 0 ? ` · มีครบ ${requestedGroupCount} กลุ่มแล้ว` : requestedGroupCount > 0 && requestedGroupCount < localGroups.length ? ` · มีกลุ่มมากกว่าจำนวนที่ระบุ ระบบจะไม่ลบกลุ่มอัตโนมัติ` : ""}</p>
         </form>}
 
+        </div>
+      </div>
+        {!schemaReady ? (
+          <p className="mt-5 rounded-lg border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-4 py-3 text-sm font-bold text-[#9b1c1f]">
+            {tr("Group data could not be loaded. Apply the M13C migration before managing cup groups.")}
+          </p>
+        ) : null}
         {error ? (
-          <p className="mt-4 rounded-md border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-3 py-2 text-sm font-bold text-[#9b1c1f]">
+          <p role="alert" className="mt-4 rounded-md border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-3 py-2 text-sm font-bold text-[#9b1c1f]">
             {tr(error)}
           </p>
         ) : null}
@@ -577,6 +576,7 @@ export function AdminCompetitionGroupsManager({
           </p>
         ) : null}
 
+      <GroupSwitch groups={sortedGroups} teams={effectiveTeams} results={groupStandings} selected={groupId} />
         <div className="mt-5 grid gap-3">
           {sortedGroups.length ? (
             sortedGroups.map((group) => {
@@ -585,22 +585,15 @@ export function AdminCompetitionGroupsManager({
               const missingPreviewCount = previewPairs.filter((pair) => !pair.exists).length;
               const standings = standingsByGroup.get(group.id);
               return (
-                <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-3.5 shadow-sm shadow-slate-900/5 sm:p-4" key={group.id}>
-                  <div className="flex flex-col gap-3 border-b border-slate-100 pb-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0">
-                      <p className="text-xs font-black uppercase tracking-[0.16em] text-[#8a6418]">
-                        {group.name}
-                      </p>
-                      <h3 className="mt-1 break-words text-xl font-black">{groupDisplayName(group)}</h3>
-                      <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500">
-                        <UsersRound aria-hidden="true" className="size-4 shrink-0 text-slate-400" />
-                        {groupTeams.length} {tr("ทีม · ผ่านเข้ารอบ")} {group.qualifiers_count} {tr("ทีม")}
-                      </p>
-                    </div>
+                <RetainedPanel active={group.id === groupId} key={group.id}>
+                  <div hidden={program}>
+                    {standings && <GroupStandingsTable standings={standings} approved={approved}/>}
+                    <details className="cc-fold" open={!groupTeams.length || undefined}>
+                      <summary>{tr("cw.setup")}</summary>
                     <div className="flex flex-wrap gap-2">
                       <button
                         className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-slate-200 px-3 py-2 text-xs font-black text-[#061426] hover:border-[#d8ad45]"
-                        onClick={() => editGroup(group)}
+                        disabled={!!form.id && form.id !== group.id} onClick={() => editGroup(group)}
                         type="button"
                       >
                         <Pencil aria-hidden="true" className="size-3.5 shrink-0" />{tr("Edit")}
@@ -613,26 +606,24 @@ export function AdminCompetitionGroupsManager({
                         <Trash2 aria-hidden="true" className="size-3.5 shrink-0" />{tr("Delete")}
                       </button>
                     </div>
-                  </div>
                   <div className="mt-3 grid gap-3 rounded-md border border-slate-200 bg-[#fffdf8] p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] sm:items-end">
                     <label className="grid min-w-0 gap-2 text-xs font-black text-slate-600">
-                      <span className="inline-flex items-center gap-1.5"><ShieldCheck aria-hidden="true" className="size-4 shrink-0 text-emerald-700" />{tr("Teams qualifying")}</span>
+                      <span className="inline-flex items-center gap-1.5"><ShieldCheck aria-hidden="true" className="size-4 shrink-0 text-emerald-700" />{tr("cw.quota")}</span>
                       <input
                         className="min-h-11 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-[#061426] outline-none focus:border-[#d8ad45] focus:ring-2 focus:ring-[#d8ad45]/20 disabled:cursor-not-allowed disabled:opacity-60"
                         disabled={!schemaReady || qualifierActionGroupId === group.id}
                         max={groupTeams.length}
                         min="0"
-                        onBlur={(event) => void updateQualifiers(group, event.target.value, groupTeams.length)}
+                        onChange={e => setQuotas({...quotas, [group.id]: e.target.value})}
                         step="1"
                         type="number"
-                        defaultValue={group.qualifiers_count}
+                        value={quotas[group.id] ?? group.qualifiers_count}
                       />
                     </label>
-                    <p className="text-xs font-bold leading-5 text-slate-500">
-                      {tr("Maximum")} {groupTeams.length} {tr("team")}{groupTeams.length === 1 ? "" : "s"} {tr("in this group.")}
-                    </p>
+                    <button type="button" className="cw-save"
+                      disabled={!schemaReady || !!qualifierActionGroupId || quotas[group.id] == null || Number(quotas[group.id]) === group.qualifiers_count}
+                      onClick={() => void updateQualifiers(group,quotas[group.id],groupTeams.length)}>{tr("บันทึก")}</button>
                   </div>
-                  {standings ? <GroupStandingsTable standings={standings} /> : null}
                   <div className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-4">
                     {groupTeams.length ? (
                       groupTeams.map((team) => <TeamAssignmentRow key={team.competition_team_id} team={team} />)
@@ -642,6 +633,11 @@ export function AdminCompetitionGroupsManager({
                       </p>
                     )}
                   </div>
+                    </details>
+                  </div>
+                  <div hidden={!program}>
+                  <details className="cc-fold" open={!organizerPath && !matches.some(m=>m.group_id===group.id) || undefined}>
+                    <summary>{tr("cw.standard")}</summary>
                   <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
                     <button
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[#d8ad45]/45 px-3 py-2 text-xs font-black text-[#061426] hover:bg-[#fff7e6] disabled:cursor-not-allowed disabled:opacity-60"
@@ -694,8 +690,10 @@ export function AdminCompetitionGroupsManager({
                       </div>
                     </div>
                   ) : null}
+                  </details>
                   {renderGroupProgram ? renderGroupProgram(group, groupTeams) : null}
-                </article>
+                  </div>
+                </RetainedPanel>
               );
             })
           ) : (
@@ -705,11 +703,9 @@ export function AdminCompetitionGroupsManager({
           )}
         </div>
 
+        <div hidden={program || !unassignedTeams.length}>
         <section className="mt-5 rounded-lg border border-slate-200 bg-[#fffdf8] p-3.5 sm:p-4">
           <h3 className="inline-flex items-center gap-2 text-xl font-black"><UserRoundPlus aria-hidden="true" className="size-5 shrink-0 text-[#8a6418]" />{tr("ทีมที่ยังไม่จัดกลุ่ม")}</h3>
-          <div className="mt-3 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-600">
-            {tr("ทีมที่ยังไม่จัดกลุ่ม")} <strong className="ml-2 text-[#061426]">{unassignedTeams.length}</strong>
-          </div>
           <div className="mt-4 grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-4">
             {unassignedTeams.length ? (
               visibleUnassignedTeams.map((team) => <UnassignedTeamCard key={team.competition_team_id} team={team} />)
@@ -726,7 +722,7 @@ export function AdminCompetitionGroupsManager({
             </button>
           ) : null}
         </section>
-      </article>
+        </div>
     </section>
   );
 }

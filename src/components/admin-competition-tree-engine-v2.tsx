@@ -1,5 +1,6 @@
 "use client";
 
+import { CupSwitch, RetainedPanel, useCupLocation } from "./admin-cup-navigation";
 import { knockoutRoundText } from "@/i18n/knockout-round";
 import { useCopy } from "@/i18n/admin-client";
 import { FormEvent, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -49,6 +50,7 @@ import type { KswQualificationSource } from "@/lib/ksw-knockout-template";
 import { TeamLogo } from "@/components/team-logo";
 
 type AdminCompetitionTreeEngineV2Props = {
+  summaryView: boolean;
   bracketCapacity: number | null;
   competitionId: string;
   competitionStatus: string | null;
@@ -288,6 +290,7 @@ function KnockoutMatchCard({
   }
 
   async function submitCorrection() {
+    if (correcting) return;
     if (!onCorrect || correctionReason.trim().length < 8) return setError("กรุณาระบุเหตุผลการแก้ไขย้อนหลังอย่างน้อย 8 ตัวอักษร");
     setCorrecting(true);
     const result = await onCorrect(match, draft, correctionReason);
@@ -305,6 +308,7 @@ function KnockoutMatchCard({
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
     if (draft.status === "finished" && normalScoreDraw) {
       if (draft.penaltyHomeScore === "" || draft.penaltyAwayScore === "") {
         setError("เสมอในเวลาปกติ กรุณากรอกผลการดวลจุดโทษ");
@@ -333,7 +337,7 @@ function KnockoutMatchCard({
 
   if (match.status === "finished" && !editing) {
     const date = compactMatchDate(match.match_date, tr.locale);
-    const penaltyResult = match.penalty_home_score !== null && match.penalty_away_score !== null
+    const penaltyResult = match.penalty_home_score != null && match.penalty_away_score != null
       ? tr("ชนะจุดโทษ {home}-{away}", { home: match.penalty_home_score, away: match.penalty_away_score })
       : null;
     return (
@@ -378,6 +382,44 @@ function KnockoutMatchCard({
   );
 }
 
+type Round = Pick<KnockoutRoundView,"nodes"|"roundIndex"|"label">;
+
+function RoundView({rounds, current, field, children}: {
+  rounds: Round[]; current?: number | null; field: string; children: React.ReactNode[];
+}) {
+  const tr = useCopy();
+  const { params, anchor } = useCupLocation();
+  const requested = params.get(field);
+  const selected = rounds.find(r=>r.nodes.some(n=>n.linkedMatchId && anchor === "knockout-match-"+n.linkedMatchId))
+    ?? rounds.find(r=>String(r.roundIndex) === requested)
+    ?? rounds.find(r=>r.roundIndex === current) ?? rounds.at(-1);
+  return <>
+    <CupSwitch field={field} label={tr("cc.stage")} selected={String(selected?.roundIndex)}
+      options={rounds.map(r=>({ value:String(r.roundIndex), text:knockoutRoundText(r.label,tr) }))}/>
+    {rounds.map((r,i)=><RetainedPanel key={r.roundIndex} active={selected === r}>{children[i]}</RetainedPanel>)}
+  </>;
+}
+
+function PairSources({ nodes, all, teams, groups }: {
+  nodes: CompetitionTreeNode[]; all: CompetitionTreeNode[];
+  teams: Map<string, {name:string}>; groups: Map<string,string>;
+}) {
+  const tr = useCopy();
+  function label(source: CompetitionTreeSource) {
+    if (source.teamId && teams.has(source.teamId)) return teams.get(source.teamId)?.name;
+    if (source.type === "bye") return tr("Bye");
+    if (source.type === "group_rank" && source.rank && source.groupId && groups.has(source.groupId))
+      return tr("cw.seed",{name:groups.get(source.groupId)!,rank:source.rank});
+    if (source.type === "best_ranked" && source.bestOrder) return tr("อันดับเพิ่มเติม")+" #"+source.bestOrder;
+    const previous = all.find(n=>n.id===source.nodeId);
+    return previous ? knockoutRoundText(previous.roundLabel,tr)+" · "+tr("cc.sourceWin",{n:previous.matchOrder}) : tr("cw.pending");
+  }
+  return <div className="cw-sources">{nodes.map(node=>
+    <div key={node.id}><small>{tr("cw.pair",{n:node.matchOrder})}</small>
+      <span>{label(node.homeSource)}</span><b>VS</b><span>{label(node.awaySource)}</span>
+    </div>)}</div>;
+}
+
 function KnockoutRoundMatches({
   current,
   enforceReadiness = false,
@@ -402,7 +444,7 @@ function KnockoutRoundMatches({
   teamsById: Map<string, { id: string; logo_url: string | null; name: string; short_name: string | null }>;
 }) {
   const tr = useCopy();
-  const [finishedCollapsed, setFinishedCollapsed] = useState(roundComplete);
+  const [finishedCollapsed, setFinishedCollapsed] = useState(false);
   const [editingMatchId, setEditingMatchId] = useState("");
   const finishedMatches = matches.filter((match) => match.status === "finished");
   const displayedMatches = finishedCollapsed ? matches.filter((match) => match.status !== "finished") : matches;
@@ -410,13 +452,16 @@ function KnockoutRoundMatches({
   const hasWaitingMatches = enforceReadiness && matches.some((match) => getKnockoutMatchPresentation(matchReadiness?.get(match.id)?.readiness).state !== "ready");
 
   return (
-    <section className="min-w-0 rounded-lg border border-slate-200 p-4">
+    <section className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-2"><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-xl font-black text-[#061426]">{knockoutRoundText(roundLabel, tr)}</h3>{current ? <span className="rounded-full bg-[#fff7e6] px-2 py-1 text-xs font-black text-[#8a6418]">{tr("รอบปัจจุบัน")}</span> : null}</div><p className="mt-1 text-sm font-semibold text-slate-600">{roundComplete ? tr("จบแล้ว {count} คู่", { count: finishedMatches.length }) : hasWaitingMatches ? tr("รอผู้ชนะจากรอบก่อนหน้าให้ครบก่อนเปิดบันทึกผล") : tr("กำหนดวันเวลา สนาม และบันทึกผลของแต่ละคู่ได้ที่นี่")}</p></div>{finishedMatches.length ? <button className="min-h-10 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-black text-[#061426] disabled:opacity-50" disabled={Boolean(editingMatchId)} onClick={() => setFinishedCollapsed((current) => !current)} title={editingMatchId ? tr("ปิดการแก้ไขผลก่อนพับรายการ") : undefined} type="button">{finishedCollapsed ? tr("แสดงผลการแข่งขัน") : tr("พับผลการแข่งขัน")}</button> : null}</div>
       {finishedCollapsed ? <p className="mt-2 text-xs font-bold text-slate-600">{tr("แข่งจบ {count} นัด · รวม {goals} ประตู", { count: finishedMatches.length, goals: finishedGoals })}</p> : null}
       <div className="mt-4 grid gap-3">{displayedMatches.map((match) => {
         const readiness = matchReadiness?.get(match.id);
         const presentation = enforceReadiness ? getKnockoutMatchPresentation(readiness?.readiness) : { editable: true, state: "ready" as const };
-        return <KnockoutMatchCard correctionContext={correctionContext} editable={presentation.editable} key={match.id} match={match} onCorrect={onCorrect} onEditingChange={(editing) => setEditingMatchId(editing ? match.id : "")} onSave={onSave} readinessState={presentation.state} teamsById={teamsById} waitingSources={readiness?.waitingSources} />;
+        const node = correctionContext?.nodes.find(n=>n.linkedMatchId === match.id);
+        return <div key={match.id}>
+          {node && <p className="cw-ref">{tr("cw.pair",{n:node.matchOrder})}</p>}
+        <KnockoutMatchCard correctionContext={correctionContext} editable={presentation.editable} key={match.id} match={match} onCorrect={onCorrect} onEditingChange={(editing) => setEditingMatchId(editing ? match.id : "")} onSave={onSave} readinessState={presentation.state} teamsById={teamsById} waitingSources={readiness?.waitingSources} /></div>;
       })}</div>
     </section>
   );
@@ -557,19 +602,19 @@ function CouncilPartitionBracket({
   }
 
   const firstRoundPairs = useMemo(() => Array.from({ length: Math.floor(draftSources.length / 2) }, (_, index) => [draftSources[index * 2], draftSources[index * 2 + 1]] as const), [draftSources]);
-  const label = partitionKey === "division_1" ? "Knockout Division 1" : "Knockout Division 2";
-  return <section className={`mt-5 min-w-0 scroll-mt-28 rounded-lg border ${theme.accent} ${theme.surface} p-4 sm:p-5`} id={partitionKey === "division_1" ? "cup-knockout-d1" : "cup-knockout-d2"}>
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className={`text-xl font-black ${theme.heading}`}>{label}</h3><p className="mt-1 text-sm font-semibold text-slate-600">{tr("จัดสาย สร้างโปรแกรม และบันทึกผลของดิวิชั่นนี้อย่างอิสระ")}</p></div><span className={`rounded-full border px-3 py-1.5 text-xs font-black ${theme.badge}`}>{state?.status === "completed" ? tr("ได้แชมป์แล้ว") : state?.nodes.length ? tr("จัดสายแล้ว") : tr("รอจัดสาย")}</span></div>
+  const label = partitionKey === "division_1" ? "Division 1" : "Division 2";
+  return <section className={`mt-3 min-w-0 scroll-mt-28 rounded-md border ${theme.accent} ${theme.surface} p-2 sm:p-3`} id={partitionKey === "division_1" ? "cup-knockout-d1" : "cup-knockout-d2"}>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className={`text-xl font-black ${theme.heading}`}>{label}</h3></div><span className={`rounded-full border px-3 py-1.5 text-xs font-black ${theme.badge}`}>{state?.status === "completed" ? tr("ได้แชมป์แล้ว") : state?.nodes.length ? tr("จัดสายแล้ว") : tr("รอจัดสาย")}</span></div>
     {prematureFixtureDrafts.nodeIds.length ? <button className="mt-3 min-h-10 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-black text-amber-900 disabled:opacity-60" disabled={pending} onClick={repairPrematureFixtures} type="button">{tr("ล้างโปรแกรมรอบถัดไปที่สร้างผิดลำดับ")}</button> : null}
     {error ? <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{tr(error)}</p> : null}
     {message ? <p className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">{noticeText(tr, message)}</p> : null}
-    {!state ? <p className="mt-4 text-sm font-bold text-slate-600">{tr("กำลังโหลด...")}</p> : !state.nodes.length ? <><div className="mt-4 flex flex-wrap gap-2"><button className="min-h-10 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-black text-[#061426]" onClick={() => { setDraftSources(state.pairingSources); setEditing(false); }} type="button">{tr("ใช้การจัดสายอัตโนมัติ")}</button><button className="min-h-10 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-black text-[#061426]" onClick={() => setEditing((value) => !value)} type="button">{editing ? tr("ดูตัวอย่างคู่") : tr("แก้ไขคู่ก่อนยืนยัน")}</button></div><div className="mt-4 grid gap-2 sm:grid-cols-2">{firstRoundPairs.map(([home, away], pairIndex) => <article className="min-w-0 rounded-md border border-slate-200 bg-white p-3" key={pairIndex}><p className={`text-xs font-black ${theme.heading}`}>{tr("คู่ที่")} {pairIndex + 1}</p>{[home, away].map((source, side) => <div className="mt-2" key={`${pairIndex}-${side}`}>{editing ? <select className="min-h-10 w-full rounded-md border border-slate-200 px-2 text-sm font-bold" onChange={(event) => swapSource(pairIndex * 2 + side, Number(event.target.value))} value={pairIndex * 2 + side}>{draftSources.map((candidate, candidateIndex) => <option key={`${candidate.teamId}-${candidateIndex}`} value={candidateIndex}>{teamsById.get(candidate.teamId ?? "")?.name ?? "ทีม"} · {councilSourceLabel(candidate, groupsById)}</option>)}</select> : <p className="break-words text-sm font-black text-[#061426]">{teamsById.get(source?.teamId ?? "")?.name ?? "ทีม"} <span className="text-xs text-slate-500">{source ? councilSourceLabel(source, groupsById) : ""}</span></p>}{side === 0 ? <p className="py-1 text-center text-xs font-bold text-slate-400">{tr("พบ")}</p> : null}</div>)}</article>)}</div><button className="mt-4 min-h-11 rounded-md bg-[#061426] px-4 py-2 text-sm font-black text-[#f4d58a] disabled:opacity-60" disabled={pending || draftSources.length !== state.entrantCount} onClick={confirmBracket} type="button">{pending ? tr("กำลังยืนยัน...") : tr("ยืนยันการจัดสาย")}</button></> : <div className="mt-5 grid gap-4">{rounds.map((round, index) => {
+    {!state ? <p className="mt-4 text-sm font-bold text-slate-600">{tr("กำลังโหลด...")}</p> : !state.nodes.length ? <><div className="mt-4 flex flex-wrap gap-2"><button className="min-h-10 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-black text-[#061426]" onClick={() => { setDraftSources(state.pairingSources); setEditing(false); }} type="button">{tr("ใช้การจัดสายอัตโนมัติ")}</button><button className="min-h-10 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-black text-[#061426]" onClick={() => setEditing((value) => !value)} type="button">{editing ? tr("ดูตัวอย่างคู่") : tr("แก้ไขคู่ก่อนยืนยัน")}</button></div><div className="mt-4 grid gap-2 sm:grid-cols-2">{firstRoundPairs.map(([home, away], pairIndex) => <article className="min-w-0 rounded-md border border-slate-200 bg-white p-3" key={pairIndex}><p className={`text-xs font-black ${theme.heading}`}>{tr("คู่ที่")} {pairIndex + 1}</p>{[home, away].map((source, side) => <div className="mt-2" key={`${pairIndex}-${side}`}>{editing ? <select className="min-h-10 w-full rounded-md border border-slate-200 px-2 text-sm font-bold" onChange={(event) => swapSource(pairIndex * 2 + side, Number(event.target.value))} value={pairIndex * 2 + side}>{draftSources.map((candidate, candidateIndex) => <option key={`${candidate.teamId}-${candidateIndex}`} value={candidateIndex}>{teamsById.get(candidate.teamId ?? "")?.name ?? "ทีม"} · {councilSourceLabel(candidate, groupsById)}</option>)}</select> : <p className="break-words text-sm font-black text-[#061426]">{teamsById.get(source?.teamId ?? "")?.name ?? "ทีม"} <span className="text-xs text-slate-500">{source ? councilSourceLabel(source, groupsById) : ""}</span></p>}{side === 0 ? <p className="py-1 text-center text-xs font-bold text-slate-400">{tr("พบ")}</p> : null}</div>)}</article>)}</div><button className="mt-4 min-h-11 rounded-md bg-[#061426] px-4 py-2 text-sm font-black text-[#f4d58a] disabled:opacity-60" disabled={pending || draftSources.length !== state.entrantCount} onClick={confirmBracket} type="button">{pending ? tr("กำลังยืนยัน...") : tr("ยืนยันการจัดสาย")}</button></> : <div><RoundView rounds={rounds} current={currentRound?.roundIndex} field={partitionKey}>{rounds.map((round, index) => {
       const previous = rounds[index - 1];
       const current = currentRound?.roundIndex === round.roundIndex;
       if (round.complete || (current && round.matches.length === round.nodes.length) || (!current && round.matches.length > 0)) return <KnockoutRoundMatches correctionContext={{ matches: state.matches, nodes: state.nodes }} current={current} enforceReadiness key={round.roundIndex} matchReadiness={matchReadiness} matches={round.matches as CompetitionKnockoutMatchV2[]} onCorrect={correctMatch} onSave={saveMatch} roundComplete={round.complete} roundLabel={round.label} teamsById={teamsById} />;
       const readyForFixtures = roundReadiness.get(round.roundIndex) ?? false;
-      return <section className="rounded-md border border-slate-200 bg-white p-4" key={round.roundIndex}><h4 className="text-lg font-black text-[#061426]">{knockoutRoundText(round.label, tr)}</h4>{current ? <><p className="mt-1 text-sm font-semibold text-slate-600">{readyForFixtures ? tr("ทีมพร้อมแล้ว กรุณาสร้างโปรแกรมการแข่งขันรอบนี้") : tr("รอผู้ชนะจากรอบก่อนหน้าให้ครบก่อนสร้างโปรแกรม")}</p><button className="mt-3 min-h-10 rounded-md bg-[#061426] px-4 py-2 text-sm font-black text-[#f4d58a] disabled:opacity-60" disabled={pending || !readyForFixtures} onClick={() => createFixtures(round.roundIndex, round.label)} type="button">{pending ? tr("กำลังสร้าง...") : tr("สร้างโปรแกรม: {round}", { round: knockoutRoundText(round.label, tr) })}</button></> : <><p className="mt-1 text-sm font-semibold text-slate-600">{tr("รอผลการแข่งขัน: {round}", { round: previous ? knockoutRoundText(previous.label, tr) : tr("รอบก่อนหน้า") })}</p><p className="mt-1 text-xs font-bold text-slate-500">{tr("จำนวนคู่ที่รอผู้ชนะจากรอบก่อน: {count}", { count: round.nodes.length })}</p></>}</section>;
-    })}</div>}
+      return <section className="rounded-md border border-slate-200 bg-white p-4" key={round.roundIndex}><h4 className="text-lg font-black text-[#061426]">{knockoutRoundText(round.label, tr)}</h4><PairSources nodes={round.nodes} all={state.nodes} groups={groupsById} teams={teamsById}/>{current ? <><p className="mt-1 text-sm font-semibold text-slate-600">{readyForFixtures ? tr("ทีมพร้อมแล้ว กรุณาสร้างโปรแกรมการแข่งขันรอบนี้") : tr("รอผู้ชนะจากรอบก่อนหน้าให้ครบก่อนสร้างโปรแกรม")}</p><button className="mt-3 min-h-10 rounded-md bg-[#061426] px-4 py-2 text-sm font-black text-[#f4d58a] disabled:opacity-60" disabled={pending || !readyForFixtures} onClick={() => createFixtures(round.roundIndex, round.label)} type="button">{pending ? tr("กำลังสร้าง...") : tr("สร้างโปรแกรม: {round}", { round: knockoutRoundText(round.label, tr) })}</button></> : <><p className="mt-1 text-sm font-semibold text-slate-600">{tr("รอผลการแข่งขัน: {round}", { round: previous ? knockoutRoundText(previous.label, tr) : tr("รอบก่อนหน้า") })}</p><p className="mt-1 text-xs font-bold text-slate-500">{tr("จำนวนคู่ที่รอผู้ชนะจากรอบก่อน: {count}", { count: round.nodes.length })}</p></>}</section>;
+    })}</RoundView></div>}
   </section>;
 }
 
@@ -608,6 +653,7 @@ function CouncilChampions({ competitionId, competitionStatus, teamsById }: { com
 }
 
 export function AdminCompetitionTreeEngineV2({
+  summaryView,
   bracketCapacity,
   competitionId,
   competitionStatus,
@@ -731,11 +777,14 @@ export function AdminCompetitionTreeEngineV2({
   const statusLabel = status === "fixtures_created" && currentRound
     ? tr(currentRound.allMatchesReady ? "กำลังแข่งขัน{round}" : "พร้อมสร้างโปรแกรม{round}", { round: knockoutRoundText(currentRound.label, tr) })
     : competitionEngineV2StatusLabel(status)[tr.locale === "en" ? "en" : "th"];
-  const champion = useMemo(() => {
-    const finalNode = [...effectiveNodes].sort((a, b) => b.roundIndex - a.roundIndex || b.matchOrder - a.matchOrder)[0];
-    const finalMatch = finalNode?.linkedMatchId ? visibleKnockoutMatches.find((match) => match.id === finalNode.linkedMatchId) : undefined;
-    return finalMatch?.status === "finished" && finalMatch.winner_team_id ? teamsById.get(finalMatch.winner_team_id) : undefined;
-  }, [effectiveNodes, teamsById, visibleKnockoutMatches]);
+  const { anchor, params } = useCupLocation();
+  const linked = effectiveNodes.find(n=>n.linkedMatchId && anchor === "knockout-match-"+n.linkedMatchId);
+  const division = anchor === "cup-knockout-d2" || linked?.partitionKey === "division_2" ||
+    (anchor !== "cup-knockout-d1" && params.get("division") === "division_2") ? "division_2" : "division_1";
+  const finalNode = knockoutRounds.at(-1)?.nodes[0];
+  const final = visibleKnockoutMatches.find(m=>m.id===finalNode?.linkedMatchId);
+  const champion = final?.status === "finished" && final.winner_team_id ? teamsById.get(final.winner_team_id) : undefined;
+  const runner = champion && final ? teamsById.get(champion.id === final.home_team_id ? final.away_team_id : final.home_team_id) : null;
   const previewMatches = useMemo(() => {
     if (!configReady || !bracketCapacity || !draftSources.length) return [];
     try {
@@ -1004,8 +1053,7 @@ export function AdminCompetitionTreeEngineV2({
     });
     if (!result.ok || !result.matches) return { error: result.error ?? "ไม่สามารถบันทึกผลการแข่งขันได้", ok: false };
     setKnockoutMatches(result.matches);
-    // The new downstream node is read from the current page only after its own match is created.
-    if (result.matches.length !== knockoutMatches.length) router.refresh();
+    router.refresh();
     return { ok: true };
   }
 
@@ -1034,15 +1082,29 @@ export function AdminCompetitionTreeEngineV2({
     });
   }
 
-  if (selectedTemplate === "council_two_division" && qualificationApproved && !templateSelectionOpen) {
+  if (selectedTemplate === "council_two_division" && qualificationApproved && (!templateSelectionOpen || summaryView)) {
     const groupsById = new Map(groupNames.map((group) => [group.id, group.name]));
     return (
-      <section className="mx-auto w-full max-w-7xl scroll-mt-28 px-4 pb-8 sm:px-6 lg:px-10" id="cup-knockout">
-        <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-2xl font-black text-[#061426]">{tr("จัดการแข่งขันรอบน็อกเอาต์")}</h2><p className="mt-1 text-sm font-semibold text-slate-600">{tr("Council Cup – Two Division")}</p><div className="mt-3 flex flex-wrap gap-2"><a className="inline-flex min-h-10 items-center rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-black text-[#061426]" href="#cup-workspace-nav">{tr("กลับเมนูลัด")}</a><button className="min-h-10 rounded-md border border-[#d8ad45] bg-white px-3 py-2 text-sm font-black text-[#8a6418]" onClick={openTemplateSelection} type="button">{tr("เปลี่ยนรูปแบบการแข่งขัน")}</button></div></div><span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-black text-blue-900">{tr("สองดิวิชั่น · สองแชมป์")}</span></div>
+      <section className="cw-sheet" id="cup-knockout">
+        <div hidden={summaryView}>
+          <h2>{tr("cc.knockout")} · Council Cup</h2>
+          <details className="cc-fold" open={councilState?.approvalStatus !== "approved" || anchor === "cup-division-approval" || undefined}>
+            <summary>{tr("cw.setupDivision")}</summary>
+            <button className="cw-save" onClick={openTemplateSelection} type="button">{tr("เปลี่ยนรูปแบบการแข่งขัน")}</button>
           <CouncilDivisionApproval canReopenDivisions={councilResetInspection?.canReopenDivisions === true} error={error} extras={councilExtras} onApprove={approveCouncilDivisions} onExtrasChange={setCouncilExtras} onReopen={reopenCouncilDivisions} onResetRuntime={resetCouncilKnockout} onSaveDraft={saveCouncilDraft} pending={isPending} resetInspection={councilResetInspection} state={councilState} />
-          {councilState?.approvalStatus === "approved" ? <><CouncilPartitionBracket competitionId={competitionId} groupsById={groupsById} partitionKey="division_1" teamsById={teamsById} /><CouncilPartitionBracket competitionId={competitionId} groupsById={groupsById} partitionKey="division_2" teamsById={teamsById} /><CouncilChampions competitionId={competitionId} competitionStatus={competitionStatus} teamsById={teamsById} /></> : null}
-        </article>
+          </details>
+          {councilState?.approvalStatus === "approved" && <>
+            <CupSwitch label={tr("cw.division")} field="division" selected={division}
+              options={[{value:"division_1",text:"Division 1"},{value:"division_2",text:"Division 2"}]}/>
+            {(["division_1","division_2"] as const).map(key=>
+              <RetainedPanel key={key} active={key === division}>
+                <CouncilPartitionBracket competitionId={competitionId} groupsById={groupsById} partitionKey={key} teamsById={teamsById}/>
+              </RetainedPanel>)}
+          </>}
+        </div>
+        {summaryView && (councilState?.approvalStatus === "approved"
+          ? <CouncilChampions competitionId={competitionId} competitionStatus={competitionStatus} teamsById={teamsById}/>
+          : <p>{error ? tr(error) : tr("รอผล")}</p>)}
       </section>
     );
   }
@@ -1050,6 +1112,7 @@ export function AdminCompetitionTreeEngineV2({
   return (
     <section className="mx-auto w-full max-w-7xl scroll-mt-28 px-4 pb-10 sm:px-6 lg:px-10" id="cup-knockout">
       <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10">
+        <div hidden={summaryView}>
         <div className="mb-4 h-0.5 w-12 rounded-full bg-[#d8ad45]" />
         <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
@@ -1058,7 +1121,6 @@ export function AdminCompetitionTreeEngineV2({
               {tr("Knockout Competition Management")}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <a className="inline-flex min-h-10 items-center rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-black text-[#061426]" href="#cup-workspace-nav">{tr("กลับเมนูลัด")}</a>
               {selectedTemplate === "ksw_standard" ? <button className="min-h-10 rounded-md border border-[#d8ad45] bg-white px-3 py-2 text-sm font-black text-[#8a6418]" onClick={openTemplateSelection} type="button">{tr("เปลี่ยนรูปแบบการแข่งขัน")}</button> : null}
             </div>
           </div>
@@ -1066,17 +1128,6 @@ export function AdminCompetitionTreeEngineV2({
             {statusLabel}
           </span>
         </div>
-
-        <ol className="mt-5 grid gap-2 text-sm font-bold text-slate-600 sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            "1. ตั้งค่าทีมเข้ารอบ",
-            "2. สร้างโครงสร้างการแข่งขัน",
-            "3. ตรวจสอบและยืนยัน",
-            "4. สร้างโปรแกรมการแข่งขัน",
-            "5. จัดการแข่งขันและบันทึกผล",
-            "6. สรุปผลการแข่งขัน",
-          ].map((step) => <li className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2" key={step}>{tr(step)}</li>)}
-        </ol>
 
         {!qualificationApproved ? (
           <p className="mt-4 rounded-md border border-[#8a6418]/25 bg-[#fff7e6] px-3 py-2 text-sm font-bold text-[#8a6418]">
@@ -1202,8 +1253,12 @@ export function AdminCompetitionTreeEngineV2({
         {error ? <p className="mt-4 rounded-md border border-[#9b1c1f]/25 bg-[#9b1c1f]/10 px-3 py-2 text-sm font-bold text-[#9b1c1f]">{tr(error)}</p> : null}
         {message ? <p className="mt-4 rounded-md border border-emerald-700/20 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">{noticeText(tr, message)}</p> : null}
 
+        </div>
+        {summaryView && error && <p role="alert">{tr(error)}</p>}
+        <div hidden={summaryView}>
         {knockoutRounds.length ? (
           <div className="mt-6 grid gap-5">
+            <RoundView rounds={knockoutRounds} current={currentRoundIndex} field="round">
             {knockoutRounds.map((round, index) => {
               const current = round.roundIndex === currentRoundIndex;
               const previousRound = knockoutRounds[index - 1];
@@ -1213,17 +1268,21 @@ export function AdminCompetitionTreeEngineV2({
               return (
                 <section className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-4" key={round.roundIndex}>
                   <h3 className="text-xl font-black text-[#061426]">{knockoutRoundText(round.label, tr)}</h3>
+                  <PairSources nodes={round.nodes} all={effectiveNodes} teams={teamsById} groups={new Map(groupNames.map(g=>[g.id,g.name]))}/>
                   {current ? <><p className="mt-2 text-sm font-bold text-slate-600">{tr("ทีมในรอบนี้พร้อมแล้ว กรุณาสร้างโปรแกรมการแข่งขัน")}</p><button className="mt-3 min-h-11 rounded-md bg-[#061426] px-4 py-2 text-sm font-black text-[#f4d58a] disabled:cursor-not-allowed disabled:opacity-60" disabled={isPending} onClick={() => createFixtures(round.roundIndex, round.label)} type="button">{isPending ? tr("กำลังสร้าง...") : tr("สร้างโปรแกรม: {round}", { round: knockoutRoundText(round.label, tr) })}</button></> : <><p className="mt-2 text-sm font-bold text-slate-600">{tr("รอผลการแข่งขัน: {round}", { round: previousRound ? knockoutRoundText(previousRound.label, tr) : tr("รอบก่อนหน้า") })}</p><p className="mt-1 text-xs font-semibold text-slate-500">{tr("จำนวนคู่ที่รอผู้ชนะจากรอบก่อน: {count}", { count: round.nodes.length })}</p></>}
                 </section>
               );
             })}
+            </RoundView>
           </div>
         ) : summary ? (
           <p className="mt-5 rounded-md border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-600">{tr("เมื่อทีมผ่านเข้ารอบพร้อม ระบบจะแสดงคู่แข่งขันในส่วนนี้")}</p>
         ) : null}
-        <section className="mt-6 scroll-mt-28 rounded-lg border border-[#d8ad45]/35 bg-[#fff7e6] p-4" id="cup-champion">
+        </div>
+        <section hidden={!summaryView} className="mt-6 scroll-mt-28 rounded-lg border border-[#d8ad45]/35 bg-[#fff7e6] p-4" id="cup-champion">
           <p className="text-xs font-black uppercase tracking-[0.16em] text-[#8a6418]">{tr("Champion")}</p>
           <p className="mt-1 text-xl font-black text-[#061426]">{champion?.name ?? tr("รอผลการแข่งขันรอบชิงชนะเลิศ")}</p>
+          {runner && <p>{tr("cw.place2")} · {runner.name}</p>}
           {champion && !isCompetitionCompleted ? <div className="mt-3 flex flex-wrap items-center gap-3"><span className="rounded-full border border-[#d8ad45]/40 bg-white px-3 py-1.5 text-sm font-black text-[#8a6418]">{tr("พร้อมปิดการแข่งขัน")}</span><button className="min-h-11 rounded-md bg-[#061426] px-4 py-2 text-sm font-black text-[#f4d58a] disabled:opacity-60" disabled={isPending} onClick={completeCompetition} type="button">{tr("ตรวจสอบและปิดการแข่งขัน")}</button></div> : null}
           {isCompetitionCompleted ? <span className="mt-3 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-black text-emerald-800">{tr("การแข่งขันเสร็จสิ้น")}</span> : null}
         </section>

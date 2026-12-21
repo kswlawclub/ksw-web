@@ -77,8 +77,14 @@ export async function verify({ p, ctx, password, base, visit, capture }) {
     await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
     await p.setViewportSize({ width: 375, height: 820 });
     await visit(path, "th");
+    await p.locator(".cw-picker select").selectOption("qualification");
+    assert.match(await p.locator("#cup-qualification").innerText(), /ประมาณการ[\s\S]*79/);
+    await p.locator(".cw-picker select").selectOption("program");
     await field.locator("summary").first().tap();
     await field.locator("textarea").fill(cup.lines);
+    await p.locator(".cw-picker select").selectOption("group-stage");
+    await p.locator(".cw-picker select").selectOption("program");
+    assert.equal(await field.locator("textarea").inputValue(),cup.lines);
     await field.getByRole("checkbox").check();
     await field.getByText("ตรวจตารางแข่งขัน", { exact: true }).tap();
     await field.getByText("ยืนยันโปรแกรม", { exact: false }).waitFor();
@@ -151,9 +157,11 @@ export async function verify({ p, ctx, password, base, visit, capture }) {
     await fit();
     await capture("cup-desktop-decision");
     await approve.click();
-    await field.getByText("ทบทวนอันดับเข้ารอบ", { exact: true }).waitFor();
+    await p.locator(".cc-organizer").getByText("ทบทวนอันดับเข้ารอบ", { exact: true }).waitFor();
+    assert.equal(await p.locator(".cw-picker select").inputValue(), "qualification");
     await cup.advance();
     await visit(path, "th");
+    await p.locator('[data-panel="program"]').click();
     await search.fill("#104");
     await field.locator("li button").first().click();
     await inputs.first().fill("0");
@@ -163,6 +171,15 @@ export async function verify({ p, ctx, password, base, visit, capture }) {
     await fit();
     await capture("cup-desktop-correction");
     await cup.finish();
+    await visit(path, "th");
+    await p.locator("#cup-champion").waitFor();
+    const top = await p.locator("#cup-champion strong").allInnerTexts();
+    assert.equal(top.length,3);
+    assert.deepEqual(top,[109,109,107].map((ref,i)=>{
+      const f = cup.current.slots.find(s=>s.ref===ref).match;
+      return cup.tables.teams.find(t=>t.id === (i===0?f.home_team_id:f.away_team_id)).name;
+    }));
+    await capture("results-1440");
     await visit(publicPath, "th");
     await p.locator("#match-archive").waitFor();
     assert.equal(await p.locator("#match-archive li").count(), 80);

@@ -1,6 +1,17 @@
 # Competition Admin Center V1.1
 
-[Issue #117](https://github.com/kswlawclub/ksw-web/issues/117) · Review candidate only. Based on application `144a62b` with the #116 release notes (`6b8ce4a`). The deployed application does not depend on this proposal.
+[Issue #117](https://github.com/kswlawclub/ksw-web/issues/117) · [Reviewed PR #118](https://github.com/kswlawclub/ksw-web/pull/118#issuecomment-7838410307) · [Owner release authorization](https://github.com/kswlawclub/ksw-web/pull/118#issuecomment-7838509319). Based on application `144a62b` with the #116 release notes (`6b8ce4a`). **Production READY on 21 Dec 2026.** [Release record](https://github.com/kswlawclub/ksw-web/pull/118#issuecomment-7911101841).
+
+## Cup Workspace V1.2
+
+[Issue #119](https://github.com/kswlawclub/ksw-web/issues/119) · **Tier B draft for independent review**, based on `8324984`. Not released. Standard Cup, organizer mode and Council Cup use one [workspace](../../src/components/admin-cup-competition-workspace.tsx). The register, other formats, public pages, engine, guarded actions and data contracts are unchanged.
+
+- [Navigation](../../src/components/admin-cup-navigation.tsx) distinguishes the selected view from workflow progress. Select a single section on mobile or desktop. Existing fragment links still select the right context. Changing views does not submit edits. Save a quota explicitly.
+- [View helpers](../../src/lib/admin-cup-view.ts) keep search, sorting and filtering separate from draw order. Only authoritative mappings supply draw codes. Select one group to inspect progress and standings. A provisional cutoff is not approval; unresolved and zero-result cases do not confer qualification.
+- Ordinary fixture creation and organizer preview/lock are distinct. The estimate excludes optional unconfigured placement. After lock, distinguish planned slots, bound fixtures and played results. Use the existing score and correction path, never score an unbound slot.
+- Choose a knockout round and, for Council, a division. Pending sources stay visible. Only configured placement matches count. Read titles separately for Council. Keep all approvals, ties, routing and close/reopen guards in the existing engine.
+
+Focused local evidence (synthetic only): [view tests](../../scripts/cup-workspace.test.mjs), [workspace browser checks](../../scripts/cup-workspace.browser.mjs) via the local suite below with `--competition-center --cup-workspace`, and [organizer lifecycle](../../scripts/standard-cup.browser.mjs) with `KSW_CUP_BROWSER=1`. Covered 320/375/390/1280/1440 px. [Mobile](../evidence/issue-119/workspace-390.webp) · [Desktop](../evidence/issue-119/workspace-1440.webp) · [Groups](../evidence/issue-119/group-375.webp) · [Council](../evidence/issue-119/council-1440.webp).
 
 ## Register and matchday
 
@@ -12,14 +23,22 @@
 
 ## Data and release gate
 
-[Guarded actions](../../src/app/admin/competitions/register-actions.ts) require the Admin session before service access. Hosted catalog inspection found no classification on competitions. The [proposed migration](../../supabase/migrations/20261218103000_competition_admin_register.sql) adds only:
+[Guarded actions](../../src/app/admin/competitions/register-actions.ts) require the Admin session before service access. Hosted catalog inspection found no classification on competitions. The [migration](../../supabase/migrations/20261218103000_competition_admin_register.sql) adds only:
 
 1. `competition_admin_classifications`: one row per league ID, real or test, removed with its parent. RLS enabled, service select/insert/update only. Missing = unknown. No inference, seed, backfill or change to eligibility, publication, public pages or overview.
 2. `admin_competition_register`: service-only SELECT, security invoker. Separate counts avoid join fan-out. No changes to underlying policies or grants.
 
-Tier B presentation plus Tier C schema dependency. Stop at Draft PR. For a separately authorized release, confirm target, approved SHA, recovery point and schema prerequisites, apply only the new migration once, then run the [read-only verifier](../../scripts/sql/verify_competition_admin_register.sql). Require true and no failures, plus a guarded Admin read through the actual API before release. Stop on failure; do not broaden grants. An error in the transaction rolls back both additions. After a release, restore application `144a62b` on regression, retaining the isolated table/view and classifications. Any later removal needs separate review.
+Tier B presentation plus Tier C schema dependency. [Database checkpoint](https://github.com/kswlawclub/ksw-web/pull/118#issuecomment-7838751544), 18 Dec 2026: the previously restored archive and #116 supplement matched all nine relevant tables. Applied only the new migration once; one hosted ledger entry `20261218111204`, one statement, SHA-256 `3cf0a848970a700c476e2745d074c058ecd7b43b3c419013774b9af71a5b0cef` matching reviewed head `b599185`. [Read-only verifier](../../scripts/sql/verify_competition_admin_register.sql) passed under the service role with no failed checks. All source fingerprints unchanged, labels unknown, no opt-ins. Anonymous REST control 200; restricted view and metadata each 401 / 42501. Do not repeat the migration or recovery work.
 
-Keep [#87](https://github.com/kswlawclub/ksw-web/issues/87) open: authenticated projection pending. Organizer activation still requires a positive authorized read RPC, confirmed rules and data, and separate Owner approval. No actual competition or activation is needed for this review.
+## Production release and recovery
+
+[Signed-in check](https://github.com/kswlawclub/ksw-web/pull/118#issuecomment-7911027202) on 21 Dec 2026: the Owner verified populated register rows, classifications, metrics and an existing Council Cup workspace on the protected build. REST returned 200 for the register projection, workspace metrics and the cup configuration including `organizer_revision`. No private screenshots published.
+
+[Production release and smoke](https://github.com/kswlawclub/ksw-web/pull/118#issuecomment-7911101841): merged reviewed `b599185` as `8324984`, identical tree. One Git deployment, canonical Production READY at the merge SHA. Archive and published league with standings/results 200. Unpublished cup absent and 404. Guest register and existing cup workspace redirected to login (307), login form 200. Release smoke covered guest access only. Later signed-in Owner observations led to [Issue #119](https://github.com/kswlawclub/ksw-web/issues/119); this is partial evidence, not full acceptance. Keep #117 open for [Owner UAT](https://ksw-web-rho.vercel.app/admin/competitions). No changes to competition records, classification, scoring or publication.
+
+On compatibility failure restore the application to `144a62b` and retain the isolated table/view and classifications. Do not broaden grants, replay SQL or drop metadata.
+
+Keep [#87](https://github.com/kswlawclub/ksw-web/issues/87) open: authenticated cup projection verified on the protected build. Organizer activation still requires a positive authorized read RPC, confirmed rules and data, and separate Owner approval. Preserve the [private draft](STANDARD_CUP.md#draft-preparation-gate). Do not recreate, configure, lock or activate it for #119.
 
 ## Local evidence
 

@@ -17,7 +17,7 @@ import {
   type AdminCompetitionGroupTeam,
 } from "@/components/admin-competition-groups-manager";
 import { readStandardCup } from "@/lib/standard-cup-server";
-import { OrganizerWorkspace } from "@/components/admin-organizer-cup";
+import "../cup.css";
 import { AdminCupCompetitionWorkspace } from "@/components/admin-cup-competition-workspace";
 import { AdminCompetitionPublicationControl } from "@/components/admin-competition-publication-control";
 import { AdminLeagueCompetitionWorkspace } from "@/components/admin-league-competition-workspace";
@@ -224,7 +224,7 @@ function asCompetitionGroup(row: Row): AdminCompetitionGroup {
     id: text(row, ["id"], ""),
     label: text(row, ["label"], "") || (name ? `Group ${name}` : "Group"),
     name,
-    qualifiers_count: number(row, ["qualifiers_count"]) || 2,
+    qualifiers_count: row.qualifiers_count == null ? 2 : number(row, ["qualifiers_count"]),
     sort_order: number(row, ["sort_order"]),
   };
 }
@@ -761,11 +761,12 @@ export default async function AdminCompetitionWorkspacePage({
         </details>
       </> : null}
 
-      {organizerEnabled && !organizer ? <p role="alert" className="p-4 text-center text-red-800">{tr("ตรวจข้อมูลล่าสุดก่อนลองใหม่")}</p> : null}
-      {organizer ?
-        <OrganizerWorkspace state={organizer}/> : null}
-      {isCup ? organizerEnabled || organizer?.revision ? null : (
+      {organizerEnabled && !organizer?.revision ? <p role="alert" className="p-4 text-center text-red-800">{tr("ตรวจข้อมูลล่าสุดก่อนลองใหม่")}</p> : null}
+      {isCup ? organizerEnabled && !organizer?.revision ? null : (
         <AdminCupCompetitionWorkspace
+          key={id}
+          organizer={organizer}
+          canSchedule={canSchedule}
           competitionId={id}
           competitionStatus={seasonStatus}
           councilWorkflowPartitions={councilWorkflowPartitions}
