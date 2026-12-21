@@ -48,6 +48,8 @@ The [Cup Workspace V1.2](COMPETITION_ADMIN.md#cup-workspace-v12) review uses syn
 
 [Draft readback](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7915221692): private draft saved and verified, hidden and inactive. Registration and groups complete; no organizer slots, fixtures or knockout configuration. The operator confirmed team-to-group membership, not a persisted draw order. Do not recreate this draft. Reconcile the existing private mapping against the organizer preview before any future lock.
 
+[One-time recovery](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7918074827): after Owner exploration, the ten unused ordinary group fixtures were removed. The original draft state was verified again; preserve it. Do not use ordinary fixture generation before organizer setup. The private before-image is for separately authorized recovery only, not a program to import.
+
 1. Reconcile the current register and organizer sources privately. Reuse confirmed team IDs without changing master records. Check for existing teams and an existing draft before each retry. Use guarded operations for missing teams, one upcoming non-public General cup, registration and group assignments. Verify the persisted counts and identities; never assume a quota for additions.
 2. Keep numbered rows, draw order and knockout sources private until lock is separately authorized. Do not save provisional sporting settings or create fixtures to make the workspace eligible for a probe.
 
