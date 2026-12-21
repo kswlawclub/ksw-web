@@ -1,6 +1,6 @@
 # Standard Cup V1.1 | organizer schedules
 
-[Development authority](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7683682930), [independent PASS](https://github.com/kswlawclub/ksw-web/pull/116#issuecomment-7684434962) and [revised Tier C authorization](https://github.com/kswlawclub/ksw-web/pull/116#issuecomment-7689142268). **Application released; organizer mode inactive.** The [audit](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7676970033) and synthetic fixtures do not authorize a live tournament. The following workflow is for a separately authorized event only.
+[Development authority](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7683682930), [independent PASS](https://github.com/kswlawclub/ksw-web/pull/116#issuecomment-7684434962) and [revised Tier C authorization](https://github.com/kswlawclub/ksw-web/pull/116#issuecomment-7689142268). **Application released; organizer mode locked for the #87 draft only, not public.** The [audit](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7676970033) and synthetic fixtures do not authorize a live tournament. The following workflow is for a separately authorized event only.
 
 ## Operator contract
 
@@ -42,13 +42,23 @@ Failed SQL transaction: roll back. If verification or application smoke fails, s
 
 ### Draft preparation gate
 
+**Current state: [#87 locked, unpublished, Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7918899601).** The earlier draft and recovery checkpoints below are historical. Under [Owner authorization](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7918253364), the verified Admin session saved the 16-place draft configuration; the existing server RPC returned HTTP 200 and the organizer panel showed valid data. Draw positions were verified against the worksheet, not inferred from registration order. All 80 preview rows matched. The opening action was confirmed once; one HTTP 200 write, revision 1.
+
+Post-commit readback verified 36 team bindings across eight unchanged groups, 80 original slots, dates, times, venues and paths. 64 scheduled fixtures; 16 pending including placement and final. No scores or qualification decisions. Retain the private recovery checkpoint. Do not replay setup or use ordinary generation. Keep the season upcoming, inactive and unpublished. Review organizer-specific rules before results or qualification; new authority required for subsequent changes or publication.
+
 The [Cup Workspace V1.2](COMPETITION_ADMIN.md#cup-workspace-v12) review uses synthetic examples only. Its estimates and navigation do not authorize event setup or satisfy the hosted RPC gate.
 
 [Revised draft authorization](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7913900040) supersedes the [earlier hold](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7912105017) for ordinary draft operations only. It does not authorize organizer opt-in, activation or publication.
 
 [Draft readback](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7915221692): private draft saved and verified, hidden and inactive. Registration and groups complete; no organizer slots, fixtures or knockout configuration. The operator confirmed team-to-group membership, not a persisted draw order. Do not recreate this draft. Reconcile the existing private mapping against the organizer preview before any future lock.
 
-1. Reconcile the current register and organizer sources privately. Reuse confirmed team IDs without changing master records. Check for existing teams and an existing draft before each retry. Use guarded operations for missing teams, one upcoming non-public General cup, registration and group assignments. Verify the persisted counts and identities; never assume a quota for additions.
-2. Keep numbered rows, draw order and knockout sources private until lock is separately authorized. Do not save provisional sporting settings or create fixtures to make the workspace eligible for a probe.
+[One-time recovery](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7918074827): after Owner exploration, the ten unused ordinary group fixtures were removed. The original draft state was verified again; preserve it. Do not use ordinary fixture generation before organizer setup. The private before-image is for separately authorized recovery only, not a program to import.
 
-**Before lock or activation**, require organizer regulations, positive authorized HTTP evidence for `standard_cup_state` through the existing eligible server flow, and separate Owner authorization. A page response, config read or SQL result is not equivalent. The [server wrapper](../../src/lib/standard-cup-server.ts) also returns null on failure. Do not force the read with a save action, new route, credential export, privilege change or test event. No qualification, scoring or publication under draft authority.
+Historical preparation sequence (not a retry instruction):
+
+1. Reconcile the current register and organizer sources privately. Reuse confirmed team IDs without changing master records. Check for existing teams and an existing draft before each retry. Use guarded operations for missing teams, one upcoming non-public General cup, registration and group assignments. Verify the persisted counts and identities; never assume a quota for additions.
+2. Keep numbered rows, draw order and knockout sources private. Never create ordinary fixtures to make the workspace eligible.
+
+[Organizer setup authority](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7918253364) supersedes the earlier wait for regulations before lock for this draft only. Save Standard qualification settings (two per group, 16 entrants, no extra qualifiers, no actual byes or preliminary round). Before lock require an authorized HTTP 200 from the [server reader](../../src/lib/standard-cup-server.ts) for `standard_cup_state` with valid non-error state. A page response, config read or SQL result is not a substitute. If blocked, retain the draft; no new endpoint, secret export, privilege change or test event.
+
+Reconcile all 36 private draw codes and 80 original rows including rank, winner and loser sources and placement. Only then confirm the existing atomic opening once. Verify 64 group fixtures, 16 pending slots and unchanged registrations and visibility. Keep the competition hidden, inactive and upcoming. Verify organizer-specific rules before any scoring or qualification decision; those actions, rule changes, activation and publication remain outside this approval.

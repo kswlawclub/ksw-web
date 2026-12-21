@@ -186,6 +186,10 @@ export async function verify({ p, ctx, base, password, visit, choose, capture, l
   await p.locator("input[type=password]").fill(password);
   await p.locator("main form button").click();
   await p.waitForURL(base + "/admin");
+  if (process.argv.includes("--score-entry")) {
+    const { checkScores } = await import("./score-entry.browser.mjs");
+    return checkScores({ p, visit, capture, size, fit, cup, writes: () => writes });
+  }
   if (focused) {
     await review({p,visit,capture,size,fit,cup,leagues,register});
     assert.equal(writes,0);

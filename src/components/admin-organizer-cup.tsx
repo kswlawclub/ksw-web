@@ -267,7 +267,12 @@ function Decision({
   );
 }
 
-function Score({ state, slot, submit }: { state: CupState; slot: Fixture; submit: Submit }) {
+function Score({ state, slot, teamNames, submit }: {
+  state: CupState;
+  slot: Fixture;
+  teamNames: [string | undefined, string | undefined];
+  submit: Submit;
+}) {
   const tr = useCopy();
   const m = slot.match!;
   const [values, setValues] = useState(
@@ -276,7 +281,7 @@ function Score({ state, slot, submit }: { state: CupState; slot: Fixture; submit
     ),
   );
   const [decision, setDecision] = useState<Change | null>(null);
-  const pk = slot.kind !== "group" && values[0] !== "" && Number(values[0]) === Number(values[1]);
+  const pk = slot.kind !== "group" && values[0] !== "" && values[1] !== "" && Number(values[0]) === Number(values[1]);
   const cmd: Change = {
     type: "score",
     score: {
@@ -286,26 +291,39 @@ function Score({ state, slot, submit }: { state: CupState; slot: Fixture; submit
       ...(pk ? { ph: Number(values[2]), pa: Number(values[3]) } : {}),
     },
   };
+  const scoreInput = (index: number) => (
+    <input
+      type="number"
+      inputMode="numeric"
+      aria-label={`${tr(index < 2 ? "สกอร์" : "จุดโทษ")} · ${teamNames[index % 2] ?? ""}`}
+      className={field + " h-11 text-center !text-lg tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"}
+      min="0"
+      max="999"
+      value={values[index]}
+      onChange={(e) => {
+        setDecision(null);
+        setValues(values.map((prev, j) => (index === j ? e.target.value : prev)));
+      }}
+    />
+  );
   return (
     <div className="grid gap-2 border-t border-slate-200 py-3">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {values.slice(0, pk ? 4 : 2).map((v, i) => (
-          <label key={i} className="grid gap-1.5 text-xs font-bold">
-            {tr(i < 2 ? "สกอร์" : "จุดโทษ")} · {tr(i % 2 ? "ทีมเยือน" : "เจ้าบ้าน")}
-            <input
-              type="number"
-              inputMode="numeric"
-              className={field+" text-center !text-lg"}
-              min="0"
-              max="999"
-              value={v}
-              onChange={(e) => {
-                setDecision(null);
-                setValues(values.map((prev, j) => (i === j ? e.target.value : prev)));
-              }}
-            />
+      <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+        {teamNames.map((team, side) => (
+          <label key={side} className="flex min-w-0 flex-col justify-end gap-1.5 text-center text-sm font-bold leading-snug text-[#09213b] [overflow-wrap:anywhere] sm:text-base">
+            {team}
+            {scoreInput(side)}
           </label>
         ))}
+        {pk && (
+          <>
+            <span className="col-span-2 flex items-center gap-3 text-xs font-bold text-[#875d0c] before:h-px before:flex-1 before:bg-amber-200 after:h-px after:flex-1 after:bg-amber-200">
+              {tr("จุดโทษ")}
+            </span>
+            {scoreInput(2)}
+            {scoreInput(3)}
+          </>
+        )}
       </div>
       {decision ? (
         <Decision state={state} change={decision} submit={submit} cancel={() => setDecision(null)} />
@@ -585,6 +603,7 @@ function Schedule({ state, submit, panel, selected, groups, teams }: WorkspacePr
       <ul className="cc-fixtures" ref={list}>
         {state.slots.filter(s => visibleRefs.has(s.ref) || s.ref === edited).map((s) => {
           const m = s.match;
+          const expanded = edited === s.ref;
           const home = m ? names.get(m.home_team_id) : pendingName(s.home),
             away = m ? names.get(m.away_team_id) : pendingName(s.away);
           return (
@@ -594,13 +613,14 @@ function Schedule({ state, submit, panel, selected, groups, teams }: WorkspacePr
                 type="button"
                 data-ref={s.ref}
                 disabled={!m || !!decision || amending}
-                aria-expanded={edited === s.ref}
+                aria-expanded={expanded}
                 onClick={() => {
                   if (!canLeave()) return;
                   dirty.current=false;
-                  setEdited(edited === s.ref ? undefined : s.ref);
+                  setEdited(expanded ? undefined : s.ref);
                 }}
-                className="grid w-full min-w-0 items-center gap-1 rounded-md py-3 text-left text-sm enabled:hover:bg-slate-50 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+                className={"grid w-full min-w-0 items-center gap-1 rounded-md py-3 text-left text-sm enabled:hover:bg-slate-50 " +
+                  (expanded ? "grid-cols-[minmax(0,1fr)_auto]" : "sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]")}
               >
                 <span className="text-xs font-semibold text-slate-600">
                   <b className="text-[#875d0c]">#{s.ref}</b> · {s.start.slice(8, 10)}/{s.start.slice(5, 7)}{" "}
@@ -608,9 +628,9 @@ function Schedule({ state, submit, panel, selected, groups, teams }: WorkspacePr
                   {stage(s)}
                   {knockout && m && <small className="block">{pendingName(s.home)} · {pendingName(s.away)}</small>}
                 </span>
-                <span className="flex min-w-0 items-center gap-2 font-bold">
-                  <span className="min-w-0 flex-1">{home}</span>
-                  <span className="text-center tabular-nums">
+                <span className="flex min-w-0 items-center gap-2 font-bold [overflow-wrap:anywhere]">
+                  <span className={expanded ? "sr-only" : "min-w-0 flex-1"}>{home}</span>
+                  <span className={expanded && !played(s) ? "sr-only" : "text-center tabular-nums"}>
                     {played(s) ? m!.home_score + " : " + m!.away_score : m ? "VS" : tr("รอผล")}
                     {m?.penalty_home_score != null ? (
                       <small className="block">
@@ -618,11 +638,18 @@ function Schedule({ state, submit, panel, selected, groups, teams }: WorkspacePr
                       </small>
                     ) : null}
                   </span>
-                  <span className="min-w-0 flex-1 text-right">{away}</span>
-                  {m && <ChevronDown size={16} aria-hidden />}
+                  <span className={expanded ? "sr-only" : "min-w-0 flex-1 text-right"}>{away}</span>
+                  {m && <ChevronDown size={16} className={expanded ? "rotate-180" : undefined} aria-hidden />}
                 </span>
               </button>
-              {edited === s.ref && m && <Score slot={s} state={state} submit={command=>{focusRef.current=s.ref;submit(command);}} />}
+              {expanded && m && (
+                <Score
+                  slot={s}
+                  state={state}
+                  teamNames={[home, away]}
+                  submit={(command) => { focusRef.current = s.ref; submit(command); }}
+                />
+              )}
             </li>
           );
         })}
