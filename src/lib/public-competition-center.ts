@@ -2,6 +2,7 @@ import { knockoutRoundText } from "@/i18n/knockout-round";
 import type { translator } from "@/i18n/locale";
 import type { PublicCupV2Team } from "./public-cup-v2-types";
 import { officialStandings, played, type CupState } from "./standard-cup-operations";
+import { displayGroups } from "./cup-display-order";
 import { groupCode } from "./standard-cup-schedule";
 
 export type CenterTeam = {
@@ -13,25 +14,28 @@ export type CenterTeam = {
   ksw: boolean;
 };
 
+// Only active registrations in this exact organizer draw can supply a club identity.
+export function organizerRoster(state: CupState, badges: PublicCupV2Team[]): CenterTeam[] {
+  const metadata = new Map(badges.map(t => [t.id, t]));
+  return state.teams.map(t => {
+    const badge = metadata.get(t.team_id);
+    return {
+      id: t.team_id, group: t.group_id, name: t.name,
+      short: badge?.shortName ?? "", logo: badge?.logoUrl ?? "", ksw: badge?.isKsw === true,
+    };
+  });
+}
+
 // Send public display fields only, never the RPC object, snapshot or revision.
 export function projectCenter(
   state: CupState,
   badges: PublicCupV2Team[],
-  registrations: Record<string, unknown>[],
   tr: ReturnType<typeof translator>,
   standings = officialStandings(state),
   now = Date.now(),
 ) {
-  const logos = new Map(badges.map(t => [t.id, t]));
-  const clubIds = new Set(registrations.filter(t => t.is_ksw === true).map(t => t.id));
-  const teams: CenterTeam[] = state.teams.map(t => {
-    const badge = logos.get(t.team_id);
-    return {
-      id: t.team_id, group: t.group_id, name: t.name,
-      short: badge?.shortName ?? "", logo: badge?.logoUrl ?? "", ksw: clubIds.has(t.team_id),
-    };
-  });
-  const groups = state.groups.map(g => {
+  const teams = organizerRoster(state, badges);
+  const groups = displayGroups(state.groups).map(g => {
     const standing = standings.find(s => s.group_id === g.id);
     const rows = (standing?.rows ?? []).map(r => ({
       id: r.team_id, rank: r.position, played: r.played, won: r.won, drawn: r.drawn, lost: r.lost,
@@ -45,7 +49,7 @@ export function projectCenter(
   });
   const source = (key: string) => {
     if (key.startsWith("@")) {
-      const group = groups.find((_, i) => groupCode(i) === key[1]);
+      const group = state.groups.find((_, i) => groupCode(i) === key[1]);
       return tr("อันดับ {rank} กลุ่ม {group}", { rank: key.slice(2), group: group?.name ?? key[1] });
     }
     return tr(key.startsWith("L") ? "ผู้แพ้คู่ {ref}" : "ผู้ชนะคู่ {ref}", { ref: key.slice(1) });

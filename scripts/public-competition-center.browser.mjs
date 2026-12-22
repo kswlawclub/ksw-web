@@ -4,7 +4,7 @@ import * as organizer from "./standard-cup.browser.mjs";
 
 let cup, published = false, status = "upcoming", reads = 0;
 const sponsor = randomUUID();
-let hasPartners = true;
+let hasPartners = true, hasClub = true, guestJunctionReads = 0;
 const title = "ฟุตบอลถ้วยมิตรภาพ · รุ่นทั่วไป";
 const slug = "friendship-fixture";
 export function bind(local) {
@@ -21,6 +21,7 @@ export async function fixture(req, res, u, table, leagues) {
   };
   if (table === "standard_cup_state") {
     assert(published);
+    assert.equal(req.headers.apikey, "fixture-server-only");
     reads++;
     return organizer.fixture(req, res, u, table, leagues);
   }
@@ -44,11 +45,15 @@ export async function fixture(req, res, u, table, leagues) {
   ]);
   const scope = where.get("competition_id") ?? where.get("league_id");
   if (scope && !scope.includes(cup.id)) return send([]);
+  if (table === "competition_teams" && req.headers.apikey === "fixture-only") {
+    guestJunctionReads++;
+    return send([]);
+  }
   if (table === "teams" || table === "competition_teams") {
     const teams = cup.tables.teams.map(t => {
       const i = cup.current.teams.findIndex(v => v.team_id === t.id);
       const ksw = t.name === "KSW L.C.";
-      return { ...t, is_ksw:ksw, is_active:true,
+      return { ...t, is_ksw:where.get("select")?.includes("is_ksw") ? hasClub && ksw : undefined, is_active:true,
         short_name:ksw ? "KSW" : t.name.startsWith("ธารา") ? "THU" : "FC" + (i+1),
         logo_url:ksw ? "/team-logos/ksw-lc.webp" : "/sample/" + (i+1) + ".svg" };
     });
@@ -106,8 +111,8 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       if (width===390 || width===1440) {
         if (anchor) await anchor.evaluate(el=>window.scrollTo({top:el.getBoundingClientRect().top+scrollY-80,behavior:"instant"}));
-        await page.evaluate(async()=>Promise.all([...document.querySelectorAll("main img")].filter(i=>i.getBoundingClientRect().top<innerHeight).map(i=>i.decode().catch(()=>{}))));
-        if (name !== "english") await capture(name+"-"+width,{},page);
+        await page.evaluate(async()=>Promise.all([...document.querySelectorAll("main img")].filter(i=>i.getClientRects().length && i.getBoundingClientRect().top<innerHeight && i.getBoundingClientRect().bottom>0).map(i=>i.decode().catch(()=>{}))));
+        if (["announcement","spotlight","overview","filters"].includes(name) || process.argv.includes("--team-history")) await capture(name+"-"+width,{},page);
       }
     }
     await page.setViewportSize({width:390,height:844});
@@ -267,21 +272,86 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
   published = true;
   await visit("/", "th");
   const spotlight = main.locator('[aria-labelledby="competition-title"]');
-  assert.match(await spotlight.innerText(),/KSW L.C.*VS/);
-  await sizes("home");
-  await spotlight.getByRole("link").tap();
+  const dialog = p.getByRole("dialog",{name:title});
+  const key = "ksw:announcement:" + cup.id;
+  await dialog.waitFor();
+  assert.deepEqual(await dialog.locator("dd").allTextContents(),["36","8","80"]);
+  await sizes("announcement");
+  const focused = locator => locator.evaluate(el=>el===document.activeElement);
+  assert(await focused(dialog.getByRole("button",{name:"ปิด",exact:true})));
+  await p.keyboard.press("Shift+Tab");
+  assert(await focused(dialog.getByText("ไว้ภายหลัง")));
+  await p.keyboard.press("Tab");
+  await p.keyboard.press("Escape");
+  await dialog.waitFor({state:"hidden"});
+  await p.waitForFunction(()=>document.activeElement.id==="signature-title");
+  const noPopup = async () => {
+    await p.waitForLoadState("networkidle");
+    assert.equal(await p.locator("dialog[open]").count(),0);
+  };
+  await p.reload();
+  await noPopup();
+  assert.match(await spotlight.innerText(),/KSW L\.C\.[\s\S]*VS[\s\S]*ธารานคร/);
+  assert.match(await spotlight.innerText(),/กลุ่ม E/);
+  assert.match(await spotlight.innerText(),/Field 1/);
+  assert.equal(await spotlight.locator("img").count(),2);
+  assert.equal(await spotlight.getByRole("link").getAttribute("href"),path);
+  await sizes("spotlight",spotlight);
+  const marks = await spotlight.locator("img").evaluateAll(images=>images.map(i=>i.complete && i.naturalWidth>0));
+  assert.deepEqual(marks,[true,true]);
+  const nextVisit = async () => {
+    await p.evaluate(k=>localStorage.setItem(k,"1999-01-01"),key);
+    await visit("/", "th");
+    await dialog.waitFor();
+  };
+  await nextVisit();
+  await p.touchscreen.tap(5,6);
+  await dialog.waitFor({state:"hidden"});
+  await nextVisit();
+  await dialog.getByText("ไว้ภายหลัง").tap();
+  await dialog.waitFor({state:"hidden"});
+  await p.addInitScript(() => {
+    if (location.search==="?deny=1") Object.defineProperty(Storage.prototype,"getItem",{value(){throw new Error("blocked");}});
+  });
+  await p.evaluate(k=>localStorage.removeItem(k),key);
+  await visit("/?deny=1","th","/");
+  await noPopup();
+  assert(await spotlight.isVisible());
+  await visit("/", "th");
+  await dialog.waitFor();
+  await dialog.getByRole("link").tap();
+
   await p.waitForURL(base+path);
   await main.locator("dl").waitFor();
   assert.deepEqual(await main.locator("dd").allTextContents(),["36","80","64","0"]);
   assert.equal(await main.locator("[data-ref]").count(),4);
   assert.equal(await main.locator('[data-state="finished"]').count(),0);
   assert.equal(await main.getByText("0 : 0").count(),0);
+  const shortcut = main.locator('a[href*="view=team&team="]').filter({hasText:/^KSW$/});
+  assert(guestJunctionReads>0);
+  assert.equal(await shortcut.count(),1);
+  assert.equal(await card(1).getAttribute("data-club"),"true");
+  await sizes("overview");
+  console.log("PASS guest junction empty, ID-only KSW, modal controls, keyboard, daily suppression, CTA and storage denial");
   const views = () => events.filter(e=>e.eventType==="competition_view" && e.competitionId===cup.id).length;
   await tab("โปรแกรม");
   await button("ล้างตัวกรอง").click();
   const refs = await main.locator("[data-ref]").evaluateAll(list=>list.map(el=>Number(el.dataset.ref)));
   assert.deepEqual(refs,[...cup.current.slots].sort((a,b)=>a.start.localeCompare(b.start)||a.ref-b.ref).map(s=>s.ref));
   assert.equal(new Set(refs).size,80);
+  await button("ตัวกรอง").tap();
+  const stage = main.getByLabel("รอบ / กลุ่ม",{exact:true});
+  const groupLabels = [..."ABCDEFGH"].map(g=>"กลุ่ม "+g);
+  assert.deepEqual(await stage.locator("option").allTextContents(),["ทุกรอบ / กลุ่ม",...groupLabels,
+    "รอบ 16 ทีม","รอบก่อนรองชนะเลิศ","รอบรองชนะเลิศ","ชิงอันดับ 3","รอบชิงชนะเลิศ"]);
+  for (const label of ["วันที่แข่ง","สนาม"]) {
+    const values = await main.getByLabel(label,{exact:true}).locator("option").evaluateAll(opts=>opts.slice(1).map(o=>o.value));
+    assert.deepEqual(values,[...values].sort(new Intl.Collator("th",{numeric:true}).compare));
+  }
+  await stage.selectOption({label:"กลุ่ม A"});
+  assert.equal(await main.locator("[data-ref]").count(),10);
+  await sizes("filters",main.locator("nav").first());
+  await button("ล้างตัวกรอง").click();
   assert.equal(await main.locator('[data-state="pending"]').count(),16);
   assert.match(await card(86).innerText(),/อันดับ 1 กลุ่ม E/);
   assert.match(await card(107).innerText(),/ผู้แพ้คู่ 104/);
@@ -301,12 +371,26 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
   assert.equal(views(),1);
   console.log("PASS 80 distinct ordered slots, sources, before-start counts, sponsor analytics and tab dedupe");
 
+  await visit("/","th");
+  await noPopup();
+  await spotlight.getByRole("link").tap();
+  await p.waitForURL(base+path);
+  hasClub = false;
+  await publishedPage();
+  assert.equal(await shortcut.count(),0);
+  await nextVisit();
+  assert.doesNotMatch(await spotlight.textContent(),/VS/);
+  await dialog.getByRole("link").tap();
+  await p.waitForURL(base+path);
+  await p.goBack();
+  await spotlight.waitFor();
+  await noPopup();
+  hasClub = true;
   status = "active";
   await play(1,2,1);
   await play(2,0,3);
   await play(4,0,0);
   await publishedPage();
-  await sizes("overview");
   assert.match(await card(4).innerText(), /0 : 0/);
   await main.locator('a[href*="status=finished"]').press("Enter");
   await main.locator("#fixtures").waitFor();
@@ -314,8 +398,11 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
   assert.equal(await main.getByLabel("วันที่แข่ง",{exact:true}).inputValue(),"");
   await link("ค้นหาทีม").tap();
   const search = main.getByRole("searchbox");
+  const directory = main.getByLabel("กลุ่ม",{exact:true});
+  await directory.waitFor();
+  assert.deepEqual(await directory.locator("option").allTextContents(),["ทุกกลุ่ม",...groupLabels]);
   await search.fill("THU");
-  await main.getByRole("combobox").selectOption({label:"กลุ่ม E"});
+  await directory.selectOption({label:"กลุ่ม E"});
   await main.locator("li").filter({hasText:"ธารานคร ยูไนเต็ด"}).getByRole("link").tap();
   await button("ติดตามทีม").click();
   const teamTitle = main.getByRole("heading",{name:"ธารานคร ยูไนเต็ด",exact:true});
@@ -344,6 +431,7 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
   await tab("ตาราง");
   assert.equal(await main.locator('nav a[aria-current="true"]').innerText(),"E");
   await sizes("standings",main.locator("nav").first());
+  assert.deepEqual(await main.getByRole("navigation",{name:"กลุ่ม",exact:true}).locator("a").allTextContents(),[..."ABCDEFGH"]);
   await main.locator('a[href*="view=team&team="]').filter({hasText:"KSW"}).first().click();
   await main.getByRole("heading",{name:"KSW L.C.",exact:true}).waitFor();
   await p.goto(base+path+"#view=team&team=invalid");
@@ -404,6 +492,9 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
   assert.match(await spotlight.innerText(),/ผลล่าสุด/);
   assert.doesNotMatch(await spotlight.innerText(),/VS/);
   await cup.play({type:"complete",confirm:true});
+  await p.evaluate(k=>localStorage.removeItem(k),key);
+  await visit("/","th");
+  await noPopup();
   status = "completed";
   await visit(path,"th");
   assert.equal(await main.locator("#match-archive li").count(),80);

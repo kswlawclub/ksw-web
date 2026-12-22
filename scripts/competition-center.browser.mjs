@@ -186,6 +186,32 @@ export async function verify({ p, ctx, base, password, visit, choose, capture, l
   await p.locator("input[type=password]").fill(password);
   await p.locator("main form button").click();
   await p.waitForURL(base + "/admin");
+  if (process.argv.includes("--cup-filters")) {
+    await visit(path+"/"+cup.id,"th");
+    const form = p.locator(".cc-fixture-filter");
+    const options = form.locator("select");
+    const games = p.locator(".cc-fixtures li");
+    await games.first().waitFor();
+    assert.equal(await games.count(),80);
+    const stages = await options.nth(2).locator("option").allTextContents();
+    assert.deepEqual(stages.slice(3),[...[..."ABCDEFGH"].map(g=>"กลุ่ม "+g),
+      "รอบ 16 ทีม","รอบก่อนรองชนะเลิศ","รอบรองชนะเลิศ","ชิงอันดับ 3","รอบชิงชนะเลิศ"]);
+    for (const i of [0,1]) {
+      const values = await options.nth(i).locator("option").evaluateAll(opts=>opts.slice(1).map(o=>o.value));
+      assert.deepEqual(values,[...values].sort(new Intl.Collator("th",{numeric:true}).compare));
+    }
+    await options.nth(2).selectOption({label:"กลุ่ม A"});
+    assert.equal(await games.count(),10);
+    for (const w of [390,1440]) {
+      await size(w);
+      await fit();
+      await form.evaluate(el=>window.scrollTo({top:el.getBoundingClientRect().top+scrollY-120,behavior:"instant"}));
+      await capture("admin-filters-"+w);
+    }
+    assert.equal(writes,0);
+    console.log("PASS Admin: date, field, A-H, sports rounds, actual filter and no writes");
+    return;
+  }
   if (process.argv.includes("--score-entry")) {
     const { checkScores } = await import("./score-entry.browser.mjs");
     return checkScores({ p, visit, capture, size, fit, cup, writes: () => writes });

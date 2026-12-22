@@ -1,4 +1,7 @@
 [
+  ["ไว้ภายหลัง","Maybe later","稍后再看"],
+  ["กลุ่มแข่งขัน","Groups","小组"],
+  ["นัดแข่งขัน","Matches","场次"],
   ["อันดับ {rank} กลุ่ม {group}","Rank {rank} in group {group}","{group} 组第 {rank} 名"],
   ["ผู้แพ้คู่ {ref}","Loser of #{ref}","第 {ref} 场负者"],
   ["ผู้ชนะคู่ {ref}","Winner of #{ref}","第 {ref} 场胜者"],

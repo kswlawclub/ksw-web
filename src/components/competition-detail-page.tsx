@@ -1252,7 +1252,7 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
     organizer.id === competition.id && (organizer.completed
       ? seasonStatus === "completed"
       : ["upcoming", "active", "in_progress"].includes(seasonStatus)) ? {
-    data: projectCenter(organizer, kswStandardV2.teams, teams, tr, organizerStandings),
+    data: projectCenter(organizer, kswStandardV2.teams, tr, organizerStandings),
     title: text(competition, ["name"]),
     range: dateRange(competition, tr.locale),
     venue: text(competition, ["location"]),

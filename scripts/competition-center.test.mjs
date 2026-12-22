@@ -128,11 +128,15 @@ test("competition register: isolated RLS, active teams, current league version, 
       `select apply_standard_cup('${id}',${Number(s.revision)},'${JSON.stringify(change).replaceAll("'", "''")}'::jsonb)`,
     );
   const program = read("scripts/fixtures/standard-cup-87.txt").trim();
+  // Keep the public fixture inside the Bangkok announcement window throughout the year.
+  const future = Date.now() + 7 * 3600000;
+  const publicProgram = program.replace(/2027-01-(08|09|10)/g, (_, day) =>
+    new Date(future + (Number(day) - 1) * 86400000).toISOString().slice(0, 10));
   await write(
     current,
     ops.openingPayload(
       current,
-      publicCenter ? program.replaceAll("2027-", (new Date().getUTCFullYear() + 1) + "-") : program,
+      publicCenter ? publicProgram : program,
       true,
       schedule.drawMap(current).map((t) => t.team_id),
       randomUUID,
@@ -201,5 +205,5 @@ test("competition register: isolated RLS, active teams, current league version, 
   else (await import("./competition-center.browser.mjs")).bind(cup);
   await import("./localization.browser.mjs");
   assert.ok(!process.exitCode);
-  assert.deepEqual((await register(id)).progress, { finished: publicCenter ? 80 : scoreEntry ? 79 : 2, total: 80 });
+  assert.deepEqual((await register(id)).progress, { finished: publicCenter ? 80 : scoreEntry ? 79 : process.argv.includes("--cup-filters") ? 1 : 2, total: 80 });
 });

@@ -1,5 +1,7 @@
 "use client";
 
+import { displayGroups } from "@/lib/cup-display-order";
+
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Boxes, CalendarDays, CheckCircle2, ChevronDown, Circle, CircleDot, LockKeyhole, ShieldCheck, Swords, Trophy, UsersRound } from "lucide-react";
@@ -139,7 +141,7 @@ export function CupTeams({ competitionId, teams, groups, entries, codes, locked 
       <input type="search" placeholder={tr("cw.search")} aria-label={tr("cw.search")} value={search} onChange={e => changeCupView({team:e.target.value})}/>
       <select value={group} aria-label={tr("cw.groups")} onChange={e => changeCupView({pool:e.target.value})}>
         <option value="">{tr("cw.all")}</option><option value="none">{tr("cw.none")}</option>
-        {groups.map(g => <option key={g.id} value={g.id}>{g.label || g.name}</option>)}
+        {(locked ? displayGroups(groups) : groups).map(g => <option key={g.id} value={g.id}>{g.label || g.name}</option>)}
       </select>
       <select value={sort} aria-label={tr("cc.sort")} onChange={e => changeCupView({sort:e.target.value})}>
         <option value="group">{tr("cw.byGroup")}</option><option value="name">{tr("cw.byName")}</option>

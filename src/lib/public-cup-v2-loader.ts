@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import {
   detectPublicCupV2Template,
   mapPublicCupV2Data,
+  publicCupTeam,
   type PublicCupV2Data,
 } from "@/lib/public-cup-v2-types";
 
@@ -25,7 +26,7 @@ function logReadFailure(source: string, competitionId: string, error: { code?: s
 
 export const publicCupConfigColumns = "competition_id, entrant_count, bracket_capacity, status, template_key, qualification_status, organizer_revision";
 
-export async function loadPublicCupV2Data(competition: Row, knownConfig?: Row | null): Promise<PublicCupV2Data | null> {
+async function publishedCup(competition: Row, knownConfig?: Row | null) {
   const competitionId = text(competition, "id");
   const competitionType = text(competition, "competition_type");
   if (!competitionId || competitionType !== "cup" || !isPublished(competition)) return null;
@@ -53,6 +54,50 @@ export async function loadPublicCupV2Data(competition: Row, knownConfig?: Row | 
   if (templateKey === "legacy_cup") return null;
 
   const scheduled = templateKey === "ksw_standard" && Boolean(configResult.data?.organizer_revision);
+  return { supabase, competitionId, templateKey, scheduled, config: configResult.data as Row };
+}
+
+type PublishedCup = NonNullable<Awaited<ReturnType<typeof publishedCup>>>;
+
+async function readOrganizer({ supabase, competitionId, scheduled }: PublishedCup) {
+  if (!scheduled) return null;
+  const { data, error } = await supabase.rpc("standard_cup_state", { p_id: competitionId });
+  const state = data as PublicCupV2Data["organizer"];
+  if (error || state?.id !== competitionId || !state.revision || !state.slots?.length) {
+    logReadFailure("organizer slots", competitionId, error);
+    return null;
+  }
+  return state;
+}
+
+async function readCupTeams({ supabase, competitionId, scheduled }: PublishedCup, ids: string[]) {
+  if (!ids.length) return [];
+  const teams = supabase.from("teams");
+  const { data, error } = scheduled
+    ? await teams.select("id, name, short_name, logo_url, is_ksw").in("id", ids)
+    : await teams.select("id, name, short_name, logo_url").in("id", ids);
+  if (error) {
+    logReadFailure("cup teams", competitionId, error);
+    return null;
+  }
+  return (data ?? []) as Row[];
+}
+
+// Home needs the registered draw and its fixtures, not the bracket/partition graph.
+export async function loadHomeOrganizer(competition: Row) {
+  const cup = await publishedCup(competition);
+  if (!cup?.scheduled) return null;
+  const state = await readOrganizer(cup);
+  if (!state) return null;
+  if (state.completed) return { state, badges: [] };
+  const rows = await readCupTeams(cup, state.teams.map(t => t.team_id));
+  return { state, badges: (rows ?? []).map(publicCupTeam) };
+}
+
+export async function loadPublicCupV2Data(competition: Row, knownConfig?: Row | null): Promise<PublicCupV2Data | null> {
+  const cup = await publishedCup(competition, knownConfig);
+  if (!cup) return null;
+  const { supabase, competitionId, templateKey, scheduled, config } = cup;
   const [nodesResult, partitionsResult, groupsResult, participantsResult, organizer] = await Promise.all([
     supabase
       .from("competition_bracket_nodes")
@@ -71,18 +116,16 @@ export async function loadPublicCupV2Data(competition: Row, knownConfig?: Row | 
       .select("id, name, label")
       .eq("competition_id", competitionId)
       .order("sort_order"),
-    supabase
+    // The organizer RPC already returns the active registrations for this competition.
+    scheduled ? null : supabase
       .from("competition_teams")
       .select("team_id")
       .eq("competition_id", competitionId)
       .eq("is_active", true),
-    scheduled ? supabase.rpc("standard_cup_state",{p_id:competitionId}) : null,
+    readOrganizer(cup),
   ]);
-  if (scheduled && !organizer?.data?.slots?.length) {
-    logReadFailure("organizer slots",competitionId,organizer?.error??null);
-    return null;
-  }
-  const firstError = nodesResult.error ?? partitionsResult.error ?? groupsResult.error ?? participantsResult.error;
+  if (scheduled && !organizer) return null;
+  const firstError = nodesResult.error ?? partitionsResult.error ?? groupsResult.error ?? participantsResult?.error;
   if (firstError) {
     logReadFailure("competition engine v2 graph", competitionId, firstError);
     return null;
@@ -103,8 +146,8 @@ export async function loadPublicCupV2Data(competition: Row, knownConfig?: Row | 
     return null;
   }
 
-  const teamIds = new Set<string>();
-  ((participantsResult.data ?? []) as Row[]).forEach((participant) => teamIds.add(text(participant, "team_id")));
+  const teamIds = new Set(organizer?.teams.map(t => t.team_id) ?? []);
+  ((participantsResult?.data ?? []) as Row[]).forEach((participant) => teamIds.add(text(participant, "team_id")));
   nodes.forEach((node) => {
     teamIds.add(text(node, "home_source_team_id"));
     teamIds.add(text(node, "away_source_team_id"));
@@ -116,22 +159,17 @@ export async function loadPublicCupV2Data(competition: Row, knownConfig?: Row | 
     teamIds.add(text(match, "winner_team_id"));
   });
   const resolvedTeamIds = Array.from(teamIds).filter(Boolean);
-  const teamsResult = resolvedTeamIds.length
-    ? await supabase.from("teams").select("id, name, short_name, logo_url").in("id", resolvedTeamIds)
-    : { data: [] as Row[], error: null };
-  if (teamsResult.error) {
-    logReadFailure("cup teams", competitionId, teamsResult.error);
-    return null;
-  }
+  const teams = await readCupTeams(cup, resolvedTeamIds);
+  if (!teams) return null;
 
   const projected = mapPublicCupV2Data({
-    config: configResult.data as Row,
+    config,
     groups,
     linkedMatches: (matchesResult.data ?? []) as Row[],
     nodes,
     partitions,
-    teams: (teamsResult.data ?? []) as Row[],
+    teams,
     templateKey,
   });
-  return organizer?.data ? {...projected, organizer:organizer.data} : projected;
+  return organizer ? { ...projected, organizer } : projected;
 }

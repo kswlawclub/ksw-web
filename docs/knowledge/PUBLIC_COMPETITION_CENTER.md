@@ -1,6 +1,6 @@
-# Public Competition Center V1.0
+# Public Competition Center V1.0.1
 
-**Built by KSW. For Every Team.** [Issue #122](https://github.com/kswlawclub/ksw-web/issues/122) · Tier B · **Production READY 22 Dec 2026** · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/122#issuecomment-7931374864). KSW provides independent coverage, not an official organizer feed.
+**Built by KSW. For Every Team.** [Issue #122](https://github.com/kswlawclub/ksw-web/issues/122) · Tier B · **V1.0 Production READY 22 Dec 2026** · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/122#issuecomment-7931374864). KSW provides independent coverage, not an official organizer feed.
 
 ## Reading the competition
 
@@ -36,6 +36,37 @@ Use the [isolated harness prerequisites](COMPETITION_ADMIN.md#local-evidence) an
 
 Read-only HTTP smoke: [Signature Home](https://ksw-web-rho.vercel.app/) and [Archive](https://ksw-web-rho.vercel.app/competitions) 200, no hidden competition or ineligible spotlight. [Published league](https://ksw-web-rho.vercel.app/competitions/thai-lawyers-league-season-6) 200 with table, results and story. Guest Admin register and workspace redirected to sign-in (307); login 200. Direct and deep-link access to the unpublished event returned 404. No published organizer cup was eligible for live Center UAT. Use [synthetic evidence](#synthetic-review) for those views; this is not live acceptance.
 
-## Operational hold
+## Release baseline before publication
 
-Read-only schedule comparison before and after deployment: identical program fingerprint, revision 1, 36 teams, eight groups, 80 distinct references, 64 scheduled group fixtures and 16 pending knockout/placement slots. Zero results. Upcoming, not featured. [#87](https://github.com/kswlawclub/ksw-web/issues/87) remains locked, inactive and unpublished; do not use it as a test fixture. Application release does not authorize publishing, featuring, starting or scoring it. Before matchday assign a contact per field, a score verifier and a responsible editor. Confirm corrections and tie decisions against organizer instructions before updating the existing Admin workspace. There is no automatic official results feed.
+Read-only schedule comparison before and after deployment: identical program fingerprint, revision 1, 36 teams, eight groups, 80 distinct references, 64 scheduled group fixtures and 16 pending knockout/placement slots. Zero results. Upcoming, not featured. At deployment [#87](https://github.com/kswlawclub/ksw-web/issues/87) was locked, inactive and unpublished; do not use it as a test fixture. Application release does not authorize publishing, featuring, starting or scoring it. Before matchday assign a contact per field, a score verifier and a responsible editor. Confirm corrections and tie decisions against organizer instructions before updating the existing Admin workspace. There is no automatic official results feed.
+
+## General schedule publication
+
+22 Dec 2026: [Owner publication authority](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-7931455552) for the [General schedule](https://ksw-web-rho.vercel.app/competitions/lawyers-cup-28-general) only, on the existing `e73f255` release. Verified KSW Standard revision 1, empty qualification snapshot, no approval, and 0/80 played. Used the existing Admin publication control once. After reload the 80 rows matched the pre-publication schedule; the register showed published, upcoming, inactive and not featured. No start, scores, changes to the draw, team edits, direct SQL or deployment.
+
+- Guest Home and Archive each linked to this edition; all three public routes returned HTTP 200 without cookies. Checked desktop and a narrow Chrome window at 400 CSS px (125% zoom). The sponsor strip showed one eligible partner before the list. No outbound clicks or external sharing.
+- Program defaults to 8 January (41 fixtures). Clear filters for all three days. Both widths matched all 80 distinct references to Admin, including times, venues, 64 pairings and 16 pending sources. Groups A-D have five teams each, E-H four each. All 36 unranked with zero stats and no confirmed qualifiers. Bronze #107 takes the losers of #104/#105 and final #109 their winners.
+- Team search found KSW by abbreviation and Thai name. Group B: #3, #21, #37 and #63, field 3. A non-club share link opened the same team directly on mobile (#21, #47, #57, #80).
+- UAT observation: Home shows the competition and CTA, not a next-KSW fixture line. The Center shows search without a dedicated KSW shortcut, despite KSW affiliation in the register. The four fixtures are correct via search. Do not infer a team-data error or edit the register. The archive also shows its generic preparation copy alongside the working program link.
+
+Keep #122 open for live Owner acceptance and #87 for matchday operations. Confirm organizer-specific rules before scores or qualification. For a materially wrong public schedule or disclosure use the Admin hide control, not a redeploy. No wider distribution before Owner acceptance.
+
+## V1.0.1 club identity and display order
+
+[Issue #125](https://github.com/kswlawclub/ksw-web/issues/125) addresses the guest roster gap above, not a missing registration. The publication check precedes the [server read](../../src/lib/public-cup-v2-loader.ts). Only a registered organizer team with a matching ID and explicit club flag can supply the Home match, shortcut, neutral gold hint or completed club path. The followed team takes precedence. Missing club data leaves the event link intact. No grants, raw organizer data or write path added.
+
+[Home](../../src/lib/home-spotlight.ts) selects the poster independently within the eligible set, reusing published event priority. Upcoming: start in 0–30 Bangkok calendar days. Active: inside the inclusive event range. Both dates are required. Completed and expired events are excluded. [Dialog](../../src/components/competition-announcement.tsx) is closed by default. On display, record only the event's Bangkok date locally; skip on blocked storage. A fresh browser can check the poster without resetting an existing visitor's preference.
+
+[Menu order](../../src/lib/cup-display-order.ts) is based on group ID and natural name, then sporting round index, bronze and final. Fields are numeric-aware, dates chronological. The original draw index still resolves source codes. No fixture reordering or stored changes.
+
+Synthetic evidence only: [unit coverage](../../scripts/competition-center-refinement.test.mjs), Chronicle fallback, isolated public fixture with empty guest junction and E opening first, team history, and Admin filters (`--competition-center --cup-filters`). Mobile and desktop images show synthetic clubs, venues, dates and partners; they are not a production record.
+
+| Surface | Mobile | Desktop |
+| --- | --- | --- |
+| Announcement | [390](../evidence/issue-125/announcement-390.webp) | [1440](../evidence/issue-125/announcement-1440.webp) |
+| Next fixture | [390](../evidence/issue-125/spotlight-390.webp) | [1440](../evidence/issue-125/spotlight-1440.webp) |
+| Center | [390](../evidence/issue-125/overview-390.webp) | [1440](../evidence/issue-125/overview-1440.webp) |
+| Program | [390](../evidence/issue-125/filters-390.webp) | [1440](../evidence/issue-125/filters-1440.webp) |
+| Admin | [390](../evidence/issue-125/admin-filters-390.webp) | [1440](../evidence/issue-125/admin-filters-1440.webp) |
+
+[Release record and Owner UAT](https://github.com/kswlawclub/ksw-web/issues/125). On material regression restore only the previous application at `e73f255`; preserve the published schedule.
