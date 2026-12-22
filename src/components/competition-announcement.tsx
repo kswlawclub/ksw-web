@@ -42,7 +42,7 @@ export function CompetitionAnnouncement({ eventId, day, children }: {
       if (document.activeElement === document.body) document.getElementById("signature-title")?.focus({ preventScroll: true });
     }}
     onClick={e => {
-      if (e.target === e.currentTarget || (e.target as Element).closest("a")) e.currentTarget.close();
+      if (e.target === e.currentTarget) e.currentTarget.close();
     }}
     onKeyDown={e => {
       if (e.key !== "Tab") return;

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
 import * as organizer from "./standard-cup.browser.mjs";
 
@@ -125,6 +126,75 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
     assert.deepEqual(await main.locator("dd").allTextContents(),["36","80",String(cup.current.slots.filter(s=>s.match).length),
       String(cup.current.slots.filter(s=>s.match?.status==="finished").length)]);
   };
+
+  if (process.argv.includes("--announcement-cta")) {
+    published = true;
+    const { webkit, devices } = createRequire(import.meta.url)(process.env.KSW_PLAYWRIGHT_MODULE || "playwright");
+    const useWebKit = process.argv.includes("--webkit");
+    const browser = useWebKit ? await webkit.launch({headless:true}) : ctx.browser();
+    try {
+      const device = await browser.newContext({
+        ...devices[useWebKit ? "iPhone 13" : "Pixel 7"], serviceWorkers:"block",
+      });
+      try {
+        device.setDefaultTimeout(8000);
+        await device.route("**/*", r => new URL(r.request().url()).origin === base ? r.continue() : r.abort());
+        await device.route("**/api/analytics/events", r => r.fulfill({status:204}));
+        await sampleLogos(device);
+        const page = await device.newPage();
+        const docs = [], errors = [];
+        page.on("pageerror", e => errors.push(e.message));
+        page.on("request", r => { if (r.isNavigationRequest() && r.frame() === page.mainFrame()) docs.push(r.url()); });
+        const popup = page.getByRole("dialog",{name:title});
+        const open = async () => {
+          await page.goto(base+"/");
+          await popup.waitFor();
+        };
+        const staysClosed = async () => {
+          await page.waitForLoadState("networkidle");
+          assert.equal(page.url(),base+"/");
+          assert.equal(await page.locator("dialog[open]").count(),0);
+          assert(await page.locator("#competition-title").isVisible());
+        };
+        await open();
+        const cta = popup.getByRole("link",{name:"ดูโปรแกรมและผล"});
+        assert.equal(await cta.getAttribute("href"),path);
+        // Observe the bubbled click after React handlers, before the browser leaves Home.
+        await page.evaluate(() => window.addEventListener("click", e => {
+          const a = e.target.closest("a");
+          const taps = JSON.parse(sessionStorage.getItem("fixture-taps") || "[]");
+          taps.push({inDialog:!!a?.closest("dialog[open]"), canceled:e.defaultPrevented});
+          sessionStorage.setItem("fixture-taps", JSON.stringify(taps));
+        }));
+        await cta.tap();
+        await page.waitForURL(base+path);
+        await page.getByRole("heading",{name:title,exact:true}).waitFor();
+        assert.deepEqual(await page.locator("main dd").allTextContents(),["36","80","64","0"]);
+        const taps = await page.evaluate(()=>JSON.parse(sessionStorage.getItem("fixture-taps")));
+        console.log(browser.browserType().name(), page.viewportSize(), "event detail after one tap", taps, "document requests",docs.length);
+        assert.deepEqual(taps,[{inDialog:true,canceled:false}]);
+        assert.deepEqual(docs,[base+"/",base+path]);
+        assert.equal(device.pages().length,1);
+        await page.goBack();
+        await staysClosed();
+        await page.reload();
+        await staysClosed();
+        for (const action of ["ปิด","ไว้ภายหลัง","Escape","backdrop"]) {
+          await page.evaluate(id=>localStorage.removeItem("ksw:announcement:"+id),cup.id);
+          await open();
+          if (action==="Escape") await page.keyboard.press("Escape");
+          else if (action==="backdrop") await page.touchscreen.tap(3,3);
+          else await popup.getByRole("button",{name:action,exact:true}).tap();
+          await popup.waitFor({state:"hidden"});
+          await staysClosed();
+        }
+        assert.equal(docs.filter(url=>url===base+path).length,1);
+        assert.deepEqual(errors,[]);
+        console.log("PASS single native navigation, same tab, return/reload, close/later/ESC/backdrop, no click-through");
+      } finally { await device.close(); }
+    } finally { if (useWebKit) await browser.close(); }
+    return;
+  }
 
   if (process.argv.includes("--team-history")) {
     published = true;

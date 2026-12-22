@@ -79,7 +79,7 @@ export async function CompetitionSpotlight() {
         <div><dt>{tr("นัดแข่งขัน")}</dt><dd>{counts.slots}</dd></div>
       </dl>}
       <p className={css.credit} lang="en">Built by KSW. <em>For Every Team.</em></p>
-      <Link prefetch={false} href={href(announcement)}>{tr("ดูโปรแกรมและผล")}<ArrowRight size={18}/></Link>
+      <a href={href(announcement)}>{tr("ดูโปรแกรมและผล")}<ArrowRight size={18}/></a>
     </CompetitionAnnouncement>}
   </>;
 }
