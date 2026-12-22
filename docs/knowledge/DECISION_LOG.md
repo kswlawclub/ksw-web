@@ -1,5 +1,7 @@
 # Decision log
 
+22 Dec 2026: [PR #127 release and smoke](https://github.com/kswlawclub/ksw-web/pull/127#issuecomment-7942945972) passed for `9f48773` merged as `c9b423c`. One canonical Git deployment READY. The live CTA opened detail in the same tab on one click; returning did not reopen the announcement. [#125](https://github.com/kswlawclub/ksw-web/issues/125#issuecomment-7942948289) remains open only for Owner tap verification on the original device. No separate documentation deployment.
+
 22 Dec 2026: [Owner UAT](https://github.com/kswlawclub/ksw-web/issues/125#issuecomment-7935463036) accepted V1.0.1 except for the announcement tap. [#125 correction](PUBLIC_COMPETITION_CENTER.md#announcement-cta) uses a normal same-tab link and leaves the dialog open until pagehide. The original client transition succeeded locally but canceled native navigation and closed the popup early; the cause on the reported device is not proven. Keep #125 open for the Owner's real-device confirmation. One Git release only; application recovery to `e30feb6`.
 
 22 Dec 2026: [#126 application release and smoke](https://github.com/kswlawclub/ksw-web/pull/126#issuecomment-7933403767) passed for #125. Candidate `dbb5711` merged as `e30feb6` with an identical tree. One main Git deployment READY; fresh Home, KSW shortcut, ordered controls and 80-reference checks passed without event changes. [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/125#issuecomment-7933411093); #122 and #87 stay open. No separate documentation deployment.
