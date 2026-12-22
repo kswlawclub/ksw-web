@@ -1,6 +1,6 @@
 # Public Competition Center V1.0.1
 
-**Built by KSW. For Every Team.** [Issue #122](https://github.com/kswlawclub/ksw-web/issues/122) · Tier B · **V1.0 Production READY 22 Dec 2026** · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/122#issuecomment-7931374864). KSW provides independent coverage, not an official organizer feed.
+**Built by KSW. For Every Team.** [Issue #122](https://github.com/kswlawclub/ksw-web/issues/122) · Tier B · **V1.0.1 Production READY 22 Dec 2026** · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/125#issuecomment-7933411093). KSW provides independent coverage, not an official organizer feed.
 
 ## Reading the competition
 
@@ -70,3 +70,7 @@ Synthetic evidence only: [unit coverage](../../scripts/competition-center-refine
 | Admin | [390](../evidence/issue-125/admin-filters-390.webp) | [1440](../evidence/issue-125/admin-filters-1440.webp) |
 
 [Release record and Owner UAT](https://github.com/kswlawclub/ksw-web/issues/125). On material regression restore only the previous application at `e73f255`; preserve the published schedule.
+
+### V1.0.1 production verification
+
+22 Dec 2026: [PR #126](https://github.com/kswlawclub/ksw-web/pull/126#issuecomment-7933403767) merged `dbb5711` as `e30feb6` (identical trees). Canonical Production READY with the same main SHA. Home, archive and the General schedule returned 200, an absent slug 404 and guest Admin 307 to login. Fresh visitor saw 36 teams / 8 groups / 80 matches, followed the poster to the event and returned without a second prompt. Home retained the actual next Group B fixture for 8 January at 07:30, field 3. KSW shortcut showed #3, #21, #37 and #63. Menu order A-H, last 16, quarterfinals, semifinals, bronze, final; fields 1-5; dates 8-10 January. All dates: 80 distinct references, first in E, 64 scheduled, 16 waiting, 0 played. Admin selection was verified on isolated fixtures only. [Owner UAT](https://github.com/kswlawclub/ksw-web/issues/125#issuecomment-7933411093) pending. No event data, activation or publication change.
