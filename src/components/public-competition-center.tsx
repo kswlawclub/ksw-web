@@ -7,6 +7,7 @@ import {
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useCopy } from "@/i18n/public-client";
 import type { CenterData, CenterGroup, CenterSlot, CenterTeam } from "@/lib/public-competition-center";
+import { cupOptions } from "@/lib/cup-display-order";
 import { TeamLogo } from "./team-logo";
 import css from "./public-competition-center.module.css";
 
@@ -160,13 +161,14 @@ function Empty({ reset }: { reset?: () => void }) {
 }
 
 function Game({ slot, tree = false }: { slot: CenterSlot; tree?: boolean }) {
-  const { tr, teams, selected, date } = useCenter();
+  const { tr, teams, selected, date, view } = useCenter();
   const { ids, result } = slot;
   const status = result ? tr("จบเกม") : ids.length ? tr("ตามกำหนด") : tr("รอทีม");
   const penalties = result?.penalties;
   return (
     <article className={tree ? css.tie : css.game} data-ref={slot.ref}
       data-state={result ? "finished" : ids.length ? "scheduled" : "pending"}
+      data-club={view === "overview" && !selected && ids.some(id => teams.get(id)?.ksw) || undefined}
       data-follow={selected && ids.includes(selected.id) || undefined}>
       <div className={css.meta}>
         <b>#{slot.ref}</b>
@@ -282,7 +284,7 @@ function TeamView({ team, completed }: { team: CenterTeam; completed: boolean })
 }
 
 function Overview() {
-  const { data, navigate, tr } = useCenter();
+  const { data, navigate, tr, selected } = useCenter();
   const next = data.slots.filter(s => s.start >= data.now && !s.result).slice(0, 4);
   const latest = data.slots.filter(s => s.result).reverse().slice(0, 4);
   const pending = data.slots.filter(s => !s.result).slice(0, 4);
@@ -300,7 +302,9 @@ function Overview() {
     {(!latest.length || !schedule.length) && <section>
       <Heading icon={TableProperties} title={tr("รอบแบ่งกลุ่ม")}/>
       <div className={css.groupList}>
-        {data.groups.map(g => <a key={g.id} href={navigate("standings", {group:g.id})}>
+        {data.groups.map(g => <a key={g.id} href={navigate("standings", {group:g.id})}
+          data-follow={selected?.group === g.id || undefined}
+          data-club={!selected && data.teams.some(t => t.group === g.id && t.ksw) || undefined}>
           <strong>{tr("กลุ่ม {group}", {group:g.name})}</strong>
           <span>{g.rows.map(row => {
             const team = data.teams.find(t => t.id === row.id);
@@ -315,9 +319,7 @@ function Overview() {
 
 function Program() {
   const { tr, data, teams, date, params } = useCenter();
-  const days = [...new Set(data.slots.map(s => s.day))];
-  const venues = [...new Set(data.slots.map(s => s.venue))];
-  const stages = [...new Set(data.slots.map(s => s.stage))];
+  const { days, venues, stages } = cupOptions(data.groups, data.slots);
   const initial = { day: data.day ?? "", venue:"", stage:"", status:"", query:"" };
   const requested = params.get("day");
   const requestedStatus = params.get("status") ?? "";

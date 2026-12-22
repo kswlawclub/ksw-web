@@ -29,7 +29,7 @@ const overview = process.argv.includes("--club-overview") ? await import("./club
 const management = adminColors || process.argv.includes("--admin-center") ? await import("./admin-center.browser.mjs") : null;
 const fixture = "http://127.0.0.1:49517", password = randomUUID();
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: fixture, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"fixture-only",
-  SUPABASE_SERVICE_ROLE_KEY:"fixture-only", KSW_MEMBER_ACCESS_ENABLED:"true", KSW_ADMIN_PASSWORD:password, KSW_ADMIN_SESSION_SECRET:randomUUID(), NEXT_TELEMETRY_DISABLED:"1" });
+  SUPABASE_SERVICE_ROLE_KEY:process.argv.includes("--public-center") ? "fixture-server-only" : "fixture-only", KSW_MEMBER_ACCESS_ENABLED:"true", KSW_ADMIN_PASSWORD:password, KSW_ADMIN_SESSION_SECRET:randomUUID(), NEXT_TELEMETRY_DISABLED:"1" });
 const localOrigins = new Set([fixture]), fetchOriginal = globalThis.fetch;
 globalThis.fetch = (input, init) => {
   assert(localOrigins.has(new URL(input instanceof Request ? input.url : input).origin), "Non-fixture request");

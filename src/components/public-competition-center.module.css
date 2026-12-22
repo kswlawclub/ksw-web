@@ -55,7 +55,9 @@
 .heading small { color:var(--muted); font-size:.82rem; font-weight:500; }
 .heading :is(a,button), .empty button { min-height:44px; color:var(--gold); font-weight:600; font-size:.85rem; }
 .game, .tie { padding:.85rem; background:white; border-radius:7px; border:1px solid var(--rule); }
-.game[data-follow], .tie[data-follow] { border-color:#cfa960; box-shadow:inset 3px 0 #cfa960; }
+.game[data-club], .groupList a[data-club] { background:#fffbf1; box-shadow:inset 3px 0 #dbbc78; }
+.groupList a[data-follow] { background:#fff7e5; }
+.groupList a[data-follow], .game[data-follow], .tie[data-follow] { border-color:#cfa960; box-shadow:inset 3px 0 #cfa960; }
 .meta, .foot { font-size:.76rem; color:var(--muted); flex-wrap:wrap; gap:.25rem .55rem; }
 .meta b { color:var(--gold); font-weight:600; }
 .meta strong { font-weight:600; margin-left:auto; }

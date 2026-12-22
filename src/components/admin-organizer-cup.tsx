@@ -1,5 +1,6 @@
 "use client";
 
+import { cupOptions, displayGroups } from "@/lib/cup-display-order";
 import { changeCupView, CupSwitch, GroupSwitch, useCupLocation } from "./admin-cup-navigation";
 import { GroupStandingsTable, type AdminCompetitionGroup, type AdminCompetitionGroupTeam } from "./admin-competition-groups-manager";
 import type { CupPanel } from "@/lib/admin-cup-view";
@@ -463,7 +464,6 @@ function Schedule({ state, submit, panel, selected, groups, teams }: WorkspacePr
   const progress = cupProgress(state.slots);
   const names = new Map(state.teams.map((t) => [t.team_id, t.name]));
   const q = useMemo(() => qualification(state), [state]);
-  const options=(values:string[])=>Array.from(new Set(values));
   const groupLabel=(slot:Fixture)=>{
     const name=state.groups.find(g=>g.id===slot.groupId)?.name;
     return name && /^[A-Z]$/.test(name) ? tr("cc.group",{name}) : name;
@@ -475,10 +475,13 @@ function Schedule({ state, submit, panel, selected, groups, teams }: WorkspacePr
   const matches = knockout || panel === "program";
   const roundKey = (s: Fixture) => s.kind === "bronze" ? "bronze" : String(s.node?.roundIndex ?? s.kind);
   const knockoutSlots = state.slots.filter(s=>s.kind !== "group");
-  const rounds = new Map(knockoutSlots.map(s=>[roundKey(s),stage(s)]));
+  const { days, venues, stages, rounds } = cupOptions(state.groups, state.slots.map(s => ({
+    day: s.start.slice(0,10), venue: s.venue, group: s.groupId, round: s.node?.roundIndex,
+    kind: s.kind, stage: stage(s),
+  })));
   const requested = params.get("round") ?? "";
   const next = knockoutSlots.find(s=>s.match && !played(s)) ?? knockoutSlots.find(s=>!played(s)) ?? knockoutSlots.at(-1);
-  const selectedRound = rounds.has(requested) ? requested : next ? roundKey(next) : "";
+  const selectedRound = rounds.some(r => r.value === requested) ? requested : next ? roundKey(next) : "";
   const table = (state.snapshot.length ? officialStandings(state,q) : q.standings).find(g=>g.group_id === selected);
   const final = state.slots.find(s=>s.kind==="final")?.match;
   const runner = final && progress.champion ? (final.home_team_id === progress.champion ? final.away_team_id : final.home_team_id) : null;
@@ -514,7 +517,7 @@ function Schedule({ state, submit, panel, selected, groups, teams }: WorkspacePr
     <>
       <div hidden={panel !== "group-stage" && panel !== "qualification"}>
         <h2>{tr(panel === "qualification" ? "cc.shortlist" : "cc.standings")}</h2>
-        <GroupSwitch groups={groups} teams={teams} results={q.standings} selected={selected}/>
+        <GroupSwitch groups={displayGroups(groups)} teams={teams} results={q.standings} selected={selected}/>
         {table && <GroupStandingsTable standings={table} approved={new Set(state.snapshot.map(e=>e.teamId))}/>}
         {panel === "qualification" && <p className="cw-note">{tr(state.snapshot.length ? "อนุมัติแล้ว" : q.ready ? "cw.review" : "รอผลการแข่งขัน")}</p>}
       </div>
@@ -575,17 +578,17 @@ function Schedule({ state, submit, panel, selected, groups, teams }: WorkspacePr
       />
       <select aria-label={tr("cc.dateLabel")} className={field} value={filters.date} onChange={e=>update({date:e.target.value})}>
         <option value="">{tr("cc.allDates")}</option>
-        {options(state.slots.map(s=>s.start.slice(0,10))).sort().map(d=><option key={d} value={d}>{d.slice(8)}/{d.slice(5,7)}/{d.slice(0,4)}</option>)}
+        {days.map(d=><option key={d} value={d}>{d.slice(8)}/{d.slice(5,7)}/{d.slice(0,4)}</option>)}
       </select>
       <select aria-label={tr("Venue")} className={field} value={filters.venue} onChange={e=>update({venue:e.target.value})}>
         <option value="">{tr("cc.allFields")}</option>
-        {options(state.slots.map(s=>s.venue)).map(v=><option key={v}>{v}</option>)}
+        {venues.map(v=><option key={v}>{v}</option>)}
       </select>
       <select aria-label={tr("cc.stage")} className={field} value={filters.stage} onChange={e=>update({stage:e.target.value})}>
         <option value="">{tr("cc.allStages")}</option>
         {state.slots.some(s=>s.kind==="group") && <option value="group">{tr("รอบแบ่งกลุ่ม")}</option>}
         {state.slots.some(s=>s.kind!=="group") && <option value="knockout">{tr("cc.knockout")}</option>}
-        {options(state.slots.map(stage)).map(v=><option key={v}>{v}</option>)}
+        {stages.map(v=><option key={v}>{v}</option>)}
       </select>
       <select aria-label={tr("Status")} className={field} value={filters.status} onChange={e=>update({status:e.target.value})}>
         <option value="">{tr("cc.allResults")}</option>
@@ -598,7 +601,7 @@ function Schedule({ state, submit, panel, selected, groups, teams }: WorkspacePr
         </div>
       </div>
       {knockout && <CupSwitch field="round" label={tr("cc.stage")} selected={selectedRound}
-        options={Array.from(rounds,([value,text])=>({value,text}))}/>}
+        options={rounds}/>}
       <div hidden={amending && !knockout}>
       <ul className="cc-fixtures" ref={list}>
         {state.slots.filter(s => visibleRefs.has(s.ref) || s.ref === edited).map((s) => {

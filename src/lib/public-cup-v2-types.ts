@@ -4,6 +4,7 @@ export type PublicCupV2TemplateKey = (typeof publicCupV2TemplateKeys)[number] | 
 export type PublicCupV2PartitionKey = "division_1" | "division_2" | "main" | string;
 
 export type PublicCupV2Team = {
+  isKsw?: boolean;
   id: string;
   logoUrl: string | null;
   name: string;
@@ -106,6 +107,16 @@ export function detectPublicCupV2Template(input: { competitionType: string; isPu
     : "legacy_cup" as const;
 }
 
+export function publicCupTeam(team: Row): PublicCupV2Team {
+  return {
+    id: text(team, "id"),
+    logoUrl: nullableText(team, "logo_url"),
+    name: text(team, "name", "ทีมไม่ทราบชื่อ"),
+    shortName: nullableText(team, "short_name"),
+    ...(team.is_ksw === true && { isKsw: true }),
+  };
+}
+
 export function mapPublicCupV2Data(input: {
   config: Row | null;
   groups: Row[];
@@ -115,15 +126,7 @@ export function mapPublicCupV2Data(input: {
   templateKey: PublicCupV2TemplateKey;
   teams: Row[];
 }): PublicCupV2Data {
-  const teamsById = new Map(input.teams.map((team) => {
-    const id = text(team, "id");
-    return [id, {
-      id,
-      logoUrl: nullableText(team, "logo_url"),
-      name: text(team, "name", "ทีมไม่ทราบชื่อ"),
-      shortName: nullableText(team, "short_name"),
-    } satisfies PublicCupV2Team];
-  }));
+  const teamsById = new Map(input.teams.map(publicCupTeam).map(team => [team.id, team]));
   const groupsById = new Map(input.groups.map((group) => [text(group, "id"), {
     id: text(group, "id"),
     label: text(group, "label") || text(group, "name"),
