@@ -1,6 +1,6 @@
 # Public Competition Center V1.0
 
-**Built by KSW. For Every Team.** [Issue #122 and draft review record](https://github.com/kswlawclub/ksw-web/issues/122) · Tier B candidate from released main `6e19cec`. No deployment or event publication. KSW provides independent coverage, not an official organizer feed.
+**Built by KSW. For Every Team.** [Issue #122](https://github.com/kswlawclub/ksw-web/issues/122) · Tier B · **Production READY 22 Dec 2026** · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/122#issuecomment-7931374864). KSW provides independent coverage, not an official organizer feed.
 
 ## Reading the competition
 
@@ -30,6 +30,12 @@ Use the [isolated harness prerequisites](COMPETITION_ADMIN.md#local-evidence) an
 | Completed Chronicle | [390](../evidence/issue-122/completed-390.webp) | [1440](../evidence/issue-122/completed-1440.webp) |
 | Same team link after completion | [390](../evidence/issue-122/history-390.webp) | [1440](../evidence/issue-122/history-1440.webp) |
 
+## Production release and recovery
+
+[Independent PASS](https://github.com/kswlawclub/ksw-web/pull/124#issuecomment-7930157105) · [Owner authorization](https://github.com/kswlawclub/ksw-web/pull/124#issuecomment-7930193917) · [PR #124 release and smoke](https://github.com/kswlawclub/ksw-web/pull/124#issuecomment-7931368756). Exact `c25d669` merged onto `6e19cec` as `e73f255`. Both parents and identical reviewed tree verified. One Git-triggered deployment READY 22 Dec 2026 at 07:13:49 Bangkok. Canonical Production and main pointed to the merge SHA. Recover the application only to `6e19cec` if required.
+
+Read-only HTTP smoke: [Signature Home](https://ksw-web-rho.vercel.app/) and [Archive](https://ksw-web-rho.vercel.app/competitions) 200, no hidden competition or ineligible spotlight. [Published league](https://ksw-web-rho.vercel.app/competitions/thai-lawyers-league-season-6) 200 with table, results and story. Guest Admin register and workspace redirected to sign-in (307); login 200. Direct and deep-link access to the unpublished event returned 404. No published organizer cup was eligible for live Center UAT. Use [synthetic evidence](#synthetic-review) for those views; this is not live acceptance.
+
 ## Operational hold
 
-Independent review and Owner acceptance of this candidate precede release. [#87](https://github.com/kswlawclub/ksw-web/issues/87) remains locked, inactive and unpublished; do not use it as a test fixture. Application release does not authorize publishing, featuring, starting or scoring it. Before matchday assign a contact per field, a score verifier and a responsible editor. Confirm corrections and tie decisions against organizer instructions before updating the existing Admin workspace. There is no automatic official results feed.
+Read-only schedule comparison before and after deployment: identical program fingerprint, revision 1, 36 teams, eight groups, 80 distinct references, 64 scheduled group fixtures and 16 pending knockout/placement slots. Zero results. Upcoming, not featured. [#87](https://github.com/kswlawclub/ksw-web/issues/87) remains locked, inactive and unpublished; do not use it as a test fixture. Application release does not authorize publishing, featuring, starting or scoring it. Before matchday assign a contact per field, a score verifier and a responsible editor. Confirm corrections and tie decisions against organizer instructions before updating the existing Admin workspace. There is no automatic official results feed.
