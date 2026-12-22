@@ -131,11 +131,12 @@ export async function verify({ p, ctx, password, base, visit, capture }) {
     await move.tap();
     assert.equal(await add.locator('option[value="85"]').count(), 0);
     await visit(publicPath, "th");
-    await p.locator("#fixtures").waitFor();
+    await p.locator('main nav a[href="#view=program"]').click();
+    await p.locator("#fixtures").getByRole("button", { name:"ล้างตัวกรอง" }).click();
     assert.equal(await p.locator("#fixtures li").count(), 80);
-    assert.match(await p.locator("#fixtures").innerText(), /1\/80/);
-    assert.match(await p.locator("#fixtures li").last().innerText(), /#107.*Field 6/);
-    assert.match(await p.locator("#fixtures li").filter({ hasText: "#85" }).innerText(), /12:35–13:28.*Field 7/);
+    assert.equal(await p.locator('#fixtures [data-state="finished"]').count(), 1);
+    assert.match(await p.locator("#fixtures li").last().innerText(), /#107[\s\S]*Field 6/);
+    assert.match(await p.locator("#fixtures li").filter({ hasText: "#85" }).innerText(), /12:35–13:28[\s\S]*Field 7/);
     await p.locator("#fixtures").evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 84));
     await fit();
     await capture("cup-mobile-program");
@@ -197,7 +198,7 @@ export async function verify({ p, ctx, password, base, visit, capture }) {
     assert.equal(await honor.getByText(teamName(final.home_team_id), { exact: true }).count(), 1);
     assert(summary.includes("รองชนะเลิศ: " + teamName(final.away_team_id)));
     assert(summary.includes("อันดับ 3 " + teamName(bronze.away_team_id)));
-    const rank = p.locator("#ksw-tournament-summary").getByText("อันดับ", { exact: true });
+    const rank = p.locator("#ksw-tournament-summary").getByText("อันดับกลุ่ม", { exact: true });
     assert.equal(await rank.locator("..").locator("p").last().innerText(), "2");
     assert.match(await p.locator("#match-archive li").last().innerText(), /#107.*Field 6/);
     await honor.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 90));

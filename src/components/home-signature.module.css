@@ -186,3 +186,17 @@
   .shortcuts a:hover { background: #ffffff15; }
   .story:hover strong, .textLink:hover { text-decoration: underline; }
 }
+
+.spotlight { color: var(--navy); background: white; border-bottom: 1px solid var(--rule); }
+.spotlight .wrap { display: flex; flex-direction: column; gap: .75rem; padding-block: 1.1rem; overflow-wrap: anywhere; }
+.spotlight .kicker { display: flex; align-items: center; gap: .45rem; font-size: .74rem; color: #825d1a; }
+.spotlight h2 { font-size: 1.24rem; line-height: 1.35; font-weight: 650; margin-top: .28rem; }
+.spotlight small { color: var(--muted); }
+.spotlight strong { margin-inline: .25rem; color: #835c12; white-space: nowrap; }
+.spotlight a { min-height: 44px; padding: .55rem 1rem; background: var(--navy); color: #f6d897; display: inline-flex; align-items: center; justify-content: center; gap: .8rem; font-weight: 600; border-radius: 5px; }
+.spotlight a:hover { background: #163b58; }
+@media (min-width: 800px) {
+  .spotlight .wrap { flex-direction: row; align-items: center; justify-content: space-between; gap: 2rem; padding-block: 1.45rem; }
+  .spotlight .wrap > div + div { border-left: 1px solid var(--rule); padding-left: 1.5rem; }
+  .spotlight a { flex: none; }
+}
