@@ -1,5 +1,7 @@
 # Decision log
 
+25 Dec 2026: [PR #131 release and smoke](https://github.com/kswlawclub/ksw-web/pull/131#issuecomment-8055939147) confirmed one Git release at `491b1af` on both domains, identical to reviewed `64e1c05`. Home and competition detail retain distinct previews. No external posting. Keep #130 open for [Owner LINE UAT](https://github.com/kswlawclub/ksw-web/issues/130#issuecomment-8055943811); no standalone docs deployment.
+
 25 Dec 2026: [Owner LINE PASS · #128 closed](https://github.com/kswlawclub/ksw-web/issues/128#issuecomment-8055688250). Real competition card and tap passed, including the public domain. The Owner accepted LINE description truncation. No real Facebook result inferred.
 
 25 Dec 2026: [#130](https://github.com/kswlawclub/ksw-web/issues/130) authorizes the [evergreen Home preview](SYSTEM_INDEX.md#home-share-preview-v10) on the root page only, using an existing club photo and crest. Do not inherit tournament artwork or set a global social image. Preserve localised browser copy, sponsor links and all other routes. One Git release after scoped checks; keep real app acceptance separate. Member Hub remains deferred.
