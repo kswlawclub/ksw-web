@@ -205,6 +205,6 @@ test("competition register: isolated RLS, active teams, current league version, 
   else (await import("./competition-center.browser.mjs")).bind(cup);
   await import("./localization.browser.mjs");
   assert.ok(!process.exitCode);
-  const publicFinished = process.argv.includes("--announcement-cta") || process.argv.includes("--share-preview") ? 0 : 80;
+  const publicFinished = ["--announcement-cta","--share-preview","--sponsor-grid"].some(flag=>process.argv.includes(flag)) ? 0 : 80;
   assert.deepEqual((await register(id)).progress, { finished: publicCenter ? publicFinished : scoreEntry ? 79 : process.argv.includes("--cup-filters") ? 1 : 2, total: 80 });
 });

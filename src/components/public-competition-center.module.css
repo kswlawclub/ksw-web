@@ -156,13 +156,56 @@
 .tie .winner { display:none; }
 .bronze { margin:auto; max-width:34rem; }
 .bronze > p { font-size:.88rem; color:var(--muted); margin-bottom:.65rem; }
-.partners { display:flex; align-items:center; gap:clamp(.6rem,3%,1.6rem); border-bottom:1px solid var(--rule); }
-.partners > span { color:var(--muted); font-size:.75rem; font-weight:600; flex:none; }
-.partners ul { display:flex; align-items:center; gap:1rem; overflow-x:auto; padding:.35rem; }
-.partners :is(a,li) { display:grid; place-items:center; min-height:44px; flex:none; }
-.partners img { height:2rem; width:4.4rem; object-fit:contain; }
-.partners [data-tier=main] img { height:3rem; width:6rem; }
-.partners [data-tier=official] img { height:2.5rem; width:5rem; }
+.partners {
+  padding-block:.7rem .65rem;
+  border-bottom:1px solid var(--rule);
+}
+.partners > span {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:.65rem;
+  color:var(--muted);
+  font-size:.8125rem;
+  font-weight:600;
+}
+.partners > span::before, .partners > span::after {
+  content:"";
+  width:1.75rem;
+  height:1px;
+  background:#c89537;
+}
+/* Wrap in source order, keeping partial rows centered and tier widths bounded. */
+.partners ul {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:center;
+  gap:.25rem min(2.5%,1.25rem);
+  margin-top:.25rem;
+}
+.partners li { width:min(26%,6.5rem); --mark-height:2.75rem; }
+.partners [data-tier=official] { width:min(29%,8rem); --mark-height:3.25rem; }
+.partners [data-tier=main] { width:min(38%,10.5rem); --mark-height:3.875rem; }
+.partners a { display:block; border-radius:4px; }
+.partners a:hover { background:#fff; }
+.partners img {
+  display:block;
+  width:100%;
+  height:var(--mark-height);
+  min-height:44px;
+  padding:.25rem;
+  object-fit:contain;
+}
+@media (max-width:480px) {
+  /* Balance a four-logo group as two pairs instead of a single orphan. */
+  .partners ul:has(> li:nth-child(4):last-child) { column-gap:14%; }
+}
+@media (min-width:760px) {
+  .partners li { --mark-height:3.125rem; }
+  .partners [data-tier=official] { --mark-height:3.75rem; }
+  .partners [data-tier=main] { --mark-height:4.5rem; }
+}
 .note { margin-top:1.35rem; gap:.9rem; color:var(--muted); align-items:flex-start; }
 .note strong, .signature { font:1.18rem Georgia,serif; color:var(--ink); }
 .signature { display:none; margin-left:auto; }

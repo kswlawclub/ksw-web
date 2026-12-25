@@ -5,6 +5,7 @@ import * as organizer from "./standard-cup.browser.mjs";
 
 let cup, published = false, status = "upcoming", reads = 0;
 const sponsor = randomUUID();
+const grid = process.argv.includes("--sponsor-grid") ? await import("./center-partners.browser.mjs") : null;
 let hasPartners = true, hasClub = true, guestJunctionReads = 0;
 const sharePreview = process.argv.includes("--share-preview");
 const scrollChecks = process.argv.includes("--dialog-scroll");
@@ -41,6 +42,7 @@ export async function fixture(req, res, u, table, leagues) {
   }
   if (table === "gallery_items") return send([{ id: "team", title:"Club", category:"team-photo", is_active:true,
     is_featured:true, image_url:"/images/ksw-highlights/highlight-team-huddle.jpg" }]);
+  if (table === "sponsors" && grid) return send(grid.rows());
   if (table === "sponsors" && !hasPartners) return send([]);
   if (table === "sponsors") return send([
     {id:sponsor, name:"Peak", logo_url:"/sample/01.svg", website_url:"https://example.invalid/partner", tier:"main", is_active:true},
@@ -135,6 +137,12 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
     assert.deepEqual(await main.locator("dd").allTextContents(),["36","80",String(cup.current.slots.filter(s=>s.match).length),
       String(cup.current.slots.filter(s=>s.match?.status==="finished").length)]);
   };
+
+  if (grid) {
+    published = true;
+    status = "active";
+    return grid.verify({p,base,path,visit,choose,events,capture});
+  }
 
   if (sharePreview) {
     const { checkDenied, checkPreview, checkHomePreview, mobileProof } = await import("./competition-share-preview.browser.mjs");
@@ -294,11 +302,11 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
       await p.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
       assert.equal(await partners.count(),1);
       assert.deepEqual(await partners.locator("img").evaluateAll(list=>list.map(e=>e.alt)),["Peak","Coast"]);
-      const strip = await partners.boundingBox();
-      assert(strip.y >= 0 && strip.y + strip.height <= 844 && strip.height <= 64);
+      const gridBox = await partners.boundingBox();
+      assert(gridBox.y >= 0 && gridBox.y + gridBox.height <= 844 && gridBox.height <= 115);
       assert((await ad.boundingBox()).height >= 44);
       assert.equal(await ad.getAttribute("href"),"https://example.invalid/partner");
-      assert(strip.y + strip.height <= (await main.locator("h2").first().boundingBox()).y);
+      assert(gridBox.y + gridBox.height <= (await main.locator("h2").first().boundingBox()).y);
     }
     await earlyPartners();
     await sizes("overview");
@@ -335,7 +343,7 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
     await earlyPartners();
     await button("แชร์ทีม").blur();
     await sizes("team");
-    console.log("PASS one early partner strip on overview/program/team, no empty placement, tier order, tap and view dedupe");
+    console.log("PASS one early partner grid on overview/program/team, no empty placement, tier order, tap and view dedupe");
 
     await cup.advanceTo(107);
     await play(107,2,2,4,3);
