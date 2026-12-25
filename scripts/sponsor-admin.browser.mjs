@@ -66,6 +66,10 @@ export async function checkSponsors({p,ctx,base,password,visit,choose,capture}) 
   await visit(path,"th","/admin/login");
   await p.locator("input[type=password]").fill(password);await p.locator("main form button").click();await p.waitForURL(base+"/admin");
   await visit(path,"th");await rows.first().waitFor();
+  if (process.argv.includes("--dialog-scroll")) {
+    const { checkSponsorScroll } = await import("./dialog-scroll.browser.mjs");
+    return checkSponsorScroll({ p, ctx, capture, choose, rows, expectDialog });
+  }
   assert.equal(await editor.count(),0);assert.equal(await rows.count(),6);
   assert.deepEqual(await rows.locator("h3").allTextContents(),[seed[2],seed[0],seed[3],legacy,seed[5],seed[4]].map(s=>s.name));
   assert.equal(await item(legacy.name).locator(".sp-tier").textContent(),"Official Partner");

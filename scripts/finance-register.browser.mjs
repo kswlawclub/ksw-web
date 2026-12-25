@@ -95,7 +95,7 @@ export async function verify({p,ctx,base,password,visit,choose,capture}){
       await dlg.locator("[name=operation]").selectOption("correct");
       const box=await dlg.locator("footer button").boundingBox();assert(box.y>=0&&box.y+box.height<=(width<640?844:900));
       assert(await dlg.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-      if(shot){await dlg.locator("fieldset").evaluate(el=>el.scrollTop=0);await capture(prefix+"-editor");}
+      if(shot){await dlg.locator(".fin-body").evaluate(el=>el.scrollTop=0);await capture(prefix+"-editor");}
       await p.keyboard.press("Escape");await dlg.waitFor({state:"hidden"});
     }
     await interact();

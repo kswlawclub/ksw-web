@@ -2,6 +2,12 @@
 
 Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the management shell via #89 and the read-only overview via #91. [Owner acceptance](https://github.com/kswlawclub/ksw-web/issues/88#issuecomment-7651155570) supersedes the release-time UAT request. There was no independent reconciliation of hosted aggregates or authenticated mobile rendering.
 
+## Dialog Scroll Reliability V1.0
+
+[#132](https://github.com/kswlawclub/ksw-web/issues/132) · [Synthetic inventory and before/after evidence](../evidence/issue-132/README.md). Sponsor Add/Edit and Finance use a bounded native dialog with the Member Admin scroll pattern: header and actions stay available while a separate middle container scrolls around the disabled-capable fieldset. The open panel follows visual viewport height and offset and releases listeners on close. Do not make the fieldset or outer dialog the desktop scroll host again. Gallery bounds its image/caption and keeps Close reachable; the league form popover shifts only if wrapped content would extend past the bottom edge.
+
+No changes to submissions, data, access, accounting or competition rules. For UAT open [Sponsors](https://kswlawyersclub.com/admin/sponsors), choose a local logo, scroll to display order and active, cancel and discard. Check return to the same list position without saving a test record.
+
 ## Team Center V1.1 production
 
 [Release and focused smoke](https://github.com/kswlawclub/ksw-web/pull/114#issuecomment-7676340689). The Owner saw real teams and the unclassified label on the protected build. Reviewed `a38c392` and released main `3d848ce` have the same tree. The [canonical register](https://ksw-web-rho.vercel.app/admin/teams) serves the READY Git deployment. Signed-out register, prefetch and competition context redirected to login (307); the login form returned 200. [Owner Production UAT PASS](https://github.com/kswlawclub/ksw-web/issues/113#issuecomment-7676634095) on #113; issue closed. This is distinct from the staged read and signed-out smoke. The custom apex returned 404 from a different web server; no domain change was made.
