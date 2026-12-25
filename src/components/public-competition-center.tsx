@@ -5,6 +5,8 @@ import {
   MapPin, Search, Share2, Shield, Star, TableProperties, Trophy, Users, X,
 } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useParams } from "next/navigation";
+import { competitionShareUrl } from "@/lib/competition-share";
 import { useCopy } from "@/i18n/public-client";
 import type { CenterData, CenterGroup, CenterSlot, CenterTeam } from "@/lib/public-competition-center";
 import { cupOptions } from "@/lib/cup-display-order";
@@ -67,12 +69,13 @@ const useCenter = () => useContext(Center)!;
 
 function Share({ title, team }: { title: string; team?: CenterTeam }) {
   const { tr } = useCenter();
+  const { slug } = useParams<{ slug: string }>();
   const dialog = useRef<HTMLDialogElement>(null);
   const link = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState("");
   const [message, setMessage] = useState("");
   function show() {
-    setUrl(location.origin + location.pathname + (team ? teamLink(team) : ""));
+    setUrl(competitionShareUrl(slug) + (team ? teamLink(team) : ""));
     setMessage("");
     dialog.current?.showModal();
   }
