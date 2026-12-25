@@ -21,8 +21,22 @@ export function SponsorEditor({ row, onClose }: {row: Sponsor | null; onClose: (
   const nameInput=useRef<HTMLInputElement>(null);
   useEffect(()=>{
     const node=dialog.current!;
-    node.showModal(); nameInput.current?.focus();
-    return ()=>{ node.close(); if(objectUrl.current) URL.revokeObjectURL(objectUrl.current); };
+    const viewport=window.visualViewport;
+    const resize=()=>{
+      if(!viewport) return;
+      node.style.setProperty("--sp-height",viewport.height+"px");
+      node.style.setProperty("--sp-top",viewport.offsetTop+"px");
+    };
+    resize();
+    viewport?.addEventListener("resize",resize);
+    viewport?.addEventListener("scroll",resize);
+    node.showModal(); nameInput.current?.focus({preventScroll:true});
+    return ()=>{
+      viewport?.removeEventListener("resize",resize);
+      viewport?.removeEventListener("scroll",resize);
+      node.close();
+      if(objectUrl.current) URL.revokeObjectURL(objectUrl.current);
+    };
   },[]);
   function select(file: File | null) {
     if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
@@ -73,7 +87,7 @@ export function SponsorEditor({ row, onClose }: {row: Sponsor | null; onClose: (
       <header><h2 id="sp-editor-title">{tr(row?"Edit Sponsor":"Add Sponsor")}</h2>
         <button type="button" aria-label={tr("Close")} title={tr("Close")} onClick={cancel} disabled={pending}><X size={20}/></button>
       </header>
-      <fieldset disabled={pending} className="sp-fields">
+      <div className="sp-body"><fieldset disabled={pending} className="sp-fields">
         <label>{tr("Name")}<input required ref={nameInput} value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
         <label>{tr("Tier")}<select value={form.tier} onChange={e=>setForm({...form,tier:tierOf(e.target.value)})}>
           {Object.entries(tiers).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
@@ -96,7 +110,7 @@ export function SponsorEditor({ row, onClose }: {row: Sponsor | null; onClose: (
         </fieldset>
         <div className="sp-settings"><label>{tr("Display Order")}<input type="number" value={form.order} onChange={e=>setForm({...form,order:e.target.value})}/></label>
           <label className="sp-checkbox"><input type="checkbox" checked={form.active} onChange={e=>setForm({...form,active:e.target.checked})}/>{tr("Active")}</label></div>
-      </fieldset>
+      </fieldset></div>
       <footer>{error && <p className="sp-error" role="alert">{tr(error)}</p>}
         <div>{row && <button className="sp-remove" type="button" onClick={()=>void remove()} disabled={pending} title={tr("Delete")} aria-label={tr("Delete")}><Trash2 size={18}/></button>}
           <button type="button" className="sp-edit" onClick={cancel} disabled={pending}>{tr("Cancel")}</button>

@@ -7,7 +7,9 @@ let cup, published = false, status = "upcoming", reads = 0;
 const sponsor = randomUUID();
 let hasPartners = true, hasClub = true, guestJunctionReads = 0;
 const sharePreview = process.argv.includes("--share-preview");
-const title = sharePreview ? "LAWYER’S CUP ครั้งที่ 28 เพชรสามวัง · รุ่นทั่วไป" : "ฟุตบอลถ้วยมิตรภาพ · รุ่นทั่วไป";
+const scrollChecks = process.argv.includes("--dialog-scroll");
+const title = scrollChecks ? "ฟุตบอลถ้วยมิตรภาพและกิจกรรมชุมชนสัมพันธ์ · International Community Football Festival · รุ่นทั่วไป"
+  : sharePreview ? "LAWYER’S CUP ครั้งที่ 28 เพชรสามวัง · รุ่นทั่วไป" : "ฟุตบอลถ้วยมิตรภาพ · รุ่นทั่วไป";
 const slug = sharePreview ? "lawyers-cup-28-general" : "friendship-fixture";
 export function bind(local) {
   cup = local;
@@ -157,6 +159,55 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
     await p.goto(shared);
     await main.getByRole("heading", { name, exact:true }).waitFor();
     console.log("PASS hidden/missing 404, no projection, mobile artwork tap and competition/team share destinations");
+    return;
+  }
+
+  if (scrollChecks) {
+    const { swipe } = await import("./dialog-scroll.browser.mjs");
+    published = true;
+    const cdp = await ctx.newCDPSession(p);
+    const dialog = p.locator("dialog[open]");
+    for (const [width,height] of [[320,568],[1280,650]]) {
+      await p.setViewportSize({ width,height });
+      const touch = width===320;
+      const activate = locator => touch ? locator.tap() : locator.click();
+      async function fits(label) {
+        await dialog.waitFor();
+        await p.evaluate(()=>document.fonts.ready);
+        const origin = await p.evaluate(()=>scrollY);
+        for (let i=0;i<6 && await dialog.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop>1);i++) {
+          await swipe(p,cdp,touch,await dialog.boundingBox());
+        }
+        assert(await dialog.evaluate((el,baseY)=>{
+          const rect=el.getBoundingClientRect();
+          const last=el.querySelectorAll("button").item(el.querySelectorAll("button").length-1);
+          return rect.top>=-1 && rect.bottom<=innerHeight+1 && el.scrollWidth<=el.clientWidth+1 &&
+            last.getBoundingClientRect().bottom<=rect.bottom+1 && baseY===scrollY;
+        },origin),label);
+        console.log("PASS",width,label);
+      }
+      await visit("/","th");
+      await fits("announcement");
+      await activate(dialog.getByRole("link",{name:"ดูโปรแกรมและผล"}));
+      await p.waitForURL(base+path);
+      await activate(button("แชร์รายการ"));
+      await fits("share competition");
+      assert.equal(await dialog.locator("input").inputValue(),publicUrl);
+      await p.keyboard.press("Escape");
+      await activate(link("ค้นหาทีม"));
+      await main.getByRole("searchbox").fill("THU");
+      const name = "ธารานคร ยูไนเต็ด";
+      await activate(main.locator("li").filter({hasText:name}).getByRole("link"));
+      await activate(button("แชร์ทีม"));
+      await fits("share team");
+      await localTeamLink(cup.current.teams.find(t=>t.name===name).team_id);
+      await p.keyboard.press("Escape");
+      await visit("/","th");
+      await p.waitForLoadState("networkidle");
+      assert.equal(await dialog.count(),0);
+      await p.evaluate(id=>localStorage.removeItem("ksw:announcement:"+id),cup.id);
+    }
+    await cdp.detach();
     return;
   }
 

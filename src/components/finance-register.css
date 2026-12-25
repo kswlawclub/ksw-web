@@ -49,13 +49,16 @@
 .fin-history {border-block:1px solid var(--fin-line)}
 .fin-history summary {cursor:pointer;min-height:48px}
 .fin-history li {overflow-wrap:anywhere}
-.fin-editor {color:var(--fin-ink);position:fixed;inset:0;margin:auto;width:100%;max-width:100%;height:100dvh;max-height:100dvh;background:white;padding:0;border:0}
-.fin-editor[open],.fin-editor form {display:flex;flex-direction:column;min-height:0}
+html:has(.fin-editor[open]) {overflow:hidden;overscroll-behavior:none;scrollbar-gutter:stable}
+.fin-editor {--available:var(--fin-height,100dvh);color:var(--fin-ink);position:fixed;inset:var(--fin-top,0px) 0 auto;margin:0 auto;width:100%;max-width:100%;height:var(--available);max-height:none;overflow:hidden;background:white;padding:0;border:0}
+.fin-editor[open],.fin-editor form {display:grid;min-height:0;grid-template-columns:minmax(0,1fr)}
+.fin-editor[open] {grid-template-rows:auto minmax(0,1fr)}
 .fin-editor::backdrop {background:rgb(10 25 40 / 54%)}
 .fin-editor>div,.fin-editor footer {flex:none;padding:.65rem 1rem;border-bottom:1px solid var(--fin-line)}
 .fin-editor h2 {font-size:1.2rem;font-weight:600}
-.fin-editor form {flex:1;overflow:hidden}
-.fin-editor fieldset {overflow:auto;overscroll-behavior:contain;padding:.85rem 1rem;font-size:.9rem}
+.fin-editor>div {padding-top:max(.65rem,env(safe-area-inset-top))}
+.fin-editor form {grid-template-rows:minmax(0,1fr) auto}
+.fin-body {min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:.85rem 1rem;font-size:.9rem}
 .fin-editor input,.fin-editor select,.fin-editor textarea {min-width:0}
 .fin-editor input[name=amount] {font-size:1.2rem;font-weight:600;font-variant-numeric:tabular-nums}
 .fin-editor footer {display:grid;gap:.45rem;margin-top:auto;border-block:1px solid var(--fin-line);padding-bottom:max(.65rem,env(safe-area-inset-bottom));font-size:.85rem}
@@ -94,7 +97,7 @@
  .fin-table th:nth-child(n+3) {width:auto}
  .fin-table:has(.fin-manage) th:last-child {width:5.1rem}
  .fin-balance>span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
- .fin-editor {height:fit-content;max-height:calc(100dvh - 3rem);width:min(33rem,94vw);border-radius:8px}
+ .fin-editor {top:calc(var(--fin-top,0px) + var(--available)/2);transform:translateY(-50%);height:auto;max-height:calc(var(--available) - 3rem);width:min(33rem,94vw);border-radius:8px}
 }
 @media (min-width:960px) {
  .fin-work {padding:1rem 2rem}

@@ -36,7 +36,23 @@ function Editor({edit,today,close:onClose}: {edit: Edit; today:string; close:(sa
   const presets = categoriesByKind[kind];
   const legacyCategory = row?.kind === kind && row.category && !presets.includes(row.category) ? row.category : null;
   const [op,setOp] = useState<CashRow["operation"]>(row ? "correct":"post");
-  useEffect(() => { const d=ref.current; d?.showModal(); return ()=>d?.close(); },[]);
+  useEffect(() => {
+    const dialog = ref.current!, viewport = window.visualViewport;
+    function resize() {
+      if (!viewport) return;
+      dialog.style.setProperty("--fin-height", viewport.height + "px");
+      dialog.style.setProperty("--fin-top", viewport.offsetTop + "px");
+    }
+    resize();
+    viewport?.addEventListener("resize", resize);
+    viewport?.addEventListener("scroll", resize);
+    dialog.showModal();
+    return () => {
+      viewport?.removeEventListener("resize", resize);
+      viewport?.removeEventListener("scroll", resize);
+      dialog.close();
+    };
+  }, []);
   function close(saved:boolean) {
     // Let the native dialog restore keyboard focus before React removes it.
     ref.current?.close();
@@ -58,7 +74,7 @@ function Editor({edit,today,close:onClose}: {edit: Edit; today:string; close:(sa
     }}>
       <input type="hidden" name="request" value={edit.request}/><input type="hidden" name="entry" value={row?.entry_id ?? ""}/>
       <input type="hidden" name="revision" value={(row?.revision ?? 0)+1}/>
-      <fieldset disabled={busy} className="grid min-w-0 gap-3">
+      <div className="fin-body"><fieldset disabled={busy} className="grid min-w-0 gap-3">
         {row && row.kind!=="opening" ? <label>{tr("การดำเนินการ")}<select className={input} name="operation" value={op} onChange={e=>{setOp(e.target.value as CashRow["operation"]);setKind(edit.kind);setCategory(initialCategory);}}>
           <option value="correct">{tr("แก้ไขรายการ")}</option><option value="cancel">{tr("ยกเลิกรายการ")}</option></select></label>
           : <input type="hidden" name="operation" value={op}/>}
@@ -84,7 +100,7 @@ function Editor({edit,today,close:onClose}: {edit: Edit; today:string; close:(sa
           {row && <Evidence row={row}/>}
         </>}
         {row && <label>{tr("เหตุผลที่{action}", {action:tr(operations[op])})}<input className={input} required name="reason" maxLength={240}/></label>}
-      </fieldset>
+      </fieldset></div>
       <footer><label className="flex items-start gap-2"><input className="mt-1" type="checkbox" name="confirmed" value="yes" required disabled={busy}/>{tr("ยืนยันการ{action}รายการลงสมุดรับ–จ่ายเงินชมรม", {action:tr(operations[op])})}</label>
       {error && <p role="alert" className="text-red-800">{tr(error)}</p>}
       <button className="min-h-11 rounded bg-[#061426] px-4 font-bold text-amber-200" disabled={busy}>{busy ? tr("กำลังบันทึก…") : tr("ยืนยัน")}</button>

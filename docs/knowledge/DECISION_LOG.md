@@ -1,5 +1,9 @@
 # Decision log
 
+25 Dec 2026: [#132](https://github.com/kswlawclub/ksw-web/issues/132) · Tier A. Limit [Dialog Scroll Reliability V1.0](ADMIN_CENTER.md#dialog-scroll-reliability-v10) to four measured clipping cases. Preserve native dialogs, disabled fieldsets and all write paths. No global overflow reset. [Inventory](../evidence/issue-132/README.md). Roll back application only to `491b1af` if necessary.
+
+25 Dec 2026: [Owner UAT PASS, #130 closed](https://github.com/kswlawclub/ksw-web/issues/130#issuecomment-8056317559) supersedes the Home preview handoff below. No additional platform testing inferred.
+
 25 Dec 2026: [PR #131 release and smoke](https://github.com/kswlawclub/ksw-web/pull/131#issuecomment-8055939147) confirmed one Git release at `491b1af` on both domains, identical to reviewed `64e1c05`. Home and competition detail retain distinct previews. No external posting. Keep #130 open for [Owner LINE UAT](https://github.com/kswlawclub/ksw-web/issues/130#issuecomment-8055943811); no standalone docs deployment.
 
 25 Dec 2026: [Owner LINE PASS · #128 closed](https://github.com/kswlawclub/ksw-web/issues/128#issuecomment-8055688250). Real competition card and tap passed, including the public domain. The Owner accepted LINE description truncation. No real Facebook result inferred.

@@ -350,25 +350,32 @@ function FormPopover({ active }: { active: ActiveFormPopover }) {
   const tr = useCopy();
   return (
     <div
-      className="fixed z-[80] w-[260px] rounded-xl border border-[#d8ad45]/30 bg-[#061426] p-3 text-left text-xs text-slate-200 shadow-2xl shadow-black/30"
+      className="fixed z-[80] w-[260px] rounded-xl border border-[#d8ad45]/30 bg-[#061426] text-left text-xs text-slate-200 shadow-2xl shadow-black/30"
       data-form-popover="true"
       role="dialog"
-      style={{ left: active.left, top: active.top }}
+      style={{
+        left: active.left,
+        top: active.top,
+        // Keep the normal anchor unless wrapped team/venue lines reach the viewport edge.
+        transform: `translateY(min(0px, calc(100dvh - ${active.top + 8}px - 100%)))`,
+      }}
     >
       <span className="absolute -top-1.5 left-1/2 size-3 -translate-x-1/2 rotate-45 border-l border-t border-[#d8ad45]/30 bg-[#061426]" />
-      <p className="text-sm font-black text-white">
-        {formLabel(active.item.result)} {active.item.scoreText}
-      </p>
-      <p className="mt-1 font-bold text-[#f4d58a]">
-        {active.item.homeTeamName} {tr("vs")} {active.item.awayTeamName}
-      </p>
-      <p className="mt-1 text-slate-300">{formatBangkokDateTime(active.item.matchDate, tr.locale)}</p>
-      <p className="mt-1 text-slate-400">
-        {tr("ทีมนี้เป็น")}{active.item.role === "home" ? tr("เจ้าบ้าน") : tr("ทีมเยือน")}
-      </p>
-      {active.item.venue ? (
-        <p className="mt-1 text-slate-400">{tr("สนาม:")} {active.item.venue}</p>
-      ) : null}
+      <div className="max-h-[calc(100dvh-1rem-2px)] overflow-y-auto overscroll-contain p-3 [overflow-wrap:anywhere]">
+        <p className="text-sm font-black text-white">
+          {formLabel(active.item.result)} {active.item.scoreText}
+        </p>
+        <p className="mt-1 font-bold text-[#f4d58a]">
+          {active.item.homeTeamName} {tr("vs")} {active.item.awayTeamName}
+        </p>
+        <p className="mt-1 text-slate-300">{formatBangkokDateTime(active.item.matchDate, tr.locale)}</p>
+        <p className="mt-1 text-slate-400">
+          {tr("ทีมนี้เป็น")}{active.item.role === "home" ? tr("เจ้าบ้าน") : tr("ทีมเยือน")}
+        </p>
+        {active.item.venue ? (
+          <p className="mt-1 text-slate-400">{tr("สนาม:")} {active.item.venue}</p>
+        ) : null}
+      </div>
     </div>
   );
 }

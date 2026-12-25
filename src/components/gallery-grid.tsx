@@ -1,7 +1,7 @@
 "use client";
 
 import { useCopy } from "@/i18n/public-client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type GalleryImage = {
   src: string;
@@ -29,6 +29,19 @@ export function GalleryGrid({ images }: GalleryGridProps) {
   const tr = useCopy();
   const [activeFilter, setActiveFilter] = useState("All");
   const [activeImage, setActiveImage] = useState<GalleryImage | null>(null);
+
+  const opener = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!activeImage) return;
+    const root = document.documentElement;
+    const overflow = root.style.overflow;
+    const trigger = opener.current;
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = overflow;
+      trigger?.focus({ preventScroll: true });
+    };
+  }, [activeImage]);
 
   const filteredImages =
     activeFilter === "All"
@@ -61,7 +74,7 @@ export function GalleryGrid({ images }: GalleryGridProps) {
             <button
               className="group min-w-0 overflow-hidden rounded-md border border-[#dad6ca] bg-white text-left hover:border-[#a67d32]"
               key={image.fullSrc ?? image.src}
-              onClick={() => setActiveImage(image)}
+              onClick={event => { opener.current = event.currentTarget; setActiveImage(image); }}
               type="button"
             >
               <div className="aspect-video overflow-hidden bg-[#edf0ea]">
@@ -87,33 +100,45 @@ export function GalleryGrid({ images }: GalleryGridProps) {
       {activeImage ? (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#061426]/90 p-4 backdrop-blur"
+          aria-label={activeImage.title}
+          onKeyDown={event => {
+            if (event.key === "Escape") setActiveImage(null);
+            if (event.key !== "Tab") return;
+            const [close, content] = event.currentTarget.querySelectorAll<HTMLElement>("button:not([tabindex]), [tabindex='0']");
+            if (event.shiftKey && event.target === close) { event.preventDefault(); content.focus(); }
+            if (!event.shiftKey && event.target === content) { event.preventDefault(); close.focus(); }
+          }}
           role="dialog"
           aria-modal="true"
         >
           <button
             aria-label={tr("Close gallery image")}
+            tabIndex={-1}
             className="absolute inset-0"
             onClick={() => setActiveImage(null)}
             type="button"
           />
           <div className="relative w-full max-w-5xl overflow-hidden rounded-lg border border-[#d8ad45]/30 bg-[#061426] shadow-2xl shadow-black/50">
             <button
+              autoFocus
               className="absolute right-3 top-3 z-10 rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-[#061426]"
               onClick={() => setActiveImage(null)}
               type="button"
             >
               {tr("Close")}
             </button>
-            <img
-              alt={activeImage.title}
-              className="max-h-[78vh] w-full object-contain"
-              src={activeImage.fullSrc ?? activeImage.src}
-            />
-            <div className="border-t border-white/10 p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#d8ad45]">
-                {tr(activeImage.category)}
-              </p>
-              <h2 className="mt-1 text-xl font-semibold text-white">{activeImage.title}</h2>
+            <div tabIndex={0} className="max-h-[calc(100dvh-2.25rem)] overflow-y-auto overscroll-contain [overflow-wrap:anywhere]">
+              <img
+                alt={activeImage.title}
+                className="max-h-[78dvh] w-full object-contain"
+                src={activeImage.fullSrc ?? activeImage.src}
+              />
+              <div className="border-t border-white/10 p-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#d8ad45]">
+                  {tr(activeImage.category)}
+                </p>
+                <h2 className="mt-1 text-xl font-semibold text-white">{activeImage.title}</h2>
+              </div>
             </div>
           </div>
         </div>
