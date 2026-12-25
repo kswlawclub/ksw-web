@@ -1,5 +1,7 @@
 # Decision log
 
+25 Dec 2026: [PR #133 smoke](https://github.com/kswlawclub/ksw-web/pull/133#issuecomment-8057391870) confirms one Git release, both domains READY at `a9d0a32` with identical files to the [review](https://github.com/kswlawclub/ksw-web/pull/133#issuecomment-8057353087) of `e617003`. Anonymous HTTP checks passed on both domains; hosted authenticated interaction not observed. [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/132#issuecomment-8057396716). No documentation-only release.
+
 25 Dec 2026: [#132](https://github.com/kswlawclub/ksw-web/issues/132) · Tier A. Limit [Dialog Scroll Reliability V1.0](ADMIN_CENTER.md#dialog-scroll-reliability-v10) to four measured clipping cases. Preserve native dialogs, disabled fieldsets and all write paths. No global overflow reset. [Inventory](../evidence/issue-132/README.md). Roll back application only to `491b1af` if necessary.
 
 25 Dec 2026: [Owner UAT PASS, #130 closed](https://github.com/kswlawclub/ksw-web/issues/130#issuecomment-8056317559) supersedes the Home preview handoff below. No additional platform testing inferred.

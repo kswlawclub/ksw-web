@@ -4,6 +4,8 @@ Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the managem
 
 ## Dialog Scroll Reliability V1.0
 
+**25 Dec 2026 · Production READY.** [PR #133 smoke](https://github.com/kswlawclub/ksw-web/pull/133#issuecomment-8057391870): candidate `e617003` and merge `a9d0a32` have the same tree. Both origins on one Git release. Signed-out Sponsors and Finance redirect to login without editor content. No authenticated Production or physical device claim. [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/132#issuecomment-8057396716). Application-only fallback: `491b1af`.
+
 [#132](https://github.com/kswlawclub/ksw-web/issues/132) · [Synthetic inventory and before/after evidence](../evidence/issue-132/README.md). Sponsor Add/Edit and Finance use a bounded native dialog with the Member Admin scroll pattern: header and actions stay available while a separate middle container scrolls around the disabled-capable fieldset. The open panel follows visual viewport height and offset and releases listeners on close. Do not make the fieldset or outer dialog the desktop scroll host again. Gallery bounds its image/caption and keeps Close reachable; the league form popover shifts only if wrapped content would extend past the bottom edge.
 
 No changes to submissions, data, access, accounting or competition rules. For UAT open [Sponsors](https://kswlawyersclub.com/admin/sponsors), choose a local logo, scroll to display order and active, cancel and discard. Check return to the same list position without saving a test record.
