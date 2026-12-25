@@ -1,6 +1,6 @@
 # Current handoff
 
-**25 Dec 2026 · [#128](https://github.com/kswlawclub/ksw-web/issues/128) · [Competition Share Preview V1.0](PUBLIC_COMPETITION_CENTER.md#competition-share-preview-v10).** Focused synthetic checks passed. See #128 for merge SHA, both Production aliases and live anonymous crawler evidence. Keep #128 open for the Owner to share [the General link](https://kswlawyersclub.com/competitions/lawyers-cup-28-general) once in LINE and tap into detail. No external messages sent. App-only recovery: `c9b423c`.
+**Production READY · 25 Dec 2026 · [#128 Competition Share Preview V1.0](PUBLIC_COMPETITION_CENTER.md#competition-share-preview-v10).** [PR #129 release and smoke](https://github.com/kswlawclub/ksw-web/pull/129#issuecomment-8055540792): `60100f6` merged as `d95f0bf` (identical trees). Both domains serve that Git release. Six anonymous crawler checks passed, including the first response head. [Owner LINE UAT](https://github.com/kswlawclub/ksw-web/issues/128#issuecomment-8055545823) pending: share [the General link](https://kswlawyersclub.com/competitions/lawyers-cup-28-general) once in LINE and tap into detail. Keep #128 open. No external messages sent. App-only recovery: `c9b423c`.
 
 [#39 domain decision](https://github.com/kswlawclub/ksw-web/issues/39#issuecomment-8054917593): use https://kswlawyersclub.com for public links, retain https://ksw-web-rho.vercel.app as fallback. No DNS, redirect or authentication changes. Defer Member Hub until a separate design decision and a member sign-in check on the new origin.
 

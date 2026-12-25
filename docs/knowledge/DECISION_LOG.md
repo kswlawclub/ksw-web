@@ -1,5 +1,7 @@
 # Decision log
 
+25 Dec 2026: [PR #129 release and smoke](https://github.com/kswlawclub/ksw-web/pull/129#issuecomment-8055540792) confirmed Git Production READY at `d95f0bf` for reviewed head `60100f6`. KSW public and fallback detail both returned the public canonical and OG tags without JavaScript. No redirect, event, account or platform settings changes. Keep #128 open for [Owner LINE UAT](https://github.com/kswlawclub/ksw-web/issues/128#issuecomment-8055545823). No separate documentation deploy.
+
 25 Dec 2026: [#39 domain decision](https://github.com/kswlawclub/ksw-web/issues/39#issuecomment-8054917593): use https://kswlawyersclub.com for public links, retain https://ksw-web-rho.vercel.app as fallback. No DNS, redirect or authentication changes. Defer Member Hub until a separate design decision and a member sign-in check on the new origin. Owner PASS and closed: [#122](https://github.com/kswlawclub/ksw-web/issues/122#issuecomment-7943344903) and [#125](https://github.com/kswlawclub/ksw-web/issues/125#issuecomment-7943343313), including iPhone CTA.
 
 25 Dec 2026: [#128](https://github.com/kswlawclub/ksw-web/issues/128) approves [competition share previews](PUBLIC_COMPETITION_CENTER.md#competition-share-preview-v10) ahead of Member Hub. Build metadata only after the published lookup. Use one stable detail URL with a versioned static crest graphic, not a new image API, redirect or messaging integration. Preserve team fragments; crawlers see competition metadata. One Git release after focused PASS; platform display and real LINE tap remain Owner UAT.
