@@ -1,5 +1,9 @@
 # Decision log
 
+25 Dec 2026: [Owner LINE PASS · #128 closed](https://github.com/kswlawclub/ksw-web/issues/128#issuecomment-8055688250). Real competition card and tap passed, including the public domain. The Owner accepted LINE description truncation. No real Facebook result inferred.
+
+25 Dec 2026: [#130](https://github.com/kswlawclub/ksw-web/issues/130) authorizes the [evergreen Home preview](SYSTEM_INDEX.md#home-share-preview-v10) on the root page only, using an existing club photo and crest. Do not inherit tournament artwork or set a global social image. Preserve localised browser copy, sponsor links and all other routes. One Git release after scoped checks; keep real app acceptance separate. Member Hub remains deferred.
+
 25 Dec 2026: [PR #129 release and smoke](https://github.com/kswlawclub/ksw-web/pull/129#issuecomment-8055540792) confirmed Git Production READY at `d95f0bf` for reviewed head `60100f6`. KSW public and fallback detail both returned the public canonical and OG tags without JavaScript. No redirect, event, account or platform settings changes. Keep #128 open for [Owner LINE UAT](https://github.com/kswlawclub/ksw-web/issues/128#issuecomment-8055545823). No separate documentation deploy.
 
 25 Dec 2026: [#39 domain decision](https://github.com/kswlawclub/ksw-web/issues/39#issuecomment-8054917593): use https://kswlawyersclub.com for public links, retain https://ksw-web-rho.vercel.app as fallback. No DNS, redirect or authentication changes. Defer Member Hub until a separate design decision and a member sign-in check on the new origin. Owner PASS and closed: [#122](https://github.com/kswlawclub/ksw-web/issues/122#issuecomment-7943344903) and [#125](https://github.com/kswlawclub/ksw-web/issues/125#issuecomment-7943343313), including iPhone CTA.

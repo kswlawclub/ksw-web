@@ -7,14 +7,17 @@ const origin = "https://kswlawyersclub.com";
 const agents = ["facebookexternalhit/1.1", "Line-Poker/1.0", "Line/13.0"];
 const schedule = "8–10 ม.ค. 2570 · 36 ทีม · 8 กลุ่ม · 80 นัด";
 
-async function read(base, path, agent, status) {
-  const response = await fetch(base + path, { redirect: "manual", headers: { "user-agent": agent } });
+async function read(base, path, agent, status, locale) {
+  const headers = { "user-agent": agent };
+  if (locale) headers.cookie = "ksw-public-language=" + locale;
+  const response = await fetch(base + path, { redirect: "manual", headers });
   assert.equal(response.status, status, agent + " " + path);
   const html = await response.text();
-  const head = parse(html).querySelector("head");
+  const document = parse(html);
+  const head = document.querySelector("head");
   assert(head, agent + " initial head: " + path);
   const meta = key => head.querySelector(`meta[${key.startsWith("og:") ? "property" : "name"}="${key}"]`)?.getAttribute("content");
-  return { html, head, meta };
+  return { html, head, meta, document };
 }
 
 export async function checkDenied(base, path, title, id) {
@@ -45,15 +48,58 @@ export async function checkPreview(base, path, title, isEvent) {
     assert.equal(meta("twitter:image:alt"), meta("og:image:alt"));
     if (!isEvent) assert.doesNotMatch(head.text, /LAWYER’S CUP|36 ทีม|80 นัด/);
   }
+  await checkImage(base, art, "image/png");
+  return { title, description, art };
+}
+
+async function checkImage(base, art, mime) {
   const image = await fetch(base + art, { redirect: "manual" });
   assert.equal(image.status, 200);
-  assert.equal(image.headers.get("content-type"), "image/png");
+  assert.equal(image.headers.get("content-type"), mime);
   const bytes = Buffer.from(await image.arrayBuffer());
   assert(bytes.length < 500000);
-  const { width, height } = await sharp(bytes).metadata();
+  const { width, height, format } = await sharp(bytes).metadata();
+  assert.equal("image/" + format, mime);
   assert.deepEqual([width, height], [1200, 630]);
-  console.log("PASS anonymous initial head, canonical, OG/Twitter and PNG", path, bytes.length);
-  return { title, description, art };
+  console.log("PASS anonymous initial head, canonical, OG/Twitter and image", art, bytes.length);
+}
+
+export async function checkHomePreview(ctx, base, capture) {
+  const title = "KSW L.C. | ชมรมทนายความคลองสามวา";
+  const art = "/share/ksw-home-v1.jpg";
+  const url = origin + "/";
+  const expected = {
+    "og:url": url, "og:title": title, "og:type": "website", "og:site_name": "KSW L.C.",
+    "og:image": origin + art, "og:image:type": "image/jpeg", "og:image:width": "1200", "og:image:height": "630",
+    "twitter:card": "summary_large_image", "twitter:title": title, "twitter:image": origin + art,
+  };
+  let description;
+  for (const agent of agents) {
+    const { document, head, meta } = await read(base, "/", agent, 200);
+    for (const [key, value] of Object.entries(expected)) assert.equal(meta(key), value, agent + " " + key);
+    assert.equal(head.querySelector('link[rel="canonical"]').getAttribute("href"), url);
+    assert.equal(head.querySelectorAll('meta[property="og:image"]').length, 1);
+    assert.equal(head.querySelector("title").text, "KSW L.C.");
+    assert.equal(document.querySelector("#signature-title").text, "ชมรมทนายความคลองสามวา");
+    assert.deepEqual(document.querySelectorAll('main a[href="/partners"]').map(a => a.text.trim()),
+      ["ร่วมเป็นพันธมิตรกับ KSW", "รู้จักพันธมิตร"]);
+    description = meta("og:description");
+    assert.match(description, /ฟุตบอล.*มิตรภาพ.*เครือข่ายวิชาชีพ.*ร่วมเป็นพันธมิตร/);
+    assert.match(meta("og:image:alt"), /KSW.*ชมรมทนายความคลองสามวา/);
+    assert.equal(meta("twitter:description"), description);
+    assert.equal(meta("twitter:image:alt"), meta("og:image:alt"));
+    assert.doesNotMatch(head.toString(), /LAWYER’S CUP|36 ทีม|80 นัด|\/share\/lawyers-cup/);
+  }
+  for (const [locale, copy] of [["en", "Club news, teams and football records from KSW L.C."],
+    ["zh-Hans", "KSW L.C. 的俱乐部资讯、球队与赛事档案。"]]) {
+    const { document, meta } = await read(base, "/", agents[0], 200, locale);
+    assert.equal(document.querySelector("html").getAttribute("lang"), locale);
+    assert.equal(meta("description"), copy);
+    assert.equal(meta("og:title"), title);
+  }
+  await checkImage(base, art, "image/jpeg");
+  await mobileProof(ctx, base, url, { title, description, art, heading: "ชมรมทนายความคลองสามวา" }, capture);
+  console.log("PASS Home identity, partner links, locale metadata and mobile card tap");
 }
 
 // Neutral size proof; not a screenshot of a third-party app. All requests stay on loopback.
@@ -75,8 +121,16 @@ export async function mobileProof(ctx, base, url, preview, capture) {
       document.images[0].src = src;
       await document.images[0].decode();
     }, { ...preview, href: base + new URL(url).pathname, src: base + preview.art, domain: new URL(url).hostname });
-    await capture("share-card-390", { fullPage: true }, page);
-    await page.locator("img").tap();
-    await page.getByRole("heading", { name: preview.title, exact: true }).waitFor();
+    await capture(new URL(url).pathname === "/" ? "home-share-card-390" : "share-card-390", { fullPage: true }, page);
+    // Wait for the fixture's 204 responses before closing a page with keepalive requests.
+    const views = new URL(url).pathname === "/" ? ["page_view"] : ["page_view", "competition_view"];
+    await Promise.all([
+      ...views.map(type => page.waitForResponse(response =>
+        response.url() === base + "/api/analytics/events" && response.status() === 204 &&
+        response.request().postDataJSON().eventType === type)),
+      page.locator("img").tap(),
+    ]);
+    await page.getByRole("heading", { name: preview.heading ?? preview.title, exact: true }).waitFor();
+    assert.equal(page.url(), base + new URL(url).pathname);
   } finally { await page.close(); }
 }
