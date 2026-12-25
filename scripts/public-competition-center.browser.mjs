@@ -135,10 +135,11 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
   };
 
   if (sharePreview) {
-    const { checkDenied, checkPreview, mobileProof } = await import("./competition-share-preview.browser.mjs");
+    const { checkDenied, checkPreview, checkHomePreview, mobileProof } = await import("./competition-share-preview.browser.mjs");
     await checkDenied(base, path, title, cup.id);
     assert.equal(reads, 0);
     published = true;
+    await checkHomePreview(ctx, base, capture);
     const preview = await checkPreview(base, path, title, true);
     await checkPreview(base, "/competitions/fixture-league", "Fixture league", false);
     await publishedPage();

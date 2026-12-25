@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { getCopy } from "@/i18n/public-server";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { AnalyticsPageView } from "@/components/analytics-page-view";
@@ -8,6 +9,7 @@ import { AnalyticsSponsorLink } from "@/components/analytics-sponsor-link";
 import { SignatureJournal, SignatureOpening } from "@/components/home-signature";
 import signatureStyles from "@/components/home-signature.module.css";
 import { selectHomeGallery, type HomeGalleryRow } from "@/lib/home-gallery";
+import { shareOrigin } from "@/lib/competition-share";
 import { CompetitionSpotlight } from "@/components/home-competition-spotlight";
 import { getSupabase } from "@/lib/supabase";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
@@ -254,7 +256,29 @@ export default async function Home() {
     </main>
   );
 }
-export async function generateMetadata() {
+
+export async function generateMetadata(): Promise<Metadata> {
   const tr = await getCopy();
-  return { title: "KSW L.C.", description: tr("Club news, teams and football records from KSW L.C.") };
+  const url = `${shareOrigin}/`;
+  const title = "KSW L.C. | ชมรมทนายความคลองสามวา";
+  const description = "ฟุตบอลเชื่อมมิตรภาพและเครือข่ายวิชาชีพของชาวกฎหมาย ร่วมเป็นพันธมิตรกับชมรมทนายความคลองสามวา";
+  const image = {
+    url: `${shareOrigin}/share/ksw-home-v1.jpg`,
+    alt: "ตรา KSW L.C. และนักเตะชมรมทนายความคลองสามวาล้อมวงกันในสนาม",
+  };
+
+  return {
+    title: "KSW L.C.",
+    description: tr("Club news, teams and football records from KSW L.C."),
+    alternates: { canonical: url },
+    openGraph: {
+      type: "website",
+      siteName: "KSW L.C.",
+      url,
+      title,
+      description,
+      images: [{ ...image, type: "image/jpeg", width: 1200, height: 630 }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
+  };
 }
