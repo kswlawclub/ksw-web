@@ -9,7 +9,13 @@
 - The [public projection](../../src/lib/public-competition-center.ts) uses the existing organizer slots, registered teams, logos, official standings and qualification snapshot. No raw state reaches the Center client. Count each reference once; planned, bound and played are different. A result needs both scores and finished/completed status. Scores can be zero. Do not infer live status from time, attribute an unconfirmed qualifier or invent an update timestamp.
 - [Five views](../../src/components/public-competition-center.tsx) share one detail route. Default overview; `#view=program` opens the relevant Bangkok day; reset shows all dates. Filter by field, round/group, team or reference and state. Group standings use the selected team's group by default. `#view=bracket&round=all` shows the full title tree in source order. Bronze follows the two semifinal losers separately. Only bound slots count toward a team path.
 - Search all entries by name, abbreviation or group. `#view=team&team=<registered-id>` opens that team without changing the saved favorite. Invalid team links fall back to search. Following is local to the competition; press the selected star again to clear. No account, cookie or cross-event tracking. Share a team link or the clean competition URL. Native share where supported; copy, select manually or print the link in the share dialog. No existing QR generator: use the authorized link fallback, not an external QR service.
-- A single strip of active club partners precedes Center content, with no placeholder when empty. It uses existing tier order, assets and tracked links. One route-level AnalyticsPageView, no new events on tab changes. Browser identifiers are not verified people. No team-interest events or impression claims.
+- A single section of active club partners precedes Center content, with no placeholder when empty. It uses existing tier order, assets and tracked links. One route-level AnalyticsPageView, no new events on tab changes. Browser identifiers are not verified people. No team-interest events or impression claims.
+
+## Sponsor Display V1.0
+
+[Issue #136](https://github.com/kswlawclub/ksw-web/issues/136) · Tier A candidate only. On `621f501` the list still scrolls horizontally. The [candidate styles](../../src/components/public-competition-center.module.css) put the localized label above centered, wrapping rows in source order. Main has the largest allocation, followed by Official and Supporter. Links keep at least 44px of usable height. The bracket remains independently scrollable.
+
+Keep the existing `CenterPartners` filter (active with ID, name and logo), tier mapping, URLs and analytics. Do not change the legacy wall or Admin uploads. [Before/after and isolated checks](../evidence/issue-136/README.md).
 
 ## Synthetic review
 
