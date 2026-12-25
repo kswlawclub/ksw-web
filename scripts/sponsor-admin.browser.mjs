@@ -31,8 +31,10 @@ export async function handleFixture({req,res,u,table}) {
   }
   if(req.method==="OPTIONS") {res.end();return true;}
   if(u.pathname.startsWith("/storage/v1/object/sponsor-logos/") && req.method==="POST") {
-    for await (const chunk of req) void chunk;
-    uploads.push(u.pathname);res.statusCode=uploadFail?400:200;
+    const chunks=[];
+    for await (const chunk of req) chunks.push(chunk);
+    uploads.push({path:u.pathname, type:req.headers["content-type"], body:Buffer.concat(chunks)});
+    res.statusCode=uploadFail?400:200;
     res.end(JSON.stringify(uploadFail?{message:"synthetic upload failure"}:{Key:u.pathname}));return true;
   }
   if(u.pathname.startsWith("/storage/v1/object/public/sponsor-logos/")) {
@@ -66,6 +68,11 @@ export async function checkSponsors({p,ctx,base,password,visit,choose,capture}) 
   await visit(path,"th","/admin/login");
   await p.locator("input[type=password]").fill(password);await p.locator("main form button").click();await p.waitForURL(base+"/admin");
   await visit(path,"th");await rows.first().waitFor();
+  if (process.argv.includes("--logo-optimization")) {
+    const { checkLogos } = await import("./sponsor-logo.browser.mjs");
+    return checkLogos({p,ctx,editor,rows,add,expectDialog,capture,choose,uploads,writes,
+      failUpload:enabled=>{uploadFail=enabled;}});
+  }
   if (process.argv.includes("--dialog-scroll")) {
     const { checkSponsorScroll } = await import("./dialog-scroll.browser.mjs");
     return checkSponsorScroll({ p, ctx, capture, choose, rows, expectDialog });
@@ -112,9 +119,10 @@ export async function checkSponsors({p,ctx,base,password,visit,choose,capture}) 
   await add();await name.fill("Synthetic new");assert.equal(await editor.locator(".sp-preview img").count(),0);
   await manual.fill("/team-logos/ksw-lc.png");assert.equal(await editor.locator(".sp-preview img").getAttribute("src"),"/team-logos/ksw-lc.png");
   await picker.setInputFiles({name:"bad.txt",mimeType:"text/plain",buffer:Buffer.from("no")});assert.match(await editor.getByRole("alert").innerText(),/png/i);
-  await picker.setInputFiles({name:"big.png",mimeType:"image/png",buffer:Buffer.alloc(2*1024*1024+1)});assert.match(await editor.getByRole("alert").innerText(),/2MB/);
+  await picker.setInputFiles({name:"big.png",mimeType:"image/png",buffer:Buffer.alloc(2*1024*1024+1)});
+  await editor.getByRole("alert").filter({hasText:/Cannot read/}).waitFor();
   await picker.setInputFiles({name:"identity.svg",mimeType:"image/svg+xml",buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"/>')});
-  assert.match(await editor.locator(".sp-preview img").getAttribute("src"),/^blob:/);
+  await editor.locator('.sp-preview img[src^="blob:"]').waitFor();
   uploadFail=true;await save();await editor.getByRole("alert").waitFor();assert.match(await editor.getByRole("alert").innerText(),/upload failed/i);
   assert.equal(await name.inputValue(),"Synthetic new");assert.equal(data.length,6);uploadFail=false;
   const count=writes.length;await save();await editor.locator('[type=submit]:disabled').waitFor();

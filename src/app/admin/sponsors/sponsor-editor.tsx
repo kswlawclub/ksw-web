@@ -4,20 +4,21 @@ import { Handshake, LoaderCircle, Save, Trash2, X } from "lucide-react";
 import { useCopy } from "@/i18n/admin-client";
 import { createSponsor, deleteSponsorById, updateSponsor, uploadSponsorLogo } from "./actions";
 import { tierOf, tiers, type Sponsor } from "./sponsor-model";
-
-const mimeTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/svg+xml"];
+import { fileLabel, LogoError, logoTypes, prepareSponsorLogo } from "./sponsor-logo";
 
 export function SponsorEditor({ row, onClose }: {row: Sponsor | null; onClose: (message?: string)=>void}) {
   const tr = useCopy();
   const initial = {name:row?.name ?? "",tier:tierOf(row?.tier ?? ""),website:row?.website_url ?? "",
     logo:row?.logo_url ?? "",order:row?.sort_order?.toString() ?? "",active:row?.is_active ?? true};
   const [form,setForm] = useState(initial);
-  const [file,setFile] = useState<File | null>(null);
-  const [preview,setPreview] = useState("");
+  const [choice,setChoice] = useState<{ file: File; source: string | null; preview: string } | null>(null);
+  const [selection,setSelection] = useState<"idle" | "processing" | "invalid">("idle");
+  const attempt = useRef<AbortController | null>(null);
+  const file = choice?.file;
   const objectUrl = useRef("");
   const [error,setError] = useState("");
   const [pending,setPending] = useState(false);
-  const lock=useRef(false), dialog=useRef<HTMLDialogElement>(null), picker=useRef<HTMLInputElement>(null);
+  const lock=useRef(false), dialog=useRef<HTMLDialogElement>(null);
   const nameInput=useRef<HTMLInputElement>(null);
   useEffect(()=>{
     const node=dialog.current!;
@@ -34,24 +35,54 @@ export function SponsorEditor({ row, onClose }: {row: Sponsor | null; onClose: (
     return ()=>{
       viewport?.removeEventListener("resize",resize);
       viewport?.removeEventListener("scroll",resize);
+      attempt.current?.abort();
       node.close();
       if(objectUrl.current) URL.revokeObjectURL(objectUrl.current);
     };
   },[]);
-  function select(file: File | null) {
+  function discardSelection() {
+    attempt.current?.abort();
+    attempt.current = null;
+    setSelection("idle");
+    setError("");
+  }
+  async function select(input: File) {
+    if (lock.current) return;
+    attempt.current?.abort();
+    const job = new AbortController();
+    attempt.current = job;
+    setSelection("processing");
+    setError("");
+    try {
+      const prepared = await prepareSponsorLogo(input, job.signal);
+      if (job.signal.aborted) return;
+      const preview = URL.createObjectURL(prepared);
+      if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
+      objectUrl.current = preview;
+      setChoice({file: prepared, source: input === prepared ? null : fileLabel(input), preview});
+      attempt.current = null;
+      setSelection("idle");
+    } catch (failure) {
+      if (job.signal.aborted) return;
+      // Keep the last good draft, but require an explicit choice before it can be saved.
+      setSelection("invalid");
+      setError(failure instanceof LogoError ? failure.message : "Logo image could not be processed.");
+    }
+  }
+  function clearFile() {
     if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
-    objectUrl.current = file ? URL.createObjectURL(file) : "";
-    setFile(file); setPreview(objectUrl.current);
-    if (!file && picker.current) picker.current.value="";
+    objectUrl.current = "";
+    setChoice(null);
+    setError("");
   }
   function cancel() {
     if (lock.current) return;
-    if ((file || JSON.stringify(form)!==JSON.stringify(initial)) && !window.confirm(tr("mc.discard"))) return;
+    if ((file || selection !== "idle" || JSON.stringify(form)!==JSON.stringify(initial)) && !window.confirm(tr("mc.discard"))) return;
     onClose();
   }
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if(lock.current) return;
+    if(lock.current || attempt.current || selection !== "idle") return;
     lock.current=true; setPending(true); setError("");
     let failure = "Could not save sponsor.";
     try {
@@ -81,7 +112,7 @@ export function SponsorEditor({ row, onClose }: {row: Sponsor | null; onClose: (
     } catch { setError("Could not delete sponsor."); }
     finally { lock.current=false;setPending(false); }
   }
-  const logo=preview || form.logo.trim();
+  const logo=choice?.preview || form.logo.trim();
   return <dialog className="sp-dialog" ref={dialog} aria-labelledby="sp-editor-title" onCancel={e=>{e.preventDefault();cancel();}}>
     <form onSubmit={submit}>
       <header><h2 id="sp-editor-title">{tr(row?"Edit Sponsor":"Add Sponsor")}</h2>
@@ -96,17 +127,26 @@ export function SponsorEditor({ row, onClose }: {row: Sponsor | null; onClose: (
           <div className="sp-upload"><div className="sp-preview" aria-label={tr("Sponsor logo preview")}>{logo
             ? <Image unoptimized alt={tr("Sponsor logo preview")} src={logo} width={80} height={60}/>
             : <><Handshake size={23}/><small>{tr("NO LOGO")}</small></>}</div>
-            <div><label className="sp-file">{tr("Upload Logo")}<input type="file" ref={picker} accept={mimeTypes.join(",")} onChange={e=>{
+            <div><label className="sp-file">{tr("Upload Logo")}<input type="file" accept={logoTypes.join(",")} onChange={e=>{
               const next=e.target.files?.[0];
-              if(!next) return;
-              const invalid=!mimeTypes.includes(next.type)?"Logo must be a png, jpg, jpeg, webp, or svg image.":
-                next.size>2*1024*1024?"Logo file must be 2MB or smaller.":"";
-              setError(invalid);select(invalid?null:next);
-            }}/></label><small>{file?.name || "PNG, JPG, WebP, SVG · 2 MB"}</small></div>
+              e.target.value="";
+              if(next) void select(next);
+            }}/></label>
+              <small role="status">{selection === "processing"
+                ? <span className="sp-processing"><LoaderCircle aria-hidden="true" size={14} className="motion-safe:animate-spin"/>{tr("Preparing logo...")}</span>
+                : choice ? <>
+                  {choice.file.name}
+                  <strong>{choice.source ? tr("Optimized: {before} → {after}", {before:choice.source,after:fileLabel(choice.file)}) : fileLabel(choice.file)}</strong>
+                </> : tr("PNG, JPG, WebP up to 16 MiB · SVG up to 2 MiB")}
+              </small>
+            </div>
           </div>
+          {selection !== "idle"
+            ? <button type="button" className="sp-text-action" onClick={discardSelection}>{tr("Cancel file selection")}</button>
+            : choice && <button type="button" className="sp-text-action" onClick={clearFile}>{tr(form.logo.trim() ? "Use Logo URL instead" : "Discard selected file")}</button>}
           <label>{tr("Logo URL")}<input inputMode="url" placeholder="https://…" value={form.logo} onChange={e=>setForm({...form,logo:e.target.value})}/></label>
           <small>{tr("Manual URL is used unless a new logo file is selected.")}</small>
-          {logo && <button type="button" className="sp-text-action" onClick={()=>{setForm({...form,logo:""});select(null);setError("");}}>{tr("Remove current logo")}</button>}
+          {logo && !choice && selection === "idle" && <button type="button" className="sp-text-action" onClick={()=>{setForm({...form,logo:""});setError("");}}>{tr("Remove current logo")}</button>}
         </fieldset>
         <div className="sp-settings"><label>{tr("Display Order")}<input type="number" value={form.order} onChange={e=>setForm({...form,order:e.target.value})}/></label>
           <label className="sp-checkbox"><input type="checkbox" checked={form.active} onChange={e=>setForm({...form,active:e.target.checked})}/>{tr("Active")}</label></div>
@@ -114,7 +154,7 @@ export function SponsorEditor({ row, onClose }: {row: Sponsor | null; onClose: (
       <footer>{error && <p className="sp-error" role="alert">{tr(error)}</p>}
         <div>{row && <button className="sp-remove" type="button" onClick={()=>void remove()} disabled={pending} title={tr("Delete")} aria-label={tr("Delete")}><Trash2 size={18}/></button>}
           <button type="button" className="sp-edit" onClick={cancel} disabled={pending}>{tr("Cancel")}</button>
-          <button className="mc-primary" type="submit" disabled={pending}>{pending?<LoaderCircle className="animate-spin" size={16}/>:<Save size={16}/>}
+          <button className="mc-primary" type="submit" disabled={pending || selection !== "idle"}>{pending?<LoaderCircle className="animate-spin" size={16}/>:<Save size={16}/>}
             {tr(pending?"Saving...":row?"Save changes":"Add Sponsor")}</button></div>
       </footer>
     </form>

@@ -4,9 +4,11 @@ Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the managem
 
 ## Dialog Scroll Reliability V1.0
 
+**25 Dec 2026 · Production READY.** [PR #133 smoke](https://github.com/kswlawclub/ksw-web/pull/133#issuecomment-8057391870): candidate `e617003` and merge `a9d0a32` have the same tree. Both origins on one Git release. Signed-out Sponsors and Finance redirect to login without editor content. No authenticated Production or physical device claim. [Owner UAT PASS · #132 closed](https://github.com/kswlawclub/ksw-web/issues/132#issuecomment-8057702620). Application-only fallback: `491b1af`.
+
 [#132](https://github.com/kswlawclub/ksw-web/issues/132) · [Synthetic inventory and before/after evidence](../evidence/issue-132/README.md). Sponsor Add/Edit and Finance use a bounded native dialog with the Member Admin scroll pattern: header and actions stay available while a separate middle container scrolls around the disabled-capable fieldset. The open panel follows visual viewport height and offset and releases listeners on close. Do not make the fieldset or outer dialog the desktop scroll host again. Gallery bounds its image/caption and keeps Close reachable; the league form popover shifts only if wrapped content would extend past the bottom edge.
 
-No changes to submissions, data, access, accounting or competition rules. For UAT open [Sponsors](https://kswlawyersclub.com/admin/sponsors), choose a local logo, scroll to display order and active, cancel and discard. Check return to the same list position without saving a test record.
+No changes to submissions, data, access, accounting or competition rules. For a future check open [Sponsors](https://kswlawyersclub.com/admin/sponsors), choose a local logo, scroll to display order and active, cancel and discard. Check return to the same list position without saving a test record.
 
 ## Team Center V1.1 production
 
@@ -69,6 +71,12 @@ The single Add/Edit dialog protects unsaved changes, focuses invalid fields and 
 **Synthetic evidence:** [mobile register](../evidence/issue-102/mobile-register.webp), [profile](../evidence/issue-102/mobile-profile.webp), [editor](../evidence/issue-102/mobile-editor.webp); [desktop register](../evidence/issue-102/desktop-register.webp), [profile](../evidence/issue-102/desktop-profile.webp), [editor](../evidence/issue-102/desktop-editor.webp). The local loopback build with `node scripts/localization.browser.mjs --member-admin` checked 127 fictitious records at 320/390/1280/1440 in TH/EN. No live data used. These pre-release checks were not repeated and are not hosted authenticated UAT.
 
 [Production release and guest smoke](https://github.com/kswlawclub/ksw-web/pull/103#issuecomment-7672822172): approved head `595bffa` and main `9344fa4` share tree `5fdf9ca`. One Git-triggered Production deployment was READY. Signed-out document and prefetch requests to the register and document requests to both linked Admin routes redirected to Admin login without register markup. The login form returned 200. No signed-in UI inspection was possible in the designated browser profile; keep #102 open for Owner UAT. Open and close a profile, editor and Football Rating without saving or removing a photo. Previous Production app: `6567b8a`; no database changes.
+
+## Sponsor Logo Auto Optimization V1.0
+
+[#134](https://github.com/kswlawclub/ksw-web/issues/134) · Tier B, candidate only. [Isolated evidence](../evidence/issue-134/README.md). Sponsor Add/Edit validates local files before upload. Valid files at or below 2 MiB keep their bytes; larger SVG is rejected. Larger PNG/JPEG/WebP use native browser decoding and an alpha-capable canvas. No crop or upscale. Safety limits for rasters: 16 MiB input, 8192px per side, 16,777,216 pixels, bounded header inspection (JPEG up to 2 MiB). Try at most four long-edge budgets (1600, 1280, 960, 640), with a lossless first attempt for PNG. Accept only an actual supported result up to 2 MiB. Browser encoders can differ.
+
+During processing or after an invalid selection, Save is blocked. Reselect or cancel the selection to keep the last valid draft. The new file takes precedence unless explicitly discarded in favor of the URL. Object URLs are temporary. The server action, Admin gate, bucket, MIME mapping, public rendering and upload cap are unchanged. No external optimizer.
 
 ## Sponsor Admin V1.1
 

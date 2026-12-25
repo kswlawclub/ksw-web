@@ -72,7 +72,11 @@ html:has(.sp-dialog[open]) {overflow:hidden;overscroll-behavior:none;scrollbar-g
 .sp-file {display:inline-flex;position:relative;align-items:center;min-height:44px;border:1px solid var(--sp-line);border-radius:4px;padding:0 .75rem;cursor:pointer}
 .sp-file input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .sp-file:focus-within {outline:2px solid #407fba}
-.sp-text-action {color:#7b3438;font-size:.83rem;text-decoration:underline}
+.sp-media label+small {margin-top:.4rem}
+.sp-upload strong {display:block;color:#205340;font-weight:600;font-variant-numeric:tabular-nums}
+.sp-processing {display:inline-flex;align-items:center;gap:.35rem;color:var(--ink)}
+.sp-dialog .mc-primary:disabled {opacity:.55;cursor:not-allowed}
+.sp-text-action {min-height:44px;color:#7b3438;font-size:.83rem;text-decoration:underline}
 .sp-settings {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:1rem}
 .sp-checkbox {display:flex;align-items:center;gap:.5rem;min-height:44px}
 .sp-checkbox input {width:1.1rem;height:1.1rem;accent-color:var(--sp-violet)}

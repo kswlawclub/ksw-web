@@ -91,7 +91,8 @@ export async function checkSponsorScroll({ p, ctx, capture, choose, rows, expect
       }
       await picker.setInputFiles(file);
       await dialog.getByRole("alert").waitFor({ state:"hidden" });
-      await dialog.locator(".sp-preview img").evaluate(img => img.decode());
+      await dialog.locator('[type=submit]:enabled').waitFor();
+      await dialog.locator('.sp-preview img[src^="blob:"]').evaluate(img => img.decode());
       const start = await metrics(dialog);
       let end = start;
       for (let i = 0; i < 9; i++) {
