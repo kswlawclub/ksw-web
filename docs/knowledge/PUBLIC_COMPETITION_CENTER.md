@@ -13,9 +13,11 @@
 
 ## Sponsor Display V1.0
 
-[Issue #136](https://github.com/kswlawclub/ksw-web/issues/136) · Tier A candidate only. On `621f501` the list still scrolls horizontally. The [candidate styles](../../src/components/public-competition-center.module.css) put the localized label above centered, wrapping rows in source order. Main has the largest allocation, followed by Official and Supporter. Links keep at least 44px of usable height. The bracket remains independently scrollable.
+[Issue #136](https://github.com/kswlawclub/ksw-web/issues/136) · Tier A · **Production READY 25 Dec 2026**. [Owner authorization](https://github.com/kswlawclub/ksw-web/pull/137#issuecomment-8060444673) for `3507a4a`; [PR #137 release evidence](https://github.com/kswlawclub/ksw-web/pull/137#issuecomment-8060843938) at `e5a40e9`. The [Center styles](../../src/components/public-competition-center.module.css) put the localized label above centered, wrapping rows in source order. Main has the largest allocation, followed by Official and Supporter. Links keep at least 44px of usable height. The bracket remains independently scrollable.
 
 Keep the existing `CenterPartners` filter (active with ID, name and logo), tier mapping, URLs and analytics. Do not change the legacy wall or Admin uploads. [Before/after and isolated checks](../evidence/issue-136/README.md).
+
+The release check used anonymous GETs, not live clicks. Both domains served the same four Official logos and one external link as before, with the reviewed grid and bracket CSS. No verified browser session for live rendering or gestures. [Mobile Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/136#issuecomment-8060850342): check two pairs of logos without horizontal scrolling, then pan the [full bracket](https://kswlawyersclub.com/competitions/lawyers-cup-28-general#view=bracket&round=all) independently. Application-only recovery: `621f501`.
 
 ## Synthetic review
 
