@@ -6,8 +6,9 @@ import * as organizer from "./standard-cup.browser.mjs";
 let cup, published = false, status = "upcoming", reads = 0;
 const sponsor = randomUUID();
 let hasPartners = true, hasClub = true, guestJunctionReads = 0;
-const title = "ฟุตบอลถ้วยมิตรภาพ · รุ่นทั่วไป";
-const slug = "friendship-fixture";
+const sharePreview = process.argv.includes("--share-preview");
+const title = sharePreview ? "LAWYER’S CUP ครั้งที่ 28 เพชรสามวัง · รุ่นทั่วไป" : "ฟุตบอลถ้วยมิตรภาพ · รุ่นทั่วไป";
+const slug = sharePreview ? "lawyers-cup-28-general" : "friendship-fixture";
 export function bind(local) {
   cup = local;
   organizer.useLocalCluster(local);
@@ -69,6 +70,12 @@ export async function fixture(req, res, u, table, leagues) {
 
 export async function verify({ p, ctx, base, visit, capture, choose }) {
   const path = "/competitions/" + slug;
+  const publicUrl = "https://kswlawyersclub.com" + path;
+  async function localTeamLink(id) {
+    const url = await p.locator("dialog[open] input").inputValue();
+    assert.equal(url, publicUrl + "#view=team&team=" + id);
+    return base + path + new URL(url).hash;
+  }
   const widths = [320,375,390,1280,1440];
   const main = p.locator("main");
   const events = [];
@@ -126,6 +133,31 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
     assert.deepEqual(await main.locator("dd").allTextContents(),["36","80",String(cup.current.slots.filter(s=>s.match).length),
       String(cup.current.slots.filter(s=>s.match?.status==="finished").length)]);
   };
+
+  if (sharePreview) {
+    const { checkDenied, checkPreview, mobileProof } = await import("./competition-share-preview.browser.mjs");
+    await checkDenied(base, path, title, cup.id);
+    assert.equal(reads, 0);
+    published = true;
+    const preview = await checkPreview(base, path, title, true);
+    await checkPreview(base, "/competitions/fixture-league", "Fixture league", false);
+    await publishedPage();
+    await button("แชร์รายการ").tap();
+    const url = await p.locator("dialog[open] input").inputValue();
+    assert.equal(url, publicUrl);
+    await p.keyboard.press("Escape");
+    await mobileProof(ctx, base, url, preview, capture);
+    await link("ค้นหาทีม").tap();
+    await main.getByRole("searchbox").fill("THU");
+    const name = "ธารานคร ยูไนเต็ด";
+    await main.locator("li").filter({hasText:name}).getByRole("link").tap();
+    await button("แชร์ทีม").tap();
+    const shared = await localTeamLink(cup.current.teams.find(t => t.name === name).team_id);
+    await p.goto(shared);
+    await main.getByRole("heading", { name, exact:true }).waitFor();
+    console.log("PASS hidden/missing 404, no projection, mobile artwork tap and competition/team share destinations");
+    return;
+  }
 
   if (process.argv.includes("--announcement-cta")) {
     published = true;
@@ -246,8 +278,7 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
     await tab("สายแข่ง");
     await card(86).getByRole("link").last().tap();
     await button("แชร์ทีม").click();
-    const shared = await p.locator("dialog[open] input").inputValue();
-    assert.equal(shared,base+path+"#view=team&team="+opponent);
+    const shared = await localTeamLink(opponent);
     await p.keyboard.press("Escape");
     await earlyPartners();
     await button("แชร์ทีม").blur();
@@ -480,8 +511,7 @@ export async function verify({ p, ctx, base, visit, capture, choose }) {
   assert.match(await main.innerText(),/อันดับชั่วคราว/);
   await sizes("team",main.locator("nav").first());
   await button("แชร์ทีม").click();
-  const shared = await p.locator("dialog[open] input").inputValue();
-  assert.equal(shared,base+path+"#view=team&team="+cup.current.teams.find(t=>t.name==="ธารานคร ยูไนเต็ด").team_id);
+  const shared = await localTeamLink(cup.current.teams.find(t=>t.name==="ธารานคร ยูไนเต็ด").team_id);
   // Exercise blocked clipboard fallback without reading or modifying the system clipboard.
   await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{value:undefined, configurable:true}));
   await button("คัดลอกลิงก์").click();
