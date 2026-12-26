@@ -79,16 +79,44 @@ async function isolate(context, locale = "en") {
 const visit = page => page.goto(base + "/lineup-builder", {waitUntil:"networkidle"});
 const pickerFor = (page,width,slot) => page.getByRole(width>=1024?"region":"dialog", {name:width>=1024?"Players":"Player picker",exact:true})
   .filter({has:page.getByRole("heading",{name:new RegExp("Select Player for [0-9]+ · "+slot)})});
+
+// Native input exercises pointer capture, compatibility clicks and touch cancellation.
+async function gesture(page, target, touch, dx, dy, { during, cancel = false } = {}) {
+  await target.scrollIntoViewIfNeeded();
+  const box = await target.boundingBox();
+  const x = box.x + box.width / 2 + 6, y = box.y + box.height / 2 - 5;
+  if (touch) {
+    const session = await page.context().newCDPSession(page);
+    const send = (type, touchPoints) => session.send("Input.dispatchTouchEvent", { type, touchPoints });
+    try {
+      await send("touchStart", [{ x, y }]);
+      await send("touchMove", [{ x: x + dx, y: y + dy }]);
+      await during?.();
+      await send(cancel ? "touchCancel" : "touchEnd", []);
+    } finally { await session.detach(); }
+  } else {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    try {
+      await page.mouse.move(x + dx, y + dy, { steps: 3 });
+      await during?.();
+    } finally { await page.mouse.up(); }
+  }
+}
 let browser;
 try {
   browser = await chromium.launch({ headless: true, args: ["--disable-background-networking","--disable-sync","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"], channel: process.env.KSW_BROWSER_CHANNEL || "chrome" });
-  if (!before) {
+  const gesturesOnly = process.argv.includes("--gestures-only");
+  if (!before && !gesturesOnly) {
     await verifyAccess();
     if (!process.argv.includes("--workspace-only")) await verifyRatings(browser);
   }
   large = true;
-  if (!before) await verifyPicker(browser);
-  await verifyWorkspace(browser);
+  if (!before) await verifyGestures(browser);
+  if (!gesturesOnly) {
+    if (!before) await verifyPicker(browser);
+    await verifyWorkspace(browser);
+  }
 } catch (error) {
   console.error(error);
   process.exitCode = 1;
@@ -243,21 +271,16 @@ async function verifyRatings(browser) {
     assert.ok(await otherPicker.getByRole("button", { name: /^#1 Alpha/ }).isDisabled());
     await click(otherPicker.getByRole("button", { name: "Cancel", exact: true }));
     await click(page.getByRole("switch",{name:"Move Positions"}));
-    const movable = page.getByRole("button", { name: "Move 1 · GK · Goalkeeper marker", exact: true });
-    const before = await movable.locator("..").getAttribute("style");
-    const bounds = await movable.boundingBox();
-    await movable.dispatchEvent("pointerdown", { pointerType: touch ? "touch" : "mouse", clientX: bounds.x, clientY: bounds.y });
-    await page.evaluate(({ x, y, touch }) => {
-      document.dispatchEvent(new PointerEvent("pointermove", { pointerType: touch ? "touch" : "mouse", clientX: x + 30, clientY: y - 30, bubbles: true }));
-      document.dispatchEvent(new PointerEvent("pointerup", { pointerType: touch ? "touch" : "mouse", bubbles: true }));
-    }, { ...bounds, touch });
-    assert.notEqual(await movable.locator("..").getAttribute("style"), before);
+    const before = await marker.locator("..").getAttribute("style");
+    await gesture(page, marker, touch, 30, -30);
+    assert.notEqual(await marker.locator("..").getAttribute("style"), before);
+    assert.equal(await picker.count(), 0);
     assert.equal(await page.locator("[data-lineup-rating-overlay]").count(), 0);
     await page.getByRole("combobox", { name: /^Formation/ }).selectOption("4-4-2");
     assert.equal(await page.getByRole("alertdialog").count(), 0);
     assert.equal(await page.locator(".lineup-marker-selected").count(), 1);
     await click(page.getByRole("button",{name:/Restore 4-3-3/}));
-    assert.notEqual(await movable.locator("..").getAttribute("style"), before);
+    assert.notEqual(await marker.locator("..").getAttribute("style"), before);
     assert.equal(await page.locator(".lineup-marker").count(), 11);
     assert.deepEqual(members,snapshot);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
@@ -351,6 +374,8 @@ async function verifyPicker(browser) {
         "zh-Hans":["中后卫","移动位置","搜索姓名或球衣号码","没有匹配的球员","首发"],
       }[locale];
       const [centreBack, move, placeholder, empty, starters] = copy;
+      const instruction=p.locator("#studio-instruction");
+      assert.match(await instruction.innerText(),/แตะ|คลิก|Click|点按/);
       assert.equal(await p.locator("html").getAttribute("lang"),locale);
       assert((await p.locator("main header").innerText()).includes(starters));
       const mode = p.getByRole("switch",{name:move,exact:true});
@@ -383,8 +408,8 @@ async function verifyPicker(browser) {
       await search.fill("NoRating");
       if(touch)await click(matches.first());else await matches.first().press("Enter");
       await focused(target);
-      assert.equal(await marker(3).getAttribute("aria-describedby"),"studio-player-3");
-      assert.equal(await marker(2).getAttribute("aria-describedby"),null);
+      assert.equal(await marker(3).getAttribute("aria-describedby"),"studio-player-3 studio-instruction");
+      assert.equal(await marker(2).getAttribute("aria-describedby"),"studio-instruction");
       if(desktop){
         await click(row(3));
         assert.equal(await search.inputValue(),"");
@@ -417,7 +442,7 @@ async function verifyPicker(browser) {
       await formation.selectOption("4-4-2");
       assert.equal(await p.getByRole("alertdialog").count(),0);
       assert.equal(await p.locator(".lineup-marker-selected").count(),1);
-      assert.equal(await marker(3).getAttribute("aria-describedby"),"studio-player-3");
+      assert.equal(await marker(3).getAttribute("aria-describedby"),"studio-player-3 studio-instruction");
       await click(undo);
       assert.equal(await formation.inputValue(),"4-3-3");
       await focused(formation);
@@ -426,13 +451,12 @@ async function verifyPicker(browser) {
       await search.fill(desktop ? "#40" : "#3");
       const transfer=p.locator(".lineup-picker-scroll button:enabled").first();
       const doTransfer = async () => {
-        assert((await transfer.innerText()).includes("4 CB"));
-        assert((await transfer.innerText()).includes("5 CB"));
+        assert.match(await transfer.textContent(), /4 CB.*5 CB/);
         if(touch) await transfer.tap();else await transfer.press("Enter");
       };
       await doTransfer();
       await focused(marker(2));
-      assert.equal(await marker(3).getAttribute("aria-describedby"),null);
+      assert.equal(await marker(3).getAttribute("aria-describedby"),"studio-instruction");
       assert.equal(await p.locator(".lineup-marker-selected").count(),1);
       assert.equal(await undo.count(),0);
       await click(marker(3));
@@ -443,19 +467,9 @@ async function verifyPicker(browser) {
       assert(await mode.isChecked());
       assert.equal(await undo.count(),1);
       const moving=marker(3), old=await moving.locator("..").getAttribute("style");
-      await moving.scrollIntoViewIfNeeded();
-      const box=await moving.boundingBox(), x=box.x+box.width/2, y=box.y+box.height/2;
-      if(touch) {
-        const session=await ctx.newCDPSession(p);
-        try {
-          await session.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
-          await session.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x+42,y:y-25}]});
-          await session.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
-        } finally { await session.detach(); }
-      } else {
-        await p.mouse.move(x,y);await p.mouse.down();
-        await p.mouse.move(x+42,y-25,{steps:5});await p.mouse.up();
-      }
+      assert.match(await instruction.innerText(),/ลาก|Drag to move|拖动/);
+      assert.match(await instruction.innerText(),/เลือกหรือเปลี่ยน|Click to pick or change|选择或更换/);
+      await gesture(p,moving,touch,42,-25);
       assert.notEqual(await moving.locator("..").getAttribute("style"),old);
       assert.equal(await undo.count(),0);
       assert.equal(await search.count(),0);
@@ -463,6 +477,202 @@ async function verifyPicker(browser) {
       console.log("PASS",width,locale,"slot identity, search, duplicate, focus and",touch?"touch":"mouse","drag");
     } finally { await ctx.close(); }
   }
+}
+
+async function verifyGestures(browser) {
+  for (const [width, touch] of [[320,true],[768,true],[1280,false],[1440,true]]) {
+    const ctx = await browser.newContext({viewport:{width,height:width===768?1024:844},hasTouch:touch,reducedMotion:"reduce"});
+    await isolate(ctx);
+    try {
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await visit(page);
+      const mode = page.getByRole("switch",{name:"Move Positions"});
+      const formation = page.locator("main select").nth(1);
+      const undo = page.getByRole("button",{name:/Restore /});
+      const search = page.getByRole("searchbox");
+      const actions = page.locator('[data-lineup-rating-overlay="actions"]');
+      const marker = i => page.locator("#studio-marker-"+i);
+      const row = i => page.locator("#studio-row-"+i);
+      const click = button => touch ? button.tap() : button.click();
+      const coords = () => page.locator(".lineup-marker").evaluateAll(buttons =>
+        buttons.map(b=>b.parentElement.getAttribute("style")));
+      const dismiss = async () => {
+        await search.waitFor();
+        await page.keyboard.press("Escape");
+        await search.waitFor({state:"hidden"});
+        assert(await mode.isChecked());
+      };
+      const noPopup = async () => {
+        assert.equal(await page.locator(".lineup-marker-dragging, .lineup-picker-scroll, [data-lineup-rating-overlay]").count(),0);
+      };
+
+      // The same slot can be selected or dragged; neither a tap nor jitter is a plan edit.
+      await formation.selectOption("4-4-2");
+      const initial = await coords(), slot = marker(6);
+      await gesture(page,slot,touch,42,-30);
+      assert.deepEqual(await coords(),initial);
+      if (await search.count()) await page.keyboard.press("Escape");
+      await click(mode);
+      await gesture(page,slot,touch,4,3);
+      await dismiss();
+      assert.deepEqual(await coords(),initial);
+      assert(await undo.isVisible());
+      if (touch) {
+        await gesture(page,slot,true,2,1,{cancel:true});
+        await noPopup();
+      } else {
+        await gesture(page,slot,false,6,0);
+        await dismiss();
+        await slot.click({button:"right"});
+        await noPopup();
+        for (const key of ["Enter","Space"]) {
+          await slot.press(key);
+          await dismiss();
+          assert(await slot.evaluate(el=>document.activeElement===el));
+        }
+      }
+      assert(await undo.isVisible());
+      const anchor = () => slot.locator("..").evaluate(el=>{
+        const rect=el.getBoundingClientRect();
+        return [rect.x+rect.width/2+scrollX,rect.y+rect.height/2+scrollY];
+      });
+      const [left,top] = await anchor();
+      const dx=touch?32:7, dy=touch?-20:0;
+      await gesture(page,slot,touch,dx,dy);
+      await noPopup();
+      const [x,y] = await anchor();
+      assert(Math.abs(x-left-dx)<=1 && Math.abs(y-top-dy)<=1,"off-centre grab must not snap: "+[width,x-left,y-top]);
+      assert.equal(await undo.count(),0);
+      assert.deepEqual((await coords()).filter((_,i)=>i!==6),initial.filter((_,i)=>i!==6));
+      await click(slot);
+      await search.fill("#1");
+      await click(page.getByRole("button",{name:/^#1 Alpha/}));
+      await formation.selectOption("4-3-3");
+      const kept = await coords();
+      const occupied = page.locator(".lineup-marker-selected");
+      await gesture(page,occupied,touch,-3,2);
+      if (touch) await click(actions.getByRole("button",{name:"Change player"}));
+      await dismiss();
+      assert.deepEqual(await coords(),kept);
+      assert(await undo.isVisible());
+      await click(undo);
+      assert.deepEqual(await anchor(),[x,y]);
+
+      if (touch) {
+        await gesture(page,slot,true,-30,22,{cancel:true});
+        await noPopup();
+        await click(slot);
+        await click(actions.getByRole("button",{name:"Change player"}));
+        await dismiss();
+      } else {
+        await checkInterruptions(page,slot,mode,formation,noPopup);
+      }
+      assert(await mode.isChecked());
+      if (width>=1024) {
+        const positions = await coords();
+        const choose = async (i, number, transfer) => {
+          await click(row(i));
+          await search.fill("#"+number);
+          const results = page.locator(".lineup-picker-scroll");
+          await click(transfer ? results.getByRole("button",{name:transfer}) : results.locator("button").first());
+          assert(await row(i).evaluate(el=>el===document.activeElement));
+          assert(await mode.isChecked());
+          assert.deepEqual(await coords(),positions);
+        };
+        await choose(3,2);
+        await choose(3,40);
+        await choose(6,40,/Swap /);
+        assert.match(await row(3).innerText(),/Alpha/);
+        assert.match(await row(6).innerText(),/Studio 40/);
+        await choose(2,40,/Move from /);
+        assert.match(await row(2).innerText(),/Studio 40/);
+        assert.equal(await row(6).getAttribute("data-empty"),"true");
+        await click(row(2));
+        await click(page.getByRole("button",{name:"Clear Position",exact:true}));
+        assert.equal(await occupied.count(),1);
+        assert.deepEqual(await coords(),positions);
+        assert(await mode.isChecked());
+      }
+      assert.deepEqual(errors,[]);
+      console.log("PASS gestures",width,touch?"touch":"mouse","tap/jitter, drag, cancel, next tap, undo",width>=1024?"and ON list actions":"");
+    } finally { await ctx.close(); }
+  }
+}
+
+async function checkInterruptions(page,slot,mode,formation,noPopup) {
+  const style = () => slot.locator("..").getAttribute("style");
+  for (const reason of ["blur","capture","mode","formation"]) {
+    await slot.evaluate(el=>el.addEventListener("gotpointercapture",event=>{
+      el.dataset.press=String(event.pointerId);
+    },{once:true}));
+    const box = await slot.boundingBox();
+    const x = box.x+box.width/2, y = box.y+box.height/2;
+    await page.mouse.move(x,y);
+    await page.mouse.down();
+    await page.mouse.move(x+15,y+10);
+    await page.locator(".lineup-marker-dragging").waitFor();
+    const moved = await style();
+    await slot.dispatchEvent("pointermove",{pointerId:999,isPrimary:false,clientX:1,clientY:1});
+    await slot.dispatchEvent("pointerup",{pointerId:999,isPrimary:false});
+    assert.equal(await style(),moved);
+    assert.equal(await page.locator(".lineup-marker-dragging").count(),1);
+    if (reason==="blur") await page.evaluate(()=>window.dispatchEvent(new Event("blur")));
+    if (reason==="capture") await slot.evaluate(el=>el.releasePointerCapture(Number(el.dataset.press)));
+    if (reason==="mode") await mode.press("Space");
+    if (reason==="formation") await formation.selectOption("4-3-3");
+    const after = await style();
+    await page.mouse.move(x-20,y+5);
+    await page.mouse.up();
+    await noPopup();
+    assert.equal(await style(),after);
+    if (reason==="mode") await mode.press("Space");
+    if (reason==="formation") await page.getByRole("button",{name:/Restore /}).click();
+  }
+}
+
+function contrast(text, background) {
+  const luminance = color => color.match(/\d+/g).reduce((sum, value, i) => {
+    const c = Number(value) / 255;
+    return sum + [0.2126, 0.7152, 0.0722][i] * (c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+  }, 0);
+  return (luminance(background) + .05) / (luminance(text) + .05);
+}
+
+async function checkChips(locator, count) {
+  const chips = await locator.evaluateAll(items => items.map(el => {
+    const s = getComputedStyle(el);
+    let opacity = 1;
+    for (let node = el; node; node = node.parentElement) opacity *= getComputedStyle(node).opacity;
+    return { n: Number(el.innerText), color:s.color, bg:s.backgroundColor, weight:Number(s.fontWeight),
+      width:el.clientWidth, fits:el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight+1, opacity };
+  }));
+  assert.equal(chips.length,count);
+  for (const chip of chips) {
+    assert.equal(chip.color,"rgb(11, 33, 53)");
+    assert.equal(chip.bg,"rgb(244, 213, 138)");
+    assert(chip.weight>=700 && chip.fits && chip.opacity===1 && chip.width===chips[0].width,JSON.stringify(chip));
+    assert(contrast(chip.color,chip.bg)>=4.5);
+  }
+  if(count===11)assert.deepEqual(chips.map(c=>c.n).sort((a,b)=>a-b),Array.from({length:11},(_,i)=>i+1));
+  return contrast(chips[0].color,chips[0].bg).toFixed(2);
+}
+
+async function verifyList(page) {
+  const rows=page.locator('[id^="studio-row-"]:enabled');
+  const chips=rows.locator("b span");
+  const ratio=await checkChips(chips,11);
+  const ten=rows.filter({has:page.getByText("10",{exact:true})});
+  await ten.hover();
+  await checkChips(chips,11);
+  await page.mouse.move(0,0);
+  await ten.focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  assert(await ten.evaluate(el=>el.matches(":focus-visible")));
+  await checkChips(chips,11);
+  return ratio;
 }
 
 async function verifyWorkspace(browser) {
@@ -476,17 +686,32 @@ async function verifyWorkspace(browser) {
       const pitch=p.locator(".lineup-premium-pitch"), markers=p.locator(".lineup-marker");
       const pos=()=>pitch.boundingBox();
       async function pic(stage) {
-        if (!output || ![320,390,768,1280,1440].includes(width)) return;
-        if (stage!=="populated" && ![390,1280].includes(width) &&
-            !["dense","diamond","swap"].includes(stage)) return;
-        await p.mouse.move(0,0);
+        const widths = {
+          empty: [1280], picker: [390], move: [320,390,768,1280,1440],
+          remap: [390,1280], dense: [320], swap: [390,1440], drag: [768,1280],
+        };
+        if (!output || !widths[stage]?.includes(width)) return;
+        if (stage !== "drag") await p.mouse.move(0,0);
         const screen=await p.screenshot({animations:"disabled"});
         await sharp(screen).webp({quality:86}).toFile(join(output,`${before?"before":"after"}-${width}-${stage}.webp`));
       }
       await p.evaluate(()=>document.fonts.ready);
       const initial=await pos();assert.equal(await markers.count(),11);
+      const mode=p.getByRole("switch",{name:"ย้ายตำแหน่ง",exact:true});
+      const click=target=>desktop?target.click():target.tap();
       await pic("empty");
+      if (before && width===1280) {
+        const chip = p.locator("#studio-row-0 b span");
+        console.log("Baseline empty number",await chip.evaluate(el=>[getComputedStyle(el).color,getComputedStyle(el).backgroundColor]));
+      }
       if (!before) {
+        await checkChips(markers.locator(".lineup-marker-circle b"),11);
+        if (desktop) {
+          await verifyList(p);
+          await click(mode);
+          await verifyList(p);
+          await click(mode);
+        }
         const all=p.locator("main select").nth(1);
         const options=await all.locator("option").allTextContents();
         if(width===320 || width===1280) {
@@ -514,11 +739,11 @@ async function verifyWorkspace(browser) {
       assert.equal(await p.evaluate(()=>window.scrollY),0);
       await p.getByRole("combobox",{name:"คู่แข่ง"}).selectOption("away");
       assert.deepEqual(await pos(),initial);
-      const click=target=>desktop?target.click():target.tap();
       for(let i=0;i<11;i++){
         await click(markers.nth(i));
         if(i===0) {
           await pic("picker");
+          if (!before) await checkChips(p.locator("h3:visible span"),1);
           if(!before && (width===390 || width===1280)){
             const search=p.getByRole("searchbox");
             await search.fill("Studio 1");
@@ -541,13 +766,27 @@ async function verifyWorkspace(browser) {
       assert(geom.fit);assert.equal(geom.overflow,0);
       if(desktop&&!short)assert.deepEqual(await pos(),initial);
       if (!before && !short) assert(geom.y+geom.height<=height);
-      if(before) {
-        console.log("Baseline",width,height,JSON.stringify(geom));
-        continue;
-      }
       const opener=p.getByRole("button",{name:"คู่มือแผนการเล่น",exact:true});
       const formation=p.locator("main select").nth(1);
       const undo=p.getByRole("button",{name:/กลับไปแผน/});
+      // Capture the same starting XI before remapping or swapping anyone.
+      await click(mode);
+      await pic("move");
+      if (before && desktop) assert.equal(await p.locator("main aside ol button:disabled").count(),11);
+      if (!before) {
+        await checkChips(pitch.locator(".lineup-marker > span[aria-hidden]"),11);
+        if (desktop) console.log("PASS empty/filled list, hover and focus",width,await verifyList(p));
+      }
+      await formation.selectOption("4-4-2");
+      await pic("remap");
+      if (before) {
+        console.log("Baseline",width,height,JSON.stringify(geom));
+        continue;
+      }
+      if (!short) assert.deepEqual(await pos(),initial);
+      await click(undo);
+      await click(mode);
+      if (desktop) await verifyList(p);
       const names=()=>p.locator('[id^="studio-player-"]').allTextContents();
       const allNames=await names();
       assert.equal(new Set(allNames).size,11);
@@ -585,12 +824,15 @@ async function verifyWorkspace(browser) {
         console.log("PASS filled formations and badges",width);
       }
       if(width===390||width===768||width===1440||width===1100) {
+        const swapWhileMoving=width===390||width===1440;
+        if(swapWhileMoving)await click(mode);
         const target=desktop?p.locator("#studio-row-3"):markers.nth(3);
         await click(target);
         if(!desktop)await click(p.getByRole("button",{name:"เปลี่ยนผู้เล่น",exact:true}));
         await p.getByRole("searchbox").fill("#3");
         const swap=p.getByRole("button",{name:/สลับ 5 · CB .* กับ 4 · CB/});
         await swap.waitFor();
+        await checkChips(swap.locator("b"),2);
         await pic("swap");
         assert((await swap.boundingBox()).height>=44);
         if(desktop)await swap.press("Enter");else await swap.tap();
@@ -598,6 +840,8 @@ async function verifyWorkspace(browser) {
         const swapped=[...allNames];
         [swapped[2],swapped[3]]=[swapped[3],swapped[2]];
         assert.deepEqual(await names(),swapped);
+        assert.equal(await mode.isChecked(),swapWhileMoving);
+        if(swapWhileMoving)await click(mode);
       }
       const guide=p.getByRole("dialog",{name:"คู่มือแผนการเล่น",exact:true});
       async function readGuide(stage){
@@ -650,7 +894,6 @@ async function verifyWorkspace(browser) {
       }
       const tools=p.getByRole("button",{name:"เครื่องมือ",exact:true});
       const panelClose=p.getByRole("button",{name:"ปิดแผง"});
-      const mode=p.getByRole("switch",{name:"ย้ายตำแหน่ง",exact:true});
       const changeMode=async value=>{
         await click(mode);
         assert.equal(await mode.isChecked(),value);
@@ -677,18 +920,23 @@ async function verifyWorkspace(browser) {
       }
       if(!desktop)await click(panelClose);
       await changeMode(true);
-      if(desktop)assert.equal(await p.locator("main aside ol button:disabled").count(),11);
-      await pic("move");
+      if(desktop)assert.equal(await p.locator("main aside ol button:enabled").count(),11);
       const gk=markers.first();
       await click(gk);
-      assert.equal(await p.locator(".lineup-picker-scroll,[data-lineup-rating-overlay]").count(),0);
+      if (!desktop) await click(p.getByRole("button",{name:"เปลี่ยนผู้เล่น",exact:true}));
+      await p.getByRole("searchbox").waitFor();
+      await p.keyboard.press("Escape");
+      assert(await mode.isChecked());
+      assert.deepEqual(await coord(),orig);
       await gk.focus();
       await p.keyboard.press("ArrowUp");
       assert.notDeepEqual(await coord(),orig);
-      const b=await gk.boundingBox();
-      await gk.dispatchEvent("pointerdown",{pointerType:desktop?"mouse":"touch",clientX:b.x+10,clientY:b.y+10});
-      assert(await opener.isDisabled());
-      await p.evaluate(()=>{document.dispatchEvent(new PointerEvent("pointermove",{clientX:-100,clientY:-100,bubbles:true}));document.dispatchEvent(new PointerEvent("pointerup",{bubbles:true}));});
+      const size=await pos();
+      await gesture(p,gk,!desktop,-size.width*.48,-size.height*.87,{during:async()=>{
+        assert(await opener.isDisabled());
+        await pic("drag");
+      }});
+      assert.equal(await p.locator(".lineup-picker-scroll,[data-lineup-rating-overlay]").count(),0);
       const moved=await coord();assert.notDeepEqual(moved,orig);
       assert.match(await gk.locator("..").getAttribute("style"),/ 5%/);
       assert(await opener.isEnabled());await readGuide();assert.deepEqual(await coord(),moved);
@@ -699,10 +947,10 @@ async function verifyWorkspace(browser) {
       assert.equal(await confirm.count(),0);
       assert.equal(await formation.inputValue(),"4-4-2");
       assert.deepEqual((await names()).sort(),[...full].sort());
-      await pic("remap");
       assert.equal(await formation.inputValue(),"4-4-2");
       assert(await undo.isVisible());
       assert.match(await p.locator("#studio-instruction").innerText(),/คงรายชื่อ/);
+      assert.match(await p.locator("#studio-instruction").innerText(),/ลาก(เพื่อ)?ย้าย/);
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
       assert((await undo.boundingBox()).height>=44);
       assert((await mode.boundingBox()).height>=44);
