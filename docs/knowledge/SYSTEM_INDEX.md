@@ -9,7 +9,7 @@ the inspected baseline and the current issue for runtime validation requirements
 | Competition administration | [Cup Workspace V1.2 Production and recovery](COMPETITION_ADMIN.md#cup-workspace-release-and-recovery), [Admin Center V1.1 Production and recovery](COMPETITION_ADMIN.md#production-release-and-recovery), [Admin competitions](../../src/app/admin/competitions/page.tsx), [competition workspace](../../src/app/admin/competitions/%5Bid%5D/page.tsx) |
 | Standard Cup V1.1 (Production, organizer mode inactive) | [Operation, evidence and recovery](STANDARD_CUP.md) |
 | Members and team | [Admin Members](../../src/app/admin/members/page.tsx), [public team](../../src/app/team/page.tsx), [member tests](../../scripts/member-management.test.mjs) |
-| Lineup Builder | [Page](../../src/app/lineup-builder/page.tsx), [rating integration tests](../../scripts/lineup-football-rating.test.mjs) |
+| Lineup Builder | [Tactical Studio V1.1](#tactical-studio-v11), [Page](../../src/app/lineup-builder/page.tsx), [rating integration tests](../../scripts/lineup-football-rating.test.mjs) |
 | Dialog accessibility | [Dialog Scroll Reliability V1.0](ADMIN_CENTER.md#dialog-scroll-reliability-v10), [inventory and synthetic examples](../evidence/issue-132/README.md) |
 | Admin access | [Route proxy](../../src/proxy.ts), [server session guard](../../src/lib/admin-server-auth.ts) |
 | Database contracts | [Migrations](../../supabase/migrations/), [SQL verification scripts](../../scripts/sql/) |
@@ -17,6 +17,14 @@ the inspected baseline and the current issue for runtime validation requirements
 The presence of a route, migration or verifier establishes a source location.
 Record deployment, applied schema and production behavior separately when an
 authorized task verifies them.
+
+## Tactical Studio V1.1
+
+[#138](https://github.com/kswlawclub/ksw-web/issues/138) · Tier B · review only. [Studio client](../../src/app/lineup-builder/lineup-builder-client.tsx) and [styles](../../src/app/lineup-builder/studio.module.css). [Before/after and focused checks](../evidence/issue-138/README.md). Keep the existing protected route, member eligibility, age order, rating reads, formation definitions and guides.
+
+- Pick by slot on the pitch or from the desktop list. Both use the same searchable picker and return focus to the opener. Switching to move mode disables picking. Zones start on; the age key starts collapsed.
+- A formation change needs confirmation if players or moved positions would be lost. Clearing a populated lineup needs confirmation and keeps positions. Reset affects positions only. A different opponent keeps the plan.
+- Starting XI: `ผู้เล่นชุดเริ่มเกม` / `รายชื่อชุดเริ่มเกม`, compact `ชุดเริ่มเกม`. Future Rotation Players: `ผู้เล่นชุดถัดไป`, compact `ชุดถัดไป`. This denotes a planned group, not guaranteed minutes or a substitution order. No rotation list, persistence, export or Activity Center integration in V1.1. Member Hub remains design-only.
 
 ## Home Share Preview V1.0
 

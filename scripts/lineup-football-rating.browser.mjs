@@ -1,7 +1,9 @@
 // Run against a local production build made with the fixture URL/key below.
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync } from "node:fs";
+import { randomUUID, randomBytes, createHash } from "node:crypto";
+import sharp from "sharp";
+import { ADMIN_SESSION_COOKIE, createAdminSessionValue } from "../src/lib/admin-auth.ts";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
@@ -11,9 +13,16 @@ import { fixtureId, ratingRow } from "./lib/football-rating-test-support.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.KSW_PLAYWRIGHT_MODULE || "playwright");
 const root = fileURLToPath(new URL("../", import.meta.url));
-const temp = process.env.KSW_QA_OUTPUT || mkdtempSync(join(tmpdir(), "ksw-lineup-rating-"));
-mkdirSync(temp, { recursive: true });
-const fixtureOrigin = "http://127.0.0.1:49731";
+const output = process.env.KSW_QA_OUTPUT;
+const before = process.argv.includes("--before");
+if (output) mkdirSync(output, { recursive: true });
+const fixtureOrigin = "http://127.0.0.1:49517";
+process.env.KSW_ADMIN_SESSION_SECRET = randomUUID();
+process.env.KSW_MEMBER_ACCESS_ENABLED = "true";
+process.env.SUPABASE_SERVICE_ROLE_KEY = "fixture-only";
+const admin = await createAdminSessionValue();
+const linked = randomBytes(32).toString("hex");
+let rosterReads = 0;
 process.env.NEXT_PUBLIC_SUPABASE_URL = fixtureOrigin;
 process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "fixture-only";
 process.env.NEXT_TELEMETRY_DISABLED = "1";
@@ -28,26 +37,41 @@ const nativeFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
   assert.equal(url.origin, fixtureOrigin, "No external services in this suite");
+  if (url.pathname === "/rest/v1/rpc/club_access_tactical") {
+    const body = init?.body ? JSON.parse(init.body) : await input.json();
+    return Response.json(body.p_digest === createHash("sha256").update(linked).digest("hex"));
+  }
   assert.equal(init?.method ?? input?.method ?? "GET", "GET");
   const eligible = members.filter(m => m.is_active && m.lineup_enabled);
   if (large) for (let i=7; i<=40; i++) eligible.push({ ...members[2], id: fixtureId(i), shirt_number: i, nickname: i===7 ? "ผู้เล่นทดสอบชื่อยาวเป็นพิเศษ" : "Studio " + i });
   const table = url.pathname.split("/").pop();
-  const rows = table === "club_members" ? eligible : table === "teams" ? [team] :
-    table === "club_member_football_ratings" ? [ratingRow("player", fixtureId(1)), ratingRow("goalkeeper", fixtureId(2))] : [];
-  return Response.json(ratingError && table === "club_member_football_ratings" ? {message:"fixture unavailable"} : rows,
-    {status: ratingError && table === "club_member_football_ratings" ? 400 : 200});
+  const ratings = [ratingRow("player", fixtureId(1)), ratingRow("goalkeeper", fixtureId(2))];
+  if (table === "club_members") rosterReads++;
+  const joined = table === "club_members" && url.searchParams.get("select")?.includes("rating:");
+  if (ratingError && (joined || table === "club_member_football_ratings")) {
+    return Response.json({message:"fixture unavailable"}, {status:400});
+  }
+  const rows = joined ? eligible.map(member => ({
+    ...member, rating:ratings.find(r => r.member_id === member.id) ?? null,
+  })) : table === "club_members" ? eligible : table === "teams" ? [team] :
+    table === "club_member_football_ratings" ? ratings : [];
+  return Response.json(rows);
 };
 const app = require("next")({dir:root, dev:false, hostname:"127.0.0.1"});
 await app.prepare();
 const server = createServer(app.getRequestHandler());
 await new Promise((resolve,reject) => { server.once("error",reject);server.listen(0,"127.0.0.1",resolve); });
 const base = `http://127.0.0.1:${server.address().port}`;
-async function isolate(context) {
+async function isolate(context, locale = "en") {
+  await context.addCookies([
+    {url:base, name:ADMIN_SESSION_COOKIE, value:admin, httpOnly:true},
+    {url:base, name:"ksw-public-language", value:locale},
+  ]);
   context.setDefaultTimeout(6500);
   await context.route("**/*",route=>{
     const u=new URL(route.request().url());
     if(u.origin!==base)return route.abort();
-    if(u.pathname.startsWith("/api/"))return route.fulfill({json:{}});
+    if(u.pathname==="/api/analytics/events")return route.fulfill({status:204});
     if(u.searchParams.has("_rsc"))return route.fulfill({status:204});
     return route.continue();
   });
@@ -58,6 +82,42 @@ const pickerFor = (page,width,slot) => page.getByRole(width>=1024?"region":"dial
 let browser;
 try {
   browser = await chromium.launch({ headless: true, args: ["--disable-background-networking","--disable-sync","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"], channel: process.env.KSW_BROWSER_CHANNEL || "chrome" });
+  if (!before) {
+    await verifyAccess();
+    if (!process.argv.includes("--workspace-only")) await verifyRatings(browser);
+  }
+  large = true;
+  if (!before) await verifyPicker(browser);
+  await verifyWorkspace(browser);
+} catch (error) {
+  console.error(error);
+  process.exitCode = 1;
+} finally {
+  await browser?.close();
+  server.closeAllConnections();
+  await new Promise((resolve) => server.close(resolve));
+  await app.close();
+  globalThis.fetch = nativeFetch;
+}
+
+async function verifyAccess() {
+  for (const [cookie, allowed] of [
+    ["",false],["ksw-member-session="+randomBytes(32).toString("hex"),false],
+    ["ksw-member-session="+linked,true],[ADMIN_SESSION_COOKIE+"="+admin,true],
+  ]) {
+    const previous = rosterReads;
+    const response = await nativeFetch(base+"/lineup-builder", {headers:{cookie},redirect:"manual"});
+    assert.match(response.headers.get("cache-control"),/no-store/);
+    const html = await response.text();
+    assert.equal(response.status,allowed ? 200 : 307);
+    assert.equal(html.includes("lineup-premium-pitch"),allowed);
+    assert.equal(rosterReads > previous,allowed);
+    if (!allowed) assert.match(response.headers.get("location"),/\/member\?step=tactical/);
+  }
+  console.log("PASS protected Studio: guest/denied before roster, linked member and admin allowed (mock RPC)");
+}
+
+async function verifyRatings(browser) {
   for (const [width, touch] of [[375, true], [768, true], [1440, false], [768, false], [1440, true]]) {
     const context = await browser.newContext({ viewport: { width, height: 950 }, hasTouch: touch, reducedMotion: "reduce" });
     await isolate(context);
@@ -77,9 +137,9 @@ try {
     ]);
     assert.doesNotMatch(await picker.locator(".lineup-picker-scroll").innerText(), /Inactive|Disabled|OVR/);
     if (width === 375) {
-      const guide = picker.getByRole("button", { name: "ดูหน้าที่ตำแหน่งนี้" });
+      const guide = picker.getByRole("button", { name: "Show position guide" });
       await guide.tap();
-      assert.equal(await picker.getByRole("button", { name: "ซ่อนหน้าที่ตำแหน่งนี้" }).getAttribute("aria-expanded"), "true");
+      assert.equal(await picker.getByRole("button", { name: "Hide position guide" }).getAttribute("aria-expanded"), "true");
       await picker.getByRole("button", { name: "Close player picker" }).tap();
       await marker.tap();
       assert.equal(await guide.getAttribute("aria-expanded"), "false");
@@ -94,14 +154,13 @@ try {
       await assertCard(preview, "Player");
       await assertFits(page, preview);
       assert.ok(!overlaps(await row("Alpha").boundingBox(), await preview.boundingBox()), "Preview does not cover selectable row");
-      await page.screenshot({ path: join(temp, `selector-${width}-mouse.png`) });
       await page.mouse.move(10, 10);
       await preview.waitFor({ state: "detached" });
       await row("NoRating").hover();
       await row("Alpha").focus();
       await preview.waitFor({ state: "visible" });
       await preview.hover();
-      await preview.getByRole("button", { name: "ปิด Football Rating" }).focus();
+      await preview.getByRole("button", { name: "Close football rating" }).focus();
       await page.mouse.move(10, 10);
       await page.waitForTimeout(300);
       assert.ok(await preview.isVisible(), "Mouse leave preserves keyboard focus inside the Rating Card");
@@ -110,16 +169,16 @@ try {
       assert.ok(await picker.isVisible(), "Escape dismisses Rating, not the picker underneath");
       assert.ok(await row("Alpha").evaluate((element) => element === document.activeElement));
     } else {
-      await picker.getByRole("button", { name: "ดู Football Rating ทนายAlpha", exact: true }).tap();
+      await picker.getByRole("button", { name: "View football rating for ทนายAlpha", exact: true }).tap();
       const info = page.locator('[data-lineup-rating-overlay="info"]');
       await info.waitFor({ state: "visible" });
       await assertCard(info, "Player");
       await assertFits(page, info);
       assert.equal(await page.locator(".lineup-marker-selected").count(), 0);
-      await info.getByRole("button", { name: "ปิด Football Rating" }).tap();
+      await info.getByRole("button", { name: "Close football rating" }).tap();
       await info.waitFor({ state: "detached" });
       assert.ok(await picker.isVisible());
-      await picker.getByRole("button", { name: "ดู Football Rating Keeper", exact: true }).tap();
+      await picker.getByRole("button", { name: "View football rating for Keeper", exact: true }).tap();
       await assertCard(info, "Goalkeeper");
       await page.touchscreen.tap(2, 2);
       await info.waitFor({ state: "detached" });
@@ -150,13 +209,12 @@ try {
       await sheet.waitFor({ state: "visible" });
       await assertCard(sheet, "Player");
       await assertFits(page, sheet);
-      await page.screenshot({ path: join(temp, `pitch-${width}-touch.png`) });
-      await sheet.getByRole("button", { name: "เปลี่ยนผู้เล่น" }).tap();
+      await sheet.getByRole("button", { name: "Change player" }).tap();
       await picker.waitFor({ state: "visible" });
       await row("Keeper").tap();
       await marker.tap();
       await assertCard(sheet, "Goalkeeper");
-      await sheet.getByRole("button", { name: "นำออกจากตำแหน่ง" }).tap();
+      await sheet.getByRole("button", { name: "Remove from position" }).tap();
     }
     assert.equal(await page.locator(".lineup-marker-selected").count(), 0);
     await click(marker);
@@ -164,14 +222,14 @@ try {
     if (touch) {
       await marker.tap();
       const sheet = page.locator('[data-lineup-rating-overlay="actions"]');
-      await sheet.getByText("ยังไม่มี Football Rating", { exact: true }).waitFor();
+      await sheet.getByText("No football rating yet", { exact: true }).waitFor();
       assert.equal(await sheet.locator("svg[data-rating-radar], dd").count(), 0);
       assert.doesNotMatch(await sheet.innerText(), /OVR/);
-      await sheet.getByRole("button", { name: "เปลี่ยนผู้เล่น" }).tap();
+      await sheet.getByRole("button", { name: "Change player" }).tap();
       await picker.getByRole("button", { name: "Cancel", exact: true }).tap();
       assert.equal(await page.locator(".lineup-marker-selected").count(), 1);
       await marker.tap();
-      await sheet.getByRole("button", { name: "นำออกจากตำแหน่ง" }).tap();
+      await sheet.getByRole("button", { name: "Remove from position" }).tap();
     } else {
       await marker.hover();
       assert.equal(await page.locator("[data-lineup-rating-overlay]").count(), 0);
@@ -184,9 +242,7 @@ try {
     const otherPicker = pickerFor(page,width,"LB");
     assert.ok(await otherPicker.getByRole("button", { name: /^#1 Alpha/ }).isDisabled());
     await click(otherPicker.getByRole("button", { name: "Cancel", exact: true }));
-    if(width<1024) await click(page.getByRole("button",{name:"Tools",exact:true}));
-    await click(page.getByRole("button",{name:/Move Positions/}));
-    if(width<1024) await click(page.getByRole("button",{name:"Close panel"}));
+    await click(page.getByRole("radio",{name:"Move Positions"}).locator(".."));
     const movable = page.getByRole("button", { name: "Move GK marker", exact: true });
     const before = await movable.locator("..").getAttribute("style");
     const bounds = await movable.boundingBox();
@@ -198,6 +254,7 @@ try {
     assert.notEqual(await movable.locator("..").getAttribute("style"), before);
     assert.equal(await page.locator("[data-lineup-rating-overlay]").count(), 0);
     await page.getByRole("combobox", { name: /^Formation/ }).selectOption("4-4-2");
+    await click(page.getByRole("alertdialog").getByRole("button",{name:"Change formation"}));
     assert.equal(await page.locator(".lineup-marker-selected").count(), 0);
     assert.equal(await page.locator(".lineup-marker").count(), 11);
     assert.deepEqual(members,snapshot);
@@ -228,7 +285,7 @@ try {
   await hybridSheet.waitFor({ state: "visible" });
   await hybridPage.keyboard.press("Tab");
   assert.ok(await hybridSheet.evaluate((element) => element.contains(document.activeElement)), "Modal retains keyboard focus");
-  await hybridSheet.getByRole("button", { name: "ปิด", exact: true }).tap();
+  await hybridSheet.getByRole("button", { name: "Close", exact: true }).tap();
   await hybridMarker.hover();
   await hybridPage.locator('[data-lineup-rating-overlay="preview"]').waitFor({ state: "visible" });
   await hybridMarker.click();
@@ -243,25 +300,13 @@ try {
   ratingError = true;
   await visit(failurePage);
   await failurePage.getByRole("button", { name: "Select player for GK", exact: true }).tap();
-  assert.equal(await failurePage.getByRole("button", { name: /^ดู Football Rating/ }).count(), 0);
+  assert.equal(await failurePage.getByRole("button", { name: /^View football rating for/ }).count(), 0);
   await failurePage.getByRole("button", { name: /^#1 Alpha/ }).tap();
   assert.equal(await failurePage.locator(".lineup-marker-selected").count(), 1);
   assert.deepEqual(members,snapshot);
   await failureContext.close();
   console.log("PASS Rating query failure: real page still renders eligible players and supports selection");
   ratingError = false;
-  large = true;
-  await verifyWorkspace(browser);
-  console.log(`Screenshots: ${temp}`);
-} catch (error) {
-  console.error(error);
-  process.exitCode = 1;
-} finally {
-  await browser?.close();
-  server.closeAllConnections();
-  await new Promise((resolve) => server.close(resolve));
-  await app.close();
-  globalThis.fetch = nativeFetch;
 }
 
 async function assertCard(panel, type) {
@@ -279,18 +324,147 @@ async function assertFits(page, panel) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 }
 
+async function verifyPicker(browser) {
+  for (const [width, touch, locale] of [
+    [320,true,"th"], [390,true,"zh-Hans"], [1280,false,"en"], [1440,true,"th"],
+  ]) {
+    const desktop = width >= 1024;
+    const ctx = await browser.newContext({viewport:{width,height:desktop ? 720 : 844},hasTouch:touch,reducedMotion:"reduce"});
+    await isolate(ctx,locale);
+    try {
+      const p = await ctx.newPage();
+      await visit(p);
+      const click = target => touch ? target.tap() : target.click();
+      const marker = i => p.locator("#studio-marker-"+i);
+      const row = i => p.locator("#studio-row-"+i);
+      const search = p.getByRole("searchbox");
+      const matches = p.locator(".lineup-picker-scroll > div > button:first-child");
+      const focused = async target => {
+        await target.waitFor();
+        assert(await target.evaluate(el => el === document.activeElement));
+      };
+      const copy = {
+        th:["จัดผู้เล่น","ย้ายตำแหน่ง","ค้นหาชื่อหรือเบอร์เสื้อ","ไม่พบผู้เล่นที่ตรงกับคำค้น","ชุดเริ่มเกม"],
+        en:["Pick Players","Move Positions","Search name or shirt number","No matching players","Starting XI"],
+        "zh-Hans":["安排球员","移动位置","搜索姓名或球衣号码","没有匹配的球员","首发"],
+      }[locale];
+      const [pick, move, placeholder, empty, starters] = copy;
+      assert.equal(await p.locator("html").getAttribute("lang"),locale);
+      assert((await p.locator("main header").innerText()).includes(starters));
+      assert(await p.getByRole("radio",{name:pick}).isChecked());
+      const target = desktop ? row(3) : marker(3);
+      if (touch) await click(target);
+      else await target.press("Enter");
+      await search.waitFor();
+      assert.equal(await search.getAttribute("placeholder"),placeholder);
+      if(desktop) await focused(search);
+      if(width===320) {
+        await p.setViewportSize({width,height:450});
+        await search.focus();
+        await assertFits(p,search);
+        await matches.last().scrollIntoViewIfNeeded();
+        await assertFits(p,matches.last());
+        await p.setViewportSize({width,height:844});
+      }
+      await search.fill("no name here");
+      assert.equal(await matches.count(),0);
+      await p.getByText(empty,{exact:true}).waitFor();
+      await search.fill("ทนายaLpHa");
+      assert.equal(await matches.count(),1);
+      await search.fill(" #12 ");
+      assert.equal(await matches.count(),1);
+      assert.match(await matches.first().innerText(),/Studio 12/);
+      await search.fill("NoRating");
+      if(touch)await click(matches.first());else await matches.first().press("Enter");
+      await focused(target);
+      assert.equal(await marker(3).getAttribute("aria-describedby"),"studio-player-3");
+      assert.equal(await marker(2).getAttribute("aria-describedby"),null);
+      if(desktop){
+        await click(row(3));
+        assert.equal(await search.inputValue(),"");
+        await search.fill("3");
+        assert.match(await matches.first().textContent(),/Current|ปัจจุบัน/);
+        await search.fill("40");
+        assert.equal(await matches.count(),1);
+        await click(matches.first());
+        await focused(row(3));
+        assert.match(await row(3).innerText(),/Studio 40/);
+      }
+      await marker(2).press("Enter");
+      assert.equal(await search.inputValue(),"");
+      await search.fill(desktop ? "#40" : "#3");
+      assert(await matches.first().isDisabled());
+      if (desktop) {
+        await click(marker(1));
+        assert.equal(await search.inputValue(),"");
+        await search.fill("studio");
+        assert.equal(await matches.count(),33);
+      }
+      await p.keyboard.press("Escape");
+      await search.waitFor({state:"hidden"});
+      await focused(marker(desktop?1:2));
+      assert.equal(await p.locator(".lineup-marker-selected").count(),1);
+      await p.locator("main select").nth(1).selectOption("4-4-2");
+      await p.getByRole("alertdialog").waitFor();
+      await p.keyboard.press("Escape");
+      assert.equal(await p.locator("main select").nth(1).inputValue(),"4-3-3");
+      assert.equal(await p.locator(".lineup-marker-selected").count(),1);
+      await click(p.getByRole("radio",{name:move}).locator(".."));
+      const moving=marker(3), old=await moving.locator("..").getAttribute("style");
+      await moving.scrollIntoViewIfNeeded();
+      const box=await moving.boundingBox(), x=box.x+box.width/2, y=box.y+box.height/2;
+      if(touch) {
+        const session=await ctx.newCDPSession(p);
+        try {
+          await session.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
+          await session.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x+42,y:y-25}]});
+          await session.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+        } finally { await session.detach(); }
+      } else {
+        await p.mouse.move(x,y);await p.mouse.down();
+        await p.mouse.move(x+42,y-25,{steps:5});await p.mouse.up();
+      }
+      assert.notEqual(await moving.locator("..").getAttribute("style"),old);
+      assert.equal(await search.count(),0);
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      console.log("PASS",width,locale,"slot identity, search, duplicate, focus and",touch?"touch":"mouse","drag");
+    } finally { await ctx.close(); }
+  }
+}
+
 async function verifyWorkspace(browser) {
   for (const [width,height] of [[1280,720],[1440,900],[768,1024],[390,844],[320,740],[1100,530]]) {
     const desktop=width>=1024, short=height<600;
     const ctx=await browser.newContext({viewport:{width,height},hasTouch:!desktop,reducedMotion:"reduce"});
-    await isolate(ctx);
+    await isolate(ctx,"th");
     try {
       const p=await ctx.newPage();
       await visit(p);
       const pitch=p.locator(".lineup-premium-pitch"), markers=p.locator(".lineup-marker");
-      const pos=()=>pitch.boundingBox(), pic=stage=>p.screenshot({path:join(temp,`studio-${width}-${stage}.png`),animations:"disabled"});
+      const pos=()=>pitch.boundingBox();
+      async function pic(stage) {
+        if (!output || ![320,390,768,1280,1440].includes(width)) return;
+        if (stage!=="populated" && ![390,1280].includes(width)) return;
+        await p.mouse.move(0,0);
+        const screen=await p.screenshot({animations:"disabled"});
+        await sharp(screen).webp({quality:86}).toFile(join(output,`${before?"before":"after"}-${width}-${stage}.webp`));
+      }
       await p.evaluate(()=>document.fonts.ready);
       const initial=await pos();assert.equal(await markers.count(),11);
+      if (!before) {
+        const all=p.locator("main select").nth(1);
+        const options=await all.locator("option").allTextContents();
+        if(width===320 || width===1280) {
+          for(const formation of options) {
+            await all.selectOption(formation);
+            assert.equal(await p.locator("dialog[open]").count(),0);
+            assert.equal(await markers.count(),11);
+            assert.equal(await all.inputValue(),formation);
+          }
+          await all.selectOption("4-3-3");
+          console.log("PASS empty formations",width,options.length);
+        }
+      }
       const coord=() => markers.first().locator("..").evaluate(el=>[getComputedStyle(el).left,getComputedStyle(el).top]);
       const orig=await coord();
       assert(Math.abs(initial.width/initial.height-.75)<.004);
@@ -298,17 +472,27 @@ async function verifyWorkspace(browser) {
         const previous = width === 1280 ? [379.80,506.39] : [514.80,686.39];
         assert(initial.width > previous[0] && initial.height > previous[1]);
         assert(initial.y+initial.height<=height);
-        const control=await p.getByRole("button",{name:"Clear Players"}).boundingBox();
-        const setup=await p.getByRole("region",{name:"Match Setup"}).boundingBox();
+        const control=await p.getByRole("button",{name:"ล้างรายชื่อ"}).boundingBox();
+        const setup=await p.getByRole("region",{name:"ตั้งค่าการแข่งขัน"}).boundingBox();
         assert(control.y+control.height<=Math.min(height,setup.y+setup.height));
       }
       assert.equal(await p.evaluate(()=>window.scrollY),0);
       await pic("empty");
-      await p.getByRole("combobox",{name:"Opponent"}).selectOption("away");
+      await p.getByRole("combobox",{name:"คู่แข่ง"}).selectOption("away");
       assert.deepEqual(await pos(),initial);
       const click=target=>desktop?target.click():target.tap();
       for(let i=0;i<11;i++){
         await click(markers.nth(i));
+        if(i===0) {
+          await pic("picker");
+          if(!before && (width===390 || width===1280)){
+            const search=p.getByRole("searchbox");
+            await search.fill("Studio 1");
+            assert.equal(await p.locator(".lineup-picker-scroll > div").count(),10);
+            await pic("search");
+            await click(p.getByRole("button",{name:"ล้างคำค้นผู้เล่น"}));
+          }
+        }
         const num=i<4?i+1:i+3;
         await click(p.locator(".lineup-picker-scroll").getByRole("button",{name:new RegExp("^#"+num+" ")}));
       }
@@ -322,10 +506,17 @@ async function verifyWorkspace(browser) {
             return hit.width>=44&&hit.height>=44&&r.left>=b.left&&r.right<=b.right&&r.top>=b.top&&r.bottom<=b.bottom;})};});
       assert(geom.fit);assert.equal(geom.overflow,0);
       if(desktop&&!short)assert.deepEqual(await pos(),initial);
-      const opener=p.getByRole("button",{name:"Formation Guide",exact:true});
-      const guide=p.getByRole("dialog",{name:"Formation Guide",exact:true});
+      if (!before && !short) assert(geom.y+geom.height<=height);
+      if(before) {
+        console.log("Baseline",width,height,JSON.stringify(geom));
+        continue;
+      }
+      const opener=p.getByRole("button",{name:"คู่มือแผนการเล่น",exact:true});
+      const guide=p.getByRole("dialog",{name:"คู่มือแผนการเล่น",exact:true});
       async function readGuide(stage){
-        await opener.scrollIntoViewIfNeeded();
+        // Ensure the sticky navigation isn't covering the opener in the short window.
+        await opener.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+        await opener.click({trial:true});
         const before=await p.evaluate(()=>scrollY);
         await click(opener);
         await guide.waitFor();
@@ -344,17 +535,17 @@ async function verifyWorkspace(browser) {
         assert(await body.evaluate(el=>{el.scrollTop=el.scrollHeight;return el.scrollHeight<=el.clientHeight+1||el.scrollTop>0;}));
         await p.keyboard.press("Tab");
         assert(await guide.evaluate(el=>el.contains(document.activeElement)));
-        if(stage)await p.keyboard.press("Escape");else await click(guide.getByRole("button",{name:"Close panel"}));
+        if(stage)await p.keyboard.press("Escape");else await click(guide.getByRole("button",{name:"ปิดแผง"}));
         await guide.waitFor({state:"detached"});
         assert(await opener.evaluate(el=>el===document.activeElement));
         assert.equal(await p.evaluate(()=>scrollY),before);
       }
       if(desktop){
-        const panel=p.getByRole("region",{name:"Players",exact:true});
+        const panel=p.locator("main aside");
         await markers.first().click();await markers.last().click();
         assert.equal(await p.locator(".lineup-picker-scroll").count(),1);assert.equal(await p.locator("dialog[open]").count(),0);
         assert.equal(await panel.locator(".lineup-picker-scroll").evaluate(el=>el.scrollHeight>el.clientHeight),true);
-        await p.mouse.move(0,0);await pic("picker");
+        await p.mouse.move(0,0);
         const list=panel.locator(".lineup-picker-scroll");
         const scroll=await list.evaluate(el=>el.scrollTop=60);
         await readGuide("guide");
@@ -362,34 +553,90 @@ async function verifyWorkspace(browser) {
         if(!short){assert.deepEqual(await pos(),initial);assert.equal(await p.evaluate(()=>window.scrollY),0);}
         if(width===1280){
           await p.setViewportSize({width:390,height:844});
-          await p.getByRole("dialog",{name:"Player picker"}).waitFor();assert.equal(await p.locator(".lineup-picker-scroll").count(),1);
-          await p.setViewportSize({width,height});await panel.getByRole("heading",{name:/Select Player for/}).waitFor();
+          await p.getByRole("dialog",{name:"เลือกผู้เล่น"}).waitFor();assert.equal(await p.locator(".lineup-picker-scroll").count(),1);
+          await p.setViewportSize({width,height});await panel.getByRole("heading",{name:/เลือกผู้เล่นตำแหน่ง/}).waitFor();
           assert.equal(await p.locator(".lineup-marker-selected").count(),11);
         }
         await p.keyboard.press("Escape");
       }else{
         await readGuide("guide");
-        await click(p.getByRole("button",{name:"Tools",exact:true}));
       }
-      const zones=p.getByRole("button",{name:/Tactical Zones/}),move=p.getByRole("button",{name:/Move Positions/});
-      async function checkBadge(button,on){
-        assert.equal(await button.getAttribute("aria-pressed"),String(on));
-        assert.deepEqual(await button.locator("span").evaluate(el=>[el.textContent,getComputedStyle(el).color,getComputedStyle(el).backgroundColor]),
-          [on?"ON":"OFF","rgb(255, 255, 255)",on?"rgb(21, 104, 67)":"rgb(161, 44, 61)"]);
+      const tools=p.getByRole("button",{name:"เครื่องมือ",exact:true});
+      const panelClose=p.getByRole("button",{name:"ปิดแผง"});
+      const mode=p.getByRole("radio",{name:"ย้ายตำแหน่ง"});
+      const pick=p.getByRole("radio",{name:"จัดผู้เล่น"});
+      const changeMode=async radio=>{
+        await click(radio.locator(".."));
+        assert(await radio.isChecked());
+      };
+      const zones=p.getByRole("switch",{name:"โซนแท็กติก"});
+      const legend=p.locator("main details");
+      const clear=p.getByRole("button",{name:"ล้างรายชื่อ",exact:true});
+      const confirm=p.getByRole("alertdialog");
+      const formation=p.locator("main select").nth(1);
+      const count=async n=>assert.equal(await p.locator(".lineup-marker-selected").count(),n);
+      assert(await pick.isChecked());
+      if(!desktop) await click(tools);
+      assert.equal(await legend.getAttribute("open"),null);
+      await click(legend.locator("summary"));
+      assert.equal(await legend.locator("li:visible").count(),7);
+      await click(legend.locator("summary"));
+      const overlay=pitch.getByText("เกมรับ",{exact:true});
+      for (const on of [true,false,true]) {
+        if (on!==(await zones.isChecked())) await click(zones);
+        assert.equal(await zones.isChecked(),on);
+        assert.equal(await overlay.count(),Number(on));
+        assert.equal(await zones.locator("i").evaluate(el=>getComputedStyle(el).backgroundColor),on?"rgb(21, 113, 76)":"rgb(103, 119, 132)");
+        if (width===390&&!on)await pic("tools");
       }
-      await checkBadge(zones,true);await checkBadge(move,false);if(width===390)await pic("tools");
-      await click(zones);await click(move);await checkBadge(zones,false);await checkBadge(move,true);
-      if(!desktop)await click(p.getByRole("button",{name:"Close panel"}));
-      const gk=markers.first(), b=await gk.boundingBox();
-      await gk.dispatchEvent("pointerdown",{pointerType:"mouse",clientX:b.x+10,clientY:b.y+10});
+      if(!desktop)await click(panelClose);
+      await changeMode(mode);
+      if(desktop)assert.equal(await p.locator("main aside ol button:disabled").count(),11);
+      await pic("move");
+      const gk=markers.first();
+      await click(gk);
+      assert.equal(await p.locator(".lineup-picker-scroll,[data-lineup-rating-overlay]").count(),0);
+      await gk.focus();
+      await p.keyboard.press("ArrowUp");
+      assert.notDeepEqual(await coord(),orig);
+      const b=await gk.boundingBox();
+      await gk.dispatchEvent("pointerdown",{pointerType:desktop?"mouse":"touch",clientX:b.x+10,clientY:b.y+10});
       assert(await opener.isDisabled());
-      await p.evaluate(()=>{document.dispatchEvent(new PointerEvent("pointermove",{clientX:0,clientY:0,bubbles:true}));document.dispatchEvent(new PointerEvent("pointerup",{bubbles:true}));});
+      await p.evaluate(()=>{document.dispatchEvent(new PointerEvent("pointermove",{clientX:-100,clientY:-100,bubbles:true}));document.dispatchEvent(new PointerEvent("pointerup",{bubbles:true}));});
       const moved=await coord();assert.notDeepEqual(moved,orig);
+      assert.match(await gk.locator("..").getAttribute("style"),/ 5%/);
       assert(await opener.isEnabled());await readGuide();assert.deepEqual(await coord(),moved);
-      if(!desktop)await click(p.getByRole("button",{name:"Tools",exact:true}));
-      await click(p.getByRole("button",{name:"Reset Positions"}));
-      assert.deepEqual(await coord(),orig);assert.equal(await p.locator(".lineup-marker-selected").count(),11);
-      await click(p.getByRole("button",{name:"Clear Players"}));assert.equal(await p.locator(".lineup-marker-selected").count(),0);
+      await p.locator("main select").first().selectOption("");
+      await count(11);assert.deepEqual(await coord(),moved);
+      await formation.selectOption("4-4-2");
+      await confirm.waitFor();await assertFits(p,confirm);
+      await pic("confirm");
+      assert.equal(await formation.inputValue(),"4-3-3");
+      await p.keyboard.press("Escape");
+      await count(11);assert.deepEqual(await coord(),moved);
+      if(!desktop)await click(tools);
+      await click(p.getByRole("button",{name:"คืนตำแหน่งเดิม"}));
+      assert.deepEqual(await coord(),orig);await count(11);
+      await click(clear);
+      await pic("clear");
+      await click(confirm.getByRole("button",{name:"ยกเลิก"}));
+      await count(11);
+      if(!desktop)await click(panelClose);
+      await gk.press("ArrowUp");
+      const custom=await coord();
+      assert.notDeepEqual(custom,orig);
+      if(!desktop)await click(tools);
+      await click(clear);
+      await click(confirm.getByRole("button",{name:"ล้างรายชื่อ"}));
+      await count(0);assert.deepEqual(await coord(),custom);
+      assert(await clear.isDisabled());
+      if(!desktop)await click(panelClose);
+      await formation.selectOption("4-4-2");
+      await click(confirm.getByRole("button",{name:"เปลี่ยนแผน"}));
+      assert.equal(await formation.inputValue(),"4-4-2");assert.equal(await markers.count(),11);
+      await formation.selectOption("4-3-3");
+      assert.equal(await confirm.count(),0);assert.deepEqual(await coord(),orig);
+      await changeMode(pick);
       console.log("PASS workspace",width,height,JSON.stringify(geom));
     }finally{await ctx.close();}
   }
