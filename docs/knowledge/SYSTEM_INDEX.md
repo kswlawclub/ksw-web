@@ -9,7 +9,7 @@ the inspected baseline and the current issue for runtime validation requirements
 | Competition administration | [Cup Workspace V1.2 Production and recovery](COMPETITION_ADMIN.md#cup-workspace-release-and-recovery), [Admin Center V1.1 Production and recovery](COMPETITION_ADMIN.md#production-release-and-recovery), [Admin competitions](../../src/app/admin/competitions/page.tsx), [competition workspace](../../src/app/admin/competitions/%5Bid%5D/page.tsx) |
 | Standard Cup V1.1 (Production, organizer mode inactive) | [Operation, evidence and recovery](STANDARD_CUP.md) |
 | Members and team | [Admin Members](../../src/app/admin/members/page.tsx), [public team](../../src/app/team/page.tsx), [member tests](../../scripts/member-management.test.mjs) |
-| Lineup Builder | [V1.1.1 review](#tactical-studio-v111), [Tactical Studio V1.1](#tactical-studio-v11), [Page](../../src/app/lineup-builder/page.tsx), [rating integration tests](../../scripts/lineup-football-rating.test.mjs) |
+| Lineup Builder | [Tactical Studio V1.1.1](#tactical-studio-v111), [V1.1 history](#tactical-studio-v11), [Page](../../src/app/lineup-builder/page.tsx), [rating integration tests](../../scripts/lineup-football-rating.test.mjs) |
 | Dialog accessibility | [Dialog Scroll Reliability V1.0](ADMIN_CENTER.md#dialog-scroll-reliability-v10), [inventory and synthetic examples](../evidence/issue-132/README.md) |
 | Admin access | [Route proxy](../../src/proxy.ts), [server session guard](../../src/lib/admin-server-auth.ts) |
 | Database contracts | [Migrations](../../supabase/migrations/), [SQL verification scripts](../../scripts/sql/) |
@@ -20,17 +20,17 @@ authorized task verifies them.
 
 ## Tactical Studio V1.1.1
 
-[#138 Owner UAT refinement](https://github.com/kswlawclub/ksw-web/issues/138) · Tier B · **candidate only**. [V1.1.1 review](../evidence/issue-138-v1-1-1/README.md) and [33-shape mapping](../evidence/issue-138-v1-1-1/MAPPING.md). Production stays at V1.1 until separate Owner release approval.
+[#138 Owner UAT refinement](https://github.com/kswlawclub/ksw-web/issues/138) · Tier B · **Production READY 26 Dec 2026**. [PR #140 release and smoke](https://github.com/kswlawclub/ksw-web/pull/140#issuecomment-8096826115): approved `ea43b31` and main `21ae682` have identical trees. One Git deployment serves both domains. Application-only recovery: `59617a4`. [V1.1.1 review](../evidence/issue-138-v1-1-1/README.md) and [33-shape mapping](../evidence/issue-138-v1-1-1/MAPPING.md). Both domains returned a private, no-store 307 to tactical sign-in and a private, no-store 200 there. Signed-in checks remain with [final Owner UAT](https://github.com/kswlawclub/ksw-web/issues/138#issuecomment-8096832991).
 
 - [Tactical plan](../../src/app/lineup-builder/tactical-plan.ts): every shape has an explicit 1 to 11 assignment separate from shirt numbers. The actual role drives the localized tooltip, guide and goalkeeper styling. Formation changes preserve the selected IDs and use target defaults. Undo restores exactly one prior plan, never the opponent or view settings. Any explicit plan edit retires undo.
 - Move Positions starts off and Tactical Zones starts on. With movement off, use the existing picker to select, replace, exchange occupied slots or move into an empty slot. Movement on only changes coordinates. Clear still requires confirmation and keeps coordinates; reset only affects positions.
-- The current release below still uses the earlier mode selector and formation confirmation. No new storage or access boundary.
+- This replaces the V1.1 mode selector and formation confirmation. Member eligibility, rating reads and the protected route are unchanged.
 
 ## Tactical Studio V1.1
 
-[#138](https://github.com/kswlawclub/ksw-web/issues/138) · Tier B · **Production READY 26 Dec 2026**. [PR #139 release and smoke](https://github.com/kswlawclub/ksw-web/pull/139#issuecomment-8095883643): approved `5fd90c2` and main `59617a4` have identical trees. One Git Production deployment on both domains. Application-only recovery: `e5a40e9`.
+[#138](https://github.com/kswlawclub/ksw-web/issues/138) · Tier B · **Previous release, 26 Dec 2026**. [PR #139 release and smoke](https://github.com/kswlawclub/ksw-web/pull/139#issuecomment-8095883643): approved `5fd90c2` and main `59617a4` have identical trees. One Git Production deployment on both domains. Application-only recovery: `e5a40e9`.
 
-Guests on both domains receive a private, no-store 307 to `/member?step=tactical`. The sign-in page returned 200 with the access notice and email form, also private and no-store. No verified signed-in browser session during release; [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/138#issuecomment-8095890171).
+Guests on both domains receive a private, no-store 307 to `/member?step=tactical`. The sign-in page returned 200 with the access notice and email form, also private and no-store. No verified signed-in browser session during release; [V1.1 UAT handoff](https://github.com/kswlawclub/ksw-web/issues/138#issuecomment-8095890171) led to V1.1.1.
 
 Implementation: [Studio client](../../src/app/lineup-builder/lineup-builder-client.tsx) and [styles](../../src/app/lineup-builder/studio.module.css). [Before/after and focused checks](../evidence/issue-138/README.md). Keep the existing protected route, member eligibility, age order, rating reads, formation definitions and guides.
 
