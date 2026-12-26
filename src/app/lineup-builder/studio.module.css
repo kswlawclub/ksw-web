@@ -22,7 +22,7 @@
   border: 1px solid #c8d2d4; border-radius: 4px; font-weight: 600; font-size: .84rem;
 }
 .toolBar button { justify-content: center; padding-inline: .2rem; }
-.setup button:disabled, .commands button:disabled, .squad button:disabled { opacity: .55; cursor: not-allowed; }
+.setup button:disabled, .commands button:disabled { opacity: .55; cursor: not-allowed; }
 .setup button:enabled:hover, .setup summary:hover { background: #f0f5f4; }
 .page :is(button, summary, select):focus-visible {
   outline: 2px solid #af7c16; outline-offset: 2px;
@@ -34,6 +34,8 @@
 .mode .zoneSwitch { min-width: 0; margin: 0; }
 .undo { flex: none; border-color: #cfb578; color: #745111; background: #fffaf0; font-size: .78rem; gap: .25rem; padding: .25rem .4rem; }
 .instruction { grid-column: 1 / -1; color: #466073; font-size: .78rem; line-height: 1.45; margin-top: .25rem; }
+.feedback { color: #156348; font-weight: 600; }
+.feedback::after { content: " · "; }
 .zoneSwitch, .legend summary { width: 100%; border: none; padding-inline: .15rem; cursor: pointer; }
 .zoneSwitch { margin-top: .4rem; }
 .zoneSwitch span { margin-left: auto; font-size: .77rem; }
@@ -62,13 +64,15 @@
 .pitch[data-lines="4"] .slot { --half-slot: min(7.8cqw,2.8rem); }
 .slot button { min-width: 44px; min-height: 44px; justify-content: center; }
 .slot button:focus-visible { outline: 2px solid #ffdc92; outline-offset: 1px; border-radius: 50%; }
-.slotNumber, .squad li b span {
-  display: inline-grid; place-items: center; font-size: .71rem; font-weight: 700; line-height: 1;
+.slot:has(:global(.lineup-marker-dragging)) { z-index: 41; }
+.numberChip {
+  display: inline-grid; place-items: center; flex: none; font-size: .75rem; font-weight: 700; line-height: 1;
   width: 1.16rem; height: 1.16rem; background: #f4d58a; color: #0b2135;
-  border-radius: 4px; font-variant-numeric: tabular-nums;
+  border-radius: 4px; font-variant-numeric: tabular-nums; text-shadow: none; vertical-align: middle;
 }
+.squad .numberChip, .picker h3 .numberChip { width: 1.4rem; height: 1.4rem; font-size: .84rem; }
 .slotNumber { position: absolute; z-index: 11; top: -4px; right: 0; border: 1px solid #0b2135; }
-.emptyNumber { display: grid; gap: 1px; font-size: 1rem; line-height: 1; font-weight: 700; color: white; text-shadow: 0 1px 3px #0b2135; }
+.emptyNumber { display: grid; justify-items: center; gap: 1px; line-height: 1; color: white; text-shadow: 0 1px 3px #0b2135; }
 .emptyNumber small { font-size: .62rem; font-weight: 600; }
 .nameplate { width: max-content; max-width: 100%; margin-top: 1px; background: #0b2135; color: white; border-radius: 3px; padding: 2px 3px; line-height: 1.2; pointer-events: none; }
 .nameplate strong { display: block; font-size: .72rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -115,10 +119,10 @@
 .squad li { border-bottom: 1px solid #354d5f; }
 .squad button { display: grid; grid-template-columns: 3.65rem minmax(0,1fr) auto; width: 100%; min-height: 44px; align-items: center; gap: .4rem; text-align: left; padding: .35rem; border-radius: 4px; }
 .squad button:enabled:hover { background: #1b3b51; }
-.squad button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.squad button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .squad li b { display: flex; gap: .4rem; align-items: center; color: #f1d38d; font-size: .78rem; }
 .squad li svg { color: #bbd1de; }
-.squad button[data-empty] span { color: #bdd4df; }
+.squad button[data-empty] > span { color: #bdd4df; }
 .sheet { position: fixed; inset: auto 0 0; width: min(100%,34rem); max-width: 100%; margin: 0 auto; max-height: 86dvh; overflow-y: auto; overscroll-behavior: contain; padding: .9rem .9rem max(.9rem,env(safe-area-inset-bottom)); border: 1px solid #506273; border-radius: 8px 8px 0 0; }
 .sheet::backdrop { background: #071522aa; }
 :global(body):has(.sheet[open]) { overflow: hidden; }
@@ -210,6 +214,9 @@
   .mode .zoneSwitch { grid-column: 1 / -1; }
   .mode .undo { grid-column: 2; grid-row: 2; }
   .mode .instruction { grid-column: 1; grid-row: 2; }
+  .mode .zoneSwitch + .instruction { grid-column: 1 / -1; }
+  .feedback { display: block; }
+  .feedback::after { content: none; }
   .context { grid-area: players; }
   .selectors { grid-template-columns: 1fr; }
   .picker :global(.lineup-picker-scroll) { height: clamp(15rem,calc(100dvh - 26rem),36rem); }
