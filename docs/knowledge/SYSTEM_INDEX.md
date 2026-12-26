@@ -20,7 +20,11 @@ authorized task verifies them.
 
 ## Tactical Studio V1.1
 
-[#138](https://github.com/kswlawclub/ksw-web/issues/138) · Tier B · review only. [Studio client](../../src/app/lineup-builder/lineup-builder-client.tsx) and [styles](../../src/app/lineup-builder/studio.module.css). [Before/after and focused checks](../evidence/issue-138/README.md). Keep the existing protected route, member eligibility, age order, rating reads, formation definitions and guides.
+[#138](https://github.com/kswlawclub/ksw-web/issues/138) · Tier B · **Production READY 26 Dec 2026**. [PR #139 release and smoke](https://github.com/kswlawclub/ksw-web/pull/139#issuecomment-8095883643): approved `5fd90c2` and main `59617a4` have identical trees. One Git Production deployment on both domains. Application-only recovery: `e5a40e9`.
+
+Guests on both domains receive a private, no-store 307 to `/member?step=tactical`. The sign-in page returned 200 with the access notice and email form, also private and no-store. No verified signed-in browser session during release; [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/138#issuecomment-8095890171).
+
+Implementation: [Studio client](../../src/app/lineup-builder/lineup-builder-client.tsx) and [styles](../../src/app/lineup-builder/studio.module.css). [Before/after and focused checks](../evidence/issue-138/README.md). Keep the existing protected route, member eligibility, age order, rating reads, formation definitions and guides.
 
 - Pick by slot on the pitch or from the desktop list. Both use the same searchable picker and return focus to the opener. Switching to move mode disables picking. Zones start on; the age key starts collapsed.
 - A formation change needs confirmation if players or moved positions would be lost. Clearing a populated lineup needs confirmation and keeps positions. Reset affects positions only. A different opponent keeps the plan.
