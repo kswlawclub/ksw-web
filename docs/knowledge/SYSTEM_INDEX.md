@@ -8,7 +8,7 @@ the inspected baseline and the current issue for runtime validation requirements
 | Public home and competitions | [Home share preview](#home-share-preview-v10), [Public Competition Center V1.0](PUBLIC_COMPETITION_CENTER.md), [Home](../../src/app/page.tsx), [competition archive](../../src/app/competitions/page.tsx), [competition detail](../../src/app/competitions/%5Bslug%5D/page.tsx) |
 | Competition administration | [Cup Workspace V1.2 Production and recovery](COMPETITION_ADMIN.md#cup-workspace-release-and-recovery), [Admin Center V1.1 Production and recovery](COMPETITION_ADMIN.md#production-release-and-recovery), [Admin competitions](../../src/app/admin/competitions/page.tsx), [competition workspace](../../src/app/admin/competitions/%5Bid%5D/page.tsx) |
 | Standard Cup V1.1 (Production, organizer mode inactive) | [Operation, evidence and recovery](STANDARD_CUP.md) |
-| Members and team | [Admin Members](../../src/app/admin/members/page.tsx), [public team](../../src/app/team/page.tsx), [member tests](../../scripts/member-management.test.mjs) |
+| Members and team | [Birth-year review and recovery](ADMIN_CENTER.md#member-birth-year-compatibility), [Admin Members](../../src/app/admin/members/page.tsx), [public team](../../src/app/team/page.tsx), [member tests](../../scripts/member-management.test.mjs) |
 | Lineup Builder | [Opponent picker](#opponent-picker), [Tactical Studio V1.1.2](#tactical-studio-v112), [V1.1.1 history](#tactical-studio-v111), [V1.1 history](#tactical-studio-v11), [Page](../../src/app/lineup-builder/page.tsx), [rating integration tests](../../scripts/lineup-football-rating.test.mjs) |
 | Dialog accessibility | [Dialog Scroll Reliability V1.0](ADMIN_CENTER.md#dialog-scroll-reliability-v10), [inventory and synthetic examples](../evidence/issue-132/README.md) |
 | Admin access | [Route proxy](../../src/proxy.ts), [server session guard](../../src/lib/admin-server-auth.ts) |
@@ -26,7 +26,7 @@ authorized task verifies them.
 
 [Local search](../../src/app/lineup-builder/opponent-picker.tsx) uses the existing Studio dialog with a combobox and scrollable list. Only an eligible ID or the empty choice can change the opponent. Formation, players, coordinates, controls and Undo stay independent. [Evidence](../evidence/issue-142/README.md). [#143 cleanup](https://github.com/kswlawclub/ksw-web/issues/143#issuecomment-8098386728) was separate; no database changes in this release.
 
-Both domains returned a private, no-store 307 to `/member?step=tactical` for guests and a private, no-store 200 there. No verified signed-in session during smoke. [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/142#issuecomment-8098653352) for search, filtering and plan preservation.
+Both domains returned a private, no-store 307 to `/member?step=tactical` for guests and a private, no-store 200 there. No verified signed-in session during smoke. [Owner UAT accepted and #142 closed](https://github.com/kswlawclub/ksw-web/issues/142#issuecomment-8098893162).
 
 ## Tactical Studio V1.1.2
 

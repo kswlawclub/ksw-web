@@ -47,3 +47,16 @@ test("next calendar year is Bangkok-local even with only a birth year",()=>{
   assert.equal(untilBangkokMidnight(new Date("2026-12-31T16:59:59.999Z")),1);
   assert.equal(untilBangkokMidnight(new Date("2026-12-31T17:00:00Z")),86400000);
 });
+
+test("expanded birth years retain birthday and calendar ages on both sides of the birthday", () => {
+  for (const year of [2508, 2509, 2510, 2545]) {
+    const annual = 2569 - year;
+    const before = memberAges(year, 6, 1, new Date("2026-05-31T16:59:59Z"));
+    const birthday = memberAges(year, 6, 1, new Date("2026-05-31T17:00:00Z"));
+    assert.equal(before.birthday.years, annual - 1);
+    assert.deepEqual(birthday, {
+      annual, nextAnnual: annual + 1, nextYear: 2027,
+      birthday: {years: annual, months: 0, days: 0},
+    });
+  }
+});
