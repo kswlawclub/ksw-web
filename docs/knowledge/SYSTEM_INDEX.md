@@ -9,7 +9,7 @@ the inspected baseline and the current issue for runtime validation requirements
 | Competition administration | [Cup Workspace V1.2 Production and recovery](COMPETITION_ADMIN.md#cup-workspace-release-and-recovery), [Admin Center V1.1 Production and recovery](COMPETITION_ADMIN.md#production-release-and-recovery), [Admin competitions](../../src/app/admin/competitions/page.tsx), [competition workspace](../../src/app/admin/competitions/%5Bid%5D/page.tsx) |
 | Standard Cup V1.1 (Production, organizer mode inactive) | [Operation, evidence and recovery](STANDARD_CUP.md) |
 | Members and team | [Admin Members](../../src/app/admin/members/page.tsx), [public team](../../src/app/team/page.tsx), [member tests](../../scripts/member-management.test.mjs) |
-| Lineup Builder | [Opponent picker candidate](#opponent-picker), [Tactical Studio V1.1.2](#tactical-studio-v112), [V1.1.1 history](#tactical-studio-v111), [V1.1 history](#tactical-studio-v11), [Page](../../src/app/lineup-builder/page.tsx), [rating integration tests](../../scripts/lineup-football-rating.test.mjs) |
+| Lineup Builder | [Opponent picker](#opponent-picker), [Tactical Studio V1.1.2](#tactical-studio-v112), [V1.1.1 history](#tactical-studio-v111), [V1.1 history](#tactical-studio-v11), [Page](../../src/app/lineup-builder/page.tsx), [rating integration tests](../../scripts/lineup-football-rating.test.mjs) |
 | Dialog accessibility | [Dialog Scroll Reliability V1.0](ADMIN_CENTER.md#dialog-scroll-reliability-v10), [inventory and synthetic examples](../evidence/issue-132/README.md) |
 | Admin access | [Route proxy](../../src/proxy.ts), [server session guard](../../src/lib/admin-server-auth.ts) |
 | Database contracts | [Migrations](../../supabase/migrations/), [SQL verification scripts](../../scripts/sql/) |
@@ -20,13 +20,17 @@ authorized task verifies them.
 
 ## Opponent picker
 
-[#142](https://github.com/kswlawclub/ksw-web/issues/142) · Tier C, not deployed. [Server filter](../../src/app/lineup-builder/opponents.server.ts) runs only after the existing Studio gate and intersects public choices with service-only #113 classification metadata. Preserve the public sort and KSW exclusions. No tag is valid. Exclude explicit test tags and all full names beginning with ทีมทดสอบ after NFKC and leading whitespace removal, irrespective of tag. [Owner rule](https://github.com/kswlawclub/ksw-web/issues/142#issuecomment-8098086416). On failure, disable only the picker and offer reload guidance.
+[#142](https://github.com/kswlawclub/ksw-web/issues/142) · Tier C · **Production READY 27 Dec 2026**. [PR #144 release and smoke](https://github.com/kswlawclub/ksw-web/pull/144#issuecomment-8098646505): approved `1dae6d4` and main `1c2e5bd` have identical trees. One Git deployment on both domains. Application-only recovery: `b74a10f`.
 
-[Local search](../../src/app/lineup-builder/opponent-picker.tsx) uses the existing Studio dialog with a combobox and scrollable list. Only an eligible ID or the empty choice can change the opponent. Formation, players, coordinates, controls and Undo stay independent. [Evidence](../evidence/issue-142/README.md). [#143 cleanup](https://github.com/kswlawclub/ksw-web/issues/143#issuecomment-8098386728) was separate; no deletion or release in this candidate.
+[Server filter](../../src/app/lineup-builder/opponents.server.ts) runs only after the existing Studio gate and intersects public choices with service-only #113 classification metadata. Preserve the public sort and KSW exclusions. An absent classification is allowed. Exclude explicit test tags and all full names beginning with ทีมทดสอบ after NFKC and leading whitespace removal, irrespective of tag. [Owner rule](https://github.com/kswlawclub/ksw-web/issues/142#issuecomment-8098086416). On failure, disable only the picker and offer reload guidance.
+
+[Local search](../../src/app/lineup-builder/opponent-picker.tsx) uses the existing Studio dialog with a combobox and scrollable list. Only an eligible ID or the empty choice can change the opponent. Formation, players, coordinates, controls and Undo stay independent. [Evidence](../evidence/issue-142/README.md). [#143 cleanup](https://github.com/kswlawclub/ksw-web/issues/143#issuecomment-8098386728) was separate; no database changes in this release.
+
+Both domains returned a private, no-store 307 to `/member?step=tactical` for guests and a private, no-store 200 there. No verified signed-in session during smoke. [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/142#issuecomment-8098653352) for search, filtering and plan preservation.
 
 ## Tactical Studio V1.1.2
 
-[#138](https://github.com/kswlawclub/ksw-web/issues/138) · Tier B · **Production READY 26 Dec 2026**. [PR #141 release and smoke](https://github.com/kswlawclub/ksw-web/pull/141#issuecomment-8097688522): approved `32f3054` and main `b74a10f` have identical trees. One Git deployment serves both domains. Application-only recovery: `21ae682`.
+[#138](https://github.com/kswlawclub/ksw-web/issues/138) · Tier B · **Previous release, 26 Dec 2026**. [PR #141 release and smoke](https://github.com/kswlawclub/ksw-web/pull/141#issuecomment-8097688522): approved `32f3054` and main `b74a10f` have identical trees. One Git deployment serves both domains. Application-only recovery: `21ae682`.
 
 Guests on both domains received a private, no-store 307 to `/member?step=tactical` and a private, no-store 200 there. The [V1.1.2 synthetic checks](../evidence/issue-138-v1-1-2/README.md) are separate from signed-in Production gestures and number contrast, which passed [final Owner UAT](https://github.com/kswlawclub/ksw-web/issues/138#issuecomment-8097898223). #138 is closed.
 
