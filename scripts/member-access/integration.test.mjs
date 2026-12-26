@@ -46,6 +46,14 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
   globalThis.fetch=(input,init)=>{
     const {origin,pathname}=new URL(input instanceof Request?input.url:input);
     assert.ok(origin===fixture || origin===base,"non-fixture HTTP blocked");
+    // The isolated navigation fixture predates Team Center: its only opponent is unclassified.
+    if(navigationOnly && origin===fixture && pathname==="/rest/v1/team_admin_classifications"){
+      tacticalReads++;
+      assert.equal(init?.method ?? input?.method ?? "GET","GET");
+      const headers=new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+      assert.equal(headers.get("authorization"),"Bearer "+process.env.SUPABASE_SERVICE_ROLE_KEY);
+      return Response.json([],{headers:{"Content-Range":"*/0"}});
+    }
     if(navigationOnly && origin===fixture && /^\/rest\/v1\/(club_members|teams|club_member_football_ratings)$/.test(pathname)){
       const headers=new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
       if(headers.get("authorization")==="Bearer fixture-only"){

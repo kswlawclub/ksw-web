@@ -1,4 +1,5 @@
 // Run against a local production build made with the fixture URL/key below.
+import { opponentFixture, verifyOpponentPicker } from "./lib/tactical-opponents.browser.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
@@ -19,7 +20,9 @@ if (output) mkdirSync(output, { recursive: true });
 const fixtureOrigin = "http://127.0.0.1:49517";
 process.env.KSW_ADMIN_SESSION_SECRET = randomUUID();
 process.env.KSW_MEMBER_ACCESS_ENABLED = "true";
-process.env.SUPABASE_SERVICE_ROLE_KEY = "fixture-only";
+process.env.SUPABASE_SERVICE_ROLE_KEY = "fixture-service-only";
+const opponentsOnly = process.argv.includes("--opponents-only");
+const opponents = opponentFixture();
 const admin = await createAdminSessionValue();
 const linked = randomBytes(32).toString("hex");
 let rosterReads = 0;
@@ -45,6 +48,10 @@ globalThis.fetch = async (input, init) => {
   const eligible = members.filter(m => m.is_active && m.lineup_enabled);
   if (large) for (let i=7; i<=40; i++) eligible.push({ ...members[2], id: fixtureId(i), shirt_number: i, photo_url: i === 40 ? "/globe.svg" : null, nickname: i===7 ? "ผู้เล่นทดสอบชื่อยาวเป็นพิเศษ" : "Studio " + i });
   const table = url.pathname.split("/").pop();
+  if (opponentsOnly && (table === "teams" || table === "team_admin_classifications")) {
+    return opponents.respond(url, new Headers(init?.headers ?? input.headers));
+  }
+  if (table === "team_admin_classifications") return Response.json([], { headers: { "Content-Range": "*/0" } });
   const ratings = [ratingRow("player", fixtureId(1)), ratingRow("goalkeeper", fixtureId(2))];
   if (table === "club_members") rosterReads++;
   const joined = table === "club_members" && url.searchParams.get("select")?.includes("rating:");
@@ -106,16 +113,27 @@ async function gesture(page, target, touch, dx, dy, { during, cancel = false } =
 let browser;
 try {
   browser = await chromium.launch({ headless: true, args: ["--disable-background-networking","--disable-sync","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"], channel: process.env.KSW_BROWSER_CHANNEL || "chrome" });
-  const gesturesOnly = process.argv.includes("--gestures-only");
-  if (!before && !gesturesOnly) {
-    await verifyAccess();
-    if (!process.argv.includes("--workspace-only")) await verifyRatings(browser);
-  }
-  large = true;
-  if (!before) await verifyGestures(browser);
-  if (!gesturesOnly) {
-    if (!before) await verifyPicker(browser);
-    await verifyWorkspace(browser);
+  if (opponentsOnly) {
+    await opponents.checkPayloads(async headers => {
+      const previous = rosterReads;
+      const response = await nativeFetch(base+"/lineup-builder", { headers, redirect: "manual" });
+      assert.match(response.headers.get("cache-control"), /no-store/);
+      const body = await response.text();
+      return { body, status: response.status, rosterRead: rosterReads > previous };
+    }, "ksw-member-session="+linked, ADMIN_SESSION_COOKIE+"="+admin);
+    await verifyOpponentPicker({ browser, opponents, isolate, visit, output });
+  } else {
+    const gesturesOnly = process.argv.includes("--gestures-only");
+    if (!before && !gesturesOnly) {
+      await verifyAccess();
+      if (!process.argv.includes("--workspace-only")) await verifyRatings(browser);
+    }
+    large = true;
+    if (!before) await verifyGestures(browser);
+    if (!gesturesOnly) {
+      if (!before) await verifyPicker(browser);
+      await verifyWorkspace(browser);
+    }
   }
 } catch (error) {
   console.error(error);
@@ -126,6 +144,12 @@ try {
   await new Promise((resolve) => server.close(resolve));
   await app.close();
   globalThis.fetch = nativeFetch;
+}
+
+async function chooseOpponent(page, away) {
+  if (before) return page.locator("main select").first().selectOption(away ? "away" : "");
+  await page.getByRole("button", { name: "คู่แข่ง", exact: true }).click();
+  await page.getByRole("option", { name: away ? /AWY/ : "ไม่มีคู่แข่ง" }).click();
 }
 
 async function verifyAccess() {
@@ -437,7 +461,7 @@ async function verifyPicker(browser) {
       await search.waitFor({state:"hidden"});
       await focused(marker(desktop?1:2));
       assert.equal(await p.locator(".lineup-marker-selected").count(),1);
-      const formation=p.locator("main select").nth(1);
+      const formation=p.locator("main select").last();
       const undo=p.locator("main section").first().locator('button[title]');
       await formation.selectOption("4-4-2");
       assert.equal(await p.getByRole("alertdialog").count(),0);
@@ -489,7 +513,7 @@ async function verifyGestures(browser) {
       page.on("pageerror", error => errors.push(error.message));
       await visit(page);
       const mode = page.getByRole("switch",{name:"Move Positions"});
-      const formation = page.locator("main select").nth(1);
+      const formation = page.locator("main select").last();
       const undo = page.getByRole("button",{name:/Restore /});
       const search = page.getByRole("searchbox");
       const actions = page.locator('[data-lineup-rating-overlay="actions"]');
@@ -712,7 +736,7 @@ async function verifyWorkspace(browser) {
           await verifyList(p);
           await click(mode);
         }
-        const all=p.locator("main select").nth(1);
+        const all=p.locator("main select").last();
         const options=await all.locator("option").allTextContents();
         if(width===320 || width===1280) {
           for(const formation of options) {
@@ -737,7 +761,7 @@ async function verifyWorkspace(browser) {
         assert(control.y+control.height<=Math.min(height,setup.y+setup.height));
       }
       assert.equal(await p.evaluate(()=>window.scrollY),0);
-      await p.getByRole("combobox",{name:"คู่แข่ง"}).selectOption("away");
+      await chooseOpponent(p, true);
       assert.deepEqual(await pos(),initial);
       for(let i=0;i<11;i++){
         await click(markers.nth(i));
@@ -767,7 +791,7 @@ async function verifyWorkspace(browser) {
       if(desktop&&!short)assert.deepEqual(await pos(),initial);
       if (!before && !short) assert(geom.y+geom.height<=height);
       const opener=p.getByRole("button",{name:"คู่มือแผนการเล่น",exact:true});
-      const formation=p.locator("main select").nth(1);
+      const formation=p.locator("main select").last();
       const undo=p.getByRole("button",{name:/กลับไปแผน/});
       // Capture the same starting XI before remapping or swapping anyone.
       await click(mode);
@@ -940,7 +964,7 @@ async function verifyWorkspace(browser) {
       const moved=await coord();assert.notDeepEqual(moved,orig);
       assert.match(await gk.locator("..").getAttribute("style"),/ 5%/);
       assert(await opener.isEnabled());await readGuide();assert.deepEqual(await coord(),moved);
-      await p.locator("main select").first().selectOption("");
+      await chooseOpponent(p, false);
       await count(11);assert.deepEqual(await coord(),moved);
       const full=await names();
       await formation.selectOption("4-4-2");
@@ -954,13 +978,13 @@ async function verifyWorkspace(browser) {
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
       assert((await undo.boundingBox()).height>=44);
       assert((await mode.boundingBox()).height>=44);
-      await p.locator("main select").first().selectOption("away");
+      await chooseOpponent(p, true);
       if(!desktop)await click(tools);
       await click(zones);
       if(!desktop)await click(panelClose);
       await click(undo);
       assert.equal(await formation.inputValue(),"4-3-3");
-      assert.equal(await p.locator("main select").first().inputValue(),"away");
+      assert.equal(await p.locator("#opponent-current").textContent(),team.name);
       assert(await mode.isChecked());
       assert.deepEqual(await names(),full);
       await count(11);assert.deepEqual(await coord(),moved);

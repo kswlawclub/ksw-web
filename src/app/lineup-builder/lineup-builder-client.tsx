@@ -10,6 +10,7 @@ import { ArrowLeftRight, ArrowRight, BookOpen, ChevronDown, ClipboardList, Info,
 import Image from "next/image";
 import { useLineupMemberRating } from "@/components/lineup-member-rating";
 import { formationLines, formationOptions, formationPositions, initialStudio, updatePlan, type Formation, type Role } from "./tactical-plan";
+import { OpponentPicker } from "./opponent-picker";
 import studio from "./studio.module.css";
 import styles from "@/components/public-signature.module.css";
 import type { MemberFootballRating } from "@/lib/member-football-rating";
@@ -53,7 +54,7 @@ const roleNames: Record<Role, string> = {
 
 type LineupBuilderProps = {
   members: LineupMember[];
-  opponents: OpponentTeam[];
+  opponents: OpponentTeam[] | null;
   ratings?: Record<string, MemberFootballRating>;
 };
 
@@ -716,21 +717,24 @@ function subscribeDesktop(notify: () => void) {
   return () => media.removeEventListener("change", notify);
 }
 
-function StudioSheet({ label, onClose, children, guideTrigger, confirmation }: {
+function StudioSheet({ label, onClose, children, guideTrigger, opponentTrigger, confirmation }: {
   confirmation?: boolean;
+  opponentTrigger?: RefObject<HTMLButtonElement | null>;
   label: string; onClose: () => void; children: ReactNode; guideTrigger?: RefObject<HTMLButtonElement | null>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current!;
-    const opener = guideTrigger?.current ?? (confirmation && document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    const opener = opponentTrigger?.current ?? guideTrigger?.current ?? (confirmation && document.activeElement instanceof HTMLElement ? document.activeElement : null);
     dialog.showModal();
+    if (opponentTrigger) dialog.querySelector("input")?.focus({ preventScroll: true });
     return () => {
       dialog.close();
       opener?.focus({ preventScroll: true });
     };
-  }, [guideTrigger, confirmation]);
-  return <dialog className={studio.sheet} data-guide={guideTrigger ? true : undefined} ref={ref} aria-label={label}
+  }, [guideTrigger, opponentTrigger, confirmation]);
+  return <dialog className={studio.sheet} data-guide={guideTrigger ? true : undefined}
+    data-opponents={opponentTrigger ? true : undefined} ref={ref} aria-label={label}
     role={confirmation ? "alertdialog" : undefined} aria-describedby={confirmation ? "studio-confirm-message" : undefined}
     onCancel={event => { event.preventDefault(); onClose(); }}
     onClick={event => {
@@ -747,6 +751,8 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
   const [{ current, previous }, dispatch] = useReducer(updatePlan, initialStudio);
   const { formation, selectedPlayers, customPositions } = current;
   const [opponentId, setOpponentId] = useState("");
+  const [choosingOpponent, setChoosingOpponent] = useState(false);
+  const opponentTrigger = useRef<HTMLButtonElement>(null);
   const formationInput = useRef<HTMLSelectElement>(null);
   const [movePositionsMode, setMovePositionsMode] = useState(false);
   const [tacticalZonesEnabled, setTacticalZonesEnabled] = useState(true);
@@ -780,7 +786,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
     return `${position.number} · ${position.label} · ${tr(roleNames[position.label])}${repeated ? " · " + side : ""}`;
   }
 
-  const opponent = opponents.find((team) => team.id === opponentId) ?? null;
+  const opponent = opponents?.find((team) => team.id === opponentId) ?? null;
   const selectedIds = useMemo(
     () => new Set(Object.values(selectedPlayers).filter(Boolean)),
     [selectedPlayers],
@@ -1174,13 +1180,22 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
           <section className={studio.setup} aria-label={tr("Match Setup")}>
             <h2><Settings2 aria-hidden="true" /> {tr("Match Setup")}</h2>
             <div className={studio.selectors}>
-              <label>{tr("Opponent")}<select value={opponentId} onChange={e => setOpponentId(e.target.value)}>
-                <option value="">{tr("No Opponent")}</option>{opponents.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
-              </select></label>
+              <label>{tr("Opponent")}
+                <button className={studio.opponentTrigger} type="button" ref={opponentTrigger}
+                  aria-label={tr("Opponent")} aria-haspopup="dialog" aria-expanded={choosingOpponent} disabled={!opponents}
+                  aria-describedby={opponents ? "opponent-current" : "opponent-unavailable"}
+                  onClick={() => setChoosingOpponent(true)}>
+                  <span id="opponent-current">{opponents ? opponent?.name ?? tr("No Opponent") : tr("ไม่พร้อมใช้งาน")}</span>
+                  <ChevronDown size={16} aria-hidden="true" />
+                </button>
+              </label>
               <label>{tr("Formation")}<select ref={formationInput} value={formation} onChange={e => changeFormation(e.target.value as Formation)}>
                 {formationOptions.map(option => <option key={option}>{option}</option>)}
               </select></label>
             </div>
+            {!opponents && <p id="opponent-unavailable" className={studio.opponentError} role="status">
+              {tr("โหลดคู่แข่งไม่ได้ กรุณาโหลดหน้าใหม่")}
+            </p>}
             <div className={studio.toolBar}>
               {!desktop && <button type="button" onClick={() => setSurface("tools")}><Settings2 /> {tr("Tools")}</button>}
               <button type="button" ref={guideTrigger} aria-haspopup="dialog" disabled={draggingPosition !== null}
@@ -1367,6 +1382,11 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
           </aside>}
         </div>
       </div>
+      {choosingOpponent && opponents && <StudioSheet label={tr("Opponent")} opponentTrigger={opponentTrigger}
+        onClose={() => setChoosingOpponent(false)}>
+        <OpponentPicker teams={opponents} selectedId={opponentId} onClose={() => setChoosingOpponent(false)}
+          onSelect={id => { setOpponentId(id); setChoosingOpponent(false); }} />
+      </StudioSheet>}
       {openPanel && <StudioSheet key={openPanel} label={openPanel === "players" ? tr("Player picker") : openPanel === "guide" ? tr("Formation Guide") : tr("Pitch tools")}
         guideTrigger={openPanel === "guide" ? guideTrigger : undefined} onClose={closePanel}>
         {openPanel !== "players" && <div className={studio.sheetHeading}><h2>{openPanel === "tools" ? tr("Pitch tools") : tr("Formation Guide")}</h2>
