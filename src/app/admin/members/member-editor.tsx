@@ -60,7 +60,7 @@ const birthMonths = [
   "November",
   "December",
 ].map((label, index) => ({ label, value: index + 1 }));
-const birthYearsBe = Array.from({ length: 2545 - 2510 + 1 }, (_, index) => 2545 - index);
+const birthYearsBe = Array.from({ length: 2545 - 2508 + 1 }, (_, index) => 2545 - index);
 function numberOrNull(value: string) {
   return value.trim() === "" ? null : Number(value);
 }
