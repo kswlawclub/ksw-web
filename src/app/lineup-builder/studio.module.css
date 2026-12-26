@@ -15,27 +15,25 @@
 .selectors { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap: .6rem; margin-top: .45rem; }
 .selectors label { min-width: 0; color: #445661; font-size: .8rem; font-weight: 600; }
 .selectors select { display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: .2rem; padding: .35rem .45rem; background: #f7f9f9; color: #123047; border: 1px solid #bcc9cc; border-radius: 4px; font-size: .93rem; text-overflow: ellipsis; }
-.toolBar, .commands, .mode { display: grid; gap: .4rem; }
+.toolBar, .commands { display: grid; gap: .4rem; }
 .toolBar { grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); margin-top: .4rem; }
-.toolBar button, .commands button, .zoneSwitch, .roleToggle, .legend summary, .mode span {
+.toolBar button, .commands button, .zoneSwitch, .roleToggle, .legend summary, .undo {
   display: flex; align-items: center; gap: .4rem; min-height: 44px; padding: .35rem .55rem;
   border: 1px solid #c8d2d4; border-radius: 4px; font-weight: 600; font-size: .84rem;
 }
-.toolBar button, .mode span { justify-content: center; padding-inline: .2rem; }
+.toolBar button { justify-content: center; padding-inline: .2rem; }
 .setup button:disabled, .commands button:disabled, .squad button:disabled { opacity: .55; cursor: not-allowed; }
 .setup button:enabled:hover, .setup summary:hover { background: #f0f5f4; }
-.page :is(button, summary, select):focus-visible, .mode input:focus-visible + span {
+.page :is(button, summary, select):focus-visible {
   outline: 2px solid #af7c16; outline-offset: 2px;
 }
 .commands button svg, .zoneSwitch svg, .toolBar button svg, .panelTitle svg, .legend svg, .mode svg {
   width: 1rem; height: 1rem; flex: none;
 }
-.mode { grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: .45rem; gap: 2px; background: #e9eff0; border-radius: 6px; padding: 3px; }
-.mode label { position: relative; cursor: pointer; }
-.mode span { height: 100%; border: 0; font-size: .81rem; color: #385264; }
-.mode input:checked + span { background: #112d43; color: #fff; }
-.mode input:checked + span svg { color: #f4d58a; }
-.instruction { color: #466073; font-size: .78rem; line-height: 1.45; margin-top: .25rem; }
+.mode { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; column-gap: .4rem; margin-top: .45rem; border-top: 1px solid #d6dddd; }
+.mode .zoneSwitch { min-width: 0; margin: 0; }
+.undo { flex: none; border-color: #cfb578; color: #745111; background: #fffaf0; font-size: .78rem; gap: .25rem; padding: .25rem .4rem; }
+.instruction { grid-column: 1 / -1; color: #466073; font-size: .78rem; line-height: 1.45; margin-top: .25rem; }
 .zoneSwitch, .legend summary { width: 100%; border: none; padding-inline: .15rem; cursor: pointer; }
 .zoneSwitch { margin-top: .4rem; }
 .zoneSwitch span { margin-left: auto; font-size: .77rem; }
@@ -61,11 +59,48 @@
 .pitchStage { display: grid; place-items: center; min-width: 0; }
 .pitch { width: min(100%, 35rem); aspect-ratio: 3 / 4; container-type: inline-size; }
 .slot { --half-slot: min(8.5cqw,2.8rem); width: calc(var(--half-slot) * 2); position: absolute; z-index: 40; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.pitch[data-lines="4"] .slot { --half-slot: min(7.8cqw,2.8rem); }
 .slot button { min-width: 44px; min-height: 44px; justify-content: center; }
 .slot button:focus-visible { outline: 2px solid #ffdc92; outline-offset: 1px; border-radius: 50%; }
+.slotNumber, .squad li b span {
+  display: inline-grid; place-items: center; font-size: .71rem; font-weight: 700; line-height: 1;
+  width: 1.16rem; height: 1.16rem; background: #f4d58a; color: #0b2135;
+  border-radius: 4px; font-variant-numeric: tabular-nums;
+}
+.slotNumber { position: absolute; z-index: 11; top: -4px; right: 0; border: 1px solid #0b2135; }
+.emptyNumber { display: grid; gap: 1px; font-size: 1rem; line-height: 1; font-weight: 700; color: white; text-shadow: 0 1px 3px #0b2135; }
+.emptyNumber small { font-size: .62rem; font-weight: 600; }
 .nameplate { width: max-content; max-width: 100%; margin-top: 1px; background: #0b2135; color: white; border-radius: 3px; padding: 2px 3px; line-height: 1.2; pointer-events: none; }
 .nameplate strong { display: block; font-size: .72rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .nameplate span { display: block; white-space: nowrap; font-size: .61rem; color: #f1d38d; }
+/* Keep the badge and one line of name within the shortest row interval,
+   without shrinking the 44px hit area or moving any tactical coordinate. */
+@container (max-width: 30rem) {
+  .pitch[data-lines="6"] .slot { --dot: clamp(30px,calc(17.33cqw - 19px),40px); --age: none; --shirt: block; }
+}
+@container (max-width: 24rem) {
+  .pitch[data-lines="5"] .slot { --dot: 40px; --age: none; --shirt: block; }
+}
+@container (max-width: 21rem) {
+  .pitch[data-lines="4"] .slot { --dot: 36px; }
+}
+@container (max-width: 30rem) {
+  .slot button:global(.lineup-marker-selected) { justify-content: flex-start; }
+  .slot :global(.lineup-marker-selected .lineup-marker-circle) {
+    width: var(--dot,40px); height: var(--dot,40px); border-width: 3px;
+  }
+  .slotNumber { font-size: 11px; width: 16px; height: 15px; top: -3px; }
+  .slot :global(.lineup-marker-selected .lineup-marker-tail) { display: none; }
+  .nameplate { margin-top: calc(var(--dot,43px) - 43px); padding-block: 0; }
+  .nameplate strong { line-height: 14px; }
+  .pitch[data-lines="6"] .slotNumber { top: -3px; right: -1px; }
+  .pitch[data-lines="6"] .slot :global(.lineup-marker-circle) > span:not(.emptyNumber) { font-size: 11px; line-height: 1; padding-top: 3px; }
+}
+.nameplate .ageLine { display: var(--age,block); }
+.compactShirt {
+  display: var(--shirt,none); position: absolute; left: 0; bottom: calc(44px - var(--dot,40px));
+  z-index: 11; background: #0b2135; color: #f4d58a; line-height: 1.15; padding: 0 2px; font-size: 10px;
+}
 .context, .sheet { color: #f2f5f6; background: #10283b; }
 .context { display: flex; flex-direction: column; min-height: 0; border-radius: 4px; }
 .panelTitle { display: flex; align-items: center; gap: .55rem; padding: .65rem .85rem; border-bottom: 1px solid #425665; color: #f4d58a; font-size: 1rem; font-weight: 600; }
@@ -78,10 +113,10 @@
 .guide a span { display: block; color: #dfc792; font-size: .76rem; }
 .note { color: #bfd0db; font-size: .8rem; margin-block: .4rem; }
 .squad li { border-bottom: 1px solid #354d5f; }
-.squad button { display: grid; grid-template-columns: 2.05rem minmax(0,1fr) auto; width: 100%; min-height: 44px; align-items: center; gap: .4rem; text-align: left; padding: .35rem; border-radius: 4px; }
+.squad button { display: grid; grid-template-columns: 3.65rem minmax(0,1fr) auto; width: 100%; min-height: 44px; align-items: center; gap: .4rem; text-align: left; padding: .35rem; border-radius: 4px; }
 .squad button:enabled:hover { background: #1b3b51; }
 .squad button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.squad li b { color: #f1d38d; font-size: .78rem; }
+.squad li b { display: flex; gap: .4rem; align-items: center; color: #f1d38d; font-size: .78rem; }
 .squad li svg { color: #bbd1de; }
 .squad button[data-empty] span { color: #bdd4df; }
 .sheet { position: fixed; inset: auto 0 0; width: min(100%,34rem); max-width: 100%; margin: 0 auto; max-height: 86dvh; overflow-y: auto; overscroll-behavior: contain; padding: .9rem .9rem max(.9rem,env(safe-area-inset-bottom)); border: 1px solid #506273; border-radius: 8px 8px 0 0; }
@@ -107,7 +142,16 @@
 .search input::placeholder { color: #b8cdd8; font-size: .86rem; }
 .search input::-webkit-search-cancel-button { appearance: none; }
 .search button { display: grid; place-items: center; width: 44px; height: 44px; }
-.picker :global(.lineup-picker-scroll) { height: clamp(10rem,calc(86dvh - 17rem),25.5rem); align-content: start; }
+.roleName { display: block; color: #f4d58a; font-size: .8rem; font-weight: 500; }
+.transfer {
+  display: grid; align-content: center; justify-items: center; gap: .15rem; min-height: 44px;
+  padding: .2rem .35rem; border: 1px solid #c8a358; border-radius: 5px; background: #213846;
+  color: #f4d58a; font-size: .81rem; line-height: 1.25; white-space: nowrap;
+}
+.transfer:hover { background: #334b58; }
+.transfer span { display: flex; align-items: center; gap: .2rem; font-size: .7rem; color: #fff; }
+.transfer svg { width: .9rem; height: .9rem; }
+.picker :global(.lineup-picker-scroll) { height: clamp(10rem,calc(86dvh - 18rem),25.5rem); align-content: start; }
 @media (max-width: 63.999rem) {
   .setup h2 { display: none; }
   .selectors { margin-top: 0; }
@@ -128,6 +172,8 @@
   .status span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .title h1 { font-size: 1rem; }
   .toolBar button { gap: .2rem; }
+  .mode .zoneSwitch { font-size: .78rem; gap: .26rem; }
+  .mode .zoneSwitch span { font-size: .7rem; }
 }
 @media (min-width: 40rem) {
   .workspace { padding: .85rem 1.25rem 1rem; }
@@ -137,6 +183,8 @@
 @media (min-width: 40rem) and (max-width: 63.999rem) {
   .setup { display: grid; grid-template-columns: 1.15fr 1fr; align-items: end; gap: .4rem .8rem; }
   .mode, .toolBar, .instruction { margin: 0; }
+  .mode { border-top: none; grid-column: 1 / -1; grid-template-columns: 1.15fr auto 1fr; }
+  .instruction { grid-column: 3; }
   .instruction { align-self: center; }
   .pitch { width: min(100%,35rem,max(25rem,calc(75dvh - 15.5rem))); }
 }
@@ -159,9 +207,12 @@
   .status { padding-left: 2.75rem; }
   .setup { grid-area: setup; padding: .7rem; overflow-y: auto; }
   .toolBar { grid-template-columns: 1fr; }
+  .mode .zoneSwitch { grid-column: 1 / -1; }
+  .mode .undo { grid-column: 2; grid-row: 2; }
+  .mode .instruction { grid-column: 1; grid-row: 2; }
   .context { grid-area: players; }
   .selectors { grid-template-columns: 1fr; }
-  .picker :global(.lineup-picker-scroll) { height: clamp(15rem,calc(100dvh - 25rem),36rem); }
+  .picker :global(.lineup-picker-scroll) { height: clamp(15rem,calc(100dvh - 26rem),36rem); }
   .field { grid-area: field; display: grid; grid-template-rows: 1.8rem minmax(0,1fr); padding: .25rem; }
   .fixture { padding: 0 .35rem .2rem; }
   .pitchStage { container-type: size; }

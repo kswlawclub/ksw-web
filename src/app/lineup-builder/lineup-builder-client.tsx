@@ -4,11 +4,12 @@ import { useLanguage } from "@/i18n/document";
 import { indexCatalog, translator } from "@/i18n/locale";
 import tactics from "@/i18n/tactics.json";
 import { useCopy } from "@/i18n/public-client";
-import { type CSSProperties, type ReactNode, type RefObject, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, type ReactNode, type RefObject, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { getMemberDisplayName, getMemberNickname, type MembershipType } from "@/lib/club-members";
-import { ArrowLeftRight, BookOpen, ChevronDown, ClipboardList, Info, Layers, Move, Plus, RotateCcw, Search, Settings2, Shirt, UsersRound, UserMinus, UserRoundPlus, X } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, BookOpen, ChevronDown, ClipboardList, Info, Layers, Move, Plus, RotateCcw, Search, Settings2, Shirt, UsersRound, Undo2, UserMinus, X } from "lucide-react";
 import Image from "next/image";
 import { useLineupMemberRating } from "@/components/lineup-member-rating";
+import { formationLines, formationOptions, formationPositions, initialStudio, updatePlan, type Formation, type Role } from "./tactical-plan";
 import studio from "./studio.module.css";
 import styles from "@/components/public-signature.module.css";
 import type { MemberFootballRating } from "@/lib/member-football-rating";
@@ -31,13 +32,24 @@ export type OpponentTeam = {
   logo_url: string | null;
 };
 
-type PositionSlot = {
-  label: string;
-  x: number;
-  y: number;
+const roleNames: Record<Role, string> = {
+  GK: "ผู้รักษาประตู",
+  LB: "แบ็กซ้าย",
+  CB: "เซ็นเตอร์แบ็ก",
+  RB: "แบ็กขวา",
+  LWB: "วิงแบ็กซ้าย",
+  RWB: "วิงแบ็กขวา",
+  DM: "กองกลางตัวรับ",
+  CM: "กองกลาง",
+  AM: "กองกลางตัวรุก",
+  LM: "กองกลางซ้าย",
+  RM: "กองกลางขวา",
+  LW: "ปีกซ้าย",
+  RW: "ปีกขวา",
+  ST: "กองหน้าตัวเป้า",
+  CF: "กองหน้าตัวกลาง",
+  SS: "กองหน้าตัวต่ำ",
 };
-
-type MarkerCoordinate = Pick<PositionSlot, "x" | "y">;
 
 type LineupBuilderProps = {
   members: LineupMember[];
@@ -71,79 +83,7 @@ type PositionRoleGuide = {
   outOfPossession: string[];
 };
 
-type Formation =
-  | "4-4-2"
-  | "4-4-1-1"
-  | "4-3-3"
-  | "4-2-3-1"
-  | "4-1-4-1"
-  | "4-5-1"
-  | "4-3-1-2"
-  | "4-3-2-1"
-  | "4-2-2-2"
-  | "4-1-2-1-2"
-  | "4-2-4"
-  | "3-5-2"
-  | "3-4-3"
-  | "3-4-2-1"
-  | "3-4-1-2"
-  | "3-3-3-1"
-  | "3-2-4-1"
-  | "5-3-2"
-  | "5-4-1"
-  | "5-2-3"
-  | "5-2-1-2"
-  | "5-1-3-1"
-  | "4-1-3-2"
-  | "4-2-1-3"
-  | "4-3-3 False 9"
-  | "4-3-3 Holding"
-  | "4-3-3 Attack"
-  | "4-4-2 Diamond"
-  | "4-4-2 Flat"
-  | "4-2-3-1 Wide"
-  | "4-2-3-1 Narrow"
-  | "3-5-1-1"
-  | "3-6-1";
-
-const formations: Record<Formation, string[][]> = {
-  "4-4-2": [["GK"], ["LB", "CB", "CB", "RB"], ["LM", "CM", "CM", "RM"], ["ST", "ST"]],
-  "4-4-1-1": [["GK"], ["LB", "CB", "CB", "RB"], ["LM", "CM", "CM", "RM"], ["SS"], ["ST"]],
-  "4-3-3": [["GK"], ["LB", "CB", "CB", "RB"], ["CM", "CM", "CM"], ["LW", "ST", "RW"]],
-  "4-2-3-1": [["GK"], ["LB", "CB", "CB", "RB"], ["DM", "DM"], ["LW", "AM", "RW"], ["ST"]],
-  "4-1-4-1": [["GK"], ["LB", "CB", "CB", "RB"], ["DM"], ["LM", "CM", "CM", "RM"], ["ST"]],
-  "4-5-1": [["GK"], ["LB", "CB", "CB", "RB"], ["LM", "CM", "CM", "CM", "RM"], ["ST"]],
-  "4-3-1-2": [["GK"], ["LB", "CB", "CB", "RB"], ["CM", "CM", "CM"], ["AM"], ["ST", "ST"]],
-  "4-3-2-1": [["GK"], ["LB", "CB", "CB", "RB"], ["CM", "CM", "CM"], ["AM", "AM"], ["ST"]],
-  "4-2-2-2": [["GK"], ["LB", "CB", "CB", "RB"], ["DM", "DM"], ["AM", "AM"], ["ST", "ST"]],
-  "4-1-2-1-2": [["GK"], ["LB", "CB", "CB", "RB"], ["DM"], ["CM", "CM"], ["AM"], ["ST", "ST"]],
-  "4-2-4": [["GK"], ["LB", "CB", "CB", "RB"], ["CM", "CM"], ["LW", "ST", "ST", "RW"]],
-  "3-5-2": [["GK"], ["CB", "CB", "CB"], ["LWB", "CM", "CM", "CM", "RWB"], ["ST", "ST"]],
-  "3-4-3": [["GK"], ["CB", "CB", "CB"], ["LM", "CM", "CM", "RM"], ["LW", "ST", "RW"]],
-  "3-4-2-1": [["GK"], ["CB", "CB", "CB"], ["LWB", "CM", "CM", "RWB"], ["AM", "AM"], ["ST"]],
-  "3-4-1-2": [["GK"], ["CB", "CB", "CB"], ["LWB", "CM", "CM", "RWB"], ["AM"], ["ST", "ST"]],
-  "3-3-3-1": [["GK"], ["CB", "CB", "CB"], ["DM", "CM", "DM"], ["LW", "AM", "RW"], ["ST"]],
-  "3-2-4-1": [["GK"], ["CB", "CB", "CB"], ["DM", "DM"], ["LW", "AM", "AM", "RW"], ["ST"]],
-  "5-3-2": [["GK"], ["LB", "CB", "CB", "CB", "RB"], ["CM", "CM", "CM"], ["ST", "ST"]],
-  "5-4-1": [["GK"], ["LB", "CB", "CB", "CB", "RB"], ["LM", "CM", "CM", "RM"], ["ST"]],
-  "5-2-3": [["GK"], ["LB", "CB", "CB", "CB", "RB"], ["CM", "CM"], ["LW", "ST", "RW"]],
-  "5-2-1-2": [["GK"], ["LB", "CB", "CB", "CB", "RB"], ["CM", "CM"], ["AM"], ["ST", "ST"]],
-  "5-1-3-1": [["GK"], ["LB", "CB", "CB", "CB", "RB"], ["DM"], ["LW", "AM", "RW"], ["ST"]],
-  "4-1-3-2": [["GK"], ["LB", "CB", "CB", "RB"], ["DM"], ["LM", "CM", "RM"], ["ST", "ST"]],
-  "4-2-1-3": [["GK"], ["LB", "CB", "CB", "RB"], ["DM", "DM"], ["AM"], ["LW", "ST", "RW"]],
-  "4-3-3 False 9": [["GK"], ["LB", "CB", "CB", "RB"], ["CM", "CM", "CM"], ["LW", "CF", "RW"]],
-  "4-3-3 Holding": [["GK"], ["LB", "CB", "CB", "RB"], ["DM", "CM", "CM"], ["LW", "ST", "RW"]],
-  "4-3-3 Attack": [["GK"], ["LB", "CB", "CB", "RB"], ["CM", "CM", "AM"], ["LW", "ST", "RW"]],
-  "4-4-2 Diamond": [["GK"], ["LB", "CB", "CB", "RB"], ["DM"], ["CM", "CM"], ["AM"], ["ST", "ST"]],
-  "4-4-2 Flat": [["GK"], ["LB", "CB", "CB", "RB"], ["LM", "CM", "CM", "RM"], ["ST", "ST"]],
-  "4-2-3-1 Wide": [["GK"], ["LB", "CB", "CB", "RB"], ["DM", "DM"], ["LW", "AM", "RW"], ["ST"]],
-  "4-2-3-1 Narrow": [["GK"], ["LB", "CB", "CB", "RB"], ["DM", "DM"], ["AM", "AM", "AM"], ["ST"]],
-  "3-5-1-1": [["GK"], ["CB", "CB", "CB"], ["LWB", "CM", "CM", "CM", "RWB"], ["SS"], ["ST"]],
-  "3-6-1": [["GK"], ["CB", "CB", "CB"], ["LWB", "DM", "CM", "AM", "CM", "RWB"], ["ST"]],
-};
-
 const guideCopy = indexCatalog(tactics);
-const formationOptions = Object.keys(formations) as Formation[];
 
 const positionRoleGuides: Record<string, PositionRoleGuide> = {
   GK: {
@@ -625,36 +565,6 @@ function getFormationResources(formationName: Formation): FormationResourceResul
   };
 }
 
-const rowYByCount: Record<number, number[]> = {
-  4: [90, 71, 48, 22],
-  5: [90, 73, 56, 39, 20],
-  6: [90, 74, 61, 48, 35, 19],
-};
-
-function rowXs(count: number) {
-  if (count === 1) return [50];
-  if (count === 2) return [39, 61];
-  if (count === 3) return [28, 50, 72];
-  if (count === 4) return [18, 39, 61, 82];
-  if (count === 5) return [13, 31, 50, 69, 87];
-  return [10, 26, 42, 58, 74, 90];
-}
-
-function formationPositions(formationName: Formation) {
-  const rows = formations[formationName];
-  const yValues = rowYByCount[rows.length] ?? rowYByCount[5];
-
-  return rows.flatMap((row, rowIndex) => {
-    const xValues = rowXs(row.length);
-
-    return row.map((label, index) => ({
-      label,
-      x: xValues[index],
-      y: yValues[rowIndex],
-    }));
-  });
-}
-
 function formatDropdownNickname(nickname: string) {
   return getMemberNickname(nickname) || "Player";
 }
@@ -820,16 +730,16 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
   const tr = useCopy();
   const guideText = translator(guideCopy, useLanguage().locale);
   const ratingUI = useLineupMemberRating();
-  const [formation, setFormation] = useState<Formation>("4-3-3");
+  const [{ current, previous }, dispatch] = useReducer(updatePlan, initialStudio);
+  const { formation, selectedPlayers, customPositions } = current;
   const [opponentId, setOpponentId] = useState("");
-  const [selectedPlayers, setSelectedPlayers] = useState<Record<number, string>>({});
-  const [customPositions, setCustomPositions] = useState<Record<number, MarkerCoordinate>>({});
+  const formationInput = useRef<HTMLSelectElement>(null);
   const [movePositionsMode, setMovePositionsMode] = useState(false);
   const [tacticalZonesEnabled, setTacticalZonesEnabled] = useState(true);
   const desktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(desktopQuery).matches, () => false);
   const guideTrigger = useRef<HTMLButtonElement>(null);
   const [surface, setSurface] = useState<"tools" | "guide" | null>(null);
-  const [pending, setPending] = useState<Formation | "clear" | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [search, setSearch] = useState("");
   const pickerOpener = useRef<{ index: number; fromList: boolean } | null>(null);
   const [draggingPosition, setDraggingPosition] = useState<number | null>(null);
@@ -848,6 +758,12 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
       })),
     [customPositions, defaultPositions],
   );
+  function describe(position: typeof positions[number]) {
+    const repeated = positions.some(slot => slot !== position && slot.label === position.label);
+    const side = position.side < 0 ? tr("ฝั่งซ้าย") : position.side > 0 ? tr("ฝั่งขวา") : tr("ตรงกลาง");
+    return `${position.number} · ${position.label} · ${tr(roleNames[position.label])}${repeated ? " · " + side : ""}`;
+  }
+
   const opponent = opponents.find((team) => team.id === opponentId) ?? null;
   const selectedIds = useMemo(
     () => new Set(Object.values(selectedPlayers).filter(Boolean)),
@@ -902,10 +818,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
       const x = boundCoordinate(((event.clientX - rect.left) / rect.width) * 100);
       const y = boundCoordinate(((event.clientY - rect.top) / rect.height) * 100);
 
-      setCustomPositions((current) => ({
-        ...current,
-        [positionIndex]: { x, y },
-      }));
+      dispatch({ type: "move", slot: positionIndex, point: { x, y } });
     }
 
     function stopDragging() {
@@ -923,47 +836,28 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
     };
   }, [draggingPosition, movePositionsMode]);
 
-  function requestFormation(value: Formation) {
+  function changeFormation(value: Formation | "undo") {
     if (value === formation) return;
-    const moved = positions.some(({ x, y }, i) => x !== defaultPositions[i].x || y !== defaultPositions[i].y);
-    if (selectedIds.size || moved) {
-      ratingUI.dismiss();
-      setPending(value);
-    } else selectFormation(value);
-  }
-
-  function selectFormation(value: Formation) {
-    setFormation(value);
-    setSelectedPlayers({});
-    setCustomPositions({});
+    dispatch(value === "undo" ? { type: "undo" } : { type: "formation", formation: value });
     setRecentlyChangedPosition(null);
     leavePicker();
+    if (value === "undo") formationInput.current?.focus({ preventScroll: true });
   }
 
-  function selectPlayer(positionIndex: number, playerId: string) {
-    if (movePositionsMode || (selectedIds.has(playerId) && selectedPlayers[positionIndex] !== playerId)) return;
-    setSelectedPlayers(current => ({ ...current, [positionIndex]: playerId }));
-    setRecentlyChangedPosition(positionIndex);
+  function selectPlayer(slot: number, id: string, from?: number) {
+    if (movePositionsMode) return;
+    dispatch(from === undefined ? { type: "pick", slot, id } : { type: "swap", slot, from, id });
+    setRecentlyChangedPosition(slot);
     setActivePickerPosition(null);
   }
 
-  function clearPosition(positionIndex: number) {
-    setSelectedPlayers((current) => {
-      const next = { ...current };
-      delete next[positionIndex];
-      return next;
-    });
-    if (activePickerPosition === positionIndex) closePicker();
+  function clearPosition(slot: number) {
+    dispatch({ type: "remove", slot });
+    if (activePickerPosition === slot) closePicker();
   }
 
-  function clearAll() {
-    setSelectedPlayers({});
-    setRecentlyChangedPosition(null);
-    leavePicker();
-  }
-
-  function resetPositions() {
-    setCustomPositions({});
+  function clearOrReset(type: "clear" | "reset") {
+    dispatch({ type });
     setRecentlyChangedPosition(null);
     leavePicker();
   }
@@ -996,7 +890,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
     const { x, y } = positions[index];
     const dx = event.key === "ArrowLeft" ? -2 : event.key === "ArrowRight" ? 2 : 0;
     const dy = event.key === "ArrowUp" ? -2 : event.key === "ArrowDown" ? 2 : 0;
-    setCustomPositions(current => ({ ...current, [index]: { x: boundCoordinate(x + dx), y: boundCoordinate(y + dy) } }));
+    dispatch({ type: "move", slot: index, point: { x: boundCoordinate(x + dx), y: boundCoordinate(y + dy) } });
   }
 
   function renderPlayerPicker(positionIndex: number) {
@@ -1017,7 +911,8 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
         <div className="shrink-0 flex items-start justify-between gap-4 border-b border-white/10 pb-3">
           <div>
             <h3 className="text-base font-semibold text-white">
-              {tr("Select Player for")} {position.label}
+              {tr("Select Player for")} {position.number} · {position.label}
+              <small className={studio.roleName}>{tr(roleNames[position.label])}</small>
             </h3>
           </div>
           <button
@@ -1045,7 +940,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
           }`}
         >
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f4d58a]">
-            {tr("หน้าที่ของตำแหน่ง")} {position.label}
+            {tr("หน้าที่ของตำแหน่ง")} {position.number} · {position.label}
           </p>
           {roleGuide ? (
             <div className="mt-3 grid gap-3 text-sm leading-5 text-slate-200">
@@ -1105,7 +1000,9 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
             </p>
           ) : (
             results.map((member) => {
-              const disabled = selectedIds.has(member.id) && selectedId !== member.id;
+              const from = positions.findIndex((_, index) => selectedPlayers[index] === member.id);
+              const assigned = from !== -1 && from !== positionIndex;
+              const origin = positions[from];
               const optionAgeGroup = ageGroup(displayAge(member));
               const isCurrent = selectedId === member.id;
 
@@ -1118,18 +1015,26 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                     isCurrent
                       ? "border-[#d8ad45]/60 bg-[#d8ad45]/12"
                       : "border-white/10 bg-white/[0.04] hover:border-[#d8ad45]/40 hover:bg-white/[0.08]"
-                  } disabled:cursor-not-allowed disabled:opacity-35`}
-                  disabled={disabled}
+                  } disabled:cursor-default`}
+                  disabled={assigned}
                   onClick={() => { ratingUI.dismiss(); selectPlayer(positionIndex, member.id); }}
                   style={{ color: optionAgeGroup.textColor }}
                   type="button"
                 >
-                  <span className="min-w-0 break-words">{memberOptionLabel(member, tr("· Age"))}</span>
-                  <span className="flex shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                  <span className="min-w-0 wrap-anywhere">{memberOptionLabel(member, tr("· Age"))}</span>
+                  {!assigned && <span className="flex shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
                     <span className={`size-2.5 rounded-full ${optionAgeGroup.sampleClass}`} />
-                    {disabled ? tr("Picked") : isCurrent ? tr("Current") : tr(optionAgeGroup.label)}
-                  </span>
+                    {isCurrent ? tr("Current") : tr(optionAgeGroup.label)}
+                  </span>}
                 </button>
+                {assigned && <button type="button" className={studio.transfer}
+                  aria-label={getMemberDisplayName(member) + " · " + (hasSelection
+                    ? tr("สลับ {from} กับ {to}", { from: describe(origin), to: describe(position) })
+                    : tr("ย้ายจาก {from} ไป {to}", { from: describe(origin), to: describe(position) }))}
+                  onClick={() => { ratingUI.dismiss(); selectPlayer(positionIndex, member.id, from); }}>
+                  <strong>{hasSelection ? tr("สลับ") : tr("ย้าย")}</strong>
+                  <span>{origin.number} {origin.label} {hasSelection ? <ArrowLeftRight /> : <ArrowRight />} {position.number} {position.label}</span>
+                </button>}
                 {ratings[member.id] ? <button type="button" aria-label={tr("ดู Football Rating {name}", {name:getMemberDisplayName(member)})} aria-haspopup="dialog"
                   className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-white/20 text-[#f4d58a] hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[#f4d58a] [@media(hover:hover)_and_(pointer:fine)]:hidden [@media(any-pointer:coarse)]:inline-flex"
                   onClick={(event) => { event.stopPropagation(); ratingUI.info(member, ratings[member.id], event.currentTarget); }}><Info aria-hidden="true" className="size-5" /></button> : null}
@@ -1173,25 +1078,17 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
         <li key={group.label}><i className={group.sampleClass} aria-hidden="true" />{tr(group.label)}</li>)}</ul>
     </details>
     <div className={studio.commands}>
-      <button type="button" onClick={resetPositions}><RotateCcw /> {tr("Reset Positions")}</button>
-      <button type="button" disabled={!selectedIds.size} onClick={() => { ratingUI.dismiss(); setPending("clear"); }}>
+      <button type="button" onClick={() => clearOrReset("reset")}><RotateCcw /> {tr("Reset Positions")}</button>
+      <button type="button" disabled={!selectedIds.size} onClick={() => { ratingUI.dismiss(); setConfirmClear(true); }}>
         <UserMinus /> {tr("Clear Players")}
       </button>
     </div>
   </>;
 
-  const mode = <fieldset className={studio.mode} aria-describedby="studio-instruction">
-    <legend className="sr-only">{tr("โหมดสนาม")}</legend>
-    {[false, true].map(move => <label key={String(move)}>
-      <input className="sr-only" type="radio" name="studio-mode" checked={movePositionsMode === move}
-        onChange={() => { leavePicker(); setMovePositionsMode(move); }} />
-      <span>{move ? <Move aria-hidden="true" /> : <UserRoundPlus aria-hidden="true" />}
-        {move ? tr("Move Positions") : tr("จัดผู้เล่น")}</span>
-    </label>)}
-  </fieldset>;
   const instruction = movePositionsMode
-    ? desktop ? tr("ลากตำแหน่งบนสนาม หรือใช้ปุ่มลูกศร") : tr("ลากเพื่อย้าย · เลือกผู้เล่นในโหมดจัดผู้เล่น")
+    ? desktop ? tr("ลากตำแหน่งบนสนาม หรือใช้ปุ่มลูกศร") : tr("ปิดเพื่อเลือกหรือสลับผู้เล่น")
     : desktop ? tr("เลือกตำแหน่งบนสนามหรือในรายชื่อ") : tr("แตะตำแหน่งบนสนามเพื่อจัดผู้เล่น");
+  const undoLabel = previous ? tr("กลับไปแผน {formation} ก่อนแก้ไขครั้งถัดไป", { formation: previous.formation }) : "";
 
   const guide = <div className={studio.guide}>
     <h3>{tr("คู่มือแผนการเล่น ·")} {formation}</h3>
@@ -1213,15 +1110,15 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
   </div>;
 
   const players = activePickerPosition !== null && activePosition ? renderPlayerPicker(activePickerPosition) : <div className={studio.squad}>
-    {movePositionsMode && <p className={studio.note}>{tr("กลับไปที่จัดผู้เล่นเพื่อแก้ไขรายชื่อ")}</p>}
+    {movePositionsMode && <p className={studio.note}>{tr("ปิดการย้ายตำแหน่งเพื่อแก้ไขรายชื่อ")}</p>}
     <ol>{positions.map((position, i) => {
       const member = members.find(person => person.id === selectedPlayers[i]);
       const name = member ? getMemberDisplayName(member) : tr("เพิ่มผู้เล่น");
       return <li key={i}>
         <button type="button" id={`studio-row-${i}`} data-empty={member ? undefined : true} disabled={movePositionsMode}
-          onClick={() => openPositionPicker(i, true)} title={name}
-          aria-label={member ? `${position.label} · ${name} · ${tr("เปลี่ยนผู้เล่น")}` : undefined}>
-          <b>{position.label}</b><span>{name}</span>
+          onClick={() => openPositionPicker(i, true)} title={describe(position) + " · " + name}
+          aria-label={describe(position) + " · " + name + (member ? " · " + tr("เปลี่ยนผู้เล่น") : "")}>
+          <b><span>{position.number}</span>{position.label}</b><span>{name}</span>
           {member ? <ArrowLeftRight size={15} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
         </button>
       </li>;
@@ -1240,8 +1137,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
     setSurface(null);
   }
 
-  const confirmationTitle = pending === "clear" ? tr("ล้างรายชื่อชุดเริ่มเกมหรือไม่")
-    : tr("เปลี่ยนเป็นแผน {formation} หรือไม่", { formation: pending ?? "" });
+  const confirmationTitle = tr("ล้างรายชื่อชุดเริ่มเกมหรือไม่");
 
   return (
     <main className={`${styles.surface} ${studio.page}`}>
@@ -1257,7 +1153,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
               <label>{tr("Opponent")}<select value={opponentId} onChange={e => setOpponentId(e.target.value)}>
                 <option value="">{tr("No Opponent")}</option>{opponents.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
               </select></label>
-              <label>{tr("Formation")}<select value={formation} onChange={e => requestFormation(e.target.value as Formation)}>
+              <label>{tr("Formation")}<select ref={formationInput} value={formation} onChange={e => changeFormation(e.target.value as Formation)}>
                 {formationOptions.map(option => <option key={option}>{option}</option>)}
               </select></label>
             </div>
@@ -1266,8 +1162,21 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
               <button type="button" ref={guideTrigger} aria-haspopup="dialog" disabled={draggingPosition !== null}
                 onClick={openGuide}><BookOpen aria-hidden="true" /> {tr("Formation Guide")}</button>
             </div>
-            {mode}
-            <p className={studio.instruction} id="studio-instruction" aria-live="polite">{instruction}</p>
+            <div className={studio.mode}>
+              <button type="button" className={studio.zoneSwitch} role="switch" aria-checked={movePositionsMode}
+                aria-label={tr("Move Positions")} aria-describedby="studio-instruction"
+                onClick={() => { leavePicker(); setMovePositionsMode(value => !value); }}>
+                <Move aria-hidden="true" /> {tr("Move Positions")}
+                <span aria-hidden="true">{movePositionsMode ? tr("ON") : tr("OFF")}</span>
+                <i aria-hidden="true" />
+              </button>
+              {previous && <button type="button" className={studio.undo} aria-label={tr("ย้อนกลับ") + " · " + undoLabel} title={undoLabel}
+                onClick={() => changeFormation("undo")}><Undo2 aria-hidden="true" />{tr("ย้อนกลับ")}</button>}
+              <p className={studio.instruction} id="studio-instruction" role="status">
+                {previous && <span key={formation}>{selectedIds.size ? tr("คงรายชื่อในแผนใหม่ · ย้อนกลับได้ก่อนแก้ไข") : tr("ปรับตำแหน่งตามแผนใหม่แล้ว")}</span>}
+                <span className={previous ? "sr-only" : undefined}>{instruction}</span>
+              </p>
+            </div>
             {desktop && tools}
           </section>
           <section className={studio.field} aria-label={tr("Tactical pitch")}>
@@ -1282,6 +1191,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
               className={`${studio.pitch} lineup-premium-pitch relative overflow-hidden rounded-md border ${
                 movePositionsMode ? "border-[#f4d58a] ring-2 ring-[#d8ad45]/25" : "border-[#d8ad45]/40"
               }`}
+              data-lines={formationLines(formation)}
               ref={pitchRef}
             >
               <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.14),transparent_24%),radial-gradient(circle_at_bottom,rgba(6,20,38,0.35),transparent_32%)]" />
@@ -1335,6 +1245,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                 const hasSelectedPlayer = Boolean(member);
                 const age = member ? displayAge(member) : null;
                 const markerAgeGroup = markerGroupForPosition(position.label, age);
+                const description = describe(position);
 
                 return (
                   <div
@@ -1348,8 +1259,8 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                       onKeyDown={event => nudgePosition(index, event)}
                       aria-label={
                         movePositionsMode
-                          ? tr("Move {slot} marker", {slot:position.label})
-                          : tr("Select player for {slot}", {slot:position.label})
+                          ? tr("Move {slot} marker", {slot: description})
+                          : tr("Select player for {slot}", {slot: description})
                       }
                       className={`lineup-marker group relative flex flex-col items-center appearance-none border-0 bg-transparent p-0 outline-none ${
                         hasSelectedPlayer ? "lineup-marker-selected" : "lineup-marker-empty"
@@ -1357,7 +1268,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                         draggingPosition === index ? "lineup-marker-dragging" : ""
                       } ${recentlyChangedPosition === index ? "lineup-marker-bounce" : ""}`}
                       onPointerEnter={(event) => { if (member && !movePositionsMode) ratingUI.pointerPreview(event, member, ratings[member.id]); }}
-                      title={member ? `${getMemberDisplayName(member)} · ${position.label} ${tr("· Age")} ${age ?? "-"}` : position.label}
+                      title={member ? `${description} · ${getMemberDisplayName(member)} ${tr("· Age")} ${age ?? "-"}` : description}
                       onPointerLeave={ratingUI.scheduleClose}
                       onFocus={(event) => { if (member && !movePositionsMode && (activePickerPosition !== null || !pickerOpener.current)) ratingUI.focusPreview(event, member, ratings[member.id]); }}
                       onBlur={ratingUI.scheduleClose}
@@ -1397,9 +1308,11 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                             {member.shirt_number ? `#${member.shirt_number}` : initials(formatDropdownNickname(member.nickname))}
                           </span>
                         ) : (
-                          <span className="text-xs font-semibold text-white">{position.label}</span>
+                          <span className={studio.emptyNumber}>{position.number}<small>{position.label}</small></span>
                         )}
                       </div>
+                      {member?.photo_url && member.shirt_number && <span className={studio.compactShirt}>#{member.shirt_number}</span>}
+                      {member && <span aria-hidden="true" className={studio.slotNumber}>{position.number}</span>}
                       <span
                         className={`lineup-marker-tail -mt-1 block size-2 rotate-45 rounded-[2px] ${
                           member
@@ -1411,7 +1324,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                     {member && <div className={studio.nameplate} title={getMemberDisplayName(member)}>
                       <span className="sr-only" id={`studio-player-${index}`}>{getMemberDisplayName(member)} · #{member.shirt_number ?? "-"} {tr("· Age")} {age ?? "-"}</span>
                       <strong>{formatDropdownNickname(member.nickname)}</strong>
-                      <span>{position.label}{member.photo_url && member.shirt_number ? ` · #${member.shirt_number}` : ""} · {age ?? "-"}</span>
+                      <span className={studio.ageLine}>{member.photo_url && member.shirt_number ? `#${member.shirt_number}` : position.label} · {age ?? "-"}</span>
                     </div>}
                   </div>
                 );
@@ -1434,18 +1347,12 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
         {openPanel === "players" && ratingUI.overlay}
       </StudioSheet>}
       {!openPanel && ratingUI.overlay}
-      {pending && <StudioSheet label={confirmationTitle} confirmation onClose={() => setPending(null)}>
+      {confirmClear && <StudioSheet label={confirmationTitle} confirmation onClose={() => setConfirmClear(false)}>
         <h2>{confirmationTitle}</h2>
-        <p id="studio-confirm-message">{pending === "clear"
-          ? tr("นำผู้เล่นออกจากสนามโดยคงตำแหน่งที่จัดไว้")
-          : tr("รายชื่อและตำแหน่งที่ปรับไว้จะถูกล้าง")}</p>
+        <p id="studio-confirm-message">{tr("นำผู้เล่นออกจากสนามโดยคงตำแหน่งที่จัดไว้")}</p>
         <div className={studio.commands}>
-          <button type="button" onClick={() => setPending(null)}>{tr("Cancel")}</button>
-          <button type="button" onClick={() => {
-            if (pending === "clear") clearAll();
-            else selectFormation(pending);
-            setPending(null);
-          }}>{pending === "clear" ? tr("Clear Players") : tr("เปลี่ยนแผน")}</button>
+          <button type="button" onClick={() => setConfirmClear(false)}>{tr("Cancel")}</button>
+          <button type="button" onClick={() => { clearOrReset("clear"); setConfirmClear(false); }}>{tr("Clear Players")}</button>
         </div>
       </StudioSheet>}
 
