@@ -42,6 +42,9 @@
 .mr-notice,.mr-error,.mr-empty{margin:.65rem 0;padding:.65rem .8rem;background:#e8f4ef;border-radius:4px;font-size:.9rem}
 .mr-error{color:#883b28;background:#fff0e9;overflow-wrap:anywhere}.mr-empty{background:white}
 .mr-error button{min-height:44px;text-decoration:underline}
+@container(max-width:460px){
+ .mr-filters label:nth-last-child(-n+2){grid-column:1/-1;grid-template-columns:4rem minmax(0,1fr);align-items:center}
+}
 @container(min-width:760px){
  .mr-row,.mr-columns{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.1fr) .5fr .5fr .8fr auto;align-items:center;gap:.65rem;padding:.48rem .8rem}
  .mr-columns{background:#edf3f2;color:#455f64;border-top:2px solid var(--mr-teal);font-size:.78rem;font-weight:600}

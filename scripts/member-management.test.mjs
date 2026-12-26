@@ -17,6 +17,7 @@ const members = await import(new URL("../src/lib/club-members.ts", import.meta.u
 const actionsPath = "src/app/admin/members/actions.ts";
 const adminPath = "src/app/admin/members/page.tsx";
 const editorPath = "src/app/admin/members/member-editor.tsx";
+const filterPanel = await import("../src/lib/filter-panel.ts");
 const register = await import("../src/app/admin/members/member-register.ts");
 const registrationPath = "src/app/admin/members/registration/page.tsx";
 const lineupClientPath = "src/app/lineup-builder/lineup-builder-client.tsx";
@@ -191,6 +192,7 @@ function adminPresentationHarness(seed) {
     "lucide-react": icons,
     "@/lib/club-members": members,
     "./actions": backend.actions,
+    "@/lib/filter-panel": filterPanel,
     "./member-presentation": {MemberChip:()=>null,MemberAges:()=>null}, "./members.css": {}, "./member-editor": {}, "./member-register": register,
     "./member-profile": {MemberAvatar: () => null},
     "@/components/admin-page-heading": {AdminPageHeading: ({children})=>React.createElement("header",null,children)},

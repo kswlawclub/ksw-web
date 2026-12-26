@@ -90,8 +90,9 @@ export function compareMembers(a: ClubMember, b: ClubMember, sortBy: SortOption)
   }
 
   if (sortBy === "shirtNo") {
-    const left = a.shirt_number ?? Number.MAX_SAFE_INTEGER;
-    const right = b.shirt_number ?? Number.MAX_SAFE_INTEGER;
+    // Zero and null both display as unassigned in the register.
+    const left = a.shirt_number || Number.MAX_SAFE_INTEGER;
+    const right = b.shirt_number || Number.MAX_SAFE_INTEGER;
 
     return left - right || fullName(a).localeCompare(fullName(b));
   }

@@ -10,6 +10,15 @@ test("six legacy orderings retain ties, incomplete dates, missing numbers and in
   for(const {value} of sortOptions)assert.deepEqual([...initial].sort((a,b)=>compareMembers(a,b,value)),expected[value]);
   assert.equal(compareMembers(a,{...a},"youngest"),0);
 });
+test("shirt order is numeric, breaks ties by name and leaves both unassigned forms last", () => {
+  const rows = [null, 29, 10, 0, 29, 2].map((shirt_number, i) =>
+    make(["Able","Zulu","Delta","Beta","Alpha","Foxtrot"][i], { shirt_number }));
+  const order = (a, b) => compareMembers(a, b, "shirtNo");
+  assert.equal(sortOptions.filter(o => o.value === "shirtNo").length, 1);
+  assert.deepEqual([...rows].sort(order), [5, 2, 4, 1, 0, 3].map(i => rows[i]));
+  assert.equal(order(rows[1], { ...rows[1] }), 0);
+  assert.deepEqual(rows.map(row => row.shirt_number), [null, 29, 10, 0, 29, 2]);
+});
 test("search normalizes spacing and case, preserves stored names, finds duplicates and exact shirt display",()=>{
   const m=make("Alpha"); for(const q of [" ALPHA   Roster ","tWin","ทนายTwin","7","#7"])assert(matchesRosterSearch(m,q,"ทนายTwin"));
   assert(!matchesRosterSearch(m,"#8","ทนายTwin"));assert.equal(fullName(m),"Alpha Roster");

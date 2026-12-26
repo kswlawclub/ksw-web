@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { BookOpen, ChartNoAxesColumn, ChevronLeft, ChevronRight, KeyRound, Eye, Plus, RotateCcw, Search, SlidersHorizontal, UserCheck, UserMinus } from "lucide-react";
+import { filterPanelRef } from "@/lib/filter-panel";
 import { AdminPageHeading } from "@/components/admin-page-heading";
 import { AdminMemberRatingModal } from "@/components/admin-member-rating-modal";
 import { useCopy } from "@/i18n/admin-client";
@@ -130,7 +131,7 @@ export default function AdminMembersPage() {
       {tr(t.label)} <b>{loading||loadError?"–":listView.counts[t.value]}</b></button>)}</div>
     <section role="tabpanel" id="member-list-panel" aria-labelledby={"member-tab-"+statusTab}>
       <div className="mr-tools"><label className="mr-search"><Search size={18}/><input type="search" aria-label={tr("mr.search")} placeholder={tr("mr.search")} value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label>
-        <details className="mr-filters"><summary><SlidersHorizontal size={17}/>{tr("mr.filters")}{(lineup!=="all"||filters.membershipType!=="all"||filters.clubRole!=="all"||sortBy!=="youngest")&&<span> •</span>}</summary>
+        <details className="mr-filters" ref={filterPanelRef}><summary><SlidersHorizontal size={17}/>{tr("mr.filters")}{(lineup!=="all"||filters.membershipType!=="all"||filters.clubRole!=="all"||sortBy!=="youngest")&&<span> •</span>}</summary>
           <div><label>{tr("ประเภทสมาชิก")}<select value={filters.membershipType} onChange={e=>{setFilters({...filters,membershipType:e.target.value as MemberFilters["membershipType"]});setPage(1);}}><option value="all">{tr("ทุกประเภท")}</option>{membershipTypes.map(o=><option key={o.value} value={o.value}>{tr(o.label)}</option>)}</select></label>
           <label>{tr("บทบาทในสโมสร")}<select value={filters.clubRole} onChange={e=>{setFilters({...filters,clubRole:e.target.value as MemberFilters["clubRole"]});setPage(1);}}><option value="all">{tr("ทุกบทบาท")}</option>{clubRoles.map(o=><option key={o.value} value={o.value}>{tr(o.label)}</option>)}</select></label>
           <label>{tr("Lineup")}<select value={lineup} onChange={e=>{setLineup(e.target.value);setPage(1);}}><option value="all">{tr("mr.all")}</option><option value="yes">{tr("Available")}</option><option value="no">{tr("Hidden")}</option></select></label>
