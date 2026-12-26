@@ -17,7 +17,7 @@
 
 Keep the existing `CenterPartners` filter (active with ID, name and logo), tier mapping, URLs and analytics. Do not change the legacy wall or Admin uploads. [Before/after and isolated checks](../evidence/issue-136/README.md).
 
-The release check used anonymous GETs, not live clicks. Both domains served the same four Official logos and one external link as before, with the reviewed grid and bracket CSS. No verified browser session for live rendering or gestures. [Mobile Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/136#issuecomment-8060850342): check two pairs of logos without horizontal scrolling, then pan the [full bracket](https://kswlawyersclub.com/competitions/lawyers-cup-28-general#view=bracket&round=all) independently. Application-only recovery: `621f501`.
+The release check used anonymous GETs, not live clicks. Both domains served the same four Official logos and one external link as before, with the reviewed grid and bracket CSS. The release smoke did not verify live gestures. Subsequent [Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/136#issuecomment-8060941986) closed #136. Application-only recovery: `621f501`.
 
 ## Synthetic review
 

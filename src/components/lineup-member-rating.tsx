@@ -163,7 +163,7 @@ function LineupRatingOverlay({ view, onClose, keepOpen, scheduleClose }: {
 
   return preview ? <div ref={panel} popover="manual" role="dialog" aria-label={`Football Rating ${name}`} data-lineup-rating-overlay="preview"
     className={`${panelClass} !m-0`} onPointerEnter={keepOpen} onPointerLeave={scheduleClose} onFocus={keepOpen} onBlur={scheduleClose} onMouseDown={(event) => event.stopPropagation()}>{content}</div>
-    : <dialog ref={dialog} aria-label={`${view.mode === "actions" ? "จัดการผู้เล่น" : "Football Rating"} ${name}`} data-lineup-rating-overlay={view.mode}
+    : <dialog ref={dialog} aria-label={view.mode === "actions" ? tr("จัดการผู้เล่น {name}", {name}) : `Football Rating ${name}`} data-lineup-rating-overlay={view.mode}
       className={`${panelClass} inset-0 backdrop:bg-black/60`} onCancel={(event) => { event.preventDefault(); onClose(true); }} onMouseDown={(event) => event.stopPropagation()}
       onClick={(event) => { if (event.target !== event.currentTarget) return; const bounds = event.currentTarget.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose(true); }}>{content}</dialog>;
 }
