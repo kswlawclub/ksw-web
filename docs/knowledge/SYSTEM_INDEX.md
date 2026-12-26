@@ -9,7 +9,7 @@ the inspected baseline and the current issue for runtime validation requirements
 | Competition administration | [Cup Workspace V1.2 Production and recovery](COMPETITION_ADMIN.md#cup-workspace-release-and-recovery), [Admin Center V1.1 Production and recovery](COMPETITION_ADMIN.md#production-release-and-recovery), [Admin competitions](../../src/app/admin/competitions/page.tsx), [competition workspace](../../src/app/admin/competitions/%5Bid%5D/page.tsx) |
 | Standard Cup V1.1 (Production, organizer mode inactive) | [Operation, evidence and recovery](STANDARD_CUP.md) |
 | Members and team | [Admin Members](../../src/app/admin/members/page.tsx), [public team](../../src/app/team/page.tsx), [member tests](../../scripts/member-management.test.mjs) |
-| Lineup Builder | [Tactical Studio V1.1.2](#tactical-studio-v112), [V1.1.1 history](#tactical-studio-v111), [V1.1 history](#tactical-studio-v11), [Page](../../src/app/lineup-builder/page.tsx), [rating integration tests](../../scripts/lineup-football-rating.test.mjs) |
+| Lineup Builder | [Opponent picker candidate](#opponent-picker), [Tactical Studio V1.1.2](#tactical-studio-v112), [V1.1.1 history](#tactical-studio-v111), [V1.1 history](#tactical-studio-v11), [Page](../../src/app/lineup-builder/page.tsx), [rating integration tests](../../scripts/lineup-football-rating.test.mjs) |
 | Dialog accessibility | [Dialog Scroll Reliability V1.0](ADMIN_CENTER.md#dialog-scroll-reliability-v10), [inventory and synthetic examples](../evidence/issue-132/README.md) |
 | Admin access | [Route proxy](../../src/proxy.ts), [server session guard](../../src/lib/admin-server-auth.ts) |
 | Database contracts | [Migrations](../../supabase/migrations/), [SQL verification scripts](../../scripts/sql/) |
@@ -18,11 +18,17 @@ The presence of a route, migration or verifier establishes a source location.
 Record deployment, applied schema and production behavior separately when an
 authorized task verifies them.
 
+## Opponent picker
+
+[#142](https://github.com/kswlawclub/ksw-web/issues/142) · Tier C, not deployed. [Server filter](../../src/app/lineup-builder/opponents.server.ts) runs only after the existing Studio gate and intersects public choices with service-only #113 classification metadata. Preserve the public sort and KSW exclusions. No tag is valid. Exclude explicit test tags and all full names beginning with ทีมทดสอบ after NFKC and leading whitespace removal, irrespective of tag. [Owner rule](https://github.com/kswlawclub/ksw-web/issues/142#issuecomment-8098086416). On failure, disable only the picker and offer reload guidance.
+
+[Local search](../../src/app/lineup-builder/opponent-picker.tsx) uses the existing Studio dialog with a combobox and scrollable list. Only an eligible ID or the empty choice can change the opponent. Formation, players, coordinates, controls and Undo stay independent. [Evidence](../evidence/issue-142/README.md). [#143 cleanup](https://github.com/kswlawclub/ksw-web/issues/143#issuecomment-8098386728) was separate; no deletion or release in this candidate.
+
 ## Tactical Studio V1.1.2
 
 [#138](https://github.com/kswlawclub/ksw-web/issues/138) · Tier B · **Production READY 26 Dec 2026**. [PR #141 release and smoke](https://github.com/kswlawclub/ksw-web/pull/141#issuecomment-8097688522): approved `32f3054` and main `b74a10f` have identical trees. One Git deployment serves both domains. Application-only recovery: `21ae682`.
 
-Guests on both domains received a private, no-store 307 to `/member?step=tactical` and a private, no-store 200 there. The [V1.1.2 synthetic checks](../evidence/issue-138-v1-1-2/README.md) are separate from signed-in Production gestures and number contrast, which remain for [final Owner UAT](https://github.com/kswlawclub/ksw-web/issues/138#issuecomment-8097695338).
+Guests on both domains received a private, no-store 307 to `/member?step=tactical` and a private, no-store 200 there. The [V1.1.2 synthetic checks](../evidence/issue-138-v1-1-2/README.md) are separate from signed-in Production gestures and number contrast, which passed [final Owner UAT](https://github.com/kswlawclub/ksw-web/issues/138#issuecomment-8097898223). #138 is closed.
 
 - [Studio client](../../src/app/lineup-builder/lineup-builder-client.tsx): Move OFF by default, zones ON. Tap or click in either state. With movement on, capture the primary press and start dragging at 7 CSS px from its origin. The list stays interactive; a tap or cancelled picker does not edit the plan. Arrow keys still nudge while movement is on.
 - [Number chips](../../src/app/lineup-builder/studio.module.css) share navy digits on gold. Empty-slot text color applies only to the name. Keep the V1.1.1 mapping, identity, rating, swap, undo and protected roster reads.

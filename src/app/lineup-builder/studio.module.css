@@ -14,7 +14,12 @@
 .setup h2 svg { width: 1.05rem; color: #846025; }
 .selectors { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap: .6rem; margin-top: .45rem; }
 .selectors label { min-width: 0; color: #445661; font-size: .8rem; font-weight: 600; }
-.selectors select { display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: .2rem; padding: .35rem .45rem; background: #f7f9f9; color: #123047; border: 1px solid #bcc9cc; border-radius: 4px; font-size: .93rem; text-overflow: ellipsis; }
+.selectors select, .selectors .opponentTrigger { width: 100%; min-width: 0; min-height: 44px; margin-top: .2rem; padding: .35rem .45rem; background: #f7f9f9; color: #123047; border: 1px solid #bcc9cc; border-radius: 4px; font-size: .93rem; text-overflow: ellipsis; }
+.selectors select { display: block; }
+.opponentTrigger { display: flex; align-items: center; justify-content: space-between; gap: .35rem; text-align: left; }
+.opponentTrigger span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opponentTrigger svg { flex: none; }
+.opponentError { grid-column: 1 / -1; color: #97363a; font-size: .84rem; margin-top: .3rem; }
 .toolBar, .commands { display: grid; gap: .4rem; }
 .toolBar { grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); margin-top: .4rem; }
 .toolBar button, .commands button, .zoneSwitch, .roleToggle, .legend summary, .undo {
@@ -146,6 +151,29 @@
 .search input::placeholder { color: #b8cdd8; font-size: .86rem; }
 .search input::-webkit-search-cancel-button { appearance: none; }
 .search button { display: grid; place-items: center; width: 44px; height: 44px; }
+.sheet[data-opponents][open] {
+  --available: var(--picker-height,100dvh);
+  display: flex; flex-direction: column; overflow: hidden; height: min(calc(var(--available) - 1rem),30rem);
+  bottom: max(0px,calc(100dvh - var(--available) - var(--picker-top,0px)));
+  border-top: 2px solid #c6a35d;
+}
+.sheet[data-opponents] .sheetHeading { color: #f4d58a; }
+.sheet[data-opponents] .search { flex: none; }
+.sheet[data-opponents] p { color: #c5d4d9; padding: 1rem 0; text-align: center; }
+.opponentList { margin-top: .6rem; overflow-y: auto; overscroll-behavior: contain; }
+.opponentList li {
+  display: flex; align-items: center; gap: .6rem; min-height: 46px; padding: .55rem .65rem;
+  border-bottom: 1px solid #ffffff1a; cursor: pointer; overflow-wrap: anywhere;
+}
+.opponentList span { flex: 1; min-width: 0; }
+.opponentList small { color: #c5d4d9; max-width: 32%; }
+.opponentList svg { flex: none; }
+.opponentList li[aria-selected=true] { color: #f4d58a; }
+.opponentList li:hover { background: #1c394c; }
+.opponentList li[data-highlight] { background: #25465b; box-shadow: inset 3px 0 #f4d58a; }
+@media (min-width: 40rem) {
+  .sheet[data-opponents] { top: var(--picker-top,0px); margin: auto; width: 26rem; border-radius: 8px; }
+}
 .roleName { display: block; color: #f4d58a; font-size: .8rem; font-weight: 500; }
 .transfer {
   display: grid; align-content: center; justify-items: center; gap: .15rem; min-height: 44px;
@@ -166,7 +194,7 @@
   .workspace { padding-top: .3rem; }
   .setup { padding: .3rem .55rem; }
   .mode { margin-top: .3rem; }
-  .selectors select { margin-top: .1rem; }
+  .selectors select, .selectors .opponentTrigger { margin-top: .1rem; }
   .fixture { padding: 0 .15rem .2rem; }
   .field { padding-top: .25rem; }
   .toolBar button { font-size: .8rem; }

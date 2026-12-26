@@ -9,7 +9,7 @@ const presentation = loadRatingModule("src/lib/lineup-rating-presentation.ts");
 const member = (index, overrides = {}) => ({ id: fixtureId(index), nickname: `Member ${index}`, photo_url: null, shirt_number: index, birth_year_be: 2540,
   membership_type: "ordinary", is_active: true, lineup_enabled: true, ...overrides });
 
-function harness({ members = [], ratings = [], failure = false, unavailable = false, authorized = true } = {}) {
+function harness({ teams = [], metadata, members = [], ratings = [], failure = false, unavailable = false, authorized = true } = {}) {
   const calls = [];
   const client = { from(table) {
     calls.push(["from", table]);
@@ -30,7 +30,7 @@ function harness({ members = [], ratings = [], failure = false, unavailable = fa
       order(column, options) {
         calls.push([table, "order", column, options]);
         if (embed && failure === "throw") throw Error("fixture read failure");
-        const data = table === "teams" ? [] : members.map(member => embed ? {
+        const data = table === "teams" ? teams : members.map(member => embed ? {
           ...member, rating: ratings.find(r => r.member_id === member.id) ?? null,
         } : member);
         return Promise.resolve({ data, error: embed && failure ? {} : null });
@@ -46,6 +46,19 @@ function harness({ members = [], ratings = [], failure = false, unavailable = fa
     "@/lib/member-access": { canUseTacticalStudio: async () => authorized, tacticalLoginPath: () => "/member?step=tactical" },
     "@/lib/supabase": { getSupabase: () => { assert(authorized,"authorization before client creation"); return unavailable ? null : client; } },
     "@/lib/public-member-football-ratings": loader,
+    "./opponents.server": loadRatingModule("src/app/lineup-builder/opponents.server.ts", {
+      "server-only": {},
+      "@/lib/supabase-admin": { getSupabaseAdmin: () => {
+        calls.push(["classification-client"]);
+        if (!metadata) return null;
+        return { from: table => ({ select: (fields, options) => ({
+          in(key, ids) {
+            calls.push([table, fields, options, key, ids]);
+            return metadata(ids);
+          },
+        }) }) };
+      } },
+    }),
     "./lineup-builder-client": { LineupBuilderClient: () => null },
   });
   return { client, calls, load: async () => (await page.default()).props };
@@ -54,6 +67,51 @@ function harness({ members = [], ratings = [], failure = false, unavailable = fa
 test("page independently denies before opening the tactical data client", async () => {
   const h = harness({authorized:false});
   await assert.rejects(h.load(),/Denied/);assert.deepEqual(h.calls,[]);
+});
+
+const team = (id, name, fields) => ({ id, name, short_name: null, logo_url: null, ...fields });
+
+test("Studio intersects the public scope with private tags; the full-name prefix wins even over explicit real", async () => {
+  const teams = [
+    team("a", "River FC", { private_field: "never forward" }), team("b", "ทีมทดสอบ 1"),
+    team("c", " ทีมทดสอบ　１２ "), team("d", "ทีมทดสอบ๓"), team("e", "ทีมทดสอบ 4"),
+    team("f", "ทีมทดสอบ 5 ยูไนเต็ด"), team("g", "North Test United", { short_name: "TEST" }),
+    team("h", "Home", { is_ksw: true }), team("i", "Home", { short_name: "KSW" }),
+    team("j", "สโมสรคลองสามวา"), team("k", "Home", { short_name: "คลองสามวา" }),
+    team("l", "Lakeside", { is_ksw: false, private_field: "never forward" }),
+    team("m", "ทีมทดสอบ"), team("n", "ทีมทดสอบจำลอง"), team("o", "สโมสรทีมทดสอบ"),
+    team("p", "Southern FC", { short_name: "ทีมทดสอบ" }),
+  ];
+  const h = harness({ teams, metadata: () => ({
+    data: [{ team_id: "a", classification: "test" }, { team_id: "e", classification: "real" }], count: 2,
+  }) });
+  assert.deepEqual((await h.load()).opponents, [teams[6], team("l", "Lakeside"), teams[14], teams[15]]);
+  assert.deepEqual(h.calls.filter(([op]) => op === "teams" || op === "team_admin_classifications"), [
+    ["teams", "select", "id, name, short_name, logo_url, is_ksw"],
+    ["teams", "order", "name", { ascending: true }],
+    ["team_admin_classifications", "team_id, classification", { count: "exact" }, "team_id", ["a","b","c","d","e","f","g","l","m","n","o","p"]],
+  ]);
+  const empty = harness({ teams: [teams[7]] });
+  assert.deepEqual((await empty.load()).opponents, []);
+  assert(!empty.calls.some(([op]) => op === "classification-client"));
+});
+
+test("absent client, partial or invalid metadata fail closed without losing the lineup", async () => {
+  const teams = Array.from({ length: 101 }, (_, i) => team(fixtureId(i), "Team " + i));
+  const row = { team_id: teams[0].id, classification: "real" };
+  for (const metadata of [
+    undefined, () => { throw Error("offline"); }, () => ({ data: [], count: 0, error: {} }),
+    () => ({ data: [] }), () => ({ data: [row], count: 2 }), () => ({ data: [row, row], count: 2 }),
+    () => ({ data: [{ ...row, classification: null }], count: 1 }),
+    () => ({ data: [{ ...row, team_id: "outsider" }], count: 1 }),
+    ids => ({ data: [], count: ids.includes(teams.at(-1).id) ? 1 : 0 }),
+  ]) {
+    const result = await harness({ teams, metadata, members: [member(1)] }).load();
+    assert.equal(result.opponents, null);
+    assert.deepEqual(result.members, [member(1)]);
+  }
+  const legacy = await harness({ teams, metadata: () => ({ data: [], count: 0 }) }).load();
+  assert.deepEqual(legacy.opponents, teams);
 });
 
 test("real Lineup loader retains public-safe membership SELECT, active + lineup eligibility, and original ordering", async () => {

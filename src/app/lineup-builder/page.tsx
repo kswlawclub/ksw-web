@@ -5,7 +5,8 @@ import { getAdminSession } from "@/lib/admin-server-auth";
 import { canUseTacticalStudio, memberCookie, tacticalLoginPath } from "@/lib/member-access";
 import { getSupabase } from "@/lib/supabase";
 import { readRosterWithRatings } from "@/lib/public-member-football-ratings";
-import { LineupBuilderClient, type LineupMember, type OpponentTeam } from "./lineup-builder-client";
+import { readOpponents } from "./opponents.server";
+import { LineupBuilderClient, type LineupMember } from "./lineup-builder-client";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -20,33 +21,18 @@ async function getLineupData() {
   const supabase = getSupabase();
 
   if (!supabase) {
-    return { members: [], opponents: [], ratings: {} };
+    return { members: [], opponents: null, ratings: {} };
   }
 
-  const [{ members, ratings }, teamsResult] = await Promise.all([
+  const [{ members, ratings }, opponents] = await Promise.all([
     readRosterWithRatings<LineupMember>(supabase,
       "id, nickname, photo_url, shirt_number, birth_year_be, is_active, lineup_enabled, membership_type",
       columns => supabase.from("club_members").select(columns)
         .eq("is_active", true).eq("lineup_enabled", true).order("nickname", { ascending: true }),
       member => member.is_active && member.lineup_enabled,
     ),
-    supabase
-      .from("teams")
-      .select("id, name, short_name, logo_url, is_ksw")
-      .order("name", { ascending: true }),
+    readOpponents(supabase),
   ]);
-
-  if (teamsResult.error) {
-    console.error("lineup builder teams query failed", teamsResult.error.message);
-  }
-
-  const opponents = ((teamsResult.data ?? []) as (OpponentTeam & { is_ksw?: boolean | null })[])
-    .filter((team) => {
-      const name = `${team.name ?? ""} ${team.short_name ?? ""}`.toLowerCase();
-
-      return !team.is_ksw && team.short_name !== "KSW" && !name.includes("คลองสามวา");
-    })
-    .map(({ id, name, short_name, logo_url }) => ({ id, name, short_name, logo_url }));
 
   return { members, opponents, ratings };
 }
