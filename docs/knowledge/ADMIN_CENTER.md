@@ -36,7 +36,15 @@ The [approved compact profile](https://github.com/kswlawclub/ksw-web/issues/102#
 
 Tested application `27f28d2`: [eight synthetic before/after images and input results](../evidence/issue-102/v114/README.md). At 390 x 844 and 1440 x 900 the populated card needed no internal scroll in either language. Draft review only; carries #110 at `709bb03`. No merge, deployment or database changes.
 
+## Register filters
+
+[#147](https://github.com/kswlawclub/ksw-web/issues/147) · Tier B. The [Members](../../src/app/admin/members/page.tsx) and [Teams](../../src/app/admin/teams/team-register.tsx) floating filter panels use [the same callback ref](../../src/lib/filter-panel.ts). Native summary activation is unchanged. A completed outside primary click or tap dismisses without consuming the action or returning focus; Escape inside returns focus to summary. Only the disclosure closes, not the filters. React removes document listeners on unmount.
+
+The existing shirt sort is numeric, low to high. Zero and blank display as unassigned and share last place. Equal values use the existing full-name comparison and stable source order. Both status tabs use the same local sort before paging. [Inventory and synthetic screenshots](../evidence/issue-147/README.md).
+
 ## Member birth year compatibility
+
+[#145 final Owner UAT passed](https://github.com/kswlawclub/ksw-web/issues/145#issuecomment-8101006131); closed. The migration and the private data operation are complete.
 
 [Production evidence](https://github.com/kswlawclub/ksw-web/pull/146#issuecomment-8100723672): the aligned database rule is validated, with a single hosted ledger entry. Prior to any data batch all rows, relationships, privileges and policies matched the protected snapshot. On each domain the anonymous register redirect returned 307 with max-age=0/must-revalidate and no roster; the access route returned a private/no-store 307 and the login page a private/no-store 200. The Owner confirmed the signed-in register and selector before the data transaction. [R2-B postchecks](https://github.com/kswlawclub/ksw-web/pull/146#issuecomment-8100810415) matched 37 distinct roster entries and 45 active / 23 inactive records. Both public Team totals and category subtotals agreed. No repeat batch, migration or deployment.
 

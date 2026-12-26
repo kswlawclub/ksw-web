@@ -177,7 +177,7 @@
   "mr.sort.oldest": ["อายุมากก่อน","Oldest first"],
   "mr.sort.birthDate": ["วันเกิด","Birth date"],
   "mr.sort.nickname": ["ชื่อเล่น ก–ฮ / A–Z","Nickname A–Z"],
-  "mr.sort.shirtNo": ["หมายเลขเสื้อ","Shirt number"],
+  "mr.sort.shirtNo": ["เบอร์เสื้อ (น้อยไปมาก)","Shirt No. (low to high)"],
   "mr.sort.recent": ["เพิ่มล่าสุด","Recently added"],
   "finance.register.title": ["รายการรับ–จ่าย","Transactions"],
   "หน้า": ["หน้า","Page"],

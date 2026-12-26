@@ -25,7 +25,9 @@ const memberAdmin = process.argv.includes("--member-birth-year") ? await import(
   process.argv.includes("--member-profile-card") ? await import("./member-profile-card.browser.mjs") :
   process.argv.includes("--member-age-columns") ? await import("./member-age-columns.browser.mjs") :
   process.argv.includes("--member-profile-scroll") ? await import("./member-profile-scroll.browser.mjs") : process.argv.includes("--member-admin-uat") ? await import("./member-admin-uat.browser.mjs") : process.argv.includes("--member-admin") ? await import("./member-admin.browser.mjs") : null;
-const teamAdmin = process.argv.includes("--team-center") ? await import("./team-center.browser.mjs") : null;
+const filterPanels = process.argv.includes("--filter-panels");
+const teamAdmin = filterPanels ? await import("./filter-panels.browser.mjs") :
+  process.argv.includes("--team-center") ? await import("./team-center.browser.mjs") : null;
 const sponsorAdmin = process.argv.includes("--sponsor-admin") ? await import("./sponsor-admin.browser.mjs") : null;
 const overview = process.argv.includes("--club-overview") ? await import("./club-overview.browser.mjs") : null;
 const management = adminColors || process.argv.includes("--admin-center") ? await import("./admin-center.browser.mjs") : null;
@@ -89,7 +91,7 @@ try{
   const base="http://127.0.0.1:"+server.address().port;localOrigins.add(base);
   const {chromium}=createRequire(import.meta.url)(process.env.KSW_PLAYWRIGHT_MODULE||"playwright");
   browser=await chromium.launch({channel:"chrome",headless:true,args:["--disable-sync","--disable-background-networking","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]});
-  const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:selectorOnly||Boolean(organizer || center || dialogs),serviceWorkers:"block",reducedMotion:"reduce"});
+  const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:selectorOnly||Boolean(organizer || center || dialogs || filterPanels),serviceWorkers:"block",reducedMotion:"reduce"});
   ctx.setDefaultTimeout(8000);
   await ctx.route("**/api/analytics/events",r=>r.fulfill({status:204}));
   await ctx.route("**/*",r=>new URL(r.request().url()).origin===base || ((management || sponsorAdmin) && new URL(r.request().url()).origin===fixture) ? r.fallback() : r.abort());

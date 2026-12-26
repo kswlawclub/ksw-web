@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Eye, ListFilter, Plus, RotateCcw, Search } from "lucide-react";
+import { filterPanelRef } from "@/lib/filter-panel";
 import { AdminPageHeading } from "@/components/admin-page-heading";
 import { useCopy } from "@/i18n/admin-client";
 import { loadAdminTeamsData } from "./actions";
@@ -52,7 +53,7 @@ export function TeamRegister(){
     <div className="tc-tools"><label className="tc-search"><Search size={17}/><input type="search" aria-label={tr("tc.search")} placeholder={tr("tc.search")} value={filters.search} onChange={e=>filter("search",e.target.value)}/></label>
     <label className="tc-kind"><span className="sr-only">{tr("tc.kind")}</span><select value={filters.kind} onChange={e=>filter("kind",e.target.value as TeamFilters["kind"])}>
       {(["nonTest","all","real","test","unknown"] as const).map(k=><option key={k} value={k}>{tr("tc."+k)}</option>)}</select></label>
-    <details className="tc-filters"><summary><ListFilter size={16}/>{tr("tc.filters")}{(filters.affiliation!=="all"||filters.status!=="all"||filters.sort!=="name")&&" •"}</summary>
+    <details className="tc-filters" ref={filterPanelRef}><summary><ListFilter size={16}/>{tr("tc.filters")}{(filters.affiliation!=="all"||filters.status!=="all"||filters.sort!=="name")&&" •"}</summary>
       <div>{select("affiliation",["all","ksw","general"])}{select("status",["all","active","inactive"])}{select("sort",["name","newest","oldest"])}</div></details>
     <button className="tc-reset" title={tr("tc.reset")} aria-label={tr("tc.reset")} onClick={()=>{setFilters(initialFilters);page(1);}}><RotateCcw size={16}/></button></div>
     <p className="tc-count" aria-live="polite">{loading?tr("Loading teams..."):!problem&&tr("tc.found",{count:view.total})}</p>
