@@ -3,7 +3,8 @@ import { ADMIN_SESSION_COOKIE, isValidAdminSessionValue } from "@/lib/admin-auth
 import { canUseTacticalStudio, memberAccess, memberAccessEnabled, memberCookie, tacticalLoginPath } from "@/lib/member-access";
 import { intakeApi, intakePath, intakeSharePath } from "@/lib/email-intake";
 import { hubEnabled, hubSubject } from "@/lib/member-hub";
-import { hubUnavailable } from "@/lib/member-target";
+import { activitiesEnabled } from "@/lib/activity-server";
+import { parseMemberTarget, hubUnavailable } from "@/lib/member-target";
 
 function privateResponse(response: NextResponse) {
   response.headers.set("Cache-Control", "private, no-store");
@@ -12,15 +13,18 @@ function privateResponse(response: NextResponse) {
 }
 
 async function hubResponse(request: NextRequest, path: string) {
-  // Foundation has one read-only destination. Reserve nested and API paths
-  // without serving an action, a preview payload or a speculative fetch.
-  if (path !== "/member/hub") return new NextResponse(null, { status: 404 });
+  const activity = /^\/(api\/)?member\/activities\/([^/]+)$/.exec(path);
+  const id = activity?.[2];
+  if (activity && activitiesEnabled() && parseMemberTarget({kind:"activity",id})) {
+    if (activity[1]) return request.method === "POST" ? NextResponse.next()
+      : new NextResponse(null, {status:405, headers:{Allow:"POST"}});
+  } else if (path !== "/member/hub") return new NextResponse(null, { status: 404 });
   if (!["GET", "HEAD"].includes(request.method)) return new NextResponse(null, { status: 405, headers: { Allow: "GET, HEAD" } });
   const redirect = (href: string) => NextResponse.redirect(new URL(href, request.url));
   if (!hubEnabled()) return redirect(hubUnavailable);
   const value = request.cookies.get(memberCookie)?.value;
   if (!await hubSubject(value)) {
-    return redirect(await memberAccess(value) ? hubUnavailable : "/member?step=hub");
+    return redirect(await memberAccess(value) ? hubUnavailable : id ? "/member?step=activity&id=" + id : "/member?step=hub");
   }
   if (request.headers.get("purpose") === "prefetch" || request.headers.get("sec-purpose")?.includes("prefetch")) {
     return new NextResponse(null, { status: 204 });
@@ -43,9 +47,21 @@ export async function proxy(request: NextRequest) {
       request.nextUrl.search !== "?step=hub") {
     return privateResponse(NextResponse.redirect(new URL(hubUnavailable, request.url), 303));
   }
+  if (path === "/member" && request.nextUrl.searchParams.getAll("step").includes("activity")) {
+    const id = request.nextUrl.searchParams.get("id");
+    if (!activitiesEnabled() || !parseMemberTarget({kind:"activity",id}) ||
+        request.nextUrl.search !== "?step=activity&id=" + id) {
+      return privateResponse(NextResponse.redirect(new URL(hubUnavailable, request.url), 303));
+    }
+  }
   const session = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
   const authenticated = await isValidAdminSessionValue(session);
 
+  if (path === "/admin/activities" || path === "/admin/activities/command") {
+    if (!activitiesEnabled()) return privateResponse(new NextResponse(null,{status:404}));
+    return privateResponse(authenticated ? NextResponse.next() :
+      request.method === "GET" ? NextResponse.redirect(new URL("/admin/login",request.url)) : new NextResponse(null,{status:403}));
+  }
   if (["/lineup-builder","/club-finance","/member","/admin/members/access"].includes(pathname.replace(/\/$/,""))) {
     let response = NextResponse.next();
     if (pathname.startsWith("/lineup-builder") &&

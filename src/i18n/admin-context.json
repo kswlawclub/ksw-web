@@ -1,4 +1,5 @@
 {
+  "mc.activities": ["กิจกรรมชมรม","Activities"],
   "intake.title": ["คำขอแจ้งอีเมล","Email requests"],
   "intake.open": ["กำลังเปิดรับ","Accepting requests"],
   "intake.closed": ["ปิดรับอยู่","Closed"],

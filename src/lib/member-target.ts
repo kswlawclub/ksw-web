@@ -16,8 +16,7 @@ export function parseMemberTarget(input: unknown): MemberTarget | null {
   return null;
 }
 
-// Future campaign routes need an explicit availability/eligibility check.
-// Foundation supplies none, so no live link can point at an unbuilt route.
+// Campaign destinations require an explicit live authorization check.
 export function memberTargetPath(input: MemberTarget, available?: (target: CampaignTarget) => boolean) {
   const target = parseMemberTarget(input);
   if (!target) return null;

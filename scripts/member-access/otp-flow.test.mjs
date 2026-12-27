@@ -69,6 +69,7 @@ test("Hub target stays bound across resend, stale tabs and forged fields; rechec
   const { helper, jar } = fixture(t);
   let enabled = true, eligible = true, signedIn = false, sends = 0, reads = 0;
   const actions = load("src/app/member/actions.ts", {
+    "@/lib/activity-server": { activitiesEnabled:()=>false, activityDigest:assert.fail },
     "@/lib/member-otp-flow": helper, "@/lib/member-target": targets,
     "@/lib/member-hub": {
       hubEnabled: () => enabled,
@@ -162,6 +163,7 @@ test("stale forms cannot touch the current flow; verify and resend use only its 
   const attempts = [], sent = [], verified = [];
   let allowed = false, signedIn = false;
   const actions = load("src/app/member/actions.ts", {
+    "@/lib/activity-server": { activitiesEnabled:()=>false, activityDigest:assert.fail },
     "@/lib/member-otp-flow": helper, "@/lib/member-target": targets,
     "@/lib/member-hub": { currentHubSubject: assert.fail, hubEnabled: () => false },
     "@/lib/member-access": { memberAccessEnabled: () => true, issueMemberSession: () => { signedIn = true; return true; },

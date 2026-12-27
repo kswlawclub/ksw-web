@@ -10,7 +10,7 @@ import { useCopy } from "@/i18n/admin-client";
 import { LanguageSelector } from "@/i18n/document";
 import { adminContext, adminModules } from "./admin-modules";
 
-export function AdminShell({ children }: { children: ReactNode }) {
+export function AdminShell({ children, activities }: { children: ReactNode; activities: boolean }) {
   const path = usePathname();
   const tr = useCopy();
   const login = path === "/admin/login";
@@ -27,7 +27,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, []);
 
   const nav = (compact: boolean) => <nav aria-label={tr("mc.menu")} className="mc-nav">
-    {adminModules.map(m => <div key={m.href} style={{ "--accent": m.color } as CSSProperties}>
+    {adminModules.filter(m => activities || m.href !== "/admin/activities").map(m => <div key={m.href} style={{ "--accent": m.color } as CSSProperties}>
       <Link prefetch={false} href={m.href} className={current === m ? "selected" : ""} aria-current={m.href === path ? "page" : undefined}
         aria-label={tr(m.label)} title={tr(m.label)} onClick={() => dialog.current?.close()}>
         <m.icon aria-hidden size={19}/>{!compact && <span>{tr(m.label)}</span>}
