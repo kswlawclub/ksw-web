@@ -1,8 +1,10 @@
 import { isMemberId } from "./club-members";
 
 export const intakePath = "/member/email-registration";
+export const intakeSharePath = "/email";
 export const intakeApi = "/api/member/email-registration";
 export const intakeOrigin = "https://kswlawyersclub.com";
+export const intakeShareUrl = intakeOrigin + intakeSharePath;
 export type RosterOption = { id: string; name: string };
 export type IntakeRequest = {
   id: string; revision: string; member_id: string; email: string; created_at: string;

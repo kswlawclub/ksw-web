@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
-export async function verifyIntakeBrowser({base,admin,form,access,sql,gate,until,rev,post,pair}) {
+export async function verifyIntakeBrowser({base,admin,form,legacy,access,sql,gate,until,rev,post,pair}) {
   assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/);
   const {chromium}=createRequire(import.meta.url)(process.env.KSW_PLAYWRIGHT_MODULE||"playwright");
   const browser=await chromium.launch({channel:"chrome",headless:true,args:[
@@ -44,7 +44,7 @@ export async function verifyIntakeBrowser({base,admin,form,access,sql,gate,until
       await p.getByRole("option",{name:"ทนายตัวอย่าง สอง"}).tap();
       await p.locator("#mailbox").fill("example.two@example.invalid");
     };
-    await visit(p,form);
+    await visit(p,legacy);
     await p.getByRole("combobox").waitFor();
     await button(p,"ส่งคำขอ").click();
     await p.locator("form [role=alert]").waitFor();
@@ -54,17 +54,33 @@ export async function verifyIntakeBrowser({base,admin,form,access,sql,gate,until
     await capture(p,"search",390);
     await choose();
     await visit(a,access);
+    const share="https://kswlawyersclub.com/email";
+    const copy=button(a,"คัดลอกลิงก์");
+    // Verify both paths without touching the machine's clipboard.
+    await a.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{
+      writeText:async value=>{document.body.dataset.copied=value;}
+    }}));
+    await copy.tap();
+    assert.equal(await a.locator("body").getAttribute("data-copied"),share);
+    await a.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error("denied");};});
+    await copy.tap();
+    await a.getByText(share,{exact:true}).waitFor();
     await button(a,"ปิดรับคำขอ").click();
     await button(a,"เปิดรับคำขอ").waitFor();
+    assert.equal(await copy.count(),0);
     await button(a,"เปิดรับคำขอ").click();
     await button(a,"ปิดรับคำขอ").waitFor();
     assert.notEqual(gate(),rev);
     assert.equal((await post(pair(rev))).status,410);
+    const stale=p.waitForResponse(r=>r.url()===base+"/api/member/email-registration"&&r.request().method()==="POST");
     await button(p,"ส่งคำขอ").tap();
+    assert.equal((await stale).status(),410);
     await p.getByText("แบบฟอร์มนี้ปิดรับแล้ว",{exact:false}).waitFor();
     await visit(p,form);
     await choose();
+    const submitted=p.waitForResponse(r=>r.url()===base+"/api/member/email-registration"&&r.request().method()==="POST");
     await button(p,"ส่งคำขอ").tap();
+    assert.equal((await submitted).status(),202);
     await p.getByText("ส่งคำขอแล้ว",{exact:true}).waitFor();
     assert.ok(!p.url().includes("example"));
     assert.doesNotMatch(await p.locator("main").innerText(),/example\.invalid/);
