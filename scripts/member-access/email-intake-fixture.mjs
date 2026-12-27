@@ -97,7 +97,7 @@ export async function verifyIntake({sql,member,get,base,fixture,admin,until,toke
   await checkPages(true);
   assert.equal(sql("select club_intake_switch('"+randomUUID()+"',false)"),"f");
   assert.equal(new URL((await get("/member/hub")).headers.get("location"),base).search,"?step=hub");
-  for(const headers of [{origin:"https://example.invalid"},{origin:""},{"x-ksw-intake":""},{"sec-fetch-site":"cross-site"}])
+  for(const headers of [{origin:"https://example.invalid"},{origin:""},{origin:"null"},{"x-ksw-intake":""},{"sec-fetch-site":"cross-site"}])
     assert.equal((await post(pair(rev),headers)).status,403);
   for(const bad of [{...pair(rev),role:"finance"},pair(rev,"viewer"),pair(rev,member,"bad"),pair(rev,member,"x".repeat(251)+"@x.co")])
     assert.equal((await post(bad)).status,400);
@@ -116,10 +116,16 @@ export async function verifyIntake({sql,member,get,base,fixture,admin,until,toke
   for(const path of ["/emails","/api/email","/member/email",api+"/other"]) {
     assert.equal((await get(path)).status,404);
   }
+  let checkSubmission;
+  if (process.env.KSW_TEST_SAFEUPDATE_SO) {
+    const { reproduceIntakeIncident } = await import("./email-intake-safeupdate.mjs");
+    checkSubmission = await reproduceIntakeIncident({base,form,legacy,api,sql,direct,rev,member,address});
+  }
   await received(pair(rev,inactive));
   await received(pair(rev,randomUUID()));
   assert.equal(rows(),"0");
   const before=census();
+  if (checkSubmission) await checkSubmission();
   await Promise.all(Array.from({length:8},()=>received(pair(rev,member,"  EXAMPLE.ONE@EXAMPLE.INVALID "))));
   assert.equal(rows(),"1");
   assert.equal(sql("select email from ksw_access.email_requests"),address);

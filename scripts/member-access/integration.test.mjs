@@ -83,6 +83,12 @@ test(process.env.KSW_EMAIL_INTAKE_ONLY==="1" ? "temporary intake, guarded Admin 
   try{
     docker(["up","-d","--pull","never"]);
     await until(async()=>(await fetch(fixture+"/auth/v1/health")).ok,"Auth");
+    if (intakeOnly && process.env.KSW_TEST_SAFEUPDATE_SO) {
+      // Opt-in: use a trusted PG17 Alpine build only in this disposable cluster.
+      docker(["cp",process.env.KSW_TEST_SAFEUPDATE_SO,"db:/usr/local/lib/postgresql/safeupdate.so"]);
+      sql("alter role authenticator set session_preload_libraries='safeupdate'");
+      docker(["restart","-t","1","rest"]);
+    }
     sql(readFileSync("supabase/migrations/20261205083708_club_member_access.sql","utf8"));
     sql(readFileSync("supabase/migrations/20261205140000_member_session_lifetime.sql","utf8"));
     const migration=readFileSync("supabase/migrations/20261205160000_member_access_enrollment_revision.sql","utf8");
