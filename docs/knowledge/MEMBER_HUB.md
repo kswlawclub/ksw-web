@@ -4,6 +4,8 @@
 
 ## Email registration share preview
 
+**27 Dec 2026 · Production READY.** [#158 Owner UAT](https://github.com/kswlawclub/ksw-web/issues/158#issuecomment-8117754494) · [PR #159 evidence](https://github.com/kswlawclub/ksw-web/pull/159#issuecomment-8117751336). `ddb894c` → `e3ca1f7`. Both aliases, three user agents each: initial head passed 6/6; both JPEGs matched. The Owner window remained open on the canonical host. No settings changed. Actual LINE app preview pending.
+
 [Email registration share preview #158](https://github.com/kswlawclub/ksw-web/issues/158) uses the existing [Home image](../../public/share/ksw-home-v1.jpg) (1200×630 JPEG) and the [canonical registration URL](https://kswlawyersclub.com/member/email-registration). The [page metadata](../../src/app/member/email-registration/page.tsx) is static, independent of the roster, collection state and locale. LINE and large-image cards point to the form, not Home. Preserve noindex/nofollow, no-referrer and private/no-store. Check the raw initial head and JPEG without submitting. A previous preview may remain cached in LINE; do not change the canonical URL or privacy settings to refresh it.
 
 ## Temporary email intake
