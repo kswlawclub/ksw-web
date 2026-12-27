@@ -1,6 +1,6 @@
 # Email intake incident: counter update rejected
 
-[Incident #156](https://github.com/kswlawclub/ksw-web/issues/156#issuecomment-8118290396) · 27 Dec 2026 · Production source `fbf83c3`. Tier C candidate for review only. **Not fixed on Production.** No real submission, Production SQL, live switch change or permission change. The LINE preview check in #158 is independent.
+[Incident #156](https://github.com/kswlawclub/ksw-web/issues/156#issuecomment-8118290396) · 27 Dec 2026 · [Production correction verified](https://github.com/kswlawclub/ksw-web/pull/161#issuecomment-8119072503). Source `fbf83c3`, reviewed `e3e696c`, merged `1730346`. Only the counter migration applied, ledger `20261227111738`, exact digest and predicate verified. [Intake remains CLOSED](https://github.com/kswlawclub/ksw-web/issues/156#issuecomment-8119077360). No live submission, pilot or access change. The LINE preview in #158 is independent.
 
 ## Production evidence, read only
 
@@ -8,7 +8,7 @@
 - The open gate had zero attempts and zero requests. The error aborts the transaction **before** the request insert. A zero counter is not evidence that the client failed to reach the server.
 - The route maps an RPC error to empty HTTP 503. The form shows the generic unconfirmed message. That HTTP status is a code inference for Production and an observed response locally. No individual handset or raw browser response was identified in the logs. Do not attribute this to a specific person or to LINE stripping headers.
 
-## Proposed change, tested in isolation
+## Applied change, tested in isolation
 
 ```diff
 -  update ksw_access.email_intake set window_start=gate.window_start, attempts=gate.attempts+1;
@@ -30,7 +30,7 @@ Scope the counter to the primary key already read under the existing strict row 
 | Before prosrc | `cdd6263f3e60923885a6b71ac5b58af9c936625b52e977269d86f72b7242a4ea` |
 | After prosrc | `5cc6735ce421a6788807b87efc569730ddd6d6916bf29cdf3e7b458c08f17abc` |
 
-The migration refuses a missing, different or already replaced source. The fixture checks the full deparsed function before/after, OID, owner, SECURITY DEFINER, search path, ACL and locked gate state. It also proves a repeat application is refused. This is a candidate, not evidence of a change on Production.
+The migration refuses a missing, different or already replaced source. The fixture checks the full deparsed function before/after, OID, owner, SECURITY DEFINER, search path, ACL and locked gate state. It also proves a repeat application is refused. [Production evidence](https://github.com/kswlawclub/ksw-web/pull/161#issuecomment-8119072503) separately confirms both verifiers, the ledger and the restricted diff.
 
 ## Reproduction
 
@@ -66,6 +66,8 @@ Both pages returned 200 without redirects. Same-origin Origin and Fetch Metadata
 On the exact candidate SQL: closed even with a current revision, stale after reopening, eight concurrent first submissions of a new pair (one insert), repeated retries, per-target limits, 180-attempt rolling cap/reset, 160 requests in 24 hours and 500 retained rows. Synthetic inbox readback and attested workflow passed. Intake integration 1/1, scoped lint and isolated build passed. The previous 25 focused checks are baseline evidence, not a new run.
 
 ## Tier C release hold
+
+**Release steps 1-3 completed.** Historical gates below are not instructions to reapply. Recovery is conditional. Step 5 is pending separate authority.
 
 1. **Now:** pause invitations; recommend the Owner close the window in Admin. Do not toggle it automatically. Real Android and iPhone LINE sessions were unavailable. No device PASS, Production SQL, grant, deployment or live write.
 2. **Only after independent review and exact-SHA Owner GO:** verify the target, source and file digests, current private recovery point and restore readiness. Confirm the window is closed. Save the exact current definition, owner, OID, ACL, settings and aggregate gate/request/access state privately. The [read-only verifier](../../../scripts/sql/verify_member_email_intake_counter.sql) must yield `source|t|t|t`; the [closed-window verifier](../../../scripts/sql/verify_member_email_intake.sql) must pass. Stop on drift or a ledger conflict. A configured library alone does not prove runtime behavior.
