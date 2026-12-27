@@ -1,13 +1,38 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Mail } from "lucide-react";
 import { getMemberDisplayName, type MembershipType } from "@/lib/club-members";
+import { shareOrigin } from "@/lib/competition-share";
+import { intakePath } from "@/lib/email-intake";
 import { getSupabase } from "@/lib/supabase";
 import { intakeHost, intakeStatus } from "@/lib/email-intake-server";
 import { EmailRegistration } from "./registration-form";
 
 export const dynamic = "force-dynamic";
-export const metadata = {
-  title: "แจ้งอีเมลสมาชิก | KSW L.C.", robots: { index: false, follow: false }, referrer: "no-referrer" as const,
+
+const title = "แจ้งอีเมลสมาชิก | KSW L.C.";
+const description = "เลือกชื่อและกรอกอีเมลเพื่อขอสิทธิ์ใช้งานระบบสมาชิกชมรม";
+const url = `${shareOrigin}${intakePath}`;
+const image = {
+  url: `${shareOrigin}/share/ksw-home-v1.jpg`,
+  alt: "ตรา KSW L.C. และนักเตะชมรมทนายความคลองสามวาล้อมวงกันในสนาม",
+};
+
+export const metadata: Metadata = {
+  title,
+  description,
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+  alternates: { canonical: url },
+  openGraph: {
+    type: "website",
+    siteName: "KSW L.C.",
+    url,
+    title,
+    description,
+    images: [{ ...image, type: "image/jpeg", width: 1200, height: 630 }],
+  },
+  twitter: { card: "summary_large_image", title, description, images: [image] },
 };
 
 async function roster() {
