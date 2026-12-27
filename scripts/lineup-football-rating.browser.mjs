@@ -12,7 +12,7 @@ import { createServer } from "node:http";
 import { fixtureId, ratingRow } from "./lib/football-rating-test-support.mjs";
 
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.KSW_PLAYWRIGHT_MODULE || "playwright");
+const { chromium, webkit } = require(process.env.KSW_PLAYWRIGHT_MODULE || "playwright");
 const root = fileURLToPath(new URL("../", import.meta.url));
 const output = process.env.KSW_QA_OUTPUT;
 const before = process.argv.includes("--before");
@@ -21,6 +21,7 @@ const fixtureOrigin = "http://127.0.0.1:49517";
 process.env.KSW_ADMIN_SESSION_SECRET = randomUUID();
 process.env.KSW_MEMBER_ACCESS_ENABLED = "true";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "fixture-service-only";
+const mobileDrag = process.argv.includes("--mobile-drag");
 const opponentsOnly = process.argv.includes("--opponents-only");
 const opponents = opponentFixture();
 const admin = await createAdminSessionValue();
@@ -30,7 +31,7 @@ process.env.NEXT_PUBLIC_SUPABASE_URL = fixtureOrigin;
 process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "fixture-only";
 process.env.NEXT_TELEMETRY_DISABLED = "1";
 const members = ["Alpha", "Keeper", "NoRating", "Backup", "Inactive", "Disabled"].map((nickname, i) => ({
-  id: fixtureId(i+1), nickname, photo_url: null, membership_type: i===1 ? "extraordinary" : "ordinary",
+  id: fixtureId(i+1), nickname, photo_url: mobileDrag && i === 0 ? "/team-logos/ksw-lc.png" : null, membership_type: i===1 ? "extraordinary" : "ordinary",
   shirt_number: i+1, birth_year_be: i===3 ? null : new Date().getFullYear()+543-(30+i*10), is_active: i!==4, lineup_enabled: i!==5,
 }));
 const snapshot = structuredClone(members);
@@ -113,7 +114,13 @@ async function gesture(page, target, touch, dx, dy, { during, cancel = false } =
 let browser;
 try {
   browser = await chromium.launch({ headless: true, args: ["--disable-background-networking","--disable-sync","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"], channel: process.env.KSW_BROWSER_CHANNEL || "chrome" });
-  if (opponentsOnly) {
+  if (mobileDrag) {
+    for (const width of [390, 768]) await verifyMobileDrag(browser, width);
+    const wk = await webkit.launch();
+    try { await verifyMobileDrag(wk, 390); } finally { await wk.close(); }
+  } else if (process.argv.includes("--ratings-only")) {
+    await verifyRatings(browser);
+  } else if (opponentsOnly) {
     await opponents.checkPayloads(async headers => {
       const previous = rosterReads;
       const response = await nativeFetch(base+"/lineup-builder", { headers, redirect: "manual" });
@@ -503,6 +510,151 @@ async function verifyPicker(browser) {
   }
 }
 
+// CDP drives the browser's touch pipeline. WebKit exposes tap but not swipe
+// through Playwright, so replay a touch-only stream there, not a mouse drag.
+async function dragTouch(page, marker, dx, dy, chromiumInput) {
+  const { x, y } = await marker.evaluate(button => {
+    button.scrollIntoView({ block: "center", behavior: "instant" });
+    const r = button.querySelector(".lineup-marker-circle").getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  const scroll = await page.evaluate(() => scrollY);
+  if (chromiumInput) {
+    await marker.evaluate(button => {
+      // Lose capture while still below the drag threshold, without lifting.
+      delete button.dataset.lost;
+      button.addEventListener("gotpointercapture", event => {
+        event.target.releasePointerCapture(event.pointerId);
+      }, { once: true });
+      button.addEventListener("lostpointercapture", () => button.dataset.lost = "yes", { once: true });
+    });
+    const session = await page.context().newCDPSession(page);
+    const send = (type, touchPoints) => session.send("Input.dispatchTouchEvent", { type, touchPoints });
+    try {
+      await send("touchStart", [{ x, y }]);
+      for (const distance of [2, 5]) {
+        await send("touchMove", [{ x: x + distance, y }]);
+        await page.waitForTimeout(32);
+      }
+      await page.locator('#studio-marker-6[data-lost="yes"]').waitFor();
+      assert.equal(await page.locator(".lineup-marker-dragging").count(), 0);
+      await send("touchMove", [{ x: x + dx, y: y + dy }]);
+      await page.locator(".lineup-marker-dragging").waitFor();
+      await send("touchEnd", []);
+    } finally { await session.detach(); }
+  } else {
+    await marker.evaluate((button, { x, y, dx, dy }) => {
+      const target = button.querySelector(".lineup-marker-circle").firstElementChild;
+      const send = (type, identifier, clientX, clientY) => {
+        const point = { identifier, clientX, clientY, target };
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        target.dispatchEvent(Object.assign(event, {
+          changedTouches: [point], touches: type === "touchend" ? [] : [point],
+        }));
+      };
+      send("touchstart", 17, x, y);
+      send("touchcancel", 24, 0, 0); // A different finger cannot end this drag.
+      send("touchmove", 17, x + dx, y + dy);
+      send("touchend", 17, x + dx, y + dy);
+    }, { x, y, dx, dy });
+  }
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(() => scrollY), scroll);
+}
+
+async function verifyMobileDrag(engine, width) {
+  const chromiumInput = engine.browserType().name() === "chromium";
+  const ctx = await engine.newContext({
+    viewport: { width, height: width === 768 ? 1024 : 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2,
+  });
+  try {
+    await isolate(ctx);
+    const p = await ctx.newPage();
+    const errors = [];
+    p.on("pageerror", error => errors.push(error.message));
+    await visit(p);
+    const mode = p.getByRole("switch", { name: "Move Positions" });
+    const slot = p.locator("#studio-marker-6");
+    const actions = p.locator('[data-lineup-rating-overlay="actions"]');
+    const pitch = p.locator(".lineup-premium-pitch");
+    const coords = () => slot.evaluate(el => {
+      const slot = el.parentElement.getBoundingClientRect(), pitch = el.parentElement.parentElement.getBoundingClientRect();
+      return [slot.x + slot.width / 2 - pitch.x, slot.y + slot.height / 2 - pitch.y];
+    });
+    const shoot = async label => {
+      if (!output || !chromiumInput || width !== 390) return;
+      await sharp(await pitch.screenshot({ animations: "disabled" })).webp().toFile(join(output, label + ".webp"));
+    };
+    assert.equal(await mode.isChecked(), false);
+    await mode.tap();
+    assert.equal(await slot.evaluate(el => getComputedStyle(el).touchAction), "none");
+    const otherPositions = () => p.locator(".lineup-marker:not(#studio-marker-6)").evaluateAll(
+      buttons => buttons.map(b => b.parentElement.style.cssText));
+    const others = await otherPositions();
+    for (const [state, dx, dy] of [["empty", 36, -42], ["occupied", -76, 54]]) {
+      const [left, top] = await coords();
+      if (state === "occupied") await shoot("start");
+      await dragTouch(p, slot, dx, dy, chromiumInput);
+      const [x, y] = await coords();
+      console.log(engine.browserType().name(), width, state, "delta", x-left, y-top);
+      assert.ok(Math.abs(x-left-dx) < 1 && Math.abs(y-top-dy) < 1, state + " follows the finger");
+      assert.deepEqual(await otherPositions(), others);
+      assert.equal(await p.locator(".lineup-marker-dragging,.lineup-picker-scroll,[data-lineup-rating-overlay]").count(), 0);
+      if (state === "occupied") await shoot("end");
+      await slot.tap();
+      if (state === "empty") {
+        await p.getByRole("button", { name: /^#1 Alpha/ }).tap();
+        await slot.locator("img").waitFor();
+        await p.locator(".lineup-marker-bounce").waitFor({ state: "detached" });
+      } else {
+        await assertCard(actions, "Player");
+        await actions.getByRole("button", { name: "Change player" }).tap();
+        await p.getByRole("button", { name: "Close player picker" }).tap();
+      }
+    }
+    assert.equal(await mode.isChecked(), true);
+    if (chromiumInput) {
+      const [x, y] = await coords();
+      await gesture(p, slot, true, 7, 0);
+      const [movedX, movedY] = await coords();
+      assert.ok(Math.abs(movedX - x - 7) < 1 && Math.abs(movedY - y) < 1, "7px moves instead of tapping");
+      assert.equal(await actions.count(), 0);
+      const size = await pitch.boundingBox();
+      await gesture(p, slot, true, -size.width, -size.height);
+      const [left, top] = await coords();
+      assert.ok(left > 0 && top > 0 && left < size.width * .12 && top < size.height * .12);
+      assert.equal(await actions.count(), 0);
+    }
+    await mode.tap();
+    await slot.tap();
+    await assertCard(actions, "Player");
+    await actions.getByRole("button", { name: "Change player" }).tap();
+    await p.getByRole("button", { name: "Close player picker" }).tap();
+    assert.equal(await mode.isChecked(), false);
+    await mode.tap();
+    if (chromiumInput && width === 390) {
+      // Outside markers the pitch must still allow a normal page swipe.
+      await pitch.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      const top = await p.evaluate(() => scrollY);
+      const box = await pitch.boundingBox();
+      const x = box.x + 4, y = box.y + box.height / 2;
+      const session = await ctx.newCDPSession(p);
+      try {
+        for (const delta of [0, 24, 54, 94]) {
+          await session.send("Input.dispatchTouchEvent", {
+            type: delta ? "touchMove" : "touchStart", touchPoints: [{ x, y: y - delta }],
+          });
+          await p.waitForTimeout(64);
+        }
+        await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await p.waitForFunction(start => scrollY > start + 10, top, { timeout: 1800 });
+      } finally { await session.detach(); }
+    }
+    assert.deepEqual(errors, []);
+    console.log("PASS", engine.browserType().name(), width, chromiumInput ? "capture loss" : "touch event replay", "and native taps");
+  } finally { await ctx.close(); }
+}
+
 async function verifyGestures(browser) {
   for (const [width, touch] of [[320,true],[768,true],[1280,false],[1440,true]]) {
     const ctx = await browser.newContext({viewport:{width,height:width===768?1024:844},hasTouch:touch,reducedMotion:"reduce"});
@@ -592,6 +744,9 @@ async function verifyGestures(browser) {
         await dismiss();
       } else {
         await checkInterruptions(page,slot,mode,formation,noPopup);
+        const [, y] = await anchor();
+        await slot.press("ArrowUp");
+        assert.ok((await anchor())[1] < y);
       }
       assert(await mode.isChecked());
       if (width>=1024) {

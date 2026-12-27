@@ -82,7 +82,8 @@ export function useLineupMemberRating() {
       preview(member, rating, event.currentTarget);
     },
     isTouchClick(event: MouseEvent<HTMLElement>) {
-      const actualPointer = (event.nativeEvent as globalThis.PointerEvent).pointerType || (event.detail === 0 ? "" : pointer.current);
+      // WebKit may label a tap's compatibility click as mouse after a touch pointerdown.
+      const actualPointer = event.detail === 0 ? "" : pointer.current || (event.nativeEvent as globalThis.PointerEvent).pointerType;
       return isTouchLineupActivation(actualPointer, event.detail, window.matchMedia("(any-hover: hover) and (any-pointer: fine)").matches);
     },
     info(member: RatingMember, rating: MemberFootballRating, anchor: HTMLElement) {
