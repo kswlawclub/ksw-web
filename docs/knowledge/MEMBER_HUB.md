@@ -2,7 +2,15 @@
 
 [Phase 0 report](https://github.com/kswlawclub/ksw-web/issues/149#issuecomment-8111986603) · [Independent review](https://github.com/kswlawclub/ksw-web/issues/149#issuecomment-8112124568) · [Owner direction](https://github.com/kswlawclub/ksw-web/issues/149#issuecomment-8113954946) · [#154 Foundation](https://github.com/kswlawclub/ksw-web/issues/154). Foundation is ON for existing eligible members. No new enrollment or campaign authority. No Booking Center, ordering, channel, bot, automatic messages or new role engine.
 
-[#156 temporary email intake](https://github.com/kswlawclub/ksw-web/issues/156) is a separate, default-closed development candidate before the Activity pilot. [Review evidence, controls and recovery](../evidence/issue-156/README.md). The existing Hub remains ON; enrollment is not authorized by the form.
+## Temporary email intake
+
+**27 Dec 2026 · Production released, intake CLOSED.** [Owner Production GO](https://github.com/kswlawclub/ksw-web/pull/157#issuecomment-8117017946) · [PR #157 evidence](https://github.com/kswlawclub/ksw-web/pull/157#issuecomment-8117247263) · [#156 Owner UAT](https://github.com/kswlawclub/ksw-web/issues/156#issuecomment-8117251376). `44c61c7` on `7819aa9` merged as `d8af2de` (identical tree). One Git deployment READY on both domains. Existing Hub stays ON. [Candidate evidence, controls and recovery](../evidence/issue-156/README.md) describes the pre-release tests.
+
+After an encrypted scoped backup and isolated data restore (8/8), the [intake migration](../../supabase/migrations/20261227000300_member_email_intake.sql) ran once: `20261227094051 member_email_intake`. Exact ledger SQL, six routine bodies, two private RLS tables, five service-only RPCs, private helper, [verifier](../../scripts/sql/verify_member_email_intake.sql) and service-role closed/empty checks passed. Guest checks 28/28 across both domains: no form or roster exposed on the closed page, empty POST 410, private/no-store/noindex and protected routes intact. Zero attempts and zero requests after smoke. Prior access definitions, rights and scoped data matched. No signed-in acceptance claimed.
+
+- Keep the deployment switch OFF and Admin window closed. Do not share the link for collection. Separate Owner activation GO must precede enabling the switch; only then may an authorized Admin open the window. Keep #154 UAT separate.
+- A neutral receipt does not prove storage or enrollment. Reconcile the inbox and quotas privately. Require separate authority and independent verification of person and mailbox before member-only enrollment. Do not replay a taken claim, auto-correct access or purge records.
+- Recovery: close the window if open, keep the deployment switch OFF and restore only the Hub-ON application of `7819aa9`. Retain private tables, history and revocations. Never replay the migration or restore stale rights.
 
 ## Phase 1 Foundation
 
