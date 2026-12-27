@@ -9,7 +9,7 @@ the inspected baseline and the current issue for runtime validation requirements
 | Competition administration | [Cup Workspace V1.2 Production and recovery](COMPETITION_ADMIN.md#cup-workspace-release-and-recovery), [Admin Center V1.1 Production and recovery](COMPETITION_ADMIN.md#production-release-and-recovery), [Admin competitions](../../src/app/admin/competitions/page.tsx), [competition workspace](../../src/app/admin/competitions/%5Bid%5D/page.tsx) |
 | Standard Cup V1.1 (Production, organizer mode inactive) | [Operation, evidence and recovery](STANDARD_CUP.md) |
 | Members and team | [Register filters](ADMIN_CENTER.md#register-filters), [Birth-year review and recovery](ADMIN_CENTER.md#member-birth-year-compatibility), [Admin Members](../../src/app/admin/members/page.tsx), [public team](../../src/app/team/page.tsx), [member tests](../../scripts/member-management.test.mjs) |
-| Lineup Builder | [Mobile drag](#mobile-drag), [Opponent picker](#opponent-picker), [Tactical Studio V1.1.2](#tactical-studio-v112), [V1.1.1 history](#tactical-studio-v111), [V1.1 history](#tactical-studio-v11), [Page](../../src/app/lineup-builder/page.tsx), [rating integration tests](../../scripts/lineup-football-rating.test.mjs) |
+| Lineup Builder | [Compact controls](#compact-controls), [Mobile drag](#mobile-drag), [Opponent picker](#opponent-picker), [Tactical Studio V1.1.2](#tactical-studio-v112), [V1.1.1 history](#tactical-studio-v111), [V1.1 history](#tactical-studio-v11), [Page](../../src/app/lineup-builder/page.tsx), [rating integration tests](../../scripts/lineup-football-rating.test.mjs) |
 | Dialog accessibility | [Dialog Scroll Reliability V1.0](ADMIN_CENTER.md#dialog-scroll-reliability-v10), [inventory and synthetic examples](../evidence/issue-132/README.md) |
 | Admin access | [Route proxy](../../src/proxy.ts), [server session guard](../../src/lib/admin-server-auth.ts) |
 | Database contracts | [Migrations](../../supabase/migrations/), [SQL verification scripts](../../scripts/sql/) |
@@ -28,9 +28,15 @@ authorized task verifies them.
 
 Both domains returned a private, no-store 307 to `/member?step=tactical` for guests and a private, no-store 200 there. No verified signed-in session during smoke. [Owner UAT accepted and #142 closed](https://github.com/kswlawclub/ksw-web/issues/142#issuecomment-8098893162).
 
+## Compact controls
+
+[#152 candidate](../evidence/issue-152/README.md) · [Client](../../src/app/lineup-builder/lineup-builder-client.tsx) · [Responsive styles](../../src/app/lineup-builder/studio.module.css). Below the desktop breakpoint, show Reset Positions alongside Tools and Formation Guide; pair Move (default OFF) and Zones (default ON) above the pitch. Tools contains the age legend and confirmed Clear Players. Reset returns positions to the current shape without changing the XI, opponent or switches. Undo restores the previous shape and its saved positions. Desktop retains its setup column.
+
 ## Mobile drag
 
-[#150 candidate](../evidence/issue-150/README.md): [Studio marker](../../src/app/lineup-builder/lineup-builder-client.tsx) accepts one gesture at a time. A touch ID takes over from its pending touch pointer; only the owning stream moves or finishes the press. Leave scroll enabled outside movable buttons. [Player actions](../../src/components/lineup-member-rating.tsx) use the initiating pointer before the browser's click label. Keep the V1.1.2 tap threshold, formation, undo and roster rules below.
+[#150 Production release](https://github.com/kswlawclub/ksw-web/pull/151#issuecomment-8113004477) · `c5a1165` · [Owner device UAT PASS and closed](https://github.com/kswlawclub/ksw-web/issues/150#issuecomment-8113151750). [Local gesture evidence](../evidence/issue-150/README.md).
+
+[Studio marker](../../src/app/lineup-builder/lineup-builder-client.tsx) accepts one gesture at a time. A touch ID takes over from its pending touch pointer; only the owning stream moves or finishes the press. Leave scroll enabled outside movable buttons. [Player actions](../../src/components/lineup-member-rating.tsx) use the initiating pointer before the browser's click label. Keep the V1.1.2 tap threshold, formation, undo and roster rules below.
 
 ## Tactical Studio V1.1.2
 

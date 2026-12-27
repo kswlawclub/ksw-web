@@ -21,7 +21,7 @@
 .opponentTrigger svg { flex: none; }
 .opponentError { grid-column: 1 / -1; color: #97363a; font-size: .84rem; margin-top: .3rem; }
 .toolBar, .commands { display: grid; gap: .4rem; }
-.toolBar { grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); margin-top: .4rem; }
+.toolBar { grid-template-columns: .8fr 1.15fr 1.1fr; margin-top: .4rem; }
 .toolBar button, .commands button, .zoneSwitch, .roleToggle, .legend summary, .undo {
   display: flex; align-items: center; gap: .4rem; min-height: 44px; padding: .35rem .55rem;
   border: 1px solid #c8d2d4; border-radius: 4px; font-weight: 600; font-size: .84rem;
@@ -43,7 +43,8 @@
 .feedback::after { content: " · "; }
 .zoneSwitch, .legend summary { width: 100%; border: none; padding-inline: .15rem; cursor: pointer; }
 .zoneSwitch { margin-top: .4rem; }
-.zoneSwitch span { margin-left: auto; font-size: .77rem; }
+.zoneSwitch span { display: flex; align-items: center; gap: .35rem; }
+.zoneSwitch span[aria-hidden] { font-size: .77rem; }
 .zoneSwitch i { display: flex; align-items: center; flex: none; width: 40px; height: 22px; border-radius: 12px; padding: 3px; background: #677784; }
 .zoneSwitch i::after { content: ""; width: 16px; height: 16px; border-radius: 50%; background: white; }
 .zoneSwitch[aria-checked=true] i { background: #15714c; justify-content: flex-end; }
@@ -193,19 +194,27 @@
   .emblem { width: 1.9rem; height: 1.9rem; }
   .workspace { padding-top: .3rem; }
   .setup { padding: .3rem .55rem; }
-  .mode { margin-top: .3rem; }
+  .mode { grid-template-columns: repeat(2,minmax(0,1fr)) auto; column-gap: 0; margin-top: .3rem; }
+  .mode .zoneSwitch { justify-content: center; padding: 0; gap: .45rem; }
+  .zoneSwitch + .zoneSwitch { border-left: 1px solid #d6dddd; border-radius: 0; }
   .selectors select, .selectors .opponentTrigger { margin-top: .1rem; }
   .fixture { padding: 0 .15rem .2rem; }
   .field { padding-top: .25rem; }
-  .toolBar button { font-size: .8rem; }
+  .toolBar button { font-size: .8rem; line-height: 1.25; gap: .25rem; }
   .instruction { text-align: center; }
+}
+@media (max-width: 39.999rem) {
+  .mode .zoneSwitch { flex-direction: column; gap: .15rem; line-height: 1.35; }
 }
 @media (max-width: 23.99rem) {
   .status span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .title h1 { font-size: 1rem; }
-  .toolBar button { gap: .2rem; }
-  .mode .zoneSwitch { font-size: .78rem; gap: .26rem; }
-  .mode .zoneSwitch span { font-size: .7rem; }
+  .toolBar { grid-template-columns: .68fr 1.16fr 1.16fr; gap: .25rem; }
+  .toolBar button { flex-direction: column; padding: .1rem; font-size: .77rem; }
+  .mode .zoneSwitch { font-size: .78rem; }
+  .zoneSwitch span[aria-hidden] { gap: .25rem; font-size: .74rem; }
+  .mode .undo { padding-inline: .25rem; }
+  .mode:has(.undo) .zoneSwitch svg { display: none; }
 }
 @media (min-width: 40rem) {
   .workspace { padding: .85rem 1.25rem 1rem; }
@@ -213,11 +222,11 @@
   .field { padding: .85rem; }
 }
 @media (min-width: 40rem) and (max-width: 63.999rem) {
-  .setup { display: grid; grid-template-columns: 1.15fr 1fr; align-items: end; gap: .4rem .8rem; }
+  .setup { display: grid; grid-template-columns: minmax(0,1fr) 1.15fr; align-items: end; gap: .4rem .8rem; }
   .mode, .toolBar, .instruction { margin: 0; }
-  .mode { border-top: none; grid-column: 1 / -1; grid-template-columns: 1.15fr auto 1fr; }
-  .instruction { grid-column: 3; }
-  .instruction { align-self: center; }
+  .mode { border-top: none; grid-column: 1 / -1; grid-template-columns: auto auto auto minmax(0,1fr); }
+  .mode .zoneSwitch { width: auto; padding-inline: .65rem; }
+  .instruction { grid-column: 4; margin-inline-start: .75rem; text-wrap: balance; }
   .pitch { width: min(100%,35rem,max(25rem,calc(75dvh - 15.5rem))); }
 }
 @media (min-width: 48rem) and (max-width: 63.999rem) {
@@ -239,6 +248,7 @@
   .status { padding-left: 2.75rem; }
   .setup { grid-area: setup; padding: .7rem; overflow-y: auto; }
   .toolBar { grid-template-columns: 1fr; }
+  .zoneSwitch span[aria-hidden] { margin-left: auto; }
   .mode .zoneSwitch { grid-column: 1 / -1; }
   .mode .undo { grid-column: 2; grid-row: 2; }
   .mode .instruction { grid-column: 1; grid-row: 2; }

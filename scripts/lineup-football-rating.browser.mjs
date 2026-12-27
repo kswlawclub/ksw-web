@@ -114,7 +114,9 @@ async function gesture(page, target, touch, dx, dy, { during, cancel = false } =
 let browser;
 try {
   browser = await chromium.launch({ headless: true, args: ["--disable-background-networking","--disable-sync","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"], channel: process.env.KSW_BROWSER_CHANNEL || "chrome" });
-  if (mobileDrag) {
+  if (process.argv.includes("--controls-only")) {
+    await verifyControls(browser);
+  } else if (mobileDrag) {
     for (const width of [390, 768]) await verifyMobileDrag(browser, width);
     const wk = await webkit.launch();
     try { await verifyMobileDrag(wk, 390); } finally { await wk.close(); }
@@ -854,6 +856,85 @@ async function verifyList(page) {
   return ratio;
 }
 
+async function verifyControls(browser) {
+  const labels = {
+    th: ["ย้ายตำแหน่ง", "โซนแท็กติก", "คืนตำแหน่งเดิม", "ย้อนกลับ", "เครื่องมือ", "ล้างรายชื่อ"],
+    en: ["Move Positions", "Tactical Zones", "Reset Positions", "Undo", "Tools", "Clear Players"],
+    "zh-Hans": ["移动位置", "战术区域", "重置位置", "撤销", "工具", "清空球员"],
+  };
+  for (const [width, height] of [[320,740], [390,844], [640,960], [768,1024], [1280,720], [1440,900]]) {
+    const mobile = width < 1024;
+    for (const [locale, [move, zones, reset, undo, tools, clear]] of Object.entries(labels)) {
+      const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: mobile, isMobile: mobile, reducedMotion: "reduce" });
+      try {
+        await isolate(ctx, locale);
+        const page = await ctx.newPage();
+        await visit(page);
+        await page.evaluate(() => document.fonts.ready);
+        const click = target => mobile ? target.tap() : target.click();
+        const button = name => page.getByRole("button", { name, exact: true });
+        const mode = page.getByRole("switch", { name: move, exact: true });
+        const zone = page.getByRole("switch", { name: zones, exact: true });
+        const formation = page.locator("main select");
+        const restore = page.getByRole("button", { name: new RegExp("^" + undo) });
+        const pitch = page.locator(".lineup-premium-pitch");
+        const capture = async stage => {
+          if (!output) return;
+          await page.mouse.move(0, 0);
+          await sharp(await page.screenshot({ animations: "disabled" })).webp({ quality: 88 })
+            .toFile(join(output, `${stage}-${width}-${locale}.webp`));
+        };
+        const check = async () => {
+          assert.equal(await page.getByRole("switch").count(), 2);
+          assert.equal(await button(reset).count(), 1);
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+          const controls = [mode, zone, button(reset), page.getByRole("button", { name: /^(คู่มือแผนการเล่น|Formation Guide|阵型指南)$/ })];
+          if (mobile) controls.push(button(tools));
+          if (await restore.count()) controls.push(restore);
+          const boxes = [];
+          for (const control of controls) {
+            assert(await control.isVisible());
+            const box = await control.boundingBox();
+            assert(box.width >= 44 && box.height >= 44 && box.x >= 0 && box.x + box.width <= width);
+            assert(!boxes.some(other => overlaps(box, other)));
+            assert(await control.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1));
+            if (mobile) assert(box.y + box.height <= (await pitch.boundingBox()).y);
+            boxes.push(box);
+          }
+        };
+        assert(!await mode.isChecked());
+        assert(await zone.isChecked());
+        await check();
+        if (width === 390 && locale === "th") await capture("default");
+        if (mobile) assert.equal(await button(clear).count(), 0);
+        await click(mode);
+        await click(zone);
+        await formation.selectOption("4-4-2");
+        assert(await restore.isVisible());
+        await check();
+        assert(await mode.isChecked());
+        assert(!await zone.isChecked());
+        if ((locale === "th" && width !== 640) || (width === 320 && locale === "en") || (width === 768 && locale === "zh-Hans")) await capture("controls");
+        await click(restore);
+        assert.equal(await formation.inputValue(), "4-3-3");
+        await click(button(reset));
+        assert(await mode.isChecked());
+        assert(!await zone.isChecked());
+        if (mobile) {
+          await click(button(tools));
+          const sheet = page.getByRole("dialog");
+          assert.equal(await sheet.getByRole("switch").count(), 0);
+          assert.equal(await sheet.getByRole("button", { name: reset }).count(), 0);
+          assert(await sheet.locator("summary").isVisible());
+          assert(await button(clear).isDisabled());
+          if (width === 390 && locale === "th") await capture("tools");
+        }
+        console.log("PASS controls", width, locale);
+      } finally { await ctx.close(); }
+    }
+  }
+}
+
 async function verifyWorkspace(browser) {
   for (const [width,height] of [[1280,720],[1440,900],[768,1024],[390,844],[320,740],[1100,530]]) {
     const desktop=width>=1024, short=height<600;
@@ -1089,15 +1170,14 @@ async function verifyWorkspace(browser) {
       await click(legend.locator("summary"));
       assert.equal(await legend.locator("li:visible").count(),7);
       await click(legend.locator("summary"));
+      if(!desktop)await click(panelClose);
       const overlay=pitch.getByText("เกมรับ",{exact:true});
       for (const on of [true,false,true]) {
         if (on!==(await zones.isChecked())) await click(zones);
         assert.equal(await zones.isChecked(),on);
         assert.equal(await overlay.count(),Number(on));
         assert.equal(await zones.locator("i").evaluate(el=>getComputedStyle(el).backgroundColor),on?"rgb(21, 113, 76)":"rgb(103, 119, 132)");
-        if (width===390&&!on)await pic("tools");
       }
-      if(!desktop)await click(panelClose);
       await changeMode(true);
       if(desktop)assert.equal(await p.locator("main aside ol button:enabled").count(),11);
       const gk=markers.first();
@@ -1134,9 +1214,7 @@ async function verifyWorkspace(browser) {
       assert((await undo.boundingBox()).height>=44);
       assert((await mode.boundingBox()).height>=44);
       await chooseOpponent(p, true);
-      if(!desktop)await click(tools);
       await click(zones);
-      if(!desktop)await click(panelClose);
       await click(undo);
       assert.equal(await formation.inputValue(),"4-3-3");
       assert.equal(await p.locator("#opponent-current").textContent(),team.name);
@@ -1144,11 +1222,16 @@ async function verifyWorkspace(browser) {
       assert.deepEqual(await names(),full);
       await count(11);assert.deepEqual(await coord(),moved);
       assert.equal(await undo.count(),0);
-      if(!desktop)await click(tools);
       assert(!await zones.isChecked());
-      await click(zones);
       await click(p.getByRole("button",{name:"คืนตำแหน่งเดิม"}));
       assert.deepEqual(await coord(),orig);await count(11);
+      assert.deepEqual(await names(),full);
+      assert.equal(await formation.inputValue(),"4-3-3");
+      assert.equal(await p.locator("#opponent-current").textContent(),team.name);
+      assert(!await zones.isChecked());
+      assert(await mode.isChecked());
+      await click(zones);
+      if(!desktop)await click(tools);
       await click(clear);
       await pic("clear");
       await click(confirm.getByRole("button",{name:"ยกเลิก"}));
