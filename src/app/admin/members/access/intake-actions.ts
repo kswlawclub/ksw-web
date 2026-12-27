@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdminSession } from "@/lib/admin-server-auth";
 import { isMemberId } from "@/lib/club-members";
-import { normalizeAddress } from "@/lib/email-intake";
+import { intakePath, intakeSharePath, normalizeAddress } from "@/lib/email-intake";
 import { intakeEnabled } from "@/lib/email-intake-server";
 import { memberAccessEnabled } from "@/lib/member-access";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
@@ -35,7 +35,8 @@ export async function manageIntake(action: string, revision: string, id?: string
     if (action === "open" || action === "close") {
       const result = await db.rpc("club_intake_switch", { p_open: action === "open", p_revision: revision });
       if (result.error || result.data !== true) return stale;
-      revalidatePath("/member/email-registration");
+      revalidatePath(intakePath);
+      revalidatePath(intakeSharePath);
       return { ok: true, message: action === "open" ? "intake.open" : "intake.closed" };
     }
     if (!isMemberId(id) || (action !== "rejected" && action !== "reviewed")) return stale;

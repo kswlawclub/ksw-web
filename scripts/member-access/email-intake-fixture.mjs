@@ -2,9 +2,10 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import htmlParser from "next/dist/compiled/node-html-parser/index.js";
 import { verifyIntakeBrowser } from "./email-intake-browser.mjs";
 
-const form="/member/email-registration", api="/api/member/email-registration";
+const form="/email", legacy="/member/email-registration", api="/api/member/email-registration";
 const access="/admin/members/access";
 const read=path=>readFileSync(path,"utf8");
 const privateResponse=r=>{
@@ -57,16 +58,43 @@ export async function verifyIntake({sql,member,get,base,fixture,admin,until,toke
     privateResponse(r);
   }
   process.env.KSW_MEMBER_HUB_ENABLED="true";
-  const closed=await get(form);
-  privateResponse(closed);
-  const html=await closed.text();
-  assert.match(html,/ปิดรับแจ้งอีเมล/);
-  assert.ok(!html.includes(member));
+  async function checkPages(open) {
+    for(const path of [form,legacy]) {
+      const headResponse=await fetch(base+path,{method:"HEAD",redirect:"manual"});
+      assert.equal(headResponse.status,200);
+      privateResponse(headResponse);
+      for(const agent of ["Line-Poker/1.0","Mozilla/5.0"]) {
+        const page=await get(path,"",{"user-agent":agent});
+        assert.equal(page.status,200);
+        privateResponse(page);
+        const html=await page.text();
+        const head=htmlParser.parse(html).querySelector("head");
+        const meta=key=>head.querySelector(`meta[${key.startsWith("og:")?"property":"name"}="${key}"]`)?.getAttribute("content");
+        assert.equal(meta("og:url"),"https://kswlawyersclub.com/email");
+        assert.equal(head.querySelector('link[rel="canonical"]').getAttribute("href"),meta("og:url"));
+        assert.equal(meta("og:image"),"https://kswlawyersclub.com/share/ksw-home-v1.jpg");
+        assert.equal(meta("twitter:image"),meta("og:image"));
+        assert.equal(meta("twitter:card"),"summary_large_image");
+        assert.equal(meta("referrer"),"no-referrer");
+        assert.match(meta("robots"),/noindex.*nofollow/);
+        assert.doesNotMatch(head.toString(),/PRIVATE_|ตัวอย่าง|example\.invalid|ปิดรับแจ้งอีเมล/);
+        assert.ok(!head.toString().includes(member));
+        assert.equal(html.includes('id="mailbox"'),open);
+        if(!open) {
+          assert.match(html,/ปิดรับแจ้งอีเมล/);
+          assert.ok(!html.includes(member));
+        }
+      }
+    }
+  }
+  await checkPages(false);
   assert.equal((await post(pair(gate()))).status,410);
   process.env.KSW_EMAIL_INTAKE_ENABLED="true";
+  await checkPages(false);
   assert.equal((await post(pair(gate()))).status,410);
   assert.equal(sql("select club_intake_switch('"+gate()+"',true)"),"t");
   const rev=gate();
+  await checkPages(true);
   assert.equal(sql("select club_intake_switch('"+randomUUID()+"',false)"),"f");
   assert.equal(new URL((await get("/member/hub")).headers.get("location"),base).search,"?step=hub");
   for(const headers of [{origin:"https://example.invalid"},{origin:""},{"x-ksw-intake":""},{"sec-fetch-site":"cross-site"}])
@@ -76,7 +104,18 @@ export async function verifyIntake({sql,member,get,base,fixture,admin,until,toke
   assert.equal((await post(pair(rev,member,"x".repeat(1025)))).status,413);
   assert.equal((await post(pair(rev),{},"?probe=1")).status,400);
   assert.equal((await get(api)).status,405);
-  assert.equal((await get(form+"/other")).status,404);
+  for(const path of [form,legacy]) {
+    for(const method of ["POST","PUT","DELETE","OPTIONS"]) {
+      const denied=await fetch(base+path,{method,redirect:"manual"});
+      assert.equal(denied.status,405);
+      assert.equal(denied.headers.get("allow"),"GET, HEAD");
+      privateResponse(denied);
+    }
+    assert.equal((await get(path+"/other")).status,404);
+  }
+  for(const path of ["/emails","/api/email","/member/email",api+"/other"]) {
+    assert.equal((await get(path)).status,404);
+  }
   await received(pair(rev,inactive));
   await received(pair(rev,randomUUID()));
   assert.equal(rows(),"0");
@@ -92,18 +131,20 @@ export async function verifyIntake({sql,member,get,base,fixture,admin,until,toke
     assert.equal((await enroll(change)).ok,false);
   assert.equal(census(),before);
   for(const headers of [{},{RSC:"1"},{RSC:"1","Next-Router-Prefetch":"1"}]) {
-    const r=await get(form,"",headers);
-    privateResponse(r);
-    const body=await r.text();
-    assert.equal(r.status,200);
-    assert.doesNotMatch(body,/PRIVATE_|example\.invalid|login_enabled|finance_read|club_access_grants|requestRevision/);
-    assert.ok(!body.includes(requestId) && !body.includes(inactive));
+    for(const path of [form,legacy]) {
+      const r=await get(path,"",headers);
+      privateResponse(r);
+      const body=await r.text();
+      assert.equal(r.status,200);
+      assert.doesNotMatch(body,/PRIVATE_|example\.invalid|login_enabled|finance_read|club_access_grants|requestRevision/);
+      assert.ok(!body.includes(requestId) && !body.includes(inactive));
+    }
     const denied=await get(access,"",headers);
     assert.equal(denied.status,307);
     assert.ok(!(await denied.text()).includes(address));
   }
   console.log("PASS closed, service-only ACL, request shape/origin, concurrency and public projection");
-  await verifyIntakeBrowser({base,admin,form,access,sql,gate,member,active,until,rev,post,pair});
+  await verifyIntakeBrowser({base,admin,form,legacy,access,sql,gate,member,active,until,rev,post,pair});
   assert.equal(sql("select state from ksw_access.email_requests where id='"+requestId+"'"),"completed");
   assert.equal(sql("select count(*) from ksw_access.eligible where member_id='"+member+"' and not finance_read"),"1");
   assert.equal((await enroll({})).ok,false);

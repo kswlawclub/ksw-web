@@ -3,7 +3,7 @@
 import { Check, ClipboardCheck, Copy, Inbox, LoaderCircle, UserPlus, X } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { useCopy } from "@/i18n/admin-client";
-import { intakeOrigin, intakePath, type IntakeRequest } from "@/lib/email-intake";
+import { intakeShareUrl, type IntakeRequest } from "@/lib/email-intake";
 import { manageIntake } from "./intake-actions";
 
 export type Intake = { accepting: boolean; revision: string; requests: IntakeRequest[] };
@@ -29,7 +29,6 @@ export function IntakeInbox({ intake, names, review }: {
       } finally { locked.current = false; }
     });
   }
-  const link = intakeOrigin + intakePath;
   return <section aria-labelledby="intake-title" className="min-w-0 rounded-lg border border-slate-200 bg-white text-[#102c46]">
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-4">
       <h2 id="intake-title" className="flex items-center gap-2 font-bold">
@@ -40,9 +39,9 @@ export function IntakeInbox({ intake, names, review }: {
         <span className={intake.accepting ? "font-medium text-emerald-800" : "text-slate-600"}>{tr(intake.accepting ? "intake.open" : "intake.closed")}</span>
         {intake.accepting && <button className={button+" min-w-11"} disabled={busy} title={tr("intake.copy")} aria-label={tr("intake.copy")} onClick={async () => {
           try {
-            await navigator.clipboard.writeText(link);
+            await navigator.clipboard.writeText(intakeShareUrl);
             setNotice({ ok: true, message: "intake.copied" });
-          } catch { setNotice({ ok: false, message: link }); }
+          } catch { setNotice({ ok: false, message: intakeShareUrl }); }
         }}><Copy size={16} aria-hidden/><span className="hidden sm:inline">{tr("intake.copy")}</span></button>}
         <button className={button} disabled={busy} onClick={() => run(intake.accepting ? "close" : "open")}>
           {busy && <LoaderCircle className="animate-spin" size={15} aria-hidden/>}
