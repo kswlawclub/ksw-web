@@ -671,7 +671,8 @@ function matchesPlayer(member: LineupMember, query: string) {
 const dragThreshold = 7;
 type MarkerPress = {
   button: HTMLButtonElement;
-  pointerId: number;
+  source: "pointer" | "touch-pointer" | "touch";
+  id: number;
   slot: number;
   startX: number;
   startY: number;
@@ -819,7 +820,9 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
     const press = markerPress.current;
     if (!press) return;
     markerPress.current = null;
-    if (press.button.hasPointerCapture(press.pointerId)) press.button.releasePointerCapture(press.pointerId);
+    if (press.source === "pointer" && press.button.hasPointerCapture(press.id)) {
+      press.button.releasePointerCapture(press.id);
+    }
     if (press.dragging) setDraggingPosition(null);
   }, []);
 
@@ -868,31 +871,41 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
     setActivePickerPosition(positionIndex);
   }
 
-  function startMarkerPress(slot: number, event: ReactPointerEvent<HTMLButtonElement>) {
-    if (!event.isPrimary || event.button !== 0 || markerPress.current) return;
+  function startMarkerPress(slot: number, button: HTMLButtonElement, point: ReactPointerEvent<HTMLButtonElement> | React.Touch) {
+    const pointer = "pointerId" in point;
+    if (pointer && (!point.isPrimary || point.button !== 0)) return;
+    const press = markerPress.current;
+    if (press) {
+      // A real touch stays targeted at its starting marker even if pointer
+      // capture is lost. Transfer ownership once; never move from both streams.
+      if (!pointer && press.source === "touch-pointer" && press.button === button) {
+        press.source = "touch";
+        press.id = point.identifier;
+      }
+      return;
+    }
     // Only a completed tap can activate the button after capture. The next
     // primary press starts fresh, even if the browser never sent a drag click.
     suppressPointerClick.current = movePositionsMode;
     const pitch = pitchRef.current;
     if (!movePositionsMode || !pitch) return;
     ratingUI.dismiss();
-    const button = event.currentTarget;
-    button.setPointerCapture(event.pointerId);
+    const source = !pointer ? "touch" : point.pointerType === "touch" ? "touch-pointer" : "pointer";
+    const id = pointer ? point.pointerId : point.identifier;
+    if (source === "pointer") button.setPointerCapture(id);
     // Start at the rendered (possibly clamped) slot, not the grab point.
     const anchor = getComputedStyle(button.parentElement!);
     markerPress.current = {
-      button, pointerId: event.pointerId, slot, dragging: false,
-      startX: event.clientX, startY: event.clientY,
+      button, source, id, slot, dragging: false,
+      startX: point.clientX, startY: point.clientY,
       left: parseFloat(anchor.left), top: parseFloat(anchor.top),
       width: pitch.clientWidth, height: pitch.clientHeight,
     };
   }
 
-  function moveMarker(event: ReactPointerEvent<HTMLButtonElement>) {
-    const press = markerPress.current;
-    if (!press || press.pointerId !== event.pointerId) return;
-    const dx = event.clientX - press.startX;
-    const dy = event.clientY - press.startY;
+  function moveMarker(press: MarkerPress, point: { clientX: number; clientY: number }) {
+    const dx = point.clientX - press.startX;
+    const dy = point.clientY - press.startY;
     if (!press.dragging) {
       if (Math.hypot(dx, dy) < dragThreshold) return;
       press.dragging = true;
@@ -903,11 +916,16 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
     dispatch({ type: "move", slot: press.slot, point: { x, y } });
   }
 
-  function finishMarkerPress(event: ReactPointerEvent<HTMLButtonElement>) {
+  function trackMarker(event: ReactPointerEvent<HTMLButtonElement> | React.TouchEvent<HTMLButtonElement>) {
     const press = markerPress.current;
-    if (!press || press.pointerId !== event.pointerId) return;
-    if (event.type === "pointerup") {
-      moveMarker(event);
+    if (!press || press.button !== event.currentTarget) return;
+    const point = "changedTouches" in event
+      ? press.source === "touch" && Array.from(event.changedTouches).find(t => t.identifier === press.id)
+      : press.source !== "touch" && event.pointerId === press.id && event;
+    if (!point) return;
+    if (event.type === "pointermove" || event.type === "touchmove") return moveMarker(press, point);
+    if (event.type === "pointerup" || event.type === "touchend") {
+      moveMarker(press, point);
       suppressPointerClick.current = press.dragging;
     }
     cancelPress();
@@ -1316,11 +1334,17 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                           ratingUI.actions(member, ratings[member.id], event.currentTarget, { change: () => openPositionPicker(index), clear: () => clearPosition(index) });
                         } else { ratingUI.dismiss(); openPositionPicker(index); }
                       }}
-                      onPointerDown={event => startMarkerPress(index, event)}
-                      onPointerMove={moveMarker}
-                      onPointerUp={finishMarkerPress}
-                      onPointerCancel={finishMarkerPress}
-                      onLostPointerCapture={finishMarkerPress}
+                      onPointerDown={event => startMarkerPress(index, event.currentTarget, event)}
+                      onPointerMove={trackMarker}
+                      onPointerUp={trackMarker}
+                      onPointerCancel={trackMarker}
+                      onLostPointerCapture={trackMarker}
+                      onTouchStart={event => {
+                        if (event.touches.length === 1) startMarkerPress(index, event.currentTarget, event.touches[0]);
+                      }}
+                      onTouchMove={trackMarker}
+                      onTouchEnd={trackMarker}
+                      onTouchCancel={trackMarker}
                       onAnimationEnd={() => {
                         if (recentlyChangedPosition === index) {
                           setRecentlyChangedPosition(null);
@@ -1433,6 +1457,8 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
         .lineup-marker-movable {
           cursor: grab;
           touch-action: none;
+          -webkit-touch-callout: none;
+          -webkit-user-select: none;
           user-select: none;
         }
 
