@@ -73,14 +73,18 @@ function sqlCode(source) {
 
 const normalize = (sql) => sql.replace(/\s+/g, " ").trim();
 
-test("exact club_members inventory: Team/Lineup public; Admin and Hub guarded separately", () => {
+test("exact club_members inventory: Team/Lineup and gated email intake public; Admin and Hub guarded separately", () => {
   const queries = sourceFiles("src").filter((path) => /\.from\(["']club_members["']\)/.test(read(path)));
   const accessPage = "src/app/admin/members/access/page.tsx";
   const detail = "src/app/admin/members/member-detail-actions.ts";
   const overview = "src/lib/admin-club-overview.ts";
   const hub = "src/lib/member-hub.ts";
   assert.match(normalize(read(hub)), /const id = await currentHubSubject\(\); if \(!id\) return null; try \{ const result = await getSupabaseAdmin\(\)\?\.from\("club_members"\) \.select\("nickname,membership_type"\)\.eq\("id", id\)\.eq\("is_active", true\)\.maybeSingle\(\)/);
-  assert.deepEqual(queries.sort(), [...publicPaths, hub, "src/app/admin/members/actions.ts", accessPage, detail, overview].sort());
+  const intake = "src/app/member/email-registration/page.tsx";
+  assert.match(normalize(read(intake)), /getSupabase\(\)\?\.from\("club_members"\)\.select\("id,nickname,membership_type"\) \.eq\("is_active", true\)/);
+  assert.match(read(intake), /gate\?\.accepting \? await roster\(\) : null/);
+  assert.doesNotMatch(read(intake), /getSupabaseAdmin/);
+  assert.deepEqual(queries.sort(), [...publicPaths, intake, hub, "src/app/admin/members/actions.ts", accessPage, detail, overview].sort());
   assert.match(normalize(read(detail)), /await requireAdminSession\(\); .*?if \(!isMemberId\(id\)\) return unavailable; const db = getSupabaseAdmin\(\); .*?db\.from\("club_members"\)\.select\("contact_email,jersey_name"\)\.eq\("id",id\)\.maybeSingle\(\)/);
   assert.match(normalize(read(overview)), /loadAdminClubOverview\(\) \{ await requireAdminSession\(\); .*?const client = Promise\.resolve\(\)\.then\(getSupabaseAdmin\); .*?members: read\(members\)/);
   assert.match(normalize(read(overview)), /db\.from\("club_members"\)\.select\("membership_type", \{ count: "exact" \}\) \.eq\("is_active", true\)\.limit\(100\)/);

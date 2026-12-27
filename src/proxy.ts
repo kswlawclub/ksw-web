@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_SESSION_COOKIE, isValidAdminSessionValue } from "@/lib/admin-auth";
 import { canUseTacticalStudio, memberAccess, memberAccessEnabled, memberCookie, tacticalLoginPath } from "@/lib/member-access";
+import { intakeApi, intakePath } from "@/lib/email-intake";
 import { hubEnabled, hubSubject } from "@/lib/member-hub";
 import { hubUnavailable } from "@/lib/member-target";
 
@@ -30,6 +31,11 @@ async function hubResponse(request: NextRequest, path: string) {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const path = pathname.replace(/\/$/, "");
+  if (path === intakePath || path === intakeApi) {
+    const allowed = path === intakeApi ? ["POST"] : ["GET", "HEAD"];
+    return privateResponse(allowed.includes(request.method) ? NextResponse.next()
+      : new NextResponse(null, { status: 405, headers: { Allow: allowed.join(", ") } }));
+  }
   if (path.startsWith("/member/") || path === "/api/member" || path.startsWith("/api/member/")) {
     return privateResponse(await hubResponse(request, path));
   }

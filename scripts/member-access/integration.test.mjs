@@ -11,13 +11,16 @@ import next from "next";
 import htmlParser from "next/dist/compiled/node-html-parser/index.js";
 import {encodeReply} from "next/dist/compiled/react-server-dom-turbopack/client.node.js";
 
-test("real GoTrue OTP, private registry and built Next forms / Finance access",async()=>{
+test(process.env.KSW_EMAIL_INTAKE_ONLY==="1" ? "temporary intake, guarded Admin and disposable provider (no OTP)" :
+  "real GoTrue OTP, private registry and built Next forms / Finance access",async()=>{
   const otpBrowserOnly=process.env.KSW_MEMBER_OTP_BROWSER_ONLY==="1";
   const replaceOnly=process.env.KSW_MEMBER_REPLACEMENT_ONLY==="1";
   const recoveryOnly=process.env.KSW_MEMBER_RECOVERY_ONLY==="1";
   if(recoveryOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)));
   const hubOnly=process.env.KSW_MEMBER_HUB_ONLY==="1";
-  const navigationOnly=hubOnly || process.env.KSW_NAVIGATION_ONLY==="1";
+  const intakeOnly=process.env.KSW_EMAIL_INTAKE_ONLY==="1";
+  delete process.env.KSW_EMAIL_INTAKE_ENABLED;
+  const navigationOnly=intakeOnly || hubOnly || process.env.KSW_NAVIGATION_ONLY==="1";
   delete process.env.KSW_MEMBER_HUB_ENABLED;
   if(navigationOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)));
   if(replaceOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)),
@@ -45,10 +48,13 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
   let app,server,base;
   const nativeFetch=globalThis.fetch;
   let tacticalReads=0, profileReads=0;
-  if(hubOnly) console.log("Disposable KSW fixture:",project);
+  if(intakeOnly || hubOnly) console.log("Disposable KSW fixture:",project);
   globalThis.fetch=(input,init)=>{
     const {origin,pathname}=new URL(input instanceof Request?input.url:input);
     assert.ok(origin===fixture || origin===base,"non-fixture HTTP blocked");
+    if(intakeOnly && origin===fixture && pathname==="/auth/v1/admin/users" &&
+        typeof init?.body==="string" && JSON.parse(init.body).email==="provider-failure@example.invalid")
+      return Promise.resolve(Response.json({message:"Synthetic provider failure"},{status:503}));
     if(hubOnly && origin===fixture && pathname==="/rest/v1/club_members"){
       const url=new URL(input instanceof Request?input.url:input);
       if(url.searchParams.get("select")==="nickname,membership_type") profileReads++;
@@ -152,7 +158,7 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
     // Use the built action manifest/React encoder: Admin forms now return inline results, not redirects.
     const manifest=JSON.parse(readFileSync(".next/server/server-reference-manifest.json","utf8"));
     async function manageAccess(fields,name="saveAccess"){
-      const id=Object.entries(manifest.node).find(([,v])=>v.exportedName===name && v.filename?.endsWith("admin/members/access/actions.ts"))?.[0];
+      const id=Object.entries(manifest.node).find(([,v])=>v.exportedName===name && v.filename?.endsWith(name==="enrollFromIntake" ? "admin/members/access/intake-actions.ts" : "admin/members/access/actions.ts"))?.[0];
       assert.ok(id,"built Admin action: "+name);
       const form=new FormData();for(const [k,v] of Object.entries(fields))form.set(k,v);
       const res=await fetch(base+manage,{method:"POST",headers:{cookie:admin,origin:base,"Next-Action":id,accept:"text/x-component"},
@@ -164,6 +170,11 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
       const outcome=chunks.find(v=>typeof v?.ok==="boolean" && typeof v.message==="string");
       assert.ok(outcome,"Admin action produced structured feedback: "+name);
       return outcome;
+    }
+    if(intakeOnly){
+      const { verifyIntake } = await import("./email-intake-fixture.mjs");
+      await verifyIntake({base,admin,fixture,sql,member,get,until,token,manageAccess});
+      return;
     }
     if(recoveryOnly){
       const {checkRecovery}=await import("./canceled-recovery.mjs");
