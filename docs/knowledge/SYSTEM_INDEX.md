@@ -30,7 +30,9 @@ Both domains returned a private, no-store 307 to `/member?step=tactical` for gue
 
 ## Mobile drag
 
-[#150 candidate](../evidence/issue-150/README.md): [Studio marker](../../src/app/lineup-builder/lineup-builder-client.tsx) accepts one gesture at a time. A touch ID takes over from its pending touch pointer; only the owning stream moves or finishes the press. Leave scroll enabled outside movable buttons. [Player actions](../../src/components/lineup-member-rating.tsx) use the initiating pointer before the browser's click label. Keep the V1.1.2 tap threshold, formation, undo and roster rules below.
+[#150 Production release](https://github.com/kswlawclub/ksw-web/pull/151#issuecomment-8113004477) · `c5a1165` · [Owner device check pending](https://github.com/kswlawclub/ksw-web/issues/150#issuecomment-8113011638). [Local gesture evidence](../evidence/issue-150/README.md).
+
+[Studio marker](../../src/app/lineup-builder/lineup-builder-client.tsx) accepts one gesture at a time. A touch ID takes over from its pending touch pointer; only the owning stream moves or finishes the press. Leave scroll enabled outside movable buttons. [Player actions](../../src/components/lineup-member-rating.tsx) use the initiating pointer before the browser's click label. Keep the V1.1.2 tap threshold, formation, undo and roster rules below.
 
 ## Tactical Studio V1.1.2
 
