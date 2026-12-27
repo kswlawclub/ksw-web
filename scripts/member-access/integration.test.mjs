@@ -11,7 +11,8 @@ import next from "next";
 import htmlParser from "next/dist/compiled/node-html-parser/index.js";
 import {encodeReply} from "next/dist/compiled/react-server-dom-turbopack/client.node.js";
 
-test(process.env.KSW_EMAIL_INTAKE_ONLY==="1" ? "temporary intake, guarded Admin and disposable provider (no OTP)" :
+test(process.env.KSW_ACTIVITY_ONLY==="1" ? "Activity Center, local PostgREST + safeupdate + Mailpit" :
+  process.env.KSW_EMAIL_INTAKE_ONLY==="1" ? "temporary intake, guarded Admin and disposable provider (no OTP)" :
   "real GoTrue OTP, private registry and built Next forms / Finance access",async()=>{
   const otpBrowserOnly=process.env.KSW_MEMBER_OTP_BROWSER_ONLY==="1";
   const replaceOnly=process.env.KSW_MEMBER_REPLACEMENT_ONLY==="1";
@@ -19,10 +20,12 @@ test(process.env.KSW_EMAIL_INTAKE_ONLY==="1" ? "temporary intake, guarded Admin 
   if(recoveryOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)));
   const hubOnly=process.env.KSW_MEMBER_HUB_ONLY==="1";
   const intakeOnly=process.env.KSW_EMAIL_INTAKE_ONLY==="1";
-  if(intakeOnly) assert.ok(process.env.KSW_TEST_SAFEUPDATE_SO && existsSync(process.env.KSW_TEST_SAFEUPDATE_SO),
+  const activityOnly=process.env.KSW_ACTIVITY_ONLY==="1";
+  delete process.env.KSW_ACTIVITY_CENTER_ENABLED;
+  if(intakeOnly || activityOnly) assert.ok(process.env.KSW_TEST_SAFEUPDATE_SO && existsSync(process.env.KSW_TEST_SAFEUPDATE_SO),
     "Intake requires a trusted PostgreSQL 17 Alpine safeupdate library. See docs/evidence/issue-156/INCIDENT.md");
   delete process.env.KSW_EMAIL_INTAKE_ENABLED;
-  const navigationOnly=intakeOnly || hubOnly || process.env.KSW_NAVIGATION_ONLY==="1";
+  const navigationOnly=activityOnly || intakeOnly || hubOnly || process.env.KSW_NAVIGATION_ONLY==="1";
   delete process.env.KSW_MEMBER_HUB_ENABLED;
   if(navigationOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)));
   if(replaceOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)),
@@ -50,7 +53,7 @@ test(process.env.KSW_EMAIL_INTAKE_ONLY==="1" ? "temporary intake, guarded Admin 
   let app,server,base;
   const nativeFetch=globalThis.fetch;
   let tacticalReads=0, profileReads=0;
-  if(intakeOnly || hubOnly) console.log("Disposable KSW fixture:",project);
+  if(activityOnly || intakeOnly || hubOnly) console.log("Disposable KSW fixture:",project);
   globalThis.fetch=(input,init)=>{
     const {origin,pathname}=new URL(input instanceof Request?input.url:input);
     assert.ok(origin===fixture || origin===base,"non-fixture HTTP blocked");
@@ -85,7 +88,7 @@ test(process.env.KSW_EMAIL_INTAKE_ONLY==="1" ? "temporary intake, guarded Admin 
   try{
     docker(["up","-d","--pull","never"]);
     await until(async()=>(await fetch(fixture+"/auth/v1/health")).ok,"Auth");
-    if (intakeOnly) {
+    if (intakeOnly || activityOnly) {
       // Match the connection that handles RPCs, not just the fixture's SQL console.
       docker(["cp",process.env.KSW_TEST_SAFEUPDATE_SO,"db:/usr/local/lib/postgresql/safeupdate.so"]);
       sql("alter role authenticator set session_preload_libraries='safeupdate'");
@@ -272,6 +275,11 @@ test(process.env.KSW_EMAIL_INTAKE_ONLY==="1" ? "temporary intake, guarded Admin 
     const a=await authLogin(email,"/club-finance"), b=await authLogin(viewer,"/member");
     assert.deepEqual(await nav(a),{authenticated:false,member:true,finance:true,tactical:true,memberAccessEnabled:true});
     assert.deepEqual(await nav(b),{authenticated:false,member:true,finance:false,tactical:false,memberAccessEnabled:true});
+    if(activityOnly){
+      const {verifyActivities}=await import("./activity-fixture.mjs");
+      await verifyActivities({sql,get,base,member,admin,a,b,fixture,until,token,manageAccess,authLogin});
+      return;
+    }
     if(hubOnly){
       const {verifyHub}=await import("./hub-fixture.mjs");
       await verifyHub({sql,get,nav,submit,authLogin,base,member,email,viewer,admin,a,b,fixture,until,

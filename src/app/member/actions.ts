@@ -1,6 +1,7 @@
 "use server";
 import { currentHubSubject, hubEnabled } from "@/lib/member-hub";
-import { memberTargetPath, hubUnavailable } from "@/lib/member-target";
+import { activitiesEnabled, activityDigest, memberActivity } from "@/lib/activity-server";
+import { memberTargetPath, hubUnavailable, parseMemberTarget, type MemberTarget } from "@/lib/member-target";
 import { redirect } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
@@ -33,27 +34,33 @@ async function verifyCode(email: string, code: FormDataEntryValue | null) {
   } catch { return false; }
 }
 
-async function requestCode(form: FormData, hub: boolean) {
+async function requestCode(form: FormData, target?: MemberTarget) {
   // Old first-step tabs cannot replace the current identity or return target.
   if (await readMemberOtpFlow()) redirect("/member?step=code");
-  if (hub && !hubEnabled()) redirect(hubUnavailable);
-  const flow = await startMemberOtpFlow(form.get("email"), hub ? { kind: "hub" } : undefined);
+  if (target && !hubEnabled()) redirect(hubUnavailable);
+  const flow = await startMemberOtpFlow(form.get("email"), target);
   if (!flow) redirect("/member?step=expired");
   await sendCode(flow.email);
   redirect("/member?step=code");
 }
 
-// Only the bounded Hub entry renders this action. No posted destination.
+export async function requestActivityCode(id: string, form: FormData) {
+  const target = parseMemberTarget({kind:"activity",id});
+  if (!activitiesEnabled() || !target || form.get("operation") !== "send") redirect(hubUnavailable);
+  if (await currentMemberAccess()) redirect("/member");
+  return requestCode(form,target);
+}
+
 export async function requestHubCode(form: FormData) {
   if (await currentMemberAccess()) redirect("/member");
   if (form.get("operation") !== "send") redirect("/member?step=expired");
-  return requestCode(form, true);
+  return requestCode(form, { kind:"hub" });
 }
 
 export async function memberSignIn(form: FormData) {
   if (await currentMemberAccess()) redirect("/member");
   const operation = form.get("operation");
-  if (operation === "send") return requestCode(form, false);
+  if (operation === "send") return requestCode(form);
   if (operation !== "verify") redirect("/member?step=expired");
   const flow = await readMemberOtpFlow();
   if (!flow || flow.id !== form.get("flow")) redirect("/member?step=expired");
@@ -73,6 +80,12 @@ export async function memberSignIn(form: FormData) {
   if (!await verifyCode(flow.email, form.get("code"))) redirect("/member?step=retry");
   await clearMemberOtpFlow();
   if (flow.target) {
+    if (flow.target.kind === "activity") {
+      const digest = await activityDigest();
+      const event = digest && await memberActivity(flow.target.id,digest);
+      const path = memberTargetPath(flow.target, t => !!event && t.kind==="activity" && event.id===t.id);
+      redirect(path ?? hubUnavailable);
+    }
     const path = memberTargetPath(flow.target);
     redirect(path && await currentHubSubject() ? path : hubUnavailable);
   }

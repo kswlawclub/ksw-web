@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { CalendarDays, ChevronRight, Landmark, LayoutDashboard, UserRound, Vote } from "lucide-react";
 import { getAdminSession } from "@/lib/admin-server-auth";
 import { currentMemberAccess, canUseTacticalStudio, memberCookie } from "@/lib/member-access";
+import { activitiesEnabled, upcomingActivities } from "@/lib/activity-server";
+import { bangkok } from "@/lib/activities";
 import { currentHubName } from "@/lib/member-hub";
 import { hubUnavailable } from "@/lib/member-target";
 import { cookies, headers } from "next/headers";
@@ -22,6 +24,7 @@ export default async function HubPage() {
   const [access, tactical] = await Promise.all([currentMemberAccess(), canUseTacticalStudio(admin, value)]);
   if (!access) redirect(hubUnavailable);
 
+  const activities = activitiesEnabled() ? await upcomingActivities() : undefined;
   const tools = [
     { href: "/member", label: "บัญชีของฉัน", Icon: UserRound },
     ...(tactical ? [{ href: "/lineup-builder", label: "วางแผนการเล่น", Icon: LayoutDashboard }] : []),
@@ -43,8 +46,22 @@ export default async function HubPage() {
     </header>
     <div className="mx-auto max-w-4xl px-5 py-6 sm:px-8 sm:py-9">
       <section aria-label="ข่าวสารสมาชิก" className="grid gap-3 sm:grid-cols-2 sm:gap-5">
+        {activities !== undefined && <div className="min-w-0 sm:col-span-2">
+          <h2 className="mb-2 flex items-center gap-2 text-lg font-bold"><CalendarDays size={20} aria-hidden/>กิจกรรมชมรม</h2>
+          {!activities?.length && <p className="text-sm text-slate-600">{activities ? "ยังไม่มีกิจกรรมที่กำลังจะมาถึง" : "ยังโหลดกิจกรรมไม่ได้"}</p>}
+          <div className="divide-y divide-slate-200 rounded-lg bg-white">
+            {activities?.map(a=><Link key={a.id} prefetch={false} href={"/member/activities/"+a.id}
+              className="flex min-h-14 items-center justify-between gap-2 p-4 hover:bg-slate-50">
+              <div className="min-w-0">
+                <p className="text-sm text-[#805b19]">{bangkok(a.starts_at)} · {a.status==="closed"?"ปิดรับแล้ว":"เปิดรับ"}</p>
+                <h3 className="my-1 font-bold [overflow-wrap:anywhere]">{a.title}</h3>
+                <p className="text-sm text-slate-600">{a.mine ? a.mine.choice==="join"?"เข้าร่วม":"ไม่เข้าร่วม":"ยังไม่ตอบ"} · ผู้เข้าร่วม {a.joined} คน</p>
+              </div><ChevronRight size={20} aria-hidden className="shrink-0" />
+            </Link>)}
+          </div>
+        </div>}
         {[
-          { label: "กิจกรรมชมรม", text: "ยังไม่เปิดรับสมัครกิจกรรม", Icon: CalendarDays },
+          ...(activities===undefined ? [{ label: "กิจกรรมชมรม", text: "ยังไม่เปิดรับสมัครกิจกรรม", Icon: CalendarDays }] : []),
           { label: "การลงคะแนน", text: "ยังไม่เปิดให้ลงคะแนน", Icon: Vote },
         ].map(({ label, text, Icon }) => <article key={label} className="flex items-center gap-3 rounded-lg border border-[#dae2e9] bg-white p-4 sm:gap-4 sm:p-5">
           <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#f8f3e8] text-[#926a21]">

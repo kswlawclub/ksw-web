@@ -1,0 +1,37 @@
+import { CalendarDays, Clock3, MapPin, UsersRound } from "lucide-react";
+import { type Activity, bandLabel, bangkok } from "@/lib/activities";
+
+export function ActivityDetails({event, en=false}:{event:Activity; en?:boolean}) {
+  return <div className="grid min-w-0 gap-2 text-sm [overflow-wrap:anywhere]">
+    <p className="flex items-start gap-2 font-semibold"><CalendarDays aria-hidden size={18} className="shrink-0"/>
+      {bangkok(event.starts_at,en)} {en ? "ICT" : "น."}</p>
+    <p className="flex items-start gap-2"><MapPin aria-hidden size={18} className="shrink-0"/>{event.venue}</p>
+    <p className="flex items-start gap-2"><Clock3 aria-hidden size={18} className="shrink-0"/>
+      {en ? "Cutoff" : "ปิดรับ"} {bangkok(event.cutoff,en)} {en ? "ICT" : "น."}</p>
+  </div>;
+}
+
+export function Participants({event, en=false}:{event:Activity; en?:boolean}) {
+  return <section className="min-w-0 text-[#102c46]">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+      <h2 className="flex items-center gap-2 font-bold"><UsersRound aria-hidden size={20}/>
+        {en ? "Joining" : "ผู้เข้าร่วม"} <span className="rounded-full bg-[#102c46] px-2.5 py-0.5 text-sm tabular-nums text-white">{event.joined}</span>
+      </h2>
+      {event.declined!==undefined && <p className="text-sm text-slate-600">{en ? "Not joining" : "ไม่เข้าร่วม"} {event.declined}
+        {" · "}{en ? "No reply (eligible now)" : "ยังไม่ตอบ (มีสิทธิ์ปัจจุบัน)"} {event.unanswered}</p>}
+    </div>
+    {!!event.review && <p className="mt-2 text-sm text-amber-900">
+      {en ? "Check inactive entries (names hidden)" : "ตรวจสอบรายชื่อที่ไม่ใช้งาน (ซ่อนชื่อ)"}: {event.review}
+    </p>}
+    {!event.joined && <p className="py-5 text-center text-sm text-slate-600">{en ? "No one has joined yet" : "ยังไม่มีผู้เข้าร่วม"}</p>}
+    {event.groups.map(({band,names})=><div key={band??"other"} className="border-b border-slate-200 py-3 last:border-0">
+      {event.kind==="formal" && <h3 className={"mb-2 flex items-center gap-2 text-sm font-bold "+(band?"text-[#805b19]":"text-red-800")}>
+        {bandLabel(band,en)} <span className="font-medium">({names.length})</span>
+      </h3>}
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm sm:grid-cols-3">
+        {names.map((name,i)=><li key={i} className="flex min-w-0 gap-2"><span className="text-slate-500 tabular-nums">{i+1}.</span>
+          <bdi className="min-w-0 [overflow-wrap:anywhere]">{name}</bdi></li>)}
+      </ul>
+    </div>)}
+  </section>;
+}

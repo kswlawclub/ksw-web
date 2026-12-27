@@ -1,0 +1,34 @@
+# Activity Center V1.0 | Tier C review
+
+[Issue #164](https://github.com/kswlawclub/ksw-web/issues/164) · [Contract](../../knowledge/MEMBER_HUB.md#activity-center-v10) · base `be42906`. Local evidence only. Match the immutable PR head to these files before release. Server flag OFF by default. No hosted changes, outreach or real device claim.
+
+## Screens
+
+Synthetic members and dates only. The event intentionally uses a reference year different from the kickoff year. Touch emulation with isolated headless Chrome, Android LINE-style member UA, no outside browser requests. Checked draft, open, answered, Hub and Admin views at 320, 390 and 1440 CSS px: no horizontal document overflow; visible main buttons and inputs fit and are at least 44px high.
+
+| Member | Admin |
+| --- | --- |
+| [Direct entry · 320](open-320.png) | [Draft · 390](draft-390.png) |
+| [Hub · 390](hub-390.png) | [Responses · 390](admin-390.png) |
+| [Formal groups · 390](joined-390.png) | [Responses · 1440](admin-1440.png) |
+| [Formal groups · 1440](joined-1440.png) | |
+
+## Local proof
+
+Run a clean loopback Next production build, never a hosted environment. Follow the [pinned local safeupdate setup](../issue-156/INCIDENT.md#reproduction) with PostgreSQL 17, PostgREST and a disposable provider/Mailpit. For the [integration runner](../../../scripts/member-access/integration.test.mjs) use one mode at a time: `KSW_ACTIVITY_ONLY=1`, `KSW_MEMBER_HUB_ONLY=1`, `KSW_EMAIL_INTAKE_ONLY=1`. Supply the local module via `KSW_TEST_SAFEUPDATE_SO` for activity and intake. Use local Playwright with Chrome, optionally specify `KSW_PLAYWRIGHT_MODULE` and an empty `KSW_QA_OUTPUT` for screenshots. No production cookies, keys or SMTP.
+
+- **PASS: [write path](../../../scripts/member-access/activity-fixture.mjs).** REST authenticator loading safeupdate; mandatory unscoped UPDATE negative control on an isolated scratch table failed with 400/21000. Previous migrations unchanged. Applied the exact candidate in isolation. Read-only verifier true / empty failures before and after exercises; prior Hub and intake verifiers passed. Existing access/Hub/intake definitions, ACLs and grants compared unchanged across install. Anonymous and authenticated RPC calls denied.
+- **PASS: boundaries.** Disabled, guest, non-admin, unlinked viewer, inactive, expired, revoked, wrong origin, hostile or nested destinations, forged member field and mismatched stamp. GET/preview/prefetch, draft, published edit, reopen and late submission cannot mutate RSVP. Tested both linked member levels with no escalation. No finance history call in the activity exercise.
+- **PASS: persistence.** Five concurrent identical first choices gave one response, version 1. Opposing choices gave one success and one conflict. Same activity/member key through join, decline and rejoin. Close and revoke race outcomes reconciled with stored rows. Explicit declines are not missing answers. The DB clock enforces cutoff without a worker. Stale member screen after Admin close reports uncertainty and reloads read-only.
+- **PASS: [browser](../../../scripts/member-access/activity-browser.mjs).** Created, edited and published draft through Admin. Canonical link, signed-out local OTP, incorrect code, resend and return to the same activity, no choice until tap. Both buttons checked against the saved row (versions 1, 2, 3), reload and Hub return. No new account or rights from RSVP. Admin close checked. Clipboard capture used a local test substitute; it did not send anything.
+- **PASS: grouping and copy.** Ordinary single list. Formal reference BE 2570: 15 joined, groups 2 / 2 / 2 / 2 / 3 / 2 plus 2 for review. Both edges of five-year bands, 50+, missing and invalid year, under-25 with changed reference, no quota. Inactive identity masked without deleting response. Fresh LINE summary had joining display names, count, Bangkok timestamp and latest link; excluded explicit decline, personal fields and internal IDs other than the canonical activity URL.
+- **PASS: regression and build.** Separate Hub and intake runs including existing OTP, Finance/Tactical boundaries, #161 counter and #162 decision protections. 35/35 focused Node tests (activities, hub, otp-flow, email-intake, boundaries, replacement-editor, recovery-contract, orchestration). Changed-file ESLint (23 files), Next production build and whitespace check.
+
+## Review and recovery
+
+[Only new migration](../../../supabase/migrations/20261227000600_member_activity_center.sql) SHA-256: `3948e8c15827cdd32ad010c6695a5d34a03999152f2d09cd036638a9e7ec583d`. [Read-only verifier](../../../scripts/sql/verify_member_activity_center.sql). Three private RLS tables with no client or direct service grants. Four service RPCs, owner-controlled private snapshot. Existing roster FK, one current choice, append-only operation/version receipts, no free-form identity or contact history. Serialize on the activity, share-lock the current identity and session rows, recheck eligibility and deadlines, compare versions, then re-read before displaying success. No self or Admin impersonation field.
+
+1. **Pending independent review and separate Production GO.** Pin exact HEAD, target, base, migration checksum and release authority. Verify intact #154/#161/#162 baselines, PostgreSQL 15+ and the existing function owner's ability to lock the required Auth rows. No new Auth permissions. Check ledger and live objects; stop on partial, conflicting or already-installed state. Take a scoped encrypted recovery point including existing definitions/privileges and dependent data; verify in isolation. Never replay old migrations.
+2. **Only after GO:** keep flag off. Install once transactionally. Verify ledger/file match, catalog checks, effective ACLs, REST schema readiness and prior verifiers. Stop on drift. Merge reviewed tree once and verify READY SHA and both domains with activity disabled, no effect on existing Hub, access or intake. No separate docs deployment.
+3. **Separate activation and bounded pilot GO required.** The switch exposes published events to all currently eligible linked Hub members, not an individual allowlist. Before general invitations, verify real Android **and** iPhone LINE signed-in entry, local-to-that-browser sign-in/resend return, both answers, persistent reload, Admin readback, exact repeat deduplication and changed choice. Confirm actual clipboard and share behavior. No invitation until accepted. Browser emulation and HTTP responses do not close this gate.
+4. **Stop/recover:** roll back uncommitted SQL on error. After commit keep/turn the feature off, stop sharing, revert only the app to the verified pre-release build and preserve the private schema, responses, receipts and existing member workflows. Verify prior controls. No drops, bulk restores, rights changes or migration replay. Isolate any data repair and seek specific approval.
