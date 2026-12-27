@@ -1,8 +1,10 @@
 # Member Hub V1.0
 
-[Phase 0 report](https://github.com/kswlawclub/ksw-web/issues/149#issuecomment-8111986603) · [Independent review](https://github.com/kswlawclub/ksw-web/issues/149#issuecomment-8112124568) · [Owner direction](https://github.com/kswlawclub/ksw-web/issues/149#issuecomment-8113954946) · [#154 Foundation](https://github.com/kswlawclub/ksw-web/issues/154). Development candidate only. No Production release, activation, enrollment or campaign authority. No Booking Center, ordering, channel, bot, automatic messages or new role engine.
+[Phase 0 report](https://github.com/kswlawclub/ksw-web/issues/149#issuecomment-8111986603) · [Independent review](https://github.com/kswlawclub/ksw-web/issues/149#issuecomment-8112124568) · [Owner direction](https://github.com/kswlawclub/ksw-web/issues/149#issuecomment-8113954946) · [#154 Foundation](https://github.com/kswlawclub/ksw-web/issues/154). Production READY with Hub OFF. No activation, enrollment or campaign authority. No Booking Center, ordering, channel, bot, automatic messages or new role engine.
 
 ## Phase 1 Foundation
+
+**27 Dec 2026 · [PR #155 release evidence](https://github.com/kswlawclub/ksw-web/pull/155#issuecomment-8114848978).** Approved `4c99234` merged as `7819aa9` with an identical tree. After a verified private scoped backup and isolated restore, the [reader migration](../../supabase/migrations/20261227000200_member_hub_subject.sql) ran once (hosted ledger `20261227072440`). Exact definition, ACLs, [verifier](../../scripts/sql/verify_member_hub_subject.sql), denial of an unknown digest as service role and unchanged prior access and data passed. Do not replay. Both Production domains serve the disabled application. Guest smoke passed 18/18. Authenticated checks await a verified designated browser. For recovery keep Hub OFF and return only the app to `95b9a38`; preserve the additive reader and current access state.
 
 [Review evidence, migration and rollback](../evidence/issue-154/README.md). On the server both existing Member Access and `KSW_MEMBER_HUB_ENABLED` must be exactly `true`. Default off. Nothing in the client or in the URL can enable access. The [Hub](../../src/app/member/hub/page.tsx) shows only the signed-in member's display name, empty Activity and Voting states and authorized shortcuts. Account remains at `/member`. No event or ballot data yet.
 
@@ -13,7 +15,7 @@
 
 ## Phase 0 evidence (historical)
 
-The read-only baseline was `c342ab0`; the current development base is `95b9a38`. Earlier findings below are not a new live audit.
+The read-only baseline was `c342ab0`; the Phase 1 release base was `95b9a38`. Earlier findings below are not a new live audit.
 
 - At Phase 0 only **4 of 45** active members were access-ready. This is not a count of signed-in sessions, LINE users or reachable mailboxes. No eligible inactive row or current external viewer grant was observed.
 - Six relevant RPCs (current, tactical, persistent start, end, attempt, Admin list) are executable by service role, not anon/authenticated. No browser API-role access to grant columns; no private-schema usage by those API roles or service role. Current/tactical/deadline predicates spot-checked in the live catalog; not a full schema comparison.
@@ -64,7 +66,7 @@ Neither membership type, club role, lineup setting, contact email nor group pres
 
 ## Review sequence
 
-1. Foundation is the only current candidate. Independent exact-head Tier C review, then separate Owner release and activation gates.
+1. Foundation is deployed but OFF. Keep #154 open. Before any activation confirm the entire eligible audience, pilot consent, mail capacity and external browser fallback. Require separate Owner activation GO and real-device UAT. The flag is not an individual allowlist.
 2. Activity: draft to attendance, audit and manual share. Voting: independent ballot model, result rules and manual share. Both required before V1 acceptance. Open work only in sequence.
 3. For each security or schema change separate Tier C development GO, isolated evidence, independent exact-head review and Production GO. Verify backup/restore, additive migration and ACL/readback first, then matched app disabled, guest smoke and authorized signed-in checks. Require separate activation GO for a bounded pilot and separate enrollment approval. Roll back by denying Hub writes/reads and reverting the application to the last compatible build. Preserve records/audit, existing Auth, revocations, Finance and Tactical. Never restore older access rights as rollback.
 
