@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import htmlParser from "next/dist/compiled/node-html-parser/index.js";
 import { verifyIntakeBrowser } from "./email-intake-browser.mjs";
+import { verifyIntakeHotfix } from "./email-intake-safeupdate.mjs";
 
 const form="/email", legacy="/member/email-registration", api="/api/member/email-registration";
 const access="/admin/members/access";
@@ -116,16 +117,12 @@ export async function verifyIntake({sql,member,get,base,fixture,admin,until,toke
   for(const path of ["/emails","/api/email","/member/email",api+"/other"]) {
     assert.equal((await get(path)).status,404);
   }
-  let checkSubmission;
-  if (process.env.KSW_TEST_SAFEUPDATE_SO) {
-    const { reproduceIntakeIncident } = await import("./email-intake-safeupdate.mjs");
-    checkSubmission = await reproduceIntakeIncident({base,form,legacy,api,sql,direct,rev,member,address});
-  }
+  const before=census();
+  const checkSubmission = await verifyIntakeHotfix({base,form,legacy,api,sql,direct,rev,member,address});
   await received(pair(rev,inactive));
   await received(pair(rev,randomUUID()));
   assert.equal(rows(),"0");
-  const before=census();
-  if (checkSubmission) await checkSubmission();
+  await checkSubmission();
   await Promise.all(Array.from({length:8},()=>received(pair(rev,member,"  EXAMPLE.ONE@EXAMPLE.INVALID "))));
   assert.equal(rows(),"1");
   assert.equal(sql("select email from ksw_access.email_requests"),address);
@@ -179,12 +176,16 @@ export async function verifyIntake({sql,member,get,base,fixture,admin,until,toke
   await Promise.all(ids.map((id,i)=>received(pair(next,ids[0],"quota"+i+"@example.invalid"))));
   await Promise.all(ids.slice(1).map(id=>received(pair(next,id,"limited@example.invalid"))));
   assert.equal(Number(rows()),n+6,"both member and address limits");
-  sql("update ksw_access.email_intake set attempts=180,window_start=now()");
+  sql("update ksw_access.email_intake set attempts=180,window_start=now() where singleton");
   await received(pair(next,ids[5],"later@example.invalid"));
   assert.equal(Number(rows()),n+6);
-  sql("update ksw_access.email_intake set window_start=now()-interval '6 minutes'");
+  sql("update ksw_access.email_intake set window_start=now()-interval '6 minutes' where singleton");
   await received(pair(next,ids[5],"later@example.invalid"));
   assert.equal(Number(rows()),n+7);
+  assert.equal(sql("select attempts from ksw_access.email_intake"),"1","rolling counter reset");
+  await Promise.all(Array.from({length:8},()=>received(pair(next,ids[5],"fresh@example.invalid"))));
+  assert.equal(Number(rows()),n+8,"concurrent first submissions insert only once");
+  assert.equal(sql("select attempts from ksw_access.email_intake"),"9","each submission increments once");
   assert.equal(census(),after);
   const partial=randomUUID(),failedEmail="provider-failure@example.invalid";
   sql("insert into club_members(id,nickname,is_active) values('"+partial+"','Synthetic partial',true)");
@@ -209,6 +210,20 @@ export async function verifyIntake({sql,member,get,base,fixture,admin,until,toke
   assert.equal((await enroll({target:prior,email:old,requestId:priorId,requestRevision:revisionOf(priorId)})).ok,false);
   assert.equal(sql("select count(*) from club_access_grants where member_id='"+prior+"'"),"0");
   assert.equal(sql("select count(*) from ksw_access.canceled_recoveries"),"0");
+  // Exercise aggregate limits last, with a fresh target below both short quotas.
+  const target=randomUUID();
+  sql(`insert into club_members(id,nickname,is_active) values ('${target}','Synthetic',true);
+    insert into ksw_access.email_requests(member_id,email)
+      select '${ids[0]}','daily'||i||'@example.invalid' from generate_series(1,160-(select count(*) from ksw_access.email_requests)) i`);
+  assert.equal(rows(),"160");
+  await received(pair(next,target,"daily-cap@example.invalid"));
+  assert.equal(rows(),"160","24-hour limit");
+  sql(`update ksw_access.email_requests set created_at=now()-interval '25 hours' where member_id='${ids[0]}';
+    insert into ksw_access.email_requests(member_id,email,created_at)
+      select '${ids[0]}','older'||i||'@example.invalid',now()-interval '25 hours' from generate_series(1,340) i`);
+  assert.equal(rows(),"500");
+  await received(pair(next,target,"total-cap@example.invalid"));
+  assert.equal(rows(),"500","retained request limit");
   assert.equal((await (await fetch(fixture+"/mail/api/v1/messages")).json()).total,0);
   console.log("PASS no mail, stale decisions, conflicts, partial reservation, canceled history, bounded quotas");
 }

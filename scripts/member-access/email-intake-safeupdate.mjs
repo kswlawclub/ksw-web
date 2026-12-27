@@ -1,5 +1,6 @@
 // #156: synthetic loopback reproduction, not an Android device or a release runner.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const lineUA = "Mozilla/5.0 (Linux; Android 14; Mobile; wv) AppleWebKit/537.36 " +
@@ -54,31 +55,46 @@ async function submitMatrix({base,form,legacy,api,address}, expected, check) {
   }
 }
 
-export async function reproduceIntakeIncident(options) {
+export async function verifyIntakeHotfix(options) {
   const {base,sql,direct,rev,member,address} = options;
   assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/);
   const rpc = "public.club_intake_submit(uuid,uuid,text)";
   const attempts = ()=>Number(sql("select attempts from ksw_access.email_intake"));
   const count = ()=>Number(sql("select count(*) from ksw_access.email_requests"));
   const security = ()=>sql("select oid,proowner,prosecdef,proconfig,proacl from pg_proc where oid='"+rpc+"'::regprocedure");
-  const before = security();
-  const failed = await direct("service_role","rpc/club_intake_submit",{p_revision:rev,p_member:member,p_email:address});
+  const migration = readFileSync("supabase/migrations/20261227000400_fix_member_email_intake_counter.sql","utf8");
+  const verifier = readFileSync("scripts/sql/verify_member_email_intake_counter.sql","utf8");
+  const definition = ()=>sql("select pg_get_functiondef('"+rpc+"'::regprocedure)");
+  const gate = ()=>sql("select singleton,accepting,revision,window_start,attempts from ksw_access.email_intake");
+  const original = definition(), before = security(), initialGate = gate();
+  assert.equal(sql(verifier),"source|t|t|t");
+  const submit = role=>direct(role,"rpc/club_intake_submit",{p_revision:rev,p_member:member,p_email:address});
+  const failed = await submit("service_role");
   assert.equal(failed.status,400);
   const failure = await failed.json();
   assert.equal(failure.code,"21000");
   assert.match(failure.message,/UPDATE requires a WHERE clause/i);
+  console.log("PASS baseline: authenticator safeupdate rejected the actual RPC (400 / 21000)");
   await submitMatrix(options,503,()=>{
     assert.equal(attempts(),0);
     assert.equal(count(),0);
   });
 
-  // Demonstrate only the proposed statement in the disposable fixture. Do not
-  // edit the shipped migration or silently run this in the regular suite.
-  const original = sql("select pg_get_functiondef('"+rpc+"'::regprocedure)");
+  // Apply only the checked-in file. Compare PostgreSQL's complete deparsed
+  // definition separately from its object identity, owner and privileges.
+  sql(migration);
+  assert.throws(()=>sql(migration),error=>error.status===3 &&
+    String(error.stderr).includes("Unexpected club_intake_submit baseline"),"refuse an already patched database");
   const update = "update ksw_access.email_intake set window_start=gate.window_start, attempts=gate.attempts+1";
   assert.equal(original.split(update+";").length,2);
-  sql(original.replace(update+";", update+" where singleton = gate.singleton;")+";");
+  assert.equal(definition(),original.replace(update+";", update+"\n    where singleton = gate.singleton;"));
+  assert.equal(sql(verifier),"fixed|t|t|t");
   assert.equal(security(),before);
+  assert.equal(gate(),initialGate);
+  for (const role of ["anon","authenticated"]) assert.ok([401,403,404].includes((await submit(role)).status));
+  assert.equal(attempts(),0);
+  assert.equal(count(),0);
+  console.log("PASS migration: predicate-only diff, same OID/owner/ACL/config/gate; direct access denied");
   return async () => {
     let expected = attempts();
     await submitMatrix(options,202,()=>{

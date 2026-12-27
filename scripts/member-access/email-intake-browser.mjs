@@ -68,6 +68,7 @@ export async function verifyIntakeBrowser({base,admin,form,legacy,access,sql,gat
     await button(a,"ปิดรับคำขอ").click();
     await button(a,"เปิดรับคำขอ").waitFor();
     assert.equal(await copy.count(),0);
+    assert.equal((await post(pair(gate()))).status,410,"closed even with current revision");
     await button(a,"เปิดรับคำขอ").click();
     await button(a,"ปิดรับคำขอ").waitFor();
     assert.notEqual(gate(),rev);
