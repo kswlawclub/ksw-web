@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import htmlParser from "next/dist/compiled/node-html-parser/index.js";
 import { verifyIntakeBrowser } from "./email-intake-browser.mjs";
 import { verifyIntakeHotfix } from "./email-intake-safeupdate.mjs";
+import { installDecisions, verifyDecisions } from "./email-intake-decisions.mjs";
 
 const form="/email", legacy="/member/email-registration", api="/api/member/email-registration";
 const access="/admin/members/access";
@@ -128,9 +129,10 @@ export async function verifyIntake({sql,member,get,base,fixture,admin,until,toke
   assert.equal(sql("select email from ksw_access.email_requests"),address);
   assert.equal(census(),before);
   const requestId=sql("select id from ksw_access.email_requests");
+  await installDecisions({sql,direct,until});
   const fields={requestId,requestRevision:revisionOf(requestId),target:member,email:address,level:"member",verified:"on"};
   const enroll=extras=>manageAccess({...fields,...extras},"enrollFromIntake");
-  for(const change of [{level:"finance"},{verified:""},{target:second},{email:"other@example.invalid"},{requestRevision:randomUUID()}])
+  for(const change of [{level:"admin"},{level:"none"},{verified:""},{target:second},{email:"other@example.invalid"},{requestRevision:randomUUID()}])
     assert.equal((await enroll(change)).ok,false);
   assert.equal(census(),before);
   for(const headers of [{},{RSC:"1"},{RSC:"1","Next-Router-Prefetch":"1"}]) {
@@ -147,13 +149,14 @@ export async function verifyIntake({sql,member,get,base,fixture,admin,until,toke
     assert.ok(!(await denied.text()).includes(address));
   }
   console.log("PASS closed, service-only ACL, request shape/origin, concurrency and public projection");
-  await verifyIntakeBrowser({base,admin,form,legacy,access,sql,gate,member,active,until,rev,post,pair});
+  await verifyIntakeBrowser({base,admin,form,legacy,access,sql,gate,member,active,until,rev,post,pair,manageAccess,received});
   assert.equal(sql("select state from ksw_access.email_requests where id='"+requestId+"'"),"completed");
   assert.equal(sql("select count(*) from ksw_access.eligible where member_id='"+member+"' and not finance_read"),"1");
   assert.equal((await enroll({})).ok,false);
+  await verifyDecisions({sql,manageAccess,gate,received,pair,direct});
   const after=census(),next=gate();
   await received(pair(next,member,"attempt@example.invalid"));
-  assert.equal(sql("select conflict from club_intake_inbox() where member_id='"+member+"' and state='pending'"),"registered");
+  assert.equal(sql("select conflict from club_intake_inbox() where member_id='"+member+"' and state='pending'"),"different");
   await received(pair(next,taken,address));
   assert.equal(sql("select conflict from club_intake_inbox() where member_id='"+taken+"'"),"history");
   const takenId=sql("select id from club_intake_inbox() where member_id='"+taken+"'");
@@ -210,6 +213,15 @@ export async function verifyIntake({sql,member,get,base,fixture,admin,until,toke
   assert.equal((await enroll({target:prior,email:old,requestId:priorId,requestRevision:revisionOf(priorId)})).ok,false);
   assert.equal(sql("select count(*) from club_access_grants where member_id='"+prior+"'"),"0");
   assert.equal(sql("select count(*) from ksw_access.canceled_recoveries"),"0");
+  const restore={target:prior,email:old,level:"none",verified:"on"};
+  const offer=await manageAccess(restore);
+  assert.ok(!offer.ok && offer.recovery);
+  assert.ok((await manageAccess({...restore,source:offer.recovery.id,
+    sourceRevision:offer.recovery.revision},"recoverCanceledAccess")).ok);
+  assert.equal(sql(`select count(*) from club_access_grants where member_id='${prior}'
+    and user_id is not null and not login_enabled and not finance_read`),"1");
+  assert.equal(sql(`select state,conflict from club_intake_inbox() where id='${priorId}'`),"pending|history");
+  assert.equal(sql("select count(*) from history_calls"),"0");
   // Exercise aggregate limits last, with a fresh target below both short quotas.
   const target=randomUUID();
   sql(`insert into club_members(id,nickname,is_active) values ('${target}','Synthetic',true);

@@ -150,7 +150,9 @@ export function AccessEditor({ members, rows, intake }: { members: Member[]; row
 
   return <>
     <div role="status" aria-live="polite" className={notice ? "rounded border-l-4 border-emerald-700 bg-emerald-50 p-3" : "sr-only"}>{tr(notice)}</div>
-    {intake && <IntakeInbox intake={intake} names={intakeNames} review={(button, request) => begin(button, "create", null, request)}/>}
+    {intake && <IntakeInbox intake={intake} names={intakeNames} rows={rows}
+      edit={(button, row) => begin(button, "edit", row)}
+      review={(button, request) => begin(button, "create", null, request)}/>}
     <section aria-labelledby="registry-title" className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-3">
         <h2 id="registry-title" className="font-bold">{tr("ทะเบียนสิทธิ์รายบุคคล")}</h2>
@@ -209,7 +211,6 @@ export function AccessEditor({ members, rows, intake }: { members: Member[]; row
             <input type="hidden" name="requestId" value={draft.request.id}/>
             <input type="hidden" name="requestRevision" value={draft.request.revision}/>
             <input type="hidden" name="target" value={draft.target}/>
-            <input type="hidden" name="level" value="member"/>
             <p className="border-l-2 border-[#b58938] bg-[#fcf8ed] p-3 text-sm">{tr("intake.warning")}</p>
             <label className={field}>{tr("บุคคล")}<input className={control} value={draft.person} readOnly/></label>
           </> : current ? <>
@@ -240,10 +241,21 @@ export function AccessEditor({ members, rows, intake }: { members: Member[]; row
                   const email = e.target.value;
                   change(normalize(email) === normalize(draft.email) ? { email } : { email, level: "none", verified: false });
                 }} /></label>}
-            <label className={field}>{tr("ระดับสิทธิ์")}
-              <select className={control} name="level" disabled={!!draft.recovery || !!draft.request} value={draft.level} {...invalid("level")} onChange={e => change({ level: e.target.value as Level })}>
+            {draft.request ? <fieldset className="grid min-w-0 gap-2">
+              <legend className="mb-1 text-sm font-semibold">{tr("ระดับสิทธิ์")}</legend>
+              {(["member","finance"] as const).map(level =>
+                <label key={level} className={"flex min-h-12 cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm font-semibold " +
+                  (draft.level === level ? "border-[#946b26] bg-[#fcf8ed] text-[#102c46]" : "border-slate-300")}>
+                  <input className="size-5 shrink-0 accent-[#102c46]" type="radio" name="level" value={level}
+                    checked={draft.level === level} onChange={() => change({ level })}
+                    aria-describedby={level === "finance" ? "finance-info" : undefined}/>
+                  {tr(levels[level])}
+                </label>)}
+              <p className="text-sm text-amber-900" id="finance-info">{tr("intake.financeHelp")}</p>
+            </fieldset> : <label className={field}>{tr("ระดับสิทธิ์")}
+              <select className={control} name="level" disabled={!!draft.recovery} value={draft.level} {...invalid("level")} onChange={e => change({ level: e.target.value as Level })}>
                 {Object.entries(levels).map(([value, label]) => <option key={value} value={value}>{tr(label)}</option>)}
-              </select></label>
+              </select></label>}
             {draft.recovery && <div role="status" className="border-l-4 border-amber-500 bg-amber-50 px-3 py-2 text-sm">
               <p className="font-semibold">{tr("recovery.offer")}</p><p>{tr("recovery.help")}</p>
             </div>}
@@ -257,7 +269,9 @@ export function AccessEditor({ members, rows, intake }: { members: Member[]; row
           {problem && <p role="alert" id="access-problem" className="break-words rounded border-l-4 border-red-700 bg-red-50 p-3 text-sm">{tr(problem.message)}</p>}
           <button type="submit" disabled={busy} className={button + (draft.intent === "cancel" ? " bg-red-800 text-white" : " bg-[#102c46] text-white")}>
             {busy && <LoaderCircle aria-hidden size={16} className="motion-safe:animate-spin" />}
-            {busy ? tr("กำลังบันทึก…") : draft.recovery ? tr("recovery.confirm") : draft.request ? tr("intake.confirm") : draft.resume ? tr("บันทึกต่อ") : tr("บันทึก")}
+            {busy ? tr("กำลังบันทึก…") : draft.recovery ? tr("recovery.confirm") : draft.request
+              ? tr(draft.level === "finance" ? "intake.confirmFinance" : "intake.confirm")
+              : draft.resume ? tr("บันทึกต่อ") : tr("บันทึก")}
           </button>
         </fieldset>
       </form>

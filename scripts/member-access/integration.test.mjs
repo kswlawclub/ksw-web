@@ -165,12 +165,18 @@ test(process.env.KSW_EMAIL_INTAKE_ONLY==="1" ? "temporary intake, guarded Admin 
     const manage="/admin/members/access";
     // Use the built action manifest/React encoder: Admin forms now return inline results, not redirects.
     const manifest=JSON.parse(readFileSync(".next/server/server-reference-manifest.json","utf8"));
-    async function manageAccess(fields,name="saveAccess"){
-      const id=Object.entries(manifest.node).find(([,v])=>v.exportedName===name && v.filename?.endsWith(name==="enrollFromIntake" ? "admin/members/access/intake-actions.ts" : "admin/members/access/actions.ts"))?.[0];
+    async function manageAccess(fields,name="saveAccess",cookie=admin){
+      const id=Object.entries(manifest.node).find(([,v])=>v.exportedName===name && v.filename?.endsWith(name.endsWith("Intake") ? "admin/members/access/intake-actions.ts" : "admin/members/access/actions.ts"))?.[0];
       assert.ok(id,"built Admin action: "+name);
-      const form=new FormData();for(const [k,v] of Object.entries(fields))form.set(k,v);
-      const res=await fetch(base+manage,{method:"POST",headers:{cookie:admin,origin:base,"Next-Action":id,accept:"text/x-component"},
+      const form=fields instanceof FormData ? fields : new FormData();
+      if(form!==fields)for(const [k,v] of Object.entries(fields))form.set(k,v);
+      const res=await fetch(base+manage,{method:"POST",headers:{cookie,origin:base,"Next-Action":id,accept:"text/x-component"},
         body:await encodeReply([form]),redirect:"manual"});
+      if(cookie!==admin){
+        assert.equal(res.status,307);
+        assert.equal(location(res).pathname,"/admin/login");
+        return;
+      }
       assert.equal(res.status,200,"Admin action response");
       const chunks=(await res.text()).split("\n").flatMap(line=>{
         try{return [JSON.parse(line.slice(line.indexOf(":")+1))];}catch{return [];}
