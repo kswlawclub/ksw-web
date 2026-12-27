@@ -30,7 +30,7 @@ Both domains returned a private, no-store 307 to `/member?step=tactical` for gue
 
 ## Compact controls
 
-[#152 candidate](../evidence/issue-152/README.md) · [Client](../../src/app/lineup-builder/lineup-builder-client.tsx) · [Responsive styles](../../src/app/lineup-builder/studio.module.css). Below the desktop breakpoint, show Reset Positions alongside Tools and Formation Guide; pair Move (default OFF) and Zones (default ON) above the pitch. Tools contains the age legend and confirmed Clear Players. Reset returns positions to the current shape without changing the XI, opponent or switches. Undo restores the previous shape and its saved positions. Desktop retains its setup column.
+[#152 Production release](https://github.com/kswlawclub/ksw-web/pull/153#issuecomment-8113814031) · `95b9a38` · [Owner mobile UAT pending](https://github.com/kswlawclub/ksw-web/issues/152#issuecomment-8113818736) · [Local evidence](../evidence/issue-152/README.md) · [Client](../../src/app/lineup-builder/lineup-builder-client.tsx) · [Responsive styles](../../src/app/lineup-builder/studio.module.css). Below the desktop breakpoint, show Reset Positions alongside Tools and Formation Guide; pair Move (default OFF) and Zones (default ON) above the pitch. Tools contains the age legend and confirmed Clear Players. Reset returns positions to the current shape without changing the XI, opponent or switches. Undo restores the previous shape and its saved positions. Desktop retains its setup column.
 
 ## Mobile drag
 
