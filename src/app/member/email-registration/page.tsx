@@ -1,0 +1,42 @@
+import { headers } from "next/headers";
+import { Mail } from "lucide-react";
+import { getMemberDisplayName, type MembershipType } from "@/lib/club-members";
+import { getSupabase } from "@/lib/supabase";
+import { intakeHost, intakeStatus } from "@/lib/email-intake-server";
+import { EmailRegistration } from "./registration-form";
+
+export const dynamic = "force-dynamic";
+export const metadata = {
+  title: "แจ้งอีเมลสมาชิก | KSW L.C.", robots: { index: false, follow: false }, referrer: "no-referrer" as const,
+};
+
+async function roster() {
+  try {
+    const result = await getSupabase()?.from("club_members").select("id,nickname,membership_type")
+      .eq("is_active", true).order("nickname").returns<{ id: string; nickname: string; membership_type: MembershipType }[]>();
+    if (!result?.data || result.error) return null;
+    const options = result.data.filter(m => m.nickname?.trim())
+      .map(m => ({ id: m.id, name: getMemberDisplayName(m) }));
+    // Never guess between indistinguishable names or disclose more profile fields.
+    const counts = new Map<string, number>();
+    for (const { name } of options) counts.set(name, (counts.get(name) ?? 0) + 1);
+    return options.filter(o => counts.get(o.name) === 1);
+  } catch { return null; }
+}
+
+export default async function RegistrationPage() {
+  const host = intakeHost((await headers()).get("host"));
+  const gate = host ? await intakeStatus() : null;
+  const options = gate?.accepting ? await roster() : null;
+  return <main lang="th" className="ksw-navigation-type mx-auto w-full max-w-lg flex-1 px-4 py-8 text-[#102c46] sm:px-6 sm:py-14">
+    <header className="mb-6 border-b border-[#d6dce1] pb-5">
+      <div className="mb-3 flex items-center gap-2 font-semibold text-[#845b18]">
+        <Mail aria-hidden size={18}/> KSW L.C.
+      </div>
+      <h1 className="text-2xl font-bold sm:text-3xl">แจ้งอีเมลสมาชิก</h1>
+    </header>
+    {gate?.accepting && options?.length
+      ? <EmailRegistration options={options} revision={gate.revision}/>
+      : <p role="status">{gate?.accepting ? "ยังโหลดรายชื่อไม่ได้ โปรดติดต่อผู้ดูแลชมรม" : "ขณะนี้ปิดรับแจ้งอีเมลแล้ว หากต้องการความช่วยเหลือ โปรดติดต่อผู้ดูแลชมรม"}</p>}
+  </main>;
+}

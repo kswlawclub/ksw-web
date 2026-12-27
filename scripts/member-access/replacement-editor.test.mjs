@@ -25,6 +25,8 @@ test("Admin edits a previously used address: one modal, one attestation, one sav
     const {createRoot}=await import("react-dom/client");
     const {AccessEditor}=load("src/app/admin/members/access/access-editor.tsx",{
       react:React,"react/jsx-runtime":jsx,"lucide-react":icons,
+      "@/lib/club-members":{getMemberDisplayName:assert.fail},
+      "./intake-inbox":{IntakeInbox:assert.fail},"./intake-actions":{enrollFromIntake:assert.fail},
       "./actions":{cancelAccess:assert.fail,saveAccess:form=>{
         calls.push(Object.fromEntries(form)); return new Promise(resolve=>{finish=resolve;});
       }},
