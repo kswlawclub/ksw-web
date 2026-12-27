@@ -5,8 +5,7 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import sharp from "sharp";
 
-export async function verifyNavigation({sql,get,nav,submit,authLogin,base,member,email,viewer,admin,a,b,reads}) {
-  assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/);
+export function prepareTacticalFixture(sql) {
   sql(`create table teams(id uuid primary key default gen_random_uuid(),name text,short_name text,logo_url text,is_ksw boolean);
     insert into teams(name,is_ksw) values('Fixture opponent', false);
     insert into club_members(id,nickname,is_active,lineup_enabled) values(gen_random_uuid(),'Fixture midfielder',true,true);
@@ -14,6 +13,11 @@ export async function verifyNavigation({sql,get,nav,submit,authLogin,base,member
       defending int,physical int,gk_diving int,gk_handling int,gk_kicking int,gk_reflexes int,gk_speed int,gk_positioning int,overall int);
     grant select(id,nickname,photo_url,shirt_number,birth_year_be,is_active,lineup_enabled,membership_type) on club_members to anon;
     grant select on teams,club_member_football_ratings to anon; notify pgrst,'reload schema';`);
+}
+
+export async function verifyNavigation({sql,get,nav,submit,authLogin,base,member,email,viewer,admin,a,b,reads}) {
+  assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/);
+  prepareTacticalFixture(sql);
   assert.equal(sql(`select has_function_privilege('service_role','club_access_tactical(text)','execute')
     and not has_function_privilege('anon','club_access_tactical(text)','execute')
     and not has_function_privilege('authenticated','club_access_tactical(text)','execute')

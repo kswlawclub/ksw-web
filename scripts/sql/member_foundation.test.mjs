@@ -73,10 +73,18 @@ function sqlCode(source) {
 
 const normalize = (sql) => sql.replace(/\s+/g, " ").trim();
 
-test("public club_members inventory has only Team and Lineup; Admin stays service-role guarded", () => {
+test("exact club_members inventory: Team/Lineup public; Admin and Hub guarded separately", () => {
   const queries = sourceFiles("src").filter((path) => /\.from\(["']club_members["']\)/.test(read(path)));
   const accessPage = "src/app/admin/members/access/page.tsx";
-  assert.deepEqual(queries.sort(), [...publicPaths, "src/app/admin/members/actions.ts", accessPage].sort());
+  const detail = "src/app/admin/members/member-detail-actions.ts";
+  const overview = "src/lib/admin-club-overview.ts";
+  const hub = "src/lib/member-hub.ts";
+  assert.match(normalize(read(hub)), /const id = await currentHubSubject\(\); if \(!id\) return null; try \{ const result = await getSupabaseAdmin\(\)\?\.from\("club_members"\) \.select\("nickname,membership_type"\)\.eq\("id", id\)\.eq\("is_active", true\)\.maybeSingle\(\)/);
+  assert.deepEqual(queries.sort(), [...publicPaths, hub, "src/app/admin/members/actions.ts", accessPage, detail, overview].sort());
+  assert.match(normalize(read(detail)), /await requireAdminSession\(\); .*?if \(!isMemberId\(id\)\) return unavailable; const db = getSupabaseAdmin\(\); .*?db\.from\("club_members"\)\.select\("contact_email,jersey_name"\)\.eq\("id",id\)\.maybeSingle\(\)/);
+  assert.match(normalize(read(overview)), /loadAdminClubOverview\(\) \{ await requireAdminSession\(\); .*?const client = Promise\.resolve\(\)\.then\(getSupabaseAdmin\); .*?members: read\(members\)/);
+  assert.match(normalize(read(overview)), /db\.from\("club_members"\)\.select\("membership_type", \{ count: "exact" \}\) \.eq\("is_active", true\)\.limit\(100\)/);
+  for (const path of [overview, detail, hub]) assert.equal(read(path).match(/\.from\(["']club_members["']\)/g)?.length, 1);
   assert.match(read(accessPage), /await requireAdminSession\(\);[\s\S]*const db = getSupabaseAdmin\(\)/);
   for (const path of publicPaths) assert.match(read(path), /import \{ getSupabase \} from "@\/lib\/supabase"/);
   const admin = read("src/app/admin/members/actions.ts");
@@ -96,7 +104,7 @@ test("exact allowlist equals runtime SELECT/filter/order needs plus the two futu
 });
 
 test("sensitive/unneeded fields are excluded while display age and ordering remain usable", () => {
-  for (const name of ["phone", "lawyer_license_no", "first_name", "last_name", "birth_day", "birth_month", "updated_at"]) {
+  for (const name of ["phone", "lawyer_license_no", "first_name", "last_name", "birth_day", "birth_month", "updated_at", "contact_email", "jersey_name"]) {
     assert.ok(!allowlist(migration).includes(name), `${name} must not be public`);
   }
   assert.ok(allowlist(migration).includes("birth_year_be"));

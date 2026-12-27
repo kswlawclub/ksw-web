@@ -1,5 +1,6 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
+import { parseMemberTarget, type MemberTarget } from "@/lib/member-target";
 import { cookies } from "next/headers";
 
 const name = "ksw-member-otp-flow";
@@ -8,7 +9,7 @@ const options = () => ({
   httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/member",
 } as const);
 
-type MemberOtpFlow = { email: string; id: string };
+type MemberOtpFlow = { email: string; id: string; target?: MemberTarget };
 
 function flowKey() {
   const secret = process.env.KSW_ADMIN_SESSION_SECRET;
@@ -21,11 +22,12 @@ function normalizedEmail(input: unknown) {
   return email.length <= 254 && /^[^\s@\p{Cc}]+@[^\s@\p{Cc}]+\.[^\s@\p{Cc}]+$/u.test(email) ? email : null;
 }
 
-export async function startMemberOtpFlow(input: unknown): Promise<MemberOtpFlow | null> {
+export async function startMemberOtpFlow(input: unknown, target?: MemberTarget): Promise<MemberOtpFlow | null> {
   const email = normalizedEmail(input);
   const key = flowKey();
-  if (!email || !key) return null;
-  const flow = { email, id: randomBytes(16).toString("hex") };
+  const destination = parseMemberTarget(target);
+  if (!email || !key || (target !== undefined && !destination)) return null;
+  const flow = { email, id: randomBytes(16).toString("hex"), ...(destination && { target: destination }) };
   const expires = Date.now() + maxAge * 1000;
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -46,12 +48,15 @@ export async function readMemberOtpFlow(): Promise<MemberOtpFlow | null> {
     const decipher = createDecipheriv("aes-256-gcm", key, bytes.subarray(0, 12), { authTagLength: 16 });
     decipher.setAuthTag(bytes.subarray(-16));
     const plain = Buffer.concat([decipher.update(bytes.subarray(12, -16)), decipher.final()]);
-    const { email, id, expires } = JSON.parse(plain.toString("utf8"));
+    const { email, id, expires, target } = JSON.parse(plain.toString("utf8"));
     const now = Date.now();
     if (typeof email !== "string" || normalizedEmail(email) !== email ||
         typeof id !== "string" || !/^[0-9a-f]{32}$/.test(id) ||
         !Number.isSafeInteger(expires) || expires <= now || expires > now + maxAge * 1000) return null;
-    return { email, id };
+    // Pre-Hub envelopes have no target and retain the original redirect.
+    if (target === undefined) return { email, id };
+    const destination = parseMemberTarget(target);
+    return destination ? { email, id, target: destination } : null;
   } catch {
     return null;
   }

@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/member-hub-foundation-154": false,
       "codex/navigation-v1": false,
       "codex/performance-v1": false,
       "codex/admin-management-center-v1": false,
