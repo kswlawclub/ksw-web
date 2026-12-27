@@ -19,6 +19,8 @@ test(process.env.KSW_EMAIL_INTAKE_ONLY==="1" ? "temporary intake, guarded Admin 
   if(recoveryOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)));
   const hubOnly=process.env.KSW_MEMBER_HUB_ONLY==="1";
   const intakeOnly=process.env.KSW_EMAIL_INTAKE_ONLY==="1";
+  if(intakeOnly) assert.ok(process.env.KSW_TEST_SAFEUPDATE_SO && existsSync(process.env.KSW_TEST_SAFEUPDATE_SO),
+    "Intake requires a trusted PostgreSQL 17 Alpine safeupdate library. See docs/evidence/issue-156/INCIDENT.md");
   delete process.env.KSW_EMAIL_INTAKE_ENABLED;
   const navigationOnly=intakeOnly || hubOnly || process.env.KSW_NAVIGATION_ONLY==="1";
   delete process.env.KSW_MEMBER_HUB_ENABLED;
@@ -83,6 +85,12 @@ test(process.env.KSW_EMAIL_INTAKE_ONLY==="1" ? "temporary intake, guarded Admin 
   try{
     docker(["up","-d","--pull","never"]);
     await until(async()=>(await fetch(fixture+"/auth/v1/health")).ok,"Auth");
+    if (intakeOnly) {
+      // Match the connection that handles RPCs, not just the fixture's SQL console.
+      docker(["cp",process.env.KSW_TEST_SAFEUPDATE_SO,"db:/usr/local/lib/postgresql/safeupdate.so"]);
+      sql("alter role authenticator set session_preload_libraries='safeupdate'");
+      docker(["restart","-t","1","rest"]);
+    }
     sql(readFileSync("supabase/migrations/20261205083708_club_member_access.sql","utf8"));
     sql(readFileSync("supabase/migrations/20261205140000_member_session_lifetime.sql","utf8"));
     const migration=readFileSync("supabase/migrations/20261205160000_member_access_enrollment_revision.sql","utf8");

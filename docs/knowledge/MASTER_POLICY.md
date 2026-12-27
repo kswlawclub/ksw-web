@@ -36,6 +36,20 @@ change and continue any independent authorized work.
 Use the highest tier implicated by the change. Repeat a build or audit when a
 change or missing evidence makes its result relevant.
 
+### Write-path evidence
+
+For database-backed submissions, run the exact migration and end-to-end writes
+on isolated data through the same API role and connection safeguards as
+Production. Fail the check if a required guard is absent. For example, exercise
+[the intake RPC with safeupdate](../evidence/issue-156/INCIDENT.md#reproduction)
+through PostgREST. Test the negative control, persisted state, retries and limits;
+an HTTP receipt or a privileged SQL-console test alone is not acceptance.
+
+Before sending public invitations through an in-app browser, require a real
+device submission, Admin readback, deduplication and the applicable permission
+flow on each supported target (Android and iPhone LINE for intake). Label
+emulation separately. Live pilot writes and grants require explicit authority.
+
 ## Review and release
 
 For Tiers A and B, release only within the authority recorded for the task.
