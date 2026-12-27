@@ -1,6 +1,6 @@
 # Email intake incident: counter update rejected
 
-[Incident #156](https://github.com/kswlawclub/ksw-web/issues/156#issuecomment-8118290396) · 27 Dec 2026 · [Production correction verified](https://github.com/kswlawclub/ksw-web/pull/161#issuecomment-8119072503). Source `fbf83c3`, reviewed `e3e696c`, merged `1730346`. Only the counter migration applied, ledger `20261227111738`, exact digest and predicate verified. [Intake remains CLOSED](https://github.com/kswlawclub/ksw-web/issues/156#issuecomment-8119077360). No live submission, pilot or access change. The LINE preview in #158 is independent.
+[Incident #156](https://github.com/kswlawclub/ksw-web/issues/156#issuecomment-8118290396) · 27 Dec 2026 · [Production correction verified](https://github.com/kswlawclub/ksw-web/pull/161#issuecomment-8119072503). Source `fbf83c3`, reviewed `e3e696c`, merged `1730346`. Only the counter migration applied, ledger `20261227111738`, exact digest and predicate verified. [Intake CLOSED at release](https://github.com/kswlawclub/ksw-web/issues/156#issuecomment-8119077360). No live submission, pilot or access change during that release. The LINE preview in #158 is independent.
 
 ## Production evidence, read only
 
@@ -67,7 +67,7 @@ On the exact candidate SQL: closed even with a current revision, stale after reo
 
 ## Tier C release hold
 
-**Release steps 1-3 completed.** Historical gates below are not instructions to reapply. Recovery is conditional. Step 5 is pending separate authority.
+**Release steps 1-3 completed.** Historical gates below are not instructions to reapply. Recovery is conditional. [Later pilot status](https://github.com/kswlawclub/ksw-web/issues/156#issuecomment-8119574387): Owner confirmed Android and iPhone LINE submission and Admin readback. Same-pair repeat and actual permission-flow acceptance remain separate outstanding checks.
 
 1. **Now:** pause invitations; recommend the Owner close the window in Admin. Do not toggle it automatically. Real Android and iPhone LINE sessions were unavailable. No device PASS, Production SQL, grant, deployment or live write.
 2. **Only after independent review and exact-SHA Owner GO:** verify the target, source and file digests, current private recovery point and restore readiness. Confirm the window is closed. Save the exact current definition, owner, OID, ACL, settings and aggregate gate/request/access state privately. The [read-only verifier](../../../scripts/sql/verify_member_email_intake_counter.sql) must yield `source|t|t|t`; the [closed-window verifier](../../../scripts/sql/verify_member_email_intake.sql) must pass. Stop on drift or a ledger conflict. A configured library alone does not prove runtime behavior.

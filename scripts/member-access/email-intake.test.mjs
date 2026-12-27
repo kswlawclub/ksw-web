@@ -41,12 +41,13 @@ test("server gate before service client; accept canonical origin only outside lo
   }
 });
 
-function actions({admin=true,enabled=true,save=assert.fail,review=assert.fail}={}) {
+function actions({admin=true,enabled=true,access=true,save=assert.fail,review=assert.fail,ack=assert.fail}={}) {
   return load("src/app/admin/members/access/intake-actions.ts",{
     "@/lib/admin-server-auth":{requireAdminSession:async()=>{if(!admin)throw Error("denied");}},
     "@/lib/email-intake":contract,"@/lib/club-members":members,
-    "@/lib/email-intake-server":{intakeEnabled:()=>enabled},"@/lib/member-access":{memberAccessEnabled:()=>true},
+    "@/lib/email-intake-server":{intakeEnabled:()=>enabled},"@/lib/member-access":{memberAccessEnabled:()=>access},
     "@/lib/supabase-admin":{getSupabaseAdmin:()=>{assert.ok(admin && enabled);return {rpc(name,args){
+      if(name==="club_intake_acknowledge") return ack(args);
       assert.equal(name,"club_intake_review");
       return {maybeSingle:()=>review(args)};
     }};}},
@@ -60,29 +61,60 @@ const data=(extra={})=>{const f=new FormData();for(const [k,v] of Object.entries
 test("every intake action requires Admin, enabled switch and a current revision",async()=>{
   const guest=actions({admin:false});
   await assert.rejects(guest.enrollFromIntake(data()),/denied/);
+  await assert.rejects(guest.acknowledgeIntake(data()),/denied/);
   await assert.rejects(guest.manageIntake("open",fixtureId()),/denied/);
-  assert.equal((await actions({enabled:false}).enrollFromIntake(data())).ok,false);
+  for(const flags of [{enabled:false},{access:false}]){
+    assert.equal((await actions(flags).enrollFromIntake(data())).ok,false);
+    assert.equal((await actions(flags).acknowledgeIntake(data())).ok,false);
+  }
   const guarded=actions({review:()=>({data:null})});
   assert.equal((await guarded.manageIntake("take",fixtureId(),fixtureId())).ok,false);
-  for(const f of [data(),data({verified:""}),data({level:"finance"}),data({id:fixtureId()}),data({target:"viewer"})])
-    assert.equal((await guarded.enrollFromIntake(f)).ok,false);
+  assert.equal((await guarded.enrollFromIntake(data())).ok,false);
+  const denied=actions();
+  assert.equal((await denied.manageIntake("reviewed",fixtureId(),fixtureId())).message,"intake.stale");
+  const duplicate=data();duplicate.append("level","finance");
+  const missing=data();missing.delete("verified");missing.append("level","member");
+  for(const f of [duplicate,missing,data({verified:""}),data({email:"UNNORMALIZED@example.invalid"}),
+    data({id:fixtureId()}),data({target:"viewer"}),data({source:fixtureId()}),
+    ...["none","viewer","admin","finance_read"," finance","MEMBER",""].map(level=>data({level}))])
+    assert.equal((await denied.enrollFromIntake(f)).message,"intake.stale");
 });
 
-test("no Finance, recovery, retarget or partial-success propagation from the reviewed form",async()=>{
-  for(const mode of ["mismatch","partial","receipt-lost","confirmed"]) {
+test("acknowledgement dispatches only the two CAS pairs, never saveAccess",async()=>{
+  const f=new FormData();
+  for(const [n,k] of ["requestId","requestRevision","grantId","grantRevision"].entries()) f.append(k,fixtureId(n+1));
+  let hits=0;
+  const flow=actions({ack:args=>{
+    hits++;
+    assert.deepEqual(args,{p_id:fixtureId(1),p_revision:fixtureId(2),p_grant:fixtureId(3),p_grant_revision:fixtureId(4)});
+    return {data:hits===1};
+  }});
+  assert.equal((await flow.acknowledgeIntake(f)).ok,true);
+  assert.equal((await flow.acknowledgeIntake(f)).ok,false);
+  f.append("grantRevision",fixtureId());
+  assert.equal((await flow.acknowledgeIntake(f)).ok,false);
+  assert.equal(hits,2);
+});
+
+test("only the selected level passes to saveAccess; ambiguous responses never report completion",async()=>{
+  for(const level of ["member","finance"]) for(const mode of ["mismatch","partial","ambiguous","throw","receipt-lost","old","confirmed"]) {
+    const take=level==="member"?"take":"take_finance";
+    const complete=level==="member"?"complete":"complete_finance";
     const calls=[];
     const flow=actions({review(args){
       calls.push(args.p_action);
-      if(mode==="receipt-lost" && args.p_action==="complete") return {error:true};
-      return {data:{member_id:fields.member,email:mode==="mismatch"?"other@example.invalid":enrollment.email,revision:fixtureId(3)}};
+      if(mode==="receipt-lost" && args.p_action===complete) return {error:true};
+      return {data:{member_id:fields.member,email:mode==="mismatch"?"other@example.invalid":enrollment.email,
+        revision:fixtureId(args.p_action===take||mode==="old"?3:4)}};
     },save:async f=>{
       calls.push("save");
-      assert.deepEqual(Object.fromEntries(f),{target:fields.member,email:enrollment.email,verified:"on",level:"member"});
-      return {ok:mode!=="partial",resume:{email:"private@example.invalid"}};
+      assert.deepEqual(Object.fromEntries(f),{target:fields.member,email:enrollment.email,verified:"on",level});
+      if(mode==="throw") throw new Error("unconfirmed");
+      return {ok:mode!=="partial",resume:mode==="ambiguous" ? {email:"private@example.invalid"} : undefined};
     }});
-    const result=await flow.enrollFromIntake(data());
+    const result=await flow.enrollFromIntake(data({level}));
     assert.equal(result.ok,mode==="confirmed");
     assert.equal("resume" in result,false);
-    assert.deepEqual(calls,mode==="mismatch"?["take"]:mode==="partial"?["take","save"]:["take","save","complete"]);
+    assert.deepEqual(calls,mode==="mismatch"?[take]:["partial","ambiguous","throw"].includes(mode)?[take,"save"]:[take,"save",complete]);
   }
 });

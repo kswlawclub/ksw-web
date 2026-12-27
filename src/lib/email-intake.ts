@@ -8,7 +8,8 @@ export const intakeShareUrl = intakeOrigin + intakeSharePath;
 export type RosterOption = { id: string; name: string };
 export type IntakeRequest = {
   id: string; revision: string; member_id: string; email: string; created_at: string;
-  state: "pending" | "reviewed"; conflict: "inactive" | "registered" | "history" | "competing" | null;
+  state: "pending" | "reviewed";
+  conflict: "inactive" | "registered" | "history" | "competing" | "different" | "disabled" | "unbound" | "matched" | null;
 };
 
 export function normalizeAddress(raw: string) {
