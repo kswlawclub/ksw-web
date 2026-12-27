@@ -76,9 +76,9 @@ export function opponentFixture() {
 }
 
 const copy = {
-  th: ["คู่แข่ง", "ไม่มีคู่แข่ง", "ค้นหาชื่อทีมหรือชื่อย่อ", "ล้างคำค้นทีม", "ไม่พบทีมที่ตรงกับคำค้น", "ปิดแผง", "เครื่องมือ"],
-  en: ["Opponent", "No Opponent", "Search team name or abbreviation", "Clear team search", "No matching teams", "Close panel", "Tools"],
-  "zh-Hans": ["对手", "无对手", "搜索队名或简称", "清除球队搜索", "没有匹配的球队", "关闭面板", "工具"],
+  th: ["คู่แข่ง", "ไม่มีคู่แข่ง", "ค้นหาชื่อทีมหรือชื่อย่อ", "ล้างคำค้นทีม", "ไม่พบทีมที่ตรงกับคำค้น", "ปิดแผง"],
+  en: ["Opponent", "No Opponent", "Search team name or abbreviation", "Clear team search", "No matching teams", "Close panel"],
+  "zh-Hans": ["对手", "无对手", "搜索队名或简称", "清除球队搜索", "没有匹配的球队", "关闭面板"],
 };
 
 export async function verifyOpponentPicker({ browser, opponents, isolate, visit, output }) {
@@ -93,7 +93,7 @@ export async function verifyOpponentPicker({ browser, opponents, isolate, visit,
       const page = await context.newPage();
       const errors = [];
       page.on("pageerror", error => errors.push(error.message));
-      const [label, none, search, clear, empty, close, tools] = copy[locale];
+      const [label, none, search, clear, empty, close] = copy[locale];
       const button = name => page.getByRole("button", { name, exact: true });
       const click = target => mobile ? target.tap() : target.click();
       const trigger = button(label);
@@ -141,12 +141,10 @@ export async function verifyOpponentPicker({ browser, opponents, isolate, visit,
       await click(page.locator(".lineup-picker-scroll").getByRole("button", { name: /^#3 / }));
       await page.locator(".lineup-marker-selected").waitFor();
       await click(mode);
-      if (mobile) await click(button(tools));
       const zones = page.locator('main [role="switch"]').last();
       assert(await zones.isChecked());
       assert((await snapshot()).zones);
       await click(zones);
-      if (mobile) await click(button(close));
       const slot = page.locator("#studio-marker-6");
       const initial = await snapshot();
       await slot.press("ArrowRight");

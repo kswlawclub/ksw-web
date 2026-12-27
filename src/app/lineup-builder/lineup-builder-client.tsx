@@ -1114,20 +1114,25 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
     );
   }
 
-  const tools = <>
+  const zonesControl = (
     <button type="button" className={studio.zoneSwitch} role="switch" aria-checked={tacticalZonesEnabled}
       aria-label={tr("Tactical Zones")} onClick={() => setTacticalZonesEnabled(v => !v)}>
-      <Layers aria-hidden="true" /> {tr("Tactical Zones")}
-      <span aria-hidden="true">{tacticalZonesEnabled ? tr("ON") : tr("OFF")}</span>
-      <i aria-hidden="true" />
+      <span><Layers aria-hidden="true" /> {tr("Tactical Zones")}</span>
+      <span aria-hidden="true">{tacticalZonesEnabled ? tr("ON") : tr("OFF")}<i /></span>
     </button>
+  );
+  const resetControl = (
+    <button type="button" onClick={() => clearOrReset("reset")}><RotateCcw aria-hidden="true" /> {tr("Reset Positions")}</button>
+  );
+  const tools = <>
+    {desktop && zonesControl}
     <details className={studio.legend}>
       <summary>{tr("Age legend")}<ChevronDown aria-hidden="true" /></summary>
       <ul>{[...ageLegend, goalkeeperAgeGroup].map(group =>
         <li key={group.label}><i className={group.sampleClass} aria-hidden="true" />{tr(group.label)}</li>)}</ul>
     </details>
     <div className={studio.commands}>
-      <button type="button" onClick={() => clearOrReset("reset")}><RotateCcw /> {tr("Reset Positions")}</button>
+      {desktop && resetControl}
       <button type="button" disabled={!selectedIds.size} onClick={() => { ratingUI.dismiss(); setConfirmClear(true); }}>
         <UserMinus /> {tr("Clear Players")}
       </button>
@@ -1218,15 +1223,16 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
               {!desktop && <button type="button" onClick={() => setSurface("tools")}><Settings2 /> {tr("Tools")}</button>}
               <button type="button" ref={guideTrigger} aria-haspopup="dialog" disabled={draggingPosition !== null}
                 onClick={openGuide}><BookOpen aria-hidden="true" /> {tr("Formation Guide")}</button>
+              {!desktop && resetControl}
             </div>
             <div className={studio.mode}>
               <button type="button" className={studio.zoneSwitch} role="switch" aria-checked={movePositionsMode}
                 aria-label={tr("Move Positions")} aria-describedby="studio-instruction"
                 onClick={() => { leavePicker(); setMovePositionsMode(value => !value); }}>
-                <Move aria-hidden="true" /> {tr("Move Positions")}
-                <span aria-hidden="true">{movePositionsMode ? tr("ON") : tr("OFF")}</span>
-                <i aria-hidden="true" />
+                <span><Move aria-hidden="true" /> {tr("Move Positions")}</span>
+                <span aria-hidden="true">{movePositionsMode ? tr("ON") : tr("OFF")}<i /></span>
               </button>
+              {!desktop && zonesControl}
               {previous && <button type="button" className={studio.undo} aria-label={tr("ย้อนกลับ") + " · " + undoLabel} title={undoLabel}
                 onClick={() => changeFormation("undo")}><Undo2 aria-hidden="true" />{tr("ย้อนกลับ")}</button>}
               <p className={studio.instruction} id="studio-instruction" role="status">
