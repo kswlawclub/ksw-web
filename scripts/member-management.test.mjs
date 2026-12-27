@@ -112,22 +112,30 @@ test("cancel/edit/save/remove/invalid photo paths all clear selection through th
   assert.match(source, /selectPhotoFile\(file\)/);
 });
 
-test("role guide resets on opening/switching positions, not on same-position click or drag mode", () => {
-  for (const [active, next, moving, expectedExpanded, expectedPosition] of [
-    [null, 0, false, false, 0], [0, 1, false, false, 1],
-    [1, 1, false, true, 1], [null, 1, false, false, 1], [0, 1, true, true, 0],
+test("role guide and search reset on opening or switching slots, never on a drag click", () => {
+  for (const [active, next, suppressed, detail, expectedPosition, reset] of [
+    [null, 0, false, 1, 0, true], [0, 1, false, 1, 1, true],
+    [1, 1, false, 1, 1, false], [0, 1, true, 1, 0, false], [0, 1, true, 0, 1, true],
   ]) {
-    let expanded = true;
-    let position = active;
-    const open = localCallback(lineupClientPath, namedFunction("openPositionPicker"), {
-      activePickerPosition: active, movePositionsMode: moving,
-      setTab: (tab) => assert.equal(tab, "players"), setSurface: (surface) => assert.equal(surface, "players"),
-      setMobileRoleGuideExpanded: (value) => { expanded = value; },
-      setActivePickerPosition: (value) => { position = value; },
+    let expanded = true, search = "query", position = active;
+    const pickerOpener = { current: null };
+    const openPositionPicker = localCallback(lineupClientPath, namedFunction("openPositionPicker"), {
+      activePickerPosition: active, pickerOpener,
+      setSearch: value => { search = value; },
+      setMobileRoleGuideExpanded: value => { expanded = value; },
+      setActivePickerPosition: value => { position = value; },
     });
-    open(next);
-    assert.equal(expanded, expectedExpanded);
+    const click = localCallback(lineupClientPath, (node, source) =>
+      ts.isArrowFunction(node) && node.parent.parent?.name?.getText(source) === "onClick"
+      && node.getText(source).includes("suppressPointerClick.current"), {
+      openPositionPicker, index: next, member: null, suppressPointerClick: {current: suppressed},
+      ratingUI: {dismiss() {}},
+    });
+    click({detail});
+    assert.equal(expanded, !reset);
+    assert.equal(search, reset ? "" : "query");
     assert.equal(position, expectedPosition);
+    assert.deepEqual(pickerOpener.current, suppressed && detail ? null : {index:next, fromList:false});
   }
   const source = read(lineupClientPath);
   assert.equal((source.match(/setMobileRoleGuideExpanded\(false\)/g) ?? []).length, 1);

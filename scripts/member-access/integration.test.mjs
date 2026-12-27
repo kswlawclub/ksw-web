@@ -16,7 +16,9 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
   const replaceOnly=process.env.KSW_MEMBER_REPLACEMENT_ONLY==="1";
   const recoveryOnly=process.env.KSW_MEMBER_RECOVERY_ONLY==="1";
   if(recoveryOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)));
-  const navigationOnly=process.env.KSW_NAVIGATION_ONLY==="1";
+  const hubOnly=process.env.KSW_MEMBER_HUB_ONLY==="1";
+  const navigationOnly=hubOnly || process.env.KSW_NAVIGATION_ONLY==="1";
+  delete process.env.KSW_MEMBER_HUB_ENABLED;
   if(navigationOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)));
   if(replaceOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)),
     "replacement test requires isolated loopback build");
@@ -42,10 +44,15 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
   }
   let app,server,base;
   const nativeFetch=globalThis.fetch;
-  let tacticalReads=0;
+  let tacticalReads=0, profileReads=0;
+  if(hubOnly) console.log("Disposable KSW fixture:",project);
   globalThis.fetch=(input,init)=>{
     const {origin,pathname}=new URL(input instanceof Request?input.url:input);
     assert.ok(origin===fixture || origin===base,"non-fixture HTTP blocked");
+    if(hubOnly && origin===fixture && pathname==="/rest/v1/club_members"){
+      const url=new URL(input instanceof Request?input.url:input);
+      if(url.searchParams.get("select")==="nickname,membership_type") profileReads++;
+    }
     // The isolated navigation fixture predates Team Center: its only opponent is unclassified.
     if(navigationOnly && origin===fixture && pathname==="/rest/v1/team_admin_classifications"){
       tacticalReads++;
@@ -218,11 +225,12 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
       const code=message.HTML.match(/test code:\s*(\d+)/)?.[1];assert.ok(code,"OTP template delivered");
       return code;
     };
-    const authLogin=async(address)=>{
+    const authLogin=async(address,expectedPath)=>{
       const code=await getCode(address);
       const verify=val=>verifyCode(address,val);
       assert.equal(location(await verify(code==="000000"?"000001":"000000")).search,"?step=retry");
       const ok=await verify(code);
+      if(expectedPath) assert.equal(location(ok).pathname,expectedPath);
       const cookie=ok.headers.getSetCookie().find(c=>c.startsWith("ksw-member-session="));
       for(const attribute of [/; HttpOnly/i,/; Secure/i,/; SameSite=lax/i,/; Path=\/(;|$)/i]) assert.match(cookie,attribute);
       const pair=cookie.split(";")[0], value=pair.slice("ksw-member-session=".length);
@@ -236,9 +244,15 @@ test("real GoTrue OTP, private registry and built Next forms / Finance access",a
       assert.equal(location(await verify(code)).search,"?step=retry");
       return pair;
     };
-    const a=await authLogin(email), b=await authLogin(viewer);
+    const a=await authLogin(email,"/club-finance"), b=await authLogin(viewer,"/member");
     assert.deepEqual(await nav(a),{authenticated:false,member:true,finance:true,tactical:true,memberAccessEnabled:true});
     assert.deepEqual(await nav(b),{authenticated:false,member:true,finance:false,tactical:false,memberAccessEnabled:true});
+    if(hubOnly){
+      const {verifyHub}=await import("./hub-fixture.mjs");
+      await verifyHub({sql,get,nav,submit,authLogin,base,member,email,viewer,admin,a,b,fixture,until,
+        reservation,manageAccess,reads:()=>profileReads});
+      return;
+    }
     if(navigationOnly){
       const {verifyNavigation}=await import("./navigation-fixture.mjs");
       await verifyNavigation({sql,get,nav,submit,authLogin,base,member,email,viewer,admin,a,b,reads:()=>tacticalReads});

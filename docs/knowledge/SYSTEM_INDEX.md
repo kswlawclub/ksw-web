@@ -8,6 +8,7 @@ the inspected baseline and the current issue for runtime validation requirements
 | Public home and competitions | [Home share preview](#home-share-preview-v10), [Public Competition Center V1.0](PUBLIC_COMPETITION_CENTER.md), [Home](../../src/app/page.tsx), [competition archive](../../src/app/competitions/page.tsx), [competition detail](../../src/app/competitions/%5Bslug%5D/page.tsx) |
 | Competition administration | [Cup Workspace V1.2 Production and recovery](COMPETITION_ADMIN.md#cup-workspace-release-and-recovery), [Admin Center V1.1 Production and recovery](COMPETITION_ADMIN.md#production-release-and-recovery), [Admin competitions](../../src/app/admin/competitions/page.tsx), [competition workspace](../../src/app/admin/competitions/%5Bid%5D/page.tsx) |
 | Standard Cup V1.1 (Production, organizer mode inactive) | [Operation, evidence and recovery](STANDARD_CUP.md) |
+| Member Hub (candidate, default off) | [Architecture and entry](MEMBER_HUB.md), [Tier C checks and rollback](../evidence/issue-154/README.md), [Member Access](MEMBER_ACCESS.md), [Recovery](MEMBER_ACCESS_RECOVERY.md), [Navigation](NAVIGATION.md) |
 | Members and team | [Register filters](ADMIN_CENTER.md#register-filters), [Birth-year review and recovery](ADMIN_CENTER.md#member-birth-year-compatibility), [Admin Members](../../src/app/admin/members/page.tsx), [public team](../../src/app/team/page.tsx), [member tests](../../scripts/member-management.test.mjs) |
 | Lineup Builder | [Compact controls](#compact-controls), [Mobile drag](#mobile-drag), [Opponent picker](#opponent-picker), [Tactical Studio V1.1.2](#tactical-studio-v112), [V1.1.1 history](#tactical-studio-v111), [V1.1 history](#tactical-studio-v11), [Page](../../src/app/lineup-builder/page.tsx), [rating integration tests](../../scripts/lineup-football-rating.test.mjs) |
 | Dialog accessibility | [Dialog Scroll Reliability V1.0](ADMIN_CENTER.md#dialog-scroll-reliability-v10), [inventory and synthetic examples](../evidence/issue-132/README.md) |
@@ -30,7 +31,7 @@ Both domains returned a private, no-store 307 to `/member?step=tactical` for gue
 
 ## Compact controls
 
-[#152 candidate](../evidence/issue-152/README.md) · [Client](../../src/app/lineup-builder/lineup-builder-client.tsx) · [Responsive styles](../../src/app/lineup-builder/studio.module.css). Below the desktop breakpoint, show Reset Positions alongside Tools and Formation Guide; pair Move (default OFF) and Zones (default ON) above the pitch. Tools contains the age legend and confirmed Clear Players. Reset returns positions to the current shape without changing the XI, opponent or switches. Undo restores the previous shape and its saved positions. Desktop retains its setup column.
+[#152 Production release](https://github.com/kswlawclub/ksw-web/pull/153#issuecomment-8113814031) · `95b9a38` · [Owner mobile UAT PASS, closed](https://github.com/kswlawclub/ksw-web/issues/152#issuecomment-8113938966) · [Local evidence](../evidence/issue-152/README.md) · [Client](../../src/app/lineup-builder/lineup-builder-client.tsx) · [Responsive styles](../../src/app/lineup-builder/studio.module.css). Below the desktop breakpoint, show Reset Positions alongside Tools and Formation Guide; pair Move (default OFF) and Zones (default ON) above the pitch. Tools contains the age legend and confirmed Clear Players. Reset returns positions to the current shape without changing the XI, opponent or switches. Undo restores the previous shape and its saved positions. Desktop retains its setup column.
 
 ## Mobile drag
 
@@ -65,7 +66,7 @@ Implementation: [Studio client](../../src/app/lineup-builder/lineup-builder-clie
 
 - Pick by slot on the pitch or from the desktop list. Both use the same searchable picker and return focus to the opener. Switching to move mode disables picking. Zones start on; the age key starts collapsed.
 - A formation change needs confirmation if players or moved positions would be lost. Clearing a populated lineup needs confirmation and keeps positions. Reset affects positions only. A different opponent keeps the plan.
-- Starting XI: `ผู้เล่นชุดเริ่มเกม` / `รายชื่อชุดเริ่มเกม`, compact `ชุดเริ่มเกม`. Future Rotation Players: `ผู้เล่นชุดถัดไป`, compact `ชุดถัดไป`. This denotes a planned group, not guaranteed minutes or a substitution order. No rotation list, persistence, export or Activity Center integration in V1.1. Member Hub remains design-only.
+- Starting XI: `ผู้เล่นชุดเริ่มเกม` / `รายชื่อชุดเริ่มเกม`, compact `ชุดเริ่มเกม`. Future Rotation Players: `ผู้เล่นชุดถัดไป`, compact `ชุดถัดไป`. This denotes a planned group, not guaranteed minutes or a substitution order. No rotation list, persistence, export or Activity Center integration in V1.1. Member Hub Foundation is under separate Tier C review.
 
 ## Home Share Preview V1.0
 

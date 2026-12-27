@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import * as crypto from "node:crypto";
+import * as targets from "../../src/lib/member-target.ts";
 import test from "node:test";
 import { loadRatingModule as load } from "../lib/football-rating-test-support.mjs";
 
@@ -20,7 +21,7 @@ function fixture(t) {
     },
   };
   const helper = load("src/lib/member-otp-flow.ts", {
-    "server-only": {}, "node:crypto": crypto, "next/headers": { cookies: async () => jar },
+    "server-only": {}, "node:crypto": crypto, "@/lib/member-target": targets, "next/headers": { cookies: async () => jar },
   });
   return { helper, jar };
 }
@@ -47,6 +48,85 @@ test("flow stores an opaque address with a random ID and an enforced 600-second 
   await helper.clearMemberOtpFlow();
   assert.deepEqual(jar.writes.at(-1), { httpOnly: true, sameSite: "lax", secure: true, path: "/member", maxAge: 0 });
   assert.equal(await helper.readMemberOtpFlow(), null);
+});
+
+test("expired or malformed Hub flows never recover a stale return target", async t => {
+  const { helper, jar } = fixture(t);
+  const now = Date.now();
+  t.mock.method(Date,"now",()=>now);
+  assert.equal(await helper.startMemberOtpFlow(email, {kind:"hub",next:"//example.invalid"}),null);
+  assert.equal(jar.writes.length,0);
+  const flow = await helper.startMemberOtpFlow(email,{kind:"hub"});
+  assert.deepEqual(await helper.readMemberOtpFlow(),flow);
+  Date.now.mock.mockImplementation(()=>now+600_000);
+  assert.equal(await helper.readMemberOtpFlow(),null);
+  const fresh = await helper.startMemberOtpFlow(email);
+  assert.notEqual(fresh.id,flow.id);
+  assert.equal(fresh.target,undefined);
+});
+
+test("Hub target stays bound across resend, stale tabs and forged fields; recheck after issue", async t => {
+  const { helper, jar } = fixture(t);
+  let enabled = true, eligible = true, signedIn = false, sends = 0, reads = 0;
+  const actions = load("src/app/member/actions.ts", {
+    "@/lib/member-otp-flow": helper, "@/lib/member-target": targets,
+    "@/lib/member-hub": {
+      hubEnabled: () => enabled,
+      currentHubSubject: () => {
+        assert.ok(signedIn);
+        assert.equal(jar.value, "");
+        reads++;
+        return enabled && eligible ? "fixture" : null;
+      },
+    },
+    "@/lib/member-access": {
+      memberAccessEnabled: () => true, currentMemberAccess: () => signedIn ? { finance: true } : null,
+      issueMemberSession: () => { signedIn = true; return true; },
+      endMemberSession: async () => { signedIn = false; return true; },
+    },
+    "@/lib/supabase-admin": { getSupabaseAdmin: () => ({ rpc: () => ({ data: true }) }) },
+    "@/lib/supabase": { getSupabase: () => ({ auth: {
+      signInWithOtp: () => { sends++; },
+      verifyOtp: ({email}) => ({ data: { user: {id:"fixture",email,email_confirmed_at:"yes"},
+        session: {expires_at:1,access_token:"fixture"} } }),
+    } }) },
+    "next/navigation": { redirect: path => { throw new Error(path); } },
+  });
+  const check = async (action, fields, message) => {
+    const form = new FormData();
+    for (const [key,value] of Object.entries(fields)) form.set(key, value);
+    await assert.rejects(action(form), { message });
+  };
+  const send = { operation:"send",email };
+  const forged = { operation:"verify", next:"//example.invalid", target:"/club-finance", code:"123456" };
+  for (const mode of ["enabled","viewer","disabled"]) {
+    enabled = true;
+    await check(actions.requestHubCode,send,"/member?step=code");
+    const first = await helper.readMemberOtpFlow();
+    assert.deepEqual(first.target,{kind:"hub"});
+    await check(actions.memberSignIn,{...send,email:"other@example.invalid"},"/member?step=code");
+    assert.deepEqual(await helper.readMemberOtpFlow(),first);
+    await check(actions.memberSignIn,{...forged,flow:first.id,intent:"resend"},"/member?step=code");
+    const next = await helper.readMemberOtpFlow();
+    assert.notEqual(next.id,first.id);
+    assert.deepEqual(next.target,first.target);
+    await check(actions.memberSignIn,{...forged,flow:first.id},"/member?step=expired");
+    enabled = mode !== "disabled";
+    eligible = mode !== "viewer";
+    await check(actions.memberSignIn,{...forged,flow:next.id},mode === "enabled" ? "/member/hub" : targets.hubUnavailable);
+    await check(actions.requestHubCode,send,"/member");
+    await check(actions.memberLogout,{},"/member");
+  }
+  assert.equal(reads,3);
+  await check(actions.requestHubCode,send,targets.hubUnavailable);
+  assert.equal(sends,6);
+  enabled = true;
+  await check(actions.memberSignIn,send,"/member?step=code");
+  await check(actions.requestHubCode,send,"/member?step=code");
+  const flow = await helper.readMemberOtpFlow();
+  assert.equal(flow.target,undefined);
+  await check(actions.memberSignIn,{...forged,flow:flow.id,target:"hub"},"/club-finance");
+  assert.equal(reads,3);
 });
 
 test("missing key, malformed addresses, rotated key, and modified cookies fail closed", async t => {
@@ -80,11 +160,12 @@ test("stale forms cannot touch the current flow; verify and resend use only its 
   let now = Date.now();
   t.mock.method(Date, "now", () => now);
   const attempts = [], sent = [], verified = [];
-  let allowed = false;
+  let allowed = false, signedIn = false;
   const actions = load("src/app/member/actions.ts", {
-    "@/lib/member-otp-flow": helper,
-    "@/lib/member-access": { memberAccessEnabled: () => true, issueMemberSession: () => true,
-      currentMemberAccess: () => ({ finance: true }), endMemberSession: () => Promise.resolve(true) },
+    "@/lib/member-otp-flow": helper, "@/lib/member-target": targets,
+    "@/lib/member-hub": { currentHubSubject: assert.fail, hubEnabled: () => false },
+    "@/lib/member-access": { memberAccessEnabled: () => true, issueMemberSession: () => { signedIn = true; return true; },
+      currentMemberAccess: () => signedIn ? { finance: true } : null, endMemberSession: () => Promise.resolve(true) },
     "@/lib/supabase-admin": { getSupabaseAdmin: () => ({ rpc: (name, args) => {
       attempts.push([name, args]); return { data: allowed };
     } }) },
@@ -153,6 +234,8 @@ test("stale forms cannot touch the current flow; verify and resend use only its 
     [email, "email", "999999"], [email, "email", "012345"],
   ]);
   assert.equal(await helper.readMemberOtpFlow(), null);
+  await assert.rejects(actions.memberLogout(), { message: "/member" });
+  signedIn = false;
   const next = await helper.startMemberOtpFlow(email);
   await submit({ ...fields, flow: next.id, intent: "change" }, "/member");
   assert.equal(await helper.readMemberOtpFlow(), null);

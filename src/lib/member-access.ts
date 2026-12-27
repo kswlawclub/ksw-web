@@ -6,12 +6,16 @@ import { getSupabaseAdmin } from "@/lib/supabase-admin";
 export const memberCookie = "ksw-member-session";
 export const memberAccessEnabled = () => process.env.KSW_MEMBER_ACCESS_ENABLED === "true";
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
+export function memberSessionDigest(value: string | undefined) {
+  return memberAccessEnabled() && value && /^[0-9a-f]{64}$/.test(value) ? digest(value) : null;
+}
 const options = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" } as const;
 
 export async function memberAccess(value: string | undefined) {
-  if (!memberAccessEnabled() || !value || !/^[0-9a-f]{64}$/.test(value)) return null;
+  const hash = memberSessionDigest(value);
+  if (!hash) return null;
   try {
-    const result = await getSupabaseAdmin()?.rpc("club_access_current", { p_digest: digest(value) }).maybeSingle();
+    const result = await getSupabaseAdmin()?.rpc("club_access_current", { p_digest: hash }).maybeSingle();
     const row = result?.data as { finance_read?: unknown } | null;
     return !result?.error && typeof row?.finance_read === "boolean" ? { finance: row.finance_read } : null;
   } catch { return null; }
@@ -23,9 +27,10 @@ export async function currentMemberAccess() {
 
 export async function canUseTacticalStudio(admin: boolean, value: string | undefined) {
   if (admin) return true;
-  if (!memberAccessEnabled() || !value || !/^[0-9a-f]{64}$/.test(value)) return false;
+  const hash = memberSessionDigest(value);
+  if (!hash) return false;
   try {
-    const result = await getSupabaseAdmin()?.rpc("club_access_tactical", { p_digest: digest(value) });
+    const result = await getSupabaseAdmin()?.rpc("club_access_tactical", { p_digest: hash });
     return !result?.error && result?.data === true;
   } catch { return false; }
 }

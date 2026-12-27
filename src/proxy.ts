@@ -1,9 +1,42 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_SESSION_COOKIE, isValidAdminSessionValue } from "@/lib/admin-auth";
 import { canUseTacticalStudio, memberAccess, memberAccessEnabled, memberCookie, tacticalLoginPath } from "@/lib/member-access";
+import { hubEnabled, hubSubject } from "@/lib/member-hub";
+import { hubUnavailable } from "@/lib/member-target";
+
+function privateResponse(response: NextResponse) {
+  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
+}
+
+async function hubResponse(request: NextRequest, path: string) {
+  // Foundation has one read-only destination. Reserve nested and API paths
+  // without serving an action, a preview payload or a speculative fetch.
+  if (path !== "/member/hub") return new NextResponse(null, { status: 404 });
+  if (!["GET", "HEAD"].includes(request.method)) return new NextResponse(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+  const redirect = (href: string) => NextResponse.redirect(new URL(href, request.url));
+  if (!hubEnabled()) return redirect(hubUnavailable);
+  const value = request.cookies.get(memberCookie)?.value;
+  if (!await hubSubject(value)) {
+    return redirect(await memberAccess(value) ? hubUnavailable : "/member?step=hub");
+  }
+  if (request.headers.get("purpose") === "prefetch" || request.headers.get("sec-purpose")?.includes("prefetch")) {
+    return new NextResponse(null, { status: 204 });
+  }
+  return NextResponse.next();
+}
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const path = pathname.replace(/\/$/, "");
+  if (path.startsWith("/member/") || path === "/api/member" || path.startsWith("/api/member/")) {
+    return privateResponse(await hubResponse(request, path));
+  }
+  if (path === "/member" && request.nextUrl.searchParams.getAll("step").includes("hub") &&
+      request.nextUrl.search !== "?step=hub") {
+    return privateResponse(NextResponse.redirect(new URL(hubUnavailable, request.url), 303));
+  }
   const session = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
   const authenticated = await isValidAdminSessionValue(session);
 
@@ -18,9 +51,7 @@ export async function proxy(request: NextRequest) {
       response = NextResponse.redirect(new URL(memberAccessEnabled() ? "/member" : "/admin/login", request.url));
     }
     if (pathname.startsWith("/admin/") && !authenticated) response = NextResponse.redirect(new URL("/admin/login", request.url));
-    response.headers.set("Cache-Control", "private, no-store");
-    response.headers.set("X-Robots-Tag", "noindex, nofollow");
-    return response;
+    return privateResponse(response);
   }
 
   if (pathname === "/admin/login") {
@@ -39,5 +70,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*", "/club-finance", "/member", "/lineup-builder"],
+  matcher: ["/admin", "/admin/:path*", "/club-finance", "/member/:path*", "/api/member/:path*", "/lineup-builder"],
 };
