@@ -106,7 +106,7 @@ export function EmailRegistration({options, revision}: { options: RosterOption[]
         <div className="relative mt-1.5">
           <Mail aria-hidden className="absolute left-3 top-3.5 size-5 text-slate-500"/>
           <input ref={mailbox} id="mailbox" type="email" autoComplete="email" required className={input}
-            placeholder="name@example.com" maxLength={254} autoCapitalize="none" spellCheck={false}/>
+            placeholder="name@gmail.com" maxLength={254} autoCapitalize="none" spellCheck={false}/>
         </div>
       </div>
       <p className="border-l-2 border-[#c8a150] pl-3 text-sm leading-6 text-slate-600">ผู้ดูแลชมรมจะใช้ชื่อที่เลือกและอีเมลเพื่อตรวจสอบและจัดการสิทธิ์เข้าสู่ระบบสมาชิกเท่านั้น ข้อมูลคำขอไม่แสดงต่อสาธารณะ</p>
