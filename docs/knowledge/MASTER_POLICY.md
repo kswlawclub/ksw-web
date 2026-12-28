@@ -52,7 +52,25 @@ emulation separately. Live pilot writes and grants require explicit authority.
 
 ## Review and release
 
-For Tiers A and B, release only within the authority recorded for the task.
+### Tier A: one-pass visual fixes
+
+For a narrow presentation fix with no behavior or access changes, record
+development through Production in the original task order by default. Respect
+any narrower Owner instruction, including review-only or no-deploy orders.
+Verify the KSW target, implement, run focused layout and regression checks,
+commit, push and open a PR with evidence. Once checks and scoped review pass
+on the same candidate, merge and verify one normal Git deployment, its SHA,
+READY status and a minimal Production smoke. No second routine Owner GO.
+
+Stop on failed checks, target or candidate drift, a change in scope or higher
+risk. Reclassify by the highest affected tier. This is not standing authority
+for unrelated work, activation, data changes or Tier B/C releases. Keep Owner
+UAT separate. Carry release notes with the next delivery, without a docs-only
+deployment. [Decision](https://github.com/kswlawclub/ksw-web/pull/177#issuecomment-8152641243).
+
+### Other releases
+
+For other Tier A work and Tier B, release only within the recorded authority.
 For Tier C, development approval covers development only. Record separate,
 explicit owner authorization before a production release, including application
 changes affecting authentication, security or schema-dependent behavior.

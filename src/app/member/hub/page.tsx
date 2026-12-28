@@ -7,7 +7,7 @@ import { CalendarDays, ChevronRight, Landmark, LayoutDashboard, UserRound, Chevr
 import { getAdminSession } from "@/lib/admin-server-auth";
 import { currentMemberAccess, canUseTacticalStudio, memberCookie } from "@/lib/member-access";
 import { activitiesEnabled, upcomingActivities } from "@/lib/activity-server";
-import { earliestFirst } from "@/lib/activity-index";
+import { activityIndex } from "@/lib/activity-index";
 import { activityCard, ActivityCardContent } from "@/components/activity-card";
 import { currentHubName } from "@/lib/member-hub";
 import { hubUnavailable } from "@/lib/member-target";
@@ -28,7 +28,7 @@ export default async function HubPage() {
   if (!access) redirect(hubUnavailable);
 
   const activities = activitiesEnabled() ? await upcomingActivities() : undefined;
-  const cards = activities?.toSorted(earliestFirst).map(event =>
+  const cards = activities && activityIndex(activities).upcoming.map(event =>
     <Link key={event.id} prefetch={false} href={"/member/activities/" + event.id} className={activityCard}>
       <ActivityCardContent event={event}/>
     </Link>);

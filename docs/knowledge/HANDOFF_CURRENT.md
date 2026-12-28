@@ -1,10 +1,22 @@
 # Current handoff
 
-**[Tactical Studio pitch markings · #176](https://github.com/kswlawclub/ksw-web/issues/176) · Tier A candidate · 28 Dec 2026.** [Before/after and focused checks](../evidence/issue-176/README.md). Mirrored rectangular penalty and goal areas, separate arcs and spots. No changes to field size, player coordinates, zones, gestures or access. Base `0fe84b1` remains Production.
+**[Activity Center V1.2.1 · #178](https://github.com/kswlawclub/ksw-web/issues/178) · Tier B candidate · 28 Dec 2026.** Only the Hub card list now uses the existing upcoming category before counting or splitting. Exclude canceled and finished events, not ongoing or registration-closed events. [Scope and evidence](MEMBER_HUB.md#activity-center-v121-candidate). No change to Admin history, replies, direct links, access or data.
 
-**Next:** compact Tier A review, then separate Owner Release GO before merge or deployment. Carry #174 release and acceptance below in this candidate. No separate docs deployment or larger strategy work.
+**Next:** Tier B review and explicit Owner Release GO before merge or deployment. Base `8d784f7` remains Production. After an authorized release, verify source SHA, READY, the policy and carried decisions on main, focused smoke and separate Owner UAT. No documentation-only deployment.
 
-### Latest Production checkpoint
+**[Roadmap handoff](https://github.com/kswlawclub/ksw-web/issues/27#issuecomment-8153493148) supersedes older device checklists below.** Hub, Activity, OTP and intake stay operational. Voting and remaining device acceptance are deferred, not passed. Keep #154/#156/#158/#162/#164/#166/#170 separate; follow up on real issues. Enrollment is independent. No general Hub expansion or Tactical Strategy implementation.
+
+### Latest accepted Production checkpoint
+
+**[Tactical Studio pitch markings · #176](https://github.com/kswlawclub/ksw-web/issues/176) · Tier A Production READY · 28 Dec 2026.** [Review PASS](https://github.com/kswlawclub/ksw-web/pull/177#issuecomment-8152568791) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/177#issuecomment-8152641243) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/177#issuecomment-8152822515) · [Before/after](../evidence/issue-176/README.md).
+
+PR #177 `13ff4be` on `0fe84b1` merged as `8d784f7` with identical tree, including the accepted #174 checkpoint. One Git deployment READY on both domains at 14:03:07 UTC. Guest smoke 10/10. No data, access, configuration or interaction changes. Application-only recovery to `0fe84b1` if needed.
+
+**[Owner UAT PASS · #176 closed](https://github.com/kswlawclub/ksw-web/issues/176#issuecomment-8153225470).** Owner accepted the live pitch. No independent physical-device gesture retest claimed.
+
+**Workflow:** #178 carries the [one-pass Tier A standard](MASTER_POLICY.md#tier-a-one-pass-visual-fixes) from `bdf8f07`. No second routine GO for in-scope visual fixes after PASS. Tier B/C and activation gates are unchanged.
+
+### Previous Production checkpoint
 
 **[Activity Center V1.2 · #174](https://github.com/kswlawclub/ksw-web/issues/174) · Tier B Production READY · 28 Dec 2026.**
 
