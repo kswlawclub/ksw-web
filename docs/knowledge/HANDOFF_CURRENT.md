@@ -1,10 +1,14 @@
 # Current handoff
 
-**[Tactical Studio pitch markings · #176](https://github.com/kswlawclub/ksw-web/issues/176) · Tier A candidate · 28 Dec 2026.** [Before/after and focused checks](../evidence/issue-176/README.md). Mirrored rectangular penalty and goal areas, separate arcs and spots. No changes to field size, player coordinates, zones, gestures or access. Base `0fe84b1` remains Production.
+**[Tactical Studio pitch markings · #176](https://github.com/kswlawclub/ksw-web/issues/176) · Tier A Production READY · 28 Dec 2026.** [Review PASS](https://github.com/kswlawclub/ksw-web/pull/177#issuecomment-8152568791) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/177#issuecomment-8152641243) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/177#issuecomment-8152822515) · [Before/after](../evidence/issue-176/README.md).
 
-**Next:** compact Tier A review, then separate Owner Release GO before merge or deployment. Carry #174 release and acceptance below in this candidate. No separate docs deployment or larger strategy work.
+PR #177 `13ff4be` on `0fe84b1` merged as `8d784f7` with identical tree, including the accepted #174 checkpoint. One Git deployment READY on both domains at 14:03:07 UTC. Guest smoke 10/10. No data, access, configuration or interaction changes. Application-only recovery to `0fe84b1` if needed.
 
-### Latest Production checkpoint
+**Next: Owner visual UAT.** Keep #176 open. In [Tactical Studio](https://kswlawyersclub.com/lineup-builder), inspect the rectangular boxes at both ends with zones on and off. The designated browser profile could not be verified; no signed-in Production check claimed. Do not begin strategy work.
+
+**Workflow:** use the [one-pass Tier A standard](MASTER_POLICY.md#tier-a-one-pass-visual-fixes) for future narrow visual fixes. Carry these documentation changes with the next normal delivery; no extra deployment.
+
+### Previous Production checkpoint
 
 **[Activity Center V1.2 · #174](https://github.com/kswlawclub/ksw-web/issues/174) · Tier B Production READY · 28 Dec 2026.**
 

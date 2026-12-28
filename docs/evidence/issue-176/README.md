@@ -1,6 +1,6 @@
 # Tactical Studio: eleven-a-side pitch markings
 
-[Issue #176](https://github.com/kswlawclub/ksw-web/issues/176) · Tier A candidate on `0fe84b1`. These are tactical illustrations, not measured field dimensions. All pictures are synthetic 4-3-3 pitch crops from an isolated local build.
+[Issue #176](https://github.com/kswlawclub/ksw-web/issues/176) · Tier A Production READY. These are tactical illustrations, not measured field dimensions. All pictures are synthetic 4-3-3 pitch crops from an isolated local build.
 
 | Viewport and zones | Before | After |
 | --- | --- | --- |
@@ -16,4 +16,10 @@
 - [Browser fixture](../../../scripts/lineup-football-rating.browser.mjs): use the candidate runner with `--pitch-only --before` on the baseline build and `--pitch-only` on the candidate. Set `KSW_QA_OUTPUT` outside the checkout. `--gestures-only` passed on Chromium touch emulation (320, 768, 1440) and mouse (1280): tap, small movement, drag, cancel, next tap, picker and Undo. Not physical-device UAT.
 - Tactical plan and lineup rating tests 15/15, including 33 formation definitions and transitions. Scoped ESLint, Next production build with loopback fixtures and whitespace checks passed.
 
-No new dependency, route, authorization, roster or plan changes. Only the candidate branch opts out of automatic preview. No live writes or release; wait for separate Owner Release GO. The [#174 release and Owner acceptance](../issue-174/README.md) travel in this PR.
+No new dependency, route, authorization, roster or plan changes. Only the candidate branch opts out of automatic preview. The [#174 release and Owner acceptance](../issue-174/README.md) shipped in the same PR.
+
+## Production verification
+
+[Review PASS](https://github.com/kswlawclub/ksw-web/pull/177#issuecomment-8152568791) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/177#issuecomment-8152641243) · [Release evidence](https://github.com/kswlawclub/ksw-web/pull/177#issuecomment-8152822515)
+
+Verified merge parents `0fe84b1` and `13ff4be`, identical candidate and merge trees. One Git deployment of `8d784f7` READY on kswlawyersclub.com and ksw-web-rho.vercel.app at 14:03:07 UTC, 28 Dec 2026. Guest smoke 10/10 across both hosts: home GET 200; /lineup-builder GET and HEAD 307 to /member?step=tactical; that sign-in GET 200; /admin GET 307 to /admin/login. Tactical responses retained private, no-store and noindex. No writes or OTP. Signed-in visuals remain for Owner UAT because the designated profile was not verifiable. If needed restore only the previous application at `0fe84b1`.
