@@ -1,5 +1,7 @@
 # Member Hub V1.0
 
+**28 Dec 2026 · [Owner decision](https://github.com/kswlawclub/ksw-web/issues/27#issuecomment-8153421359) · [Roadmap handoff](https://github.com/kswlawclub/ksw-web/issues/27#issuecomment-8153493148).** Pause further Hub development beyond specifically assigned fixes. Voting is deferred, not canceled. Remaining device checks in #154/#156/#158/#162/#164/#166/#170 are separate, not verified and not blockers; revisit on specific reports. No repeated checklist or device purchase. Existing services stay on. Routine enrollment continues separately. #172 and #174 are accepted and closed.
+
 [Phase 0 report](https://github.com/kswlawclub/ksw-web/issues/149#issuecomment-8111986603) · [Independent review](https://github.com/kswlawclub/ksw-web/issues/149#issuecomment-8112124568) · [Owner direction](https://github.com/kswlawclub/ksw-web/issues/149#issuecomment-8113954946) · [#154 Foundation](https://github.com/kswlawclub/ksw-web/issues/154). Foundation is ON for existing eligible members. No new enrollment or campaign authority. No Booking Center, ordering, channel, bot, automatic messages or new role engine.
 
 ## Email registration share preview
@@ -93,6 +95,14 @@ Neither membership type, club role, lineup setting, contact email nor group pres
 
 **Do not make LIFF a Foundation prerequisite.** It cannot supply the missing KSW grants or satisfy the existing provider-session check. First use requires LINE authorization as applicable, fresh KSW proof and explicit binding consent; a returning verified link might reach two taps only with a valid KSW session or a separately approved bridge. A denied consent, changed account or failed launch must leave the HTTPS/OTP option available. Reconsider a separate pilot only if measured repeat OTP friction persists.
 
+## Activity Center V1.2.1 candidate
+
+[Activity Center V1.2.1 · #178](https://github.com/kswlawclub/ksw-web/issues/178) is a Tier B read change limited to the [Hub page](../../src/app/member/hub/page.tsx). The authorized list can include future cancellations. Use [activityIndex](../../src/lib/activity-index.ts) before building links: only published, uncanceled events where `ends_at ?? starts_at` is at or after snapshot `as_of`. Retain the original start-time and ID order. Cutoff and manual registration closure do not end an event. Admin history, saved replies, direct member detail and LINE URLs are independent of Hub visibility.
+
+- [Hub render regression](../../scripts/member-access/hub.test.mjs): canceled/finished-only snapshot renders the empty message. An ongoing event, start boundary, closed and open registrations appear in order, three plus one. The existing [category tests](../../scripts/member-access/activities.test.mjs) cover end equality and start fallback.
+- [Index browser fixture](../../scripts/member-access/activity-index-browser.mjs) on isolated production build: disabled, unavailable and empty remain distinct. Four visible when expanded, then three with no disclosure after canceling the first. Admin history retains the cancellation and participant count. The direct link shows the prior answer without controls; a guest goes to the original sign-in target. Admin and Hub layout checks passed at 320, 390 and 1440 px. Synthetic only, not device UAT.
+- 25/25 Node tests, scoped ESLint and build passed. [Reproduction](../evidence/issue-174/README.md#reproduce): use the four Node files plus Activity index and Activity regression modes only. No production changes.
+
 ## Activity Center V1.2 (Production ON)
 
 **[Activity Center V1.2 · #174](https://github.com/kswlawclub/ksw-web/issues/174) · Tier B Production READY · 28 Dec 2026.** [Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151128744) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151162036) · [Release evidence](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151334983) · [Owner UAT PASS · closed](https://github.com/kswlawclub/ksw-web/issues/174#issuecomment-8151711039).
@@ -103,7 +113,7 @@ PR #175 `77ac069` on `81be32a` merged to `0fe84b1`. One deployment, both domains
 
 Upcoming includes ongoing events through the recorded end (or start when absent). Drafts stay drafts regardless of date. History includes canceled events and past published rows. Registration uses database snapshot time, not the browser clock. Cutoff is not event completion. Keep the existing eligibility and historic counts distinct.
 
-The authenticated Hub presents three entries first and discloses all remaining **authorized** entries locally, including upcoming cancellations and closed notices. The saved reply is independent of registration. No archive, speculative prefetch, new reader or tracking. Hide the placeholder only; Voting remains a separate roadmap item. Member detail, RSVP, first-access acknowledgement, permissions and LINE links are unchanged.
+V1.2 showed three entries first and disclosed remaining authorized entries locally, including upcoming cancellations and closed notices. #178 changes only the card selection described above. The saved reply is independent of registration. No archive, speculative prefetch, new reader or tracking. Member detail, RSVP, first-access acknowledgement, permissions and LINE links are unchanged.
 
 ## Activity Center V1.1.3 (previous release, Owner UAT pending)
 
@@ -192,8 +202,8 @@ Server switch `KSW_ACTIVITY_CENTER_ENABLED=true` additionally requires the exist
 
 ## Review sequence
 
-1. Foundation is ON. Keep #154 open for consenting Owner-led UAT: LINE entry, own display name and permissions, close/reopen and external browser fallback. Check additional devices and mail capacity before wider enrollment, which requires separate approval.
-2. Activity: draft to attendance, audit and manual share. Voting: independent ballot model, result rules and manual share. Both required before V1 acceptance. Open work only in sequence.
+1. Foundation and Activity remain ON. Outstanding verification is deferred under #27. The matrix below is reference material for relevant changes, not a standing device checklist.
+2. Voting remains a separate proposal. Attendance, ordering, documents, LINE automation and Tactical integration require separate scopes. Booking is excluded.
 3. For each security or schema change separate Tier C development GO, isolated evidence, independent exact-head review and Production GO. Verify backup/restore, additive migration and ACL/readback first, then matched app disabled, guest smoke and authorized signed-in checks. Require separate activation GO for a bounded pilot and separate enrollment approval. Roll back by denying Hub writes/reads and reverting the application to the last compatible build. Preserve records/audit, existing Auth, revocations, Finance and Tactical. Never restore older access rights as rollback.
 
 | Test gate | Evidence for the applicable phase or wider rollout |

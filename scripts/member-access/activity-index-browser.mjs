@@ -95,7 +95,9 @@ export async function verifyActivityIndex({sql,base,admin,member,a}) {
              ('${ids[5]}','ร่างกิจกรรมเดิม','ordinary','draft','สนามหลัก','2020-01-01','2020-01-01',null)`);
     await visit(p,hub);
     assert.equal(await p.locator(feed+":visible").count(),3);
-    assert.deepEqual(await links.evaluateAll(ns=>ns.map(n=>n.pathname)),ids.slice(0,5).map(id=>"/member/activities/"+id));
+    const paths=()=>links.evaluateAll(ns=>ns.map(n=>n.pathname));
+    const detail=i=>"/member/activities/"+ids[i];
+    assert.deepEqual(await paths(),[0,1,2,4].map(detail));
     for(const [i,choice] of ["เข้าร่วม","ไม่เข้าร่วม","ยังไม่ตอบ"].entries())
       assert.ok((await links.nth(i).textContent()).includes("คำตอบของฉัน: "+choice));
     assert.match(await links.nth(1).innerText(),/2574.*2575/s);
@@ -103,18 +105,20 @@ export async function verifyActivityIndex({sql,base,admin,member,a}) {
     assert.doesNotMatch(await links.nth(2).innerText(),/ไม่ระบุสถานที่/);
     await screens(p,"member",feed);
     const more=p.locator("main summary");
+    assert.match(await more.innerText(),/ดูกิจกรรมทั้งหมด \(4\)/);
     await more.tap();
-    assert.equal(await p.locator(feed+":visible").count(),5);
-    assert.match(await links.nth(3).innerText(),/ยกเลิกกิจกรรมแล้ว/);
-    assert.match(await links.nth(4).innerText(),/หมดเวลาลงชื่อ/);
+    assert.equal(await p.locator(feed+":visible").count(),4);
+    assert.match(await links.nth(3).innerText(),/หมดเวลาลงชื่อ/);
     await more.press("Enter");
     assert.equal(await p.locator(feed+":visible").count(),3);
-    await more.tap();
-    await links.nth(3).tap();
-    await p.waitForURL(base+"/member/activities/"+ids[3]);
+    const direct=base+detail(3);
+    const guest=await fetch(direct,{redirect:"manual"});
+    assert.equal(guest.status,307);
+    assert.equal(new URL(guest.headers.get("location"),base).search,"?step=activity&id="+ids[3]);
+    await visit(p,direct);
     await p.locator("main").getByText(/ยกเลิกกิจกรรมแล้ว/).first().waitFor();
     assert.equal(await p.locator("main button[aria-pressed]").count(),0);
-    console.log("PASS empty, disabled, 1/3/5 Hub, saved answers, rollover, disclosure, direct canceled notice");
+    console.log("PASS empty, disabled, 1/3/4 Hub, saved answers, rollover, disclosure, guest redirect, direct canceled notice");
 
     sql(`insert into ksw_access.activities(id,title,kind,status,venue,starts_at,cutoff)
       select gen_random_uuid(),'Training '||i,'ordinary','open','สนามซ้อม','2022-01-01'::date+i,'2022-01-01'::date+i
@@ -188,6 +192,16 @@ export async function verifyActivityIndex({sql,base,admin,member,a}) {
     await button(ad,"กลับไปรายการ").tap();
     await button(ad,/ย้อนหลัง.*96/).waitFor();
     assert.equal(await list.count(),3);
+    await button(ad,/ย้อนหลัง.*96/).tap();
+    const canceled=ad.locator("#activity-"+ids[0]);
+    assert.match(await canceled.innerText(),/ยกเลิกกิจกรรมแล้ว/);
+    assert.match(await canceled.innerText(),/ผู้เข้าร่วม 1 คน/);
+    await visit(p,hub);
+    assert.deepEqual(await paths(),[1,2,4].map(detail));
+    assert.equal(await more.count(),0);
+    await visit(p,base+detail(0));
+    assert.match(await p.locator("main").innerText(),/คำตอบก่อนยกเลิก · เข้าร่วม/);
+    assert.equal(await p.locator("main button[aria-pressed]").count(),0);
     assert.deepEqual(errors,[]);
     console.log("PASS missing/invalid/duplicate URL, dirty editor, cancel retained detail + refreshed counts");
   } finally {

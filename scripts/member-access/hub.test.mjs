@@ -1,10 +1,47 @@
 import assert from "node:assert/strict";
 import * as crypto from "node:crypto";
 import test from "node:test";
+import * as jsx from "react/jsx-runtime";
+import { renderToStaticMarkup } from "react-dom/server";
+import * as activityIndex from "../../src/lib/activity-index.ts";
 import { loadRatingModule as load } from "../lib/football-rating-test-support.mjs";
 import * as members from "../../src/lib/club-members.ts";
 import { memberNavigation } from "../../src/lib/member-navigation.ts";
 import { parseMemberTarget, memberTargetPath } from "../../src/lib/member-target.ts";
+
+test("Hub filters the authorized snapshot before counting, slicing and choosing the empty state",async()=>{
+  const as_of="2031-01-02T10:00:00Z";
+  const future={status:"open",starts_at:"2031-01-03T10:00:00Z",as_of};
+  const canceled={...future,id:"canceled",status:"closed",canceled_at:as_of};
+  const finished={...future,id:"finished",starts_at:"2031-01-01T10:00:00Z",ends_at:"2031-01-02T09:59:59Z"};
+  const pastStart={...finished,id:"past",ends_at:null};
+  const hidden=[canceled,finished,pastStart];
+  let events=hidden;
+  const noop=()=>null;
+  const {default:Hub}=load("src/app/member/hub/page.tsx",{
+    "react/jsx-runtime":jsx,"next/image":noop,"next/navigation":{},
+    "next/link":({href,children})=>jsx.jsx("a",{href,children}),
+    "lucide-react":{CalendarDays:noop,ChevronRight:noop,Landmark:noop,LayoutDashboard:noop,UserRound:noop,ChevronDown:noop},
+    "next/headers":{headers:async()=>new Headers(),cookies:async()=>new Map()},
+    "@/lib/member-first-access":{firstAccessProof:noop},"../first-access":{FirstAccess:noop},
+    "./hub-refresh":{HubRefresh:noop},"@/lib/admin-server-auth":{getAdminSession:noop},
+    "@/lib/member-access":{currentMemberAccess:()=>({}),canUseTacticalStudio:noop},
+    "@/lib/member-hub":{currentHubName:()=>"Fixture"},"@/lib/member-target":{},
+    "@/lib/activity-server":{activitiesEnabled:()=>true,upcomingActivities:()=>events},
+    "@/lib/activity-index":activityIndex,"@/components/activity-card":{ActivityCardContent:noop},
+  });
+  const render=async()=>renderToStaticMarkup(await Hub());
+  assert.match(await render(),/ยังไม่มีกิจกรรมที่กำลังจะมาถึง/);
+  events=[{...future,id:"open"},...hidden,{...future,id:"closed",status:"closed"},
+    {...pastStart,id:"ongoing",ends_at:"2031-01-04T10:00:00Z"},
+    {...future,id:"boundary",starts_at:as_of}];
+  const html=await render();
+  const ids=section=>Array.from(section.matchAll(/href="\/member\/activities\/([^"]+)"/g),m=>m[1]);
+  const [first,more]=html.split("<details");
+  assert.deepEqual(ids(first),["ongoing","boundary","closed"]);
+  assert.deepEqual(ids(more),["open"]);
+  assert.match(more,/ดูกิจกรรมทั้งหมด \(4\)/);
+});
 
 test("strict typed destinations: Hub only; future campaigns require positive server authorization", () => {
   const id = crypto.randomUUID();
