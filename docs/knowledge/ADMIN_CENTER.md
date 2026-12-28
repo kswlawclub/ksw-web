@@ -4,6 +4,8 @@ Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the managem
 
 ## Analytics V1.1
 
+**Production READY · 28 Dec 2026.** [Tier A review PASS](https://github.com/kswlawclub/ksw-web/pull/182#issuecomment-8156887790) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/182#issuecomment-8156945917). PR #182 released `fbe5e0a` as `e131c05` with identical files. Both hosts passed guest Admin checks. Signed-in Owner UAT is pending. Application-only recovery point is `9d826b2`.
+
 [Admin Analytics V1.1 · #180](https://github.com/kswlawclub/ksw-web/issues/180) · [Dashboard](../../src/components/admin-analytics-dashboard.tsx) · [Local before and after](../evidence/issue-180/README.md). The existing [reader](../../src/lib/analytics/analytics-dashboard.ts) and [calculations](../../src/lib/analytics/analytics-dashboard-math.ts) supply the displayed measures. Unique visitors count distinct browser identifiers across the period. Daily counts can include the same identifier on several days. Sessions use session IDs. Page views, competition views and sponsor clicks count their respective events.
 
 Today, 7 days and 30 days use UTC calendar dates through the snapshot time. Comparison covers the preceding complete UTC dates. The last update uses Bangkok time. A zero previous total has no comparison percentage. Expand the daily figures to read every point, including coincident values. Source and device counts use events, with bars drawn at their supplied percentages. Direct means no recorded referrer. It cannot establish how a visitor opened the site.

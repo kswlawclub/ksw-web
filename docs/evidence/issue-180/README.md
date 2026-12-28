@@ -1,5 +1,15 @@
 # Admin Analytics V1.1
 
+## Production verification · 28 Dec 2026
+
+[Tier A review PASS](https://github.com/kswlawclub/ksw-web/pull/182#issuecomment-8156887790) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/182#issuecomment-8156945917)
+
+GitHub merged `fbe5e0abf1d41be70c9541d58d749402edf66ad3` into `main` at `e131c057b6c139c45c284dc65ddcc33657b342ac` on base `9d826b2`. Both parents and identical Git trees were verified. A single Git Production deployment reached READY at 16:29:56 UTC on kswlawyersclub.com and ksw-web-rho.vercel.app.
+
+Guest checks passed 8/8 per host. Analytics GET with no range and ranges 1, 7 and 30, HEAD, RSC prefetch and Admin GET redirected to the same-origin login (307). The redirects required revalidation. Login returned 200 with its password field and private, no-store headers. No cookies, submissions or real statistics were used. The designated profile could not be verified for signed-in inspection. Owner visual UAT remains pending.
+
+## Synthetic comparison
+
 [Issue #180](https://github.com/kswlawclub/ksw-web/issues/180) · Tier A · [Metric definitions and limits](../../knowledge/ADMIN_CENTER.md#analytics-v11)
 
 All screenshots show invented events and a local Admin session. Both builds received the same seven-day fixture. The baseline application is `9d826b2`. The intermediate `3c5148a` adds only the [#178 release record](https://github.com/kswlawclub/ksw-web/issues/178#issuecomment-8155876508).
