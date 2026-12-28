@@ -13,6 +13,7 @@ the inspected baseline and the current issue for runtime validation requirements
 | Members and team | [Register filters](ADMIN_CENTER.md#register-filters), [Birth-year review and recovery](ADMIN_CENTER.md#member-birth-year-compatibility), [Admin Members](../../src/app/admin/members/page.tsx), [public team](../../src/app/team/page.tsx), [member tests](../../scripts/member-management.test.mjs) |
 | Lineup Builder | [Pitch markings (#176 Production)](../evidence/issue-176/README.md), [Compact controls](#compact-controls), [Mobile drag](#mobile-drag), [Opponent picker](#opponent-picker), [Tactical Studio V1.1.2](#tactical-studio-v112), [V1.1.1 history](#tactical-studio-v111), [V1.1 history](#tactical-studio-v11), [Page](../../src/app/lineup-builder/page.tsx), [rating integration tests](../../scripts/lineup-football-rating.test.mjs) |
 | Dialog accessibility | [Dialog Scroll Reliability V1.0](ADMIN_CENTER.md#dialog-scroll-reliability-v10), [inventory and synthetic examples](../evidence/issue-132/README.md) |
+| Admin Analytics | [Metrics, dates and limits](ADMIN_CENTER.md#analytics-v11), [synthetic evidence](../evidence/issue-180/README.md), [dashboard](../../src/components/admin-analytics-dashboard.tsx) |
 | Admin access | [Route proxy](../../src/proxy.ts), [server session guard](../../src/lib/admin-server-auth.ts) |
 | Database contracts | [Migrations](../../supabase/migrations/), [SQL verification scripts](../../scripts/sql/) |
 

@@ -1,40 +1,194 @@
 "use client";
 
-import { AdminPageHeading } from "@/components/admin-page-heading";
-
-import { useCopy } from "@/i18n/admin-client";
+import { CalendarDays, ChartNoAxesCombined, ChevronDown, Eye, Globe2, MonitorSmartphone, Trophy, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import type { AnalyticsDashboardData } from "@/lib/analytics/analytics-dashboard";
+import { AdminPageHeading } from "@/components/admin-page-heading";
+import { useCopy } from "@/i18n/admin-client";
+import { analyticsRangeBounds, type AnalyticsDashboardData } from "@/lib/analytics/analytics-dashboard-math";
+import styles from "./admin-analytics.module.css";
 
 type Props = { data: AnalyticsDashboardData };
-type ListItem = { count: number; label: string; percentage?: number };
+type Trend = AnalyticsDashboardData["trend"];
 type Tab = "pages" | "competitions" | "sponsors";
+const number = new Intl.NumberFormat("en-US");
+const metrics = [
+  ["uniqueVisitors", "ผู้เข้าชมไม่ซ้ำ", "analytics.ids"],
+  ["pageViews", "analytics.views", "analytics.viewUnit"],
+  ["sessions", "analytics.sessions", "analytics.sessionUnit"],
+  ["competitionViews", "analytics.competitions", "analytics.viewUnit"],
+  ["sponsorClicks", "คลิกสปอนเซอร์", "analytics.clicks"],
+] as const;
+const series = [
+  { key: "pageViews", title: "analytics.views", color: "#174575", dash: undefined },
+  { key: "uniqueVisitors", title: "ผู้เข้าชมไม่ซ้ำ", color: "#ac6807", dash: "7 4" },
+  { key: "competitionViews", title: "analytics.competitions", color: "#087d73", dash: "2 4" },
+] as const;
 
-function metricChange(value: number | null) { return value === null ? "—" : `${value > 0 ? "+" : ""}${value}%`; }
-function RankedList({ empty, items }: { empty: string; items: ListItem[] }) {
-  const max = Math.max(1, ...items.map((item) => item.count));
-  return items.length ? <div className="divide-y divide-slate-100">{items.map((item, index) => <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 py-3" key={item.label}><span className="text-sm font-black text-slate-400">{index + 1}</span><div className="min-w-0"><p className="truncate text-sm font-bold text-slate-700">{item.label}</p><div className="mt-1.5 h-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#d8ad45]" style={{ width: `${(item.count / max) * 100}%` }} /></div></div><span className="text-right text-sm font-black text-[#061426]">{item.count}{typeof item.percentage === "number" ? <small className="ml-1 text-xs text-slate-500">{item.percentage}%</small> : null}</span></div>)}</div> : <p className="py-5 text-sm font-semibold text-slate-500">{empty}</p>;
+function Period({ data }: Props) {
+  const tr = useCopy();
+  const { currentStart, currentEnd, previousStart } = analyticsRangeBounds(new Date(data.generatedAt), data.rangeDays);
+  const date = new Intl.DateTimeFormat(tr.locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const range = (from: Date, to: Date) => data.rangeDays === 1 ? date.format(from) : date.format(from) + " – " + date.format(to);
+  return <>
+    <AdminPageHeading title={tr("mc.analytics")}>
+      <nav className={styles.ranges} aria-label={tr("analytics.period")}>
+        {([1, 7, 30] as const).map(days =>
+          <Link key={days} href={`/admin/analytics?range=${days}`} aria-current={days === data.rangeDays ? "page" : undefined}>
+            {tr(days === 1 ? "วันนี้" : days === 7 ? "7 วัน" : "30 วัน")}
+          </Link>)}
+      </nav>
+    </AdminPageHeading>
+    <div className={styles.period}>
+      <p><CalendarDays aria-hidden size={17}/>{range(currentStart, currentEnd)} UTC</p>
+      <span>{tr("เทียบช่วงก่อนหน้า")} {range(previousStart, new Date(currentStart.getTime() - 1))}</span>
+    </div>
+    <p className={styles.hint}>{tr("analytics.utc")}</p>
+  </>;
 }
 
-function TrendChart({ data }: { data: AnalyticsDashboardData["trend"] }) {
+function Metrics({ data }: Props) {
   const tr = useCopy();
-  const activeDays = data.filter((day) => day.pageViews || day.uniqueVisitors || day.competitionViews);
-  if (!activeDays.length) return <p className="grid min-h-56 place-items-center text-center text-sm font-semibold text-slate-500">{tr("ยังไม่มีข้อมูลเพียงพอ")}</p>;
-  const max = Math.max(1, ...data.flatMap((day) => [day.pageViews, day.uniqueVisitors, day.competitionViews]));
-  const point = (value: number, index: number) => `${data.length === 1 ? 50 : (index / (data.length - 1)) * 100},${100 - (value / max) * 80 - 10}`;
-  const points = (key: "competitionViews" | "pageViews" | "uniqueVisitors") => data.map((day, index) => point(day[key], index)).join(" ");
-  const onlyOneDay = activeDays.length === 1;
-  const activeIndex = data.indexOf(activeDays[0]);
-  return <div className="mt-3"><svg aria-label={tr("แนวโน้มรายวัน")} className="h-56 w-full" preserveAspectRatio="none" role="img" viewBox="0 0 100 100"><path d="M0 90H100" stroke="#cbd5e1" strokeWidth="0.7" />{onlyOneDay ? <>{(["pageViews", "uniqueVisitors", "competitionViews"] as const).map((key, index) => <circle cx={data.length === 1 ? 50 : (activeIndex / (data.length - 1)) * 100} cy={100 - (activeDays[0][key] / max) * 80 - 10} fill={["#0b2745", "#d8ad45", "#0f766e"][index]} key={key} r="2.5" vectorEffect="non-scaling-stroke" />)}</> : <><polyline fill="none" points={points("pageViews")} stroke="#0b2745" strokeWidth="2" vectorEffect="non-scaling-stroke" /><polyline fill="none" points={points("uniqueVisitors")} stroke="#d8ad45" strokeWidth="2" vectorEffect="non-scaling-stroke" /><polyline fill="none" points={points("competitionViews")} stroke="#0f766e" strokeWidth="2" vectorEffect="non-scaling-stroke" /></>}</svg><div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold text-slate-600"><span><i className="mr-1 inline-block size-2 rounded-full bg-[#0b2745]" />{tr("การดูหน้า")}</span><span><i className="mr-1 inline-block size-2 rounded-full bg-[#d8ad45]" />{tr("ผู้เข้าชมไม่ซ้ำ")}</span><span><i className="mr-1 inline-block size-2 rounded-full bg-teal-700" />{tr("การดูรายการแข่งขัน")}</span></div></div>;
+  return <div className={styles.metrics}>
+    {metrics.map(([key, label, unit]) => {
+      const { value, changePercent: change } = data.metrics[key];
+      const direction = change === null || change === 0 ? "flat" : change > 0 ? "up" : "down";
+      return <article key={key}>
+        <h2>{key === "uniqueVisitors" && <Users size={18} aria-hidden/>}
+          {key === "pageViews" && <Eye size={18} aria-hidden/>}{tr(label)}</h2>
+        <div><strong>{number.format(value)}</strong> <span>{tr(unit)}</span></div>
+        <p className={styles[direction]}>
+          {change === null ? tr("analytics.noPrior") : <>
+            <span className="sr-only">{tr("เทียบช่วงก่อนหน้า")} </span>
+            <span aria-hidden>{change > 0 ? "↑ " : change < 0 ? "↓ " : ""}</span>
+            {change > 0 ? "+" : ""}{number.format(change)}%
+          </>}
+        </p>
+      </article>;
+    })}
+  </div>;
+}
+
+// A small set of integer ticks, including zero. Never round the plotted values.
+function axis(peak: number) {
+  const magnitude = 10 ** Math.floor(Math.log10(Math.max(1, peak / 4)));
+  const step = ([1, 2, 3, 5, 10].find(n => n * magnitude >= peak / 4) ?? 10) * magnitude;
+  const count = Math.max(1, Math.ceil(peak / step));
+  return Array.from({length: count + 1}, (_, i) => i * step);
+}
+
+function TrendChart({ data }: { data: Trend }) {
+  const tr = useCopy();
+  const date = new Intl.DateTimeFormat(tr.locale, { day: "numeric", month: "short", timeZone: "UTC" });
+  const ticks = axis(Math.max(0, ...data.flatMap(day => series.map(({ key }) => day[key]))));
+  const x = (i: number) => data.length === 1 ? 50 : i * 100 / (data.length - 1);
+  const y = (value: number) => 100 - 100 * value / ticks[ticks.length - 1];
+  const label = (i: number) => date.format(new Date(data[i].day + "T00:00:00Z"));
+  const dates = data.length <= 7 ? data.map((_, i) => i) : Array.from({length: 7}, (_, i) => Math.round(i * (data.length - 1) / 6));
+
+  return <section className={styles.panel}>
+    <h2><ChartNoAxesCombined aria-hidden size={19}/>{tr("แนวโน้มรายวัน")} <small>UTC</small></h2>
+    {!data.length ? <p className={styles.hint}>{tr("ยังไม่มีข้อมูลเพียงพอ")}</p> : <>
+      <ul className={styles.legend}>
+        {series.map(({ key, color, title, dash }) => <li key={key}>
+          <svg width="24" height="14" aria-hidden><path d="M0 7H24" strokeWidth="2.5" strokeDasharray={dash} stroke={color}/></svg>
+          <i className={styles[key]} style={{color}} aria-hidden/>{tr(title)}
+        </li>)}
+      </ul>
+      <div className={styles.chart} role="img" aria-label={tr("analytics.chart", {
+        from:label(0), to:label(data.length - 1), series:series.map(s => tr(s.title)).join(", "),
+      })}>
+        <div className={styles.plot} style={{marginInlineStart:`calc(${number.format(ticks[ticks.length - 1]).length}ch + 1.5rem)`}}>
+          {ticks.map(value => <div className={styles.tick} key={value} style={{top:y(value) + "%"}}><span>{number.format(value)}</span></div>)}
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+            {data.length > 1 && series.map(({ key, color, dash }) =>
+              <polyline key={key} fill="none" stroke={color} strokeDasharray={dash} strokeWidth="2.5"
+                strokeLinejoin="round" vectorEffect="non-scaling-stroke"
+                points={data.map((day, i) => x(i) + "," + y(day[key])).join(" ")}/>)}
+          </svg>
+          {series.map(({ key, color }) => dates.map(i => <i key={key + data[i].day}
+            className={styles[key]} style={{left:x(i) + "%",top:y(data[i][key]) + "%",color}}/>))}
+          {dates.map((i, index) => <span key={i} className={styles.date} style={{left:x(i) + "%"}}
+            data-optional={index !== 0 && index !== dates.length - 1 && index !== Math.floor(dates.length / 2)}>
+            {label(i)}
+          </span>)}
+        </div>
+      </div>
+      <details className={styles.daily}>
+        <summary>{tr("analytics.daily")}<ChevronDown aria-hidden size={17}/></summary>
+        <table>
+          <caption className="sr-only">{tr("analytics.daily")} (UTC)</caption>
+          <thead><tr><th scope="col">{tr("analytics.date")}</th>
+            {series.map(({ key, title }) => <th scope="col" key={key}>{tr(title)}</th>)}
+          </tr></thead>
+          <tbody>{data.map((day, i) => <tr key={day.day}>
+            <th scope="row"><time dateTime={day.day}>{label(i)}</time></th>
+            {series.map(({ key }) => <td key={key}>{number.format(day[key])}</td>)}
+          </tr>)}</tbody>
+        </table>
+      </details>
+    </>}
+  </section>;
+}
+
+function Rankings({ data }: Props) {
+  const tr = useCopy();
+  const [tab, setTab] = useState<Tab>("pages");
+  const tabs = {
+    pages: { items:data.topPages, title:"analytics.pagesTab", empty:"ยังไม่มีการดูหน้าในช่วงนี้" },
+    competitions: { items:data.topCompetitions, title:"analytics.cupsTab", empty:"ยังไม่มีการดูรายการแข่งขันในช่วงนี้" },
+    sponsors: { items:data.topSponsors, title:"analytics.sponsorsTab", empty:"ยังไม่มีการคลิกสปอนเซอร์ในช่วงนี้" },
+  };
+  const { items, empty } = tabs[tab];
+  const max = Math.max(1, ...items.map(item => item.count));
+  return <section className={styles.panel}>
+    <h2><Trophy size={18} aria-hidden/>{tr("analytics.ranking")}</h2>
+    <div className={styles.tabs}>
+      {(["pages","competitions","sponsors"] as const).map(key =>
+        <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>{tr(tabs[key].title)}</button>)}
+    </div>
+    {items.length ? <ol className={styles.ranks}>
+      {items.map(({label, count}, i) => <li key={i}>
+        <span aria-hidden>{i + 1}</span>
+        <div><bdi>{label}</bdi><div aria-hidden style={{width:count / max * 100 + "%"}}/></div>
+        <span><strong>{number.format(count)}</strong> {tr(tab === "sponsors" ? "analytics.clicks" : "analytics.viewUnit")}</span>
+      </li>)}
+    </ol> : <p className={styles.empty}>{tr(empty)}</p>}
+  </section>;
+}
+
+function Distribution({ items, devices = false }: { items: AnalyticsDashboardData["devices"]; devices?: boolean }) {
+  const tr = useCopy();
+  return <section className={styles.panel}>
+    <h2>{devices ? <MonitorSmartphone size={19} aria-hidden/> : <Globe2 size={19} aria-hidden/>}
+      {tr(devices ? "อุปกรณ์" : "แหล่งที่มา")}</h2>
+    <p className={styles.hint}>{tr("analytics.events")}</p>
+    {items.length ? <ul className={styles.distribution}>
+      {items.map(({count, label, percentage}) => <li key={label}>
+        <span>{["Direct","Other","Mobile","Desktop","Tablet"].includes(label) ? tr("analytics." + label) : label}</span>
+        <strong>{number.format(count)}</strong><span>{percentage}%</span>
+        <div aria-hidden><div style={{width:percentage + "%"}}/></div>
+      </li>)}
+    </ul> : <p className={styles.empty}>{tr(devices ? "ยังไม่มีข้อมูลอุปกรณ์" : "ยังไม่มีข้อมูลแหล่งที่มา")}</p>}
+  </section>;
 }
 
 export function AdminAnalyticsDashboard({ data }: Props) {
   const tr = useCopy();
-  const [tab, setTab] = useState<Tab>("pages");
-  const ranges = [{ label: "วันนี้", value: 1 }, { label: "7 วัน", value: 7 }, { label: "30 วัน", value: 30 }];
-  const metrics = [{ key: "uniqueVisitors", label: "ผู้เข้าชมไม่ซ้ำ" }, { key: "sessions", label: "เซสชัน" }, { key: "pageViews", label: "การดูหน้า" }, { key: "competitionViews", label: "การดูรายการแข่งขัน" }, { key: "sponsorClicks", label: "คลิกสปอนเซอร์" }] as const;
-  const noData = metrics.every(({ key }) => data.metrics[key].value === 0) && data.trafficSources.length === 0;
-  const tabData: Record<Tab, { empty: string; items: ListItem[]; label: string }> = { pages: { empty: "ยังไม่มีการดูหน้าในช่วงนี้", items: data.topPages, label: "หน้ายอดนิยม" }, competitions: { empty: "ยังไม่มีการดูรายการแข่งขันในช่วงนี้", items: data.topCompetitions, label: "รายการแข่งขันยอดนิยม" }, sponsors: { empty: "ยังไม่มีการคลิกสปอนเซอร์ในช่วงนี้", items: data.topSponsors, label: "สปอนเซอร์ยอดนิยม" } };
-  return <main className="min-h-screen overflow-x-hidden bg-[#f6f2ea] text-[#061426]"><div className="mc-outer"><AdminPageHeading title={tr("mc.analytics")}/></div><section className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10"><div className="flex flex-wrap gap-2">{ranges.map((range) => <Link className={`rounded-md px-4 py-2 text-sm font-black ${data.rangeDays === range.value ? "bg-[#061426] text-[#f4d58a]" : "border border-slate-300 bg-white text-slate-700 hover:border-[#d8ad45]"}`} href={`/admin/analytics?range=${range.value}`} key={range.value}>{tr(range.label)}</Link>)}</div>{data.error ? <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-900">{data.error}</p> : null}{noData && !data.error ? <div className="grid min-h-72 place-items-center rounded-lg border border-dashed border-slate-300 bg-white px-6 text-center"><div><h2 className="text-xl font-black">{tr("ยังไม่มีข้อมูลเพียงพอ")}</h2><p className="mt-2 text-sm font-semibold text-slate-600">{tr("ข้อมูลจะปรากฏเมื่อเว็บไซต์เริ่มได้รับ event จากผู้เข้าชม")}</p></div></div> : <><div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{metrics.map(({ key, label }) => <article className="min-h-[112px] rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm" key={key}><p className="text-[11px] font-black uppercase tracking-[0.08em] text-slate-500">{tr(label)}</p><p className="mt-2 text-3xl font-black leading-none">{data.metrics[key].value}</p><p className="mt-3 text-xs font-bold text-slate-500">{tr("เทียบช่วงก่อนหน้า")} <span className="text-[#061426]">{metricChange(data.metrics[key].changePercent)}</span></p></article>)}</div><div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]"><section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"><h2 className="text-xl font-black">{tr("แนวโน้ม")}</h2><p className="mt-1 text-sm font-semibold text-slate-600">{tr("การใช้งานรายวันในช่วงที่เลือก")}</p><TrendChart data={data.trend} /></section><section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1"><div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"><h2 className="text-lg font-black">{tr("แหล่งที่มา")}</h2><RankedList empty={tr("ยังไม่มีข้อมูลแหล่งที่มา")} items={data.trafficSources} /></div><div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"><h2 className="text-lg font-black">{tr("อุปกรณ์")}</h2><RankedList empty={tr("ยังไม่มีข้อมูลอุปกรณ์")} items={data.devices} /></div></section></div><section className="mt-5 rounded-lg border border-slate-200 bg-white shadow-sm"><div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">{(["pages", "competitions", "sponsors"] as Tab[]).map((value) => <button className={`rounded-md px-3 py-2 text-sm font-black ${tab === value ? "bg-[#061426] text-[#f4d58a]" : "text-slate-600 hover:bg-slate-100"}`} key={value} onClick={() => setTab(value)} type="button">{tr(tabData[value].label)}</button>)}</div><div className="p-4"><RankedList empty={tr(tabData[tab].empty)} items={tabData[tab].items} /></div></section></>}<p className="mt-5 text-right text-xs font-semibold text-slate-500">{tr("อัปเดตล่าสุด")} {new Intl.DateTimeFormat(tr.locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(new Date(data.generatedAt))}</p></section></main>;
+  const noData = metrics.every(([key]) => data.metrics[key].value === 0) && data.trafficSources.length === 0;
+  return <main className={"mc-page " + styles.dashboard}>
+    <Period data={data}/>
+    {data.error && <p role="alert" className={styles.error}>{tr(data.error)}</p>}
+    {noData && !data.error ? <section className={styles.empty}>
+      <h2>{tr("ยังไม่มีข้อมูลเพียงพอ")}</h2>
+      <p>{tr("analytics.empty")}</p>
+    </section> : <>
+      <Metrics data={data}/>
+      <div className={styles.overview}><TrendChart data={data.error && noData ? [] : data.trend}/><Rankings data={data}/></div>
+      <div className={styles.breakdown}><Distribution items={data.trafficSources}/><Distribution items={data.devices} devices/></div>
+    </>}
+    <p className={styles.updated}>{tr("อัปเดตล่าสุด")} <time dateTime={data.generatedAt}>
+      {new Intl.DateTimeFormat(tr.locale, {dateStyle:"medium", timeStyle:"short", timeZone:"Asia/Bangkok"}).format(new Date(data.generatedAt))}
+    </time> · {tr("analytics.bangkok")}</p>
+  </main>;
 }

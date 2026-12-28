@@ -1,5 +1,11 @@
 # Current handoff
 
+**[Admin Analytics V1.1 · #180](https://github.com/kswlawclub/ksw-web/issues/180) · Tier A candidate · 28 Dec 2026.** [Scope and limits](ADMIN_CENTER.md#analytics-v11) · [Before and after](../evidence/issue-180/README.md). The existing dashboard now shows UTC dates, Bangkok update time, browser IDs and event units, daily values and source percentages. Reader, tracking, calculations and access remain unchanged.
+
+The [one-pass policy](MASTER_POLICY.md#tier-a-one-pass-visual-fixes) covers review, merge of the checked candidate and verification of a single Git deployment. Check source SHA, both hosts and guest Admin protection. Owner visual UAT is separate. The previous application is `9d826b2`. No separate documentation deployment.
+
+### Previous Production checkpoint
+
 **[Activity Center V1.2.1 · #178](https://github.com/kswlawclub/ksw-web/issues/178) · Tier B Production READY · 28 Dec 2026 · Owner UAT pending.**
 
 [Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/179#issuecomment-8155651884) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/179#issuecomment-8155679183) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/179#issuecomment-8155828054) · [Hub rules and recovery](MEMBER_HUB.md#activity-center-v121-production-on)
