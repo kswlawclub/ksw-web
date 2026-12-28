@@ -2,6 +2,12 @@
 
 [Issue #13](https://github.com/kswlawclub/ksw-web/issues/13) is complete: the Owner confirmed [final V1.3.2 acceptance](https://github.com/kswlawclub/ksw-web/pull/38#issuecomment-7442497312). No real accounts or grants are seeded. Member Access is **off** unless the server setting `KSW_MEMBER_ACCESS_ENABLED` is exactly `true`.
 
+## #172: Admin sign-in follow-up (V1.2 reporting)
+
+**[Member Access V1.2 · #172](https://github.com/kswlawclub/ksw-web/issues/172) · Tier B candidate, not released.** This reporting label does not replace the V1.4 identity workflow. On the existing protected register, the current active member, eligible linked grant and login permission determine the denominator. A current grant/revision and verified provider response establish the sign-in result. An absent last sign-in on a verified account means no record for that account; failed, stale or uncertain checks are unknown. This is not evidence of a Hub visit, online status, a live session or lifetime activity across replacement accounts.
+
+The server reads each required provider identity once per snapshot, four at a time. Legacy history is reportable but does not unlock cancellation. Refresh reads a new snapshot; existing Admin actions still revalidate the register. The manual copy includes all eligible groups, display names, counts and a single Bangkok as-of time, never individual times or registration details. No tracking, new access, bulk action or sending. [Synthetic evidence and limits](../evidence/issue-172/README.md).
+
 ## V1.4: used-member email replacement
 
 For the separately released canceled-registration recovery and its Owner UAT, see [#93 recovery](MEMBER_ACCESS_RECOVERY.md). It is not part of the V1.4 release below.

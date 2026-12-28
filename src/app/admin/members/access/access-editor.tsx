@@ -3,17 +3,16 @@
 import { useCopy } from "@/i18n/admin-client";
 import { LoaderCircle, Pencil, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
-import { getMemberDisplayName, type MembershipType } from "@/lib/club-members";
+import { getMemberDisplayName } from "@/lib/club-members";
 import type { IntakeRequest } from "@/lib/email-intake";
 import { IntakeInbox, type Intake } from "./intake-inbox";
 import { enrollFromIntake } from "./intake-actions";
 import { cancelAccess, recoverCanceledAccess, saveAccess } from "./actions";
+import { signInReport, type AccessRow, type Category, type Grant, type Member } from "./sign-in";
+import { SignInOverview, SignInStatus } from "./sign-in-overview";
 
-export type Grant = {
-  id: string; revision: string; member_id: string | null; email: string;
-  status: string; login_enabled: boolean; finance_read: boolean; cancelCandidate?: boolean;
-};
-type Member = { id: string; nickname: string; is_active: boolean; membership_type: MembershipType };
+export type { Grant } from "./sign-in";
+
 const levels = {
   none: "ไม่อนุญาตให้เข้าใช้งาน",
   member: "สมาชิกทั่วไป",
@@ -40,8 +39,13 @@ const normalize = (email: string) => email.trim().toLowerCase();
 const effectiveLevel = (g: Grant): Level => g.status !== "eligible" || !g.login_enabled ? "none" : g.finance_read ? "finance" : "member";
 const bindingLabel = (status: string) => status === "eligible" ? "ผูกบัญชีแล้ว" : status === "unbound" ? "รอผูกบัญชี" : status === "inactive" ? "สมาชิกไม่ใช้งาน" : "ยืนยันบัญชีเดิมไม่ได้";
 
-export function AccessEditor({ members, rows, intake }: { members: Member[]; rows: Grant[]; intake?: Intake }) {
+export function AccessEditor({ members, rows, intake, asOf }: { members: Member[]; rows: AccessRow[]; intake?: Intake; asOf: string }) {
   const tr = useCopy();
+  const en = tr.locale === "en";
+  const [selection, setSelection] = useState<Category | "all">("all");
+  const report = signInReport(rows);
+  const filter = selection === "unknown" && !report.groups.unknown.length ? "all" : selection;
+  const visible = filter === "all" ? rows : report.groups[filter];
   const [draft, setDraft] = useState<Draft | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [notice, setNotice] = useState("");
@@ -159,18 +163,26 @@ export function AccessEditor({ members, rows, intake }: { members: Member[]; row
         <button ref={createButton} type="button" aria-haspopup="dialog" className={button + " bg-[#102c46] text-white"}
           onClick={e => begin(e.currentTarget, "create")}><Plus aria-hidden size={16} />{tr(titles.create)}</button>
       </div>
+      <SignInOverview key={asOf + tr.locale} report={report} members={members} asOf={asOf} en={en}
+        filter={filter} onFilter={setSelection}/>
+      {rows.length > 0 && !visible.length && <p role="status" className="py-4 text-sm text-slate-600">
+        {en ? "No matching members" : "ไม่พบสมาชิกตามตัวกรอง"}
+      </p>}
       {!rows.length && <p className="py-4">{tr("ยังไม่มีรายการลงทะเบียน")}</p>}
-      {rows.map(g => {
+      {visible.map(g => {
         const level = effectiveLevel(g);
         const toggle = g.login_enabled || g.finance_read ? "disable" : "enable";
-        return <article key={g.id} aria-label={g.email} className="grid min-w-0 gap-2 border-b border-slate-300 py-4">
-          <h3 className="break-words font-semibold">{personName(g.member_id ?? "viewer")}</h3>
-          <p className="break-all">{g.email}</p>
+        return <article key={g.id} aria-label={g.email} className="grid min-w-0 gap-2 border-b border-slate-300 py-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-4">
+          <div className="min-w-0">
+            <h3 className="break-words font-semibold">{personName(g.member_id ?? "viewer")}</h3>
+            <p className="break-all text-sm text-slate-700">{g.email}</p>
+          </div>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
             <span className={"rounded px-2 py-1 font-medium " + (level === "none" ? "bg-slate-100 text-slate-800" : "bg-emerald-100 text-emerald-900")}>{tr(levels[level])}</span>
             <span>{tr(bindingLabel(g.status))}</span>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <SignInStatus value={g.signIn} en={en}/>
+          <div className="flex flex-wrap gap-2 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:max-w-sm lg:justify-end">
             <button type="button" aria-haspopup="dialog" className={button} onClick={e => begin(e.currentTarget, "edit", g)}>
               <Pencil aria-hidden size={15} />{tr("แก้ไข")}</button>
             {(toggle === "disable" || g.status === "eligible" || g.status === "unbound") &&

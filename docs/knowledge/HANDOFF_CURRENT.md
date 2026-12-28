@@ -1,5 +1,11 @@
 # Current handoff
 
+**[Member Access V1.2 · #172](https://github.com/kswlawclub/ksw-web/issues/172) · Tier B candidate, not released.** Based on `f6621be` with the local #170 checkpoint carried forward. [Admin register](MEMBER_ACCESS.md) now distinguishes recorded, no recorded sign-in and unverifiable current accounts. [Synthetic evidence and limits](../evidence/issue-172/README.md): 52/52 focused checks, scoped lint, build and TH/EN synthetic browser checks at 320, 390 and 1440 passed.
+
+**Next:** independent review, then separate Owner release authority. No merge, deployment, database work, activation, OTP or outreach. Keep #154/#156/#158/#162/#164/#166 and #170 acceptance separate.
+
+### Previous Production checkpoint
+
 **[Activity Center V1.1.3 · #170](https://github.com/kswlawclub/ksw-web/issues/170) · Tier A Production ON · 28 Dec 2026.** Selection follows the confirmed response only: neutral before answering, green check for joining, brick cross for declining. Dotted 24-hour input normalizes in the editor; activity end and the frozen registration cutoff are distinct. [Checks and limits](../evidence/issue-170/README.md).
 
 [Review PASS](https://github.com/kswlawclub/ksw-web/pull/171#issuecomment-8140768267) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/171#issuecomment-8141005266) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/171#issuecomment-8141179357) · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/170#issuecomment-8141183471)
