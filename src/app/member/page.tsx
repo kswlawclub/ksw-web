@@ -1,3 +1,5 @@
+import { firstAccessProof } from "@/lib/member-first-access";
+import { FirstAccess } from "./first-access";
 import Link from "next/link";
 import { CheckCircle2, MailOpen, Timer } from "lucide-react";
 import { currentMemberAccess, memberAccessEnabled } from "@/lib/member-access";
@@ -39,6 +41,7 @@ export default async function MemberPage({searchParams}:{searchParams:Promise<Re
   const toHub = flow ? flow.target?.kind === "hub" : hubEntry;
   const unavailable = step === "hub-unavailable" || (step === "hub" && (!hubEntry || (access && !canOpenHub)));
   return <main lang="th" className="mx-auto w-full min-w-0 max-w-md flex-1 px-5 py-8 text-slate-900 sm:py-14">
+    {access && !Object.keys(params).length && <FirstAccess proof={await firstAccessProof("account")} />}
     <MemberMenuSync signedIn={!!access} finance={access?.finance === true}/>
     <header className="mb-5 border-b border-slate-200 pb-4">
       <span aria-hidden className="mb-3 block h-1 w-8 bg-[#b58938]" />

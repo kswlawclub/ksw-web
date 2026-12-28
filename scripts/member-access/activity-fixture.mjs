@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 
 // Invoked only from the disposable loopback fixture. No hosted data or credentials.
-export async function verifyActivities({sql,get,base,member,admin,a,b,fixture,until,token,manageAccess}) {
+export async function verifyActivities({sql,get,base,member,admin,a,b,fixture,until,token,manageAccess,authLogin}) {
   assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/);
   assert.equal(fixture,"http://127.0.0.1:49517");
   const rpc=(name,args,role="service_role")=>fetch(fixture+"/rest/v1/rpc/"+name,{method:"POST",
@@ -122,6 +122,11 @@ export async function verifyActivities({sql,get,base,member,admin,a,b,fixture,un
   assert.equal((await answer(random,0,"join")).status,404);
   process.env.KSW_ACTIVITY_CENTER_ENABLED="true";
   console.log("PASS real authenticator negative control 21000, exact migration + verifiers, grants, disabled routes");
+  if(process.env.KSW_FIRST_ACCESS_ONLY==="1"){
+    const {verifyFirstAccess}=await import("./first-access-fixture.mjs");
+    return verifyFirstAccess({sql,get,base,member,admin,a,b,authLogin,manageAccess,
+      apply,baseline,until,rpc,digest,pilot,oldDraft});
+  }
   const start="2032-08-21T19:00",cutoff="2032-08-20T20:00";
   const draft={op:"create",version:0,id:random,end:"",map:"",title:"ซ้อมเย็นวันเสาร์",venue:"สนามฝึกซ้อม",note:"",kind:"ordinary",year:"",start,cutoff};
   for(const cookie of ["",a,b]){

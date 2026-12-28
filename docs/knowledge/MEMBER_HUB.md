@@ -93,13 +93,15 @@ Neither membership type, club role, lineup setting, contact email nor group pres
 
 **Do not make LIFF a Foundation prerequisite.** It cannot supply the missing KSW grants or satisfy the existing provider-session check. First use requires LINE authorization as applicable, fresh KSW proof and explicit binding consent; a returning verified link might reach two taps only with a valid KSW session or a separately approved bridge. A denied consent, changed account or failed launch must leave the HTTPS/OTP option available. Reconsider a separate pilot only if measured repeat OTP friction persists.
 
-## Activity Center V1.1.3 (review)
+## Activity Center V1.1.3 (Production ON)
 
-**[Activity Center V1.1.3 · #170](https://github.com/kswlawclub/ksw-web/issues/170) · Tier A candidate only.** Production remains V1.1.2 `bbf8690`. Selection follows the confirmed response only: neutral before answering, green check for joining, brick cross for declining. Dotted 24-hour input normalizes in the editor; activity end and the frozen registration cutoff are distinct. [Checks and limits](../evidence/issue-170/README.md).
+**[Activity Center V1.1.3 · #170](https://github.com/kswlawclub/ksw-web/issues/170) · Tier A Production ON · 28 Dec 2026.** Selection follows the confirmed response only: neutral before answering, green check for joining, brick cross for declining. Dotted 24-hour input normalizes in the editor; activity end and the frozen registration cutoff are distinct. [Checks and limits](../evidence/issue-170/README.md).
 
 Formal LINE summaries always print 25–29, 30–34, 35–39, 40–44, 45–49 and 50+ in order. Red, yellow, white and blue markers apply to the first four. The 45–49 diamond is neutral pending Owner confirmation; 50+ stays plain. These are display cues, not confirmed organizer bib colors. Empty groups use zero and “ยังไม่มี”; populated review names follow without restarting numbering. No change to eligibility, age assignment or the ordinary list.
 
-## Activity Center V1.1.2 (Production ON)
+[PR #171 release](https://github.com/kswlawclub/ksw-web/pull/171#issuecomment-8141179357): reviewed `e1d7d4a` shipped unchanged as `f6621be`. Both domains READY; 28/28 GET checks passed. [Signed-in Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/170#issuecomment-8141183471); no change to Hub, intake, member rights or existing responses.
+
+## Activity Center V1.1.2 (previous release)
 
 **[Activity Center V1.1.2 · Production ON · 28 Dec 2026](https://github.com/kswlawclub/ksw-web/pull/169#issuecomment-8139736897).** [Review PASS](https://github.com/kswlawclub/ksw-web/pull/169#issuecomment-8139322558) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/169#issuecomment-8139448569) · [Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/168#issuecomment-8139967734). PR #169 `112fad8` merged at `bbf8690` (identical tree). One Git deployment READY on both domains at 04:59:59 UTC.
 

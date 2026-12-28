@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/member-access-172": false,
       "codex/activity-center-170": false,
       "codex/activity-center-168": false,
       "codex/activity-center-166": false,

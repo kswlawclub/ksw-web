@@ -2,6 +2,14 @@
 
 [Issue #13](https://github.com/kswlawclub/ksw-web/issues/13) is complete: the Owner confirmed [final V1.3.2 acceptance](https://github.com/kswlawclub/ksw-web/pull/38#issuecomment-7442497312). No real accounts or grants are seeded. Member Access is **off** unless the server setting `KSW_MEMBER_ACCESS_ENABLED` is exactly `true`.
 
+## #172: First confirmed member access
+
+**[Member Access V1.2 · #172](https://github.com/kswlawclub/ksw-web/issues/172#issuecomment-8146612143) · [Draft #173](https://github.com/kswlawclub/ksw-web/pull/173) · Tier C development only.** This report does not replace the V1.4 identity workflow. Count only current active members with an eligible linked account and login permission. The first loaded, visible Hub, signed-in account or protected activity page acknowledges once for that binding. No receipt for OTP, redirect, guest, link preview or a provider timestamp. Existing sessions qualify on their next successful visit without signing in again. A failed receipt never changes access. There is no historical backfill or online status.
+
+The private receipt key is the grant plus provider identity. Ordinary logout, expiry and rights-only revisions preserve it; a new account starts without proof. Confirmed requires a matching current snapshot and verified provider identity. Waiting means no confirmation yet for that binding, not that a person never logged in. Missing, inconsistent or unreadable evidence is unknown. No receipt timestamp is sent to the register.
+
+One service-only report accompanies the existing registry. Reuse each required provider lookup once per snapshot, at most four concurrently. Cancellation eligibility remains independent. Filter the view, refresh the snapshot or manually copy all eligible groups with names, counts and one Bangkok as-of time. No individual times, addresses, roles, IDs or automatic messages. [Synthetic evidence, limitations and recovery](../evidence/issue-172/README.md).
+
 ## V1.4: used-member email replacement
 
 For the separately released canceled-registration recovery and its Owner UAT, see [#93 recovery](MEMBER_ACCESS_RECOVERY.md). It is not part of the V1.4 release below.

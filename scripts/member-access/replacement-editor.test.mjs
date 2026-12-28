@@ -23,18 +23,22 @@ test("Admin edits a previously used address: one modal, one attestation, one sav
   const calls=[];
   try{
     const {createRoot}=await import("react-dom/client");
+    const report=load("src/app/admin/members/access/sign-in.ts",{
+      "@/lib/bangkok-date-time":{}, "@/lib/club-members":{},
+    });
     const {AccessEditor}=load("src/app/admin/members/access/access-editor.tsx",{
       react:React,"react/jsx-runtime":jsx,"lucide-react":icons,
       "@/lib/club-members":{getMemberDisplayName:assert.fail},
+      "./sign-in":report, "./sign-in-overview":{SignInOverview:()=>null,SignInStatus:()=>null},
       "./intake-inbox":{IntakeInbox:assert.fail},"./intake-actions":{enrollFromIntake:assert.fail},
       "./actions":{cancelAccess:assert.fail,saveAccess:form=>{
         calls.push(Object.fromEntries(form)); return new Promise(resolve=>{finish=resolve;});
       }},
     });
     const g={id:"source",revision:"rev",member_id:"person",email:"old@example.invalid",
-      status:"eligible",login_enabled:true,finance_read:true};
+      status:"eligible",login_enabled:true,finance_read:true,signIn:{kind:"unknown"}};
     root=createRoot(w.document.querySelector("main"));
-    await React.act(()=>root.render(React.createElement(AccessEditor,{rows:[g],
+    await React.act(()=>root.render(React.createElement(AccessEditor,{rows:[g],asOf:new Date().toISOString(),
       members:[{id:"person",is_active:true,nickname:"Synthetic member"}]})));
     const button=label=>[...w.document.querySelectorAll("button")].find(b=>b.textContent===label);
     await React.act(()=>button("แก้ไข").click());

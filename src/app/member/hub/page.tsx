@@ -1,3 +1,5 @@
+import { firstAccessProof } from "@/lib/member-first-access";
+import { FirstAccess } from "../first-access";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -33,6 +35,7 @@ export default async function HubPage() {
 
   return <main lang="th" className="ksw-navigation-type w-full flex-1 bg-[#f5f7f9] text-[#102c46]">
     <HubRefresh />
+    <FirstAccess proof={await firstAccessProof("hub")} />
     <header className="border-b-2 border-[#c8a150] bg-[#102c46] text-white">
       <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-5 py-7 sm:px-8 sm:py-10">
         <div className="min-w-0">

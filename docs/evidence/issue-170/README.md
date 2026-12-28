@@ -1,6 +1,6 @@
-# Activity Center V1.1.3 | Tier A review
+# Activity Center V1.1.3 | Tier A release
 
-[Issue #170](https://github.com/kswlawclub/ksw-web/issues/170). Development only on `bbf8690`, carrying the pending [#168 release record](../issue-168/README.md). No live writes, credentials, messages, deploy or switch changes. The candidate branch excludes Git deployments like the preceding Activity branches.
+[Issue #170](https://github.com/kswlawclub/ksw-web/issues/170). Candidate tested on `bbf8690`, carrying the pending [#168 release record](../issue-168/README.md). Candidate tests used no live writes, credentials, messages, deploy or switch changes. The candidate branch excludes Git deployments like the preceding Activity branches.
 
 ## Synthetic browser evidence
 
@@ -21,4 +21,13 @@ Formal LINE summaries always print 25–29, 30–34, 35–39, 40–44, 45–49 a
 
 [Owner UAT PASS · #168](https://github.com/kswlawclub/ksw-web/issues/168#issuecomment-8139967734). Owner accepted the signed-in date editor and LINE copy on `bbf8690`; #168 is closed. [Subsequent LINE check](https://github.com/kswlawclub/ksw-web/issues/166#issuecomment-8140431130): Thai Activity card and KSW art confirmed for one new formal link, alongside a Maps card and a 40–44 entry. Not proof of recovery on the earlier URL. Android, OTP/return and remaining retry/rejoin checks stay separate under #164/#166.
 
-Review the submitted head before any release. No deadline amendment, preview fix, map validation, age formula, quota, permissions or feature activation is included.
+No deadline amendment, preview fix, map validation, age formula, quota, permissions or feature activation is included.
+
+## Production release | 28 Dec 2026
+
+[Review PASS](https://github.com/kswlawclub/ksw-web/pull/171#issuecomment-8140768267) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/171#issuecomment-8141005266) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/171#issuecomment-8141179357) · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/170#issuecomment-8141183471)
+
+- Reviewed `e1d7d4a` merged onto `bbf8690` as `f6621be`; both parents verified, file trees identical. One normal Git Production deployment from the merge, READY at 06:11:11 UTC on both KSW domains. No second deployment.
+- 28/28 anonymous GET checks passed (14 per domain). Synthetic activity entry, sign-in return, invalid destination handling, generic metadata, private headers, Admin and Hub guards, method restrictions, email intake paths, sign-in pages and home matched expectations. Canonical intake open; alternate host gated.
+- No SQL, migration, settings, access changes, writes, OTP, invitations or database re-audit. No signed-in inspection because the designated browser profile could not be verified. HTTP smoke does not establish an authenticated interaction or native LINE behavior.
+- Owner UAT remains open for saved choices, activity dates vs. cutoff, dotted time and six-band formal LINE copy. Keep the provisional neutral 45–49 marker and plain 50+. Separate device checks remain under #164/#166.
