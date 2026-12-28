@@ -1,12 +1,18 @@
 # Current handoff
 
+**[Activity Center V1.2 · #174](https://github.com/kswlawclub/ksw-web/issues/174) · Tier B candidate · 28 Dec 2026.** Await independent review and scoped Owner Release GO. No merge, deployment, migration, live exercise or change to flags. Base/Production remains `81be32a`. [Screens, test matrix and limitations](../evidence/issue-174/README.md) · [Navigation rules](MEMBER_HUB.md#activity-center-v12-candidate).
+
+Admin: select one activity from Upcoming, Drafts or History. Search stays on the list; Back restores the previous result and focus. Hub: three nearest entries with saved answers; the disclosure reveals the rest of the existing feed. One-tap member links and LINE return are unchanged. Do not start voting, send invitations or modify real activities. Carry the #172 checkpoint below with this PR, not a separate deployment.
+
+### Latest Production checkpoint
+
 **[Member Access V1.2 · #172](https://github.com/kswlawclub/ksw-web/issues/172) · Tier C Production READY · first confirmation ON · 28 Dec 2026.**
 
-[Tier C PASS](https://github.com/kswlawclub/ksw-web/pull/173#issuecomment-8147567986) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/173#issuecomment-8147669968) · [Release evidence](https://github.com/kswlawclub/ksw-web/pull/173#issuecomment-8148002656) · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/172#issuecomment-8148008529)
+[Tier C PASS](https://github.com/kswlawclub/ksw-web/pull/173#issuecomment-8147567986) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/173#issuecomment-8147669968) · [Release evidence](https://github.com/kswlawclub/ksw-web/pull/173#issuecomment-8148002656) · [Owner UAT PASS · closed](https://github.com/kswlawclub/ksw-web/issues/172#issuecomment-8148471251)
 
 PR #173 `dc01e3a` merged as `81be32a` with identical Git tree. One Git deployment READY on both domains at 10:57:29 UTC. Encrypted scoped recovery and isolated PG17 restore passed 20/20. Applied only `20261228101500_member_first_access.sql` once (ledger `20261228105447`). **Do not replay.** [First-access verifier](../../scripts/sql/verify_member_first_access.sql) true/[] before merge and after deployment. Prior four verifiers PASS. REST schema and live service-role binding reconciliation passed. No baseline drift for grants, sessions, roster, identities, activities or intake. 48/48 no-write HTTP checks passed. [Evidence and recovery](../evidence/issue-172/README.md).
 
-**Next: Owner** to check the [register](MEMBER_ACCESS.md) after a normal signed-in member visit. Automatic confirmation is once per current binding, not a backfill. No operator OTP, live test receipt or verified signed-in Admin browser check. Recover application only to `f6621be` if necessary; keep receipts and existing data. Carry notes without a separate deployment. Keep #154/#156/#158/#162/#164/#166 and #170 acceptance separate.
+**Accepted:** Owner saw the green confirmation in the [register](MEMBER_ACCESS.md) after opening the member area. #172 closed. Automatic confirmation is once per current binding, not a backfill. Filter/copy and idempotence have isolated evidence, not separate device sign-off. Recover application only to `f6621be` if necessary; keep receipts and existing data. Carry notes without a separate deployment. Keep #154/#156/#158/#162/#164/#166 and #170 acceptance separate.
 
 ### Previous Production checkpoint
 

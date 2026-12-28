@@ -1,7 +1,51 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bandLabel, latestCutoff, lineInvitation, lineSummary, mapPin, mapSearch, partitionRoster } from "../../src/lib/activities.ts";
+import { eventTime, bandLabel, latestCutoff, lineInvitation, lineSummary, mapPin, mapSearch, partitionRoster } from "../../src/lib/activities.ts";
 import { dateInput, dateDigits, dateTimeFields, isoDate, localMinute, parseBangkok, timeDigits } from "../../src/lib/bangkok-date-time.ts";
+import { activityCategory, activityIndex, matchingTitles, registration } from "../../src/lib/activity-index.ts";
+
+const upcoming = {
+  id: "b", title: "Cup B", status: "open", canceled_at: null,
+  as_of: "2030-12-31T17:00:00Z", cutoff: "2031-01-01T09:00+07:00",
+  starts_at: "2031-01-01T10:00+07:00", ends_at: null,
+};
+
+test("Snapshot time separates event date from registration across Bangkok New Year",()=>{
+  const ongoing = {...upcoming, starts_at:"2030-12-31T16:00Z", cutoff:upcoming.as_of, ends_at:"2031-01-02T10:00Z"};
+  assert.match(eventTime(ongoing),/31 ธ.ค. 2573 23:00.*2 ม.ค. 2574 17:00/);
+  for (const [row, category, state] of [
+    [upcoming, "upcoming", "open"],
+    [ongoing, "upcoming", "elapsed"],
+    [{...ongoing, ends_at:ongoing.as_of}, "upcoming", "elapsed"],
+    [{...ongoing, ends_at:null}, "history", "elapsed"],
+    [{...ongoing, ends_at:null, status:"draft"}, "drafts", "draft"],
+    [{...upcoming, status:"closed"}, "upcoming", "closed"],
+    [{...upcoming, cutoff:upcoming.as_of, status:"closed"}, "upcoming", "elapsed"],
+    [{...upcoming, status:"closed", canceled_at:upcoming.as_of}, "history", "canceled"],
+  ]) {
+    assert.equal(activityCategory(row),category);
+    assert.equal(registration(row),state);
+  }
+});
+
+test("Empty, single and 100 activities: deterministic ordering, all searchable within category",()=>{
+  assert.deepEqual(activityIndex([]),{upcoming:[],drafts:[],history:[]});
+  assert.deepEqual(activityIndex([upcoming]).upcoming,[upcoming]);
+  const rows = Array.from({length:100},(_,i)=>({...upcoming,id:String(i).padStart(2,"0"),
+    title:i%2 ? "ทดสอบ "+i : "Cup "+i,status:i<10?"draft":"open",
+    starts_at:i<20?"2030-12-31T12:00Z":i===21?"2030-12-31T18:00Z":upcoming.starts_at,
+    ends_at:i===14?"2030-12-31T13:00Z":null}));
+  const lists=activityIndex(rows.toReversed());
+  assert.deepEqual(lists,activityIndex(rows));
+  assert.equal(lists.upcoming[0].id,"21");
+  assert.equal(lists.history[0].id,"14");
+  assert.equal(lists.drafts[0].id,"00");
+  assert.equal(new Set(Object.values(lists).flat().map(row=>row.id)).size,100);
+  assert.equal(matchingTitles(lists.upcoming," cUP ").length,40);
+  assert.equal(matchingTitles(lists.drafts,"ทดสอบ").length,5);
+  assert.deepEqual(matchingTitles(lists.history,"Cup 20"),[]);
+  assert.equal(matchingTitles(lists.history,"  ").length,10);
+});
 
 test("Thai and English keyboard input preserves Bangkok civil minutes including leap day and rollover",()=>{
   for(const en of [false,true]){

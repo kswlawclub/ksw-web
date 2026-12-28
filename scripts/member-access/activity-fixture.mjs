@@ -33,12 +33,32 @@ export async function verifyActivities({sql,get,base,member,admin,a,b,fixture,un
   const baseline=()=>sql(`select md5(string_agg(pg_get_functiondef(oid)||proacl::text,'' order by oid))
     from pg_proc where proname ~ '^club_(access_|hub_|intake_)';
     select md5(jsonb_agg(to_jsonb(g) order by id)::text) from club_access_grants g`);
+  const indexOnly=process.env.KSW_ACTIVITY_INDEX_ONLY==="1";
+  if (indexOnly) {
+    // With the Hub available but no activity reader yet, an outage must not
+    // look like an empty list (or a disabled feature).
+    process.env.KSW_MEMBER_HUB_ENABLED="true";
+    process.env.KSW_ACTIVITY_CENTER_ENABLED="true";
+    assert.match(await (await get("/member/hub",a)).text(),/ยังโหลดกิจกรรมไม่ได้/);
+    assert.match(await (await get(path,admin)).text(),/โหลดกิจกรรมไม่ได้/);
+    console.log("PASS unavailable activity readers are not empty lists");
+  }
   const before=baseline();
   apply("supabase/migrations/20261227000600_member_activity_center.sql");
   assert.equal(before,baseline());
   assert.equal(apply("scripts/sql/verify_member_activity_center.sql"),"t|[]");
   sql("notify pgrst,'reload schema'");
   await until(async()=> (await rpc("club_activity_admin_list",{})).ok,"legacy API");
+  if (indexOnly) {
+    // Dedicated empty loopback catalog, before the legacy/upgrade scenarios seed it.
+    for (const name of ["20261228000100_member_activity_refinements",
+      "20261228034820_activity_multiday_deadline","20261228101500_member_first_access"])
+      apply("supabase/migrations/"+name+".sql");
+    sql("notify pgrst,'reload schema'");
+    await until(async()=> (await rpc("club_activity_roster",{p_id:random,p_version:1})).ok,"index RPC");
+    const {verifyActivityIndex}=await import("./activity-index-browser.mjs");
+    return verifyActivityIndex({sql,base,admin,member,a});
+  }
   const legacy = async (op, args) => {
     const res=await rpc("club_activity_"+op,args);
     assert.ok(res.ok,op+" "+res.status);
