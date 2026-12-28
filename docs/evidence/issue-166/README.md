@@ -1,6 +1,16 @@
 # Activity Center V1.1 | Tier C review
 
-[Issue #166](https://github.com/kswlawclub/ksw-web/issues/166). Development evidence only. Baseline `3cbced9`, V1.0 ON. No hosted writes, outreach, tournament, rollout, feature switch, package or service change.
+[Issue #166](https://github.com/kswlawclub/ksw-web/issues/166). [Production record](https://github.com/kswlawclub/ksw-web/pull/167#issuecomment-8137428695) · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/166#issuecomment-8137436514).
+
+**[Activity Center V1.1 · #166](https://github.com/kswlawclub/ksw-web/issues/166#issuecomment-8137436514) · Production ON · 28 Dec 2026.** [Exact-head Owner GO](https://github.com/kswlawclub/ksw-web/pull/167#issuecomment-8137126744) · [#167 evidence](https://github.com/kswlawclub/ksw-web/pull/167#issuecomment-8137428695). `3a70bd7` merged as `c33c737` (same tree). One Git deployment READY on both domains at 03:02:01 UTC. No additional deployment or configuration change. Supersedes the development-only checkpoint.
+
+Protected Activity recovery and isolated PG17 restore passed 26/26. Installed only `20261228000100` (ledger `20261228030004`) once; **do not replay**. Use the [V1.1 verifier](../../scripts/sql/verify_member_activity_refinements.sql) instead of V1.0 after upgrade. V1.1 true/[], Hub, counter and intake-decision verifiers PASS. Old service readback before merge and extended readback after deploy PASS. 34/34 public GET checks before and after; 6/6 additional LINE-agent HTTP checks. All prior activity data, receipts, original ACLs, grants, roster, intake requests and window unchanged at comparison. Activity and Hub remain ON; email intake open on canonical site.
+
+**Next: Owner acceptance, not a general rollout.** Refresh existing sessions after deployment. Signed-in browser inspection pending (designated profile not verified). HTTP metadata is not native LINE acceptance. Keep #164 and #166 open for actual preview, Maps, date range, sign-in return, retry/rejoin and Admin reconciliation on iPhone and consenting Android. No new pilot, actual tournament, invitation, OTP or grant under this release. Preserve all additive fields and receipts on application fallback; pause organizer edits/sharing until the compatible app is restored. [Scoped recovery and limitations](../evidence/issue-166/README.md#db-first-gate-and-recovery).
+
+## Original development checkpoint
+
+Baseline `3cbced9`, V1.0 ON. No hosted writes, outreach, tournament, rollout, feature switch, package or service change.
 
 ## Touch evidence
 
@@ -25,6 +35,8 @@ The example deliberately keeps BE 2570 after changing the suggested start year (
 - **Preview diagnosis:** public guest GET with a synthetic UUID on the canonical domain returned 307 private/no-store to typed login, then 200 no-store/noindex with account title and no OG card. Candidate fixture checks a Line-Poker user agent with both present and absent IDs: same redirect, Thai generic activity title in the initial login head, Home artwork, no event facts. No extra route, public lookup or crawler-specific access. Native LINE preview remains unverified.
 
 ## DB-first gate and recovery
+
+Approved sequence below has already been executed through deployment and HTTP checks. Do not replay migration or deploy again for documentation. Remaining acceptance is separate.
 
 | File | SHA-256 |
 | --- | --- |

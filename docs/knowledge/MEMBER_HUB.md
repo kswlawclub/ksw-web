@@ -93,15 +93,21 @@ Neither membership type, club role, lineup setting, contact email nor group pres
 
 **Do not make LIFF a Foundation prerequisite.** It cannot supply the missing KSW grants or satisfy the existing provider-session check. First use requires LINE authorization as applicable, fresh KSW proof and explicit binding consent; a returning verified link might reach two taps only with a valid KSW session or a separately approved bridge. A denied consent, changed account or failed launch must leave the HTTPS/OTP option available. Reconsider a separate pilot only if measured repeat OTP friction persists.
 
-## Activity Center V1.1 (candidate)
+## Activity Center V1.1 (Production ON)
 
-[#166 Activity Center V1.1](https://github.com/kswlawclub/ksw-web/issues/166) · [Local evidence, digests and DB-first recovery](../evidence/issue-166/README.md). Not installed. Registration belongs to an event, not a fixture or day. A consecutive tournament uses one optional end and one response per member. Ordinary lists are flat. Formal grouping uses the configured BE year minus verified birth BE, not a playing assignment. The draft suggests the Bangkok start year and preserves an override.
+**[Activity Center V1.1 · #166](https://github.com/kswlawclub/ksw-web/issues/166#issuecomment-8137436514) · Production ON · 28 Dec 2026.** [Exact-head Owner GO](https://github.com/kswlawclub/ksw-web/pull/167#issuecomment-8137126744) · [#167 evidence](https://github.com/kswlawclub/ksw-web/pull/167#issuecomment-8137428695). `3a70bd7` merged as `c33c737` (same tree). One Git deployment READY on both domains at 03:02:01 UTC. No additional deployment or configuration change. Supersedes the development-only checkpoint.
+
+Protected Activity recovery and isolated PG17 restore passed 26/26. Installed only `20261228000100` (ledger `20261228030004`) once; **do not replay**. Use the [V1.1 verifier](../../scripts/sql/verify_member_activity_refinements.sql) instead of V1.0 after upgrade. V1.1 true/[], Hub, counter and intake-decision verifiers PASS. Old service readback before merge and extended readback after deploy PASS. 34/34 public GET checks before and after; 6/6 additional LINE-agent HTTP checks. All prior activity data, receipts, original ACLs, grants, roster, intake requests and window unchanged at comparison. Activity and Hub remain ON; email intake open on canonical site.
+
+**Next: Owner acceptance, not a general rollout.** Refresh existing sessions after deployment. Signed-in browser inspection pending (designated profile not verified). HTTP metadata is not native LINE acceptance. Keep #164 and #166 open for actual preview, Maps, date range, sign-in return, retry/rejoin and Admin reconciliation on iPhone and consenting Android. No new pilot, actual tournament, invitation, OTP or grant under this release. Preserve all additive fields and receipts on application fallback; pause organizer edits/sharing until the compatible app is restored. [Scoped recovery and limitations](../evidence/issue-166/README.md#db-first-gate-and-recovery).
+
+[#166 Activity Center V1.1](https://github.com/kswlawclub/ksw-web/issues/166) · [Local evidence, digests and DB-first recovery](../evidence/issue-166/README.md). Registration belongs to an event, not a fixture or day. A consecutive tournament uses one optional end and one response per member. Ordinary lists are flat. Formal grouping uses the configured BE year minus verified birth BE, not a playing assignment. The draft suggests the Bangkok start year and preserves an override.
 
 Only Admin can expand the current roster: joined, declined, eligible without reply, or no current eligibility without reply. Eligibility is not registration history. Inactive responders are separate; their retained replies count toward historical participation, not active membership. Member and LINE views do not receive this roster. Search opens Maps; explicitly paste the chosen pin. Invitation, current summary and link are copied manually. No outbound automation.
 
 After publication, mode, BE reference and cutoff are immutable. Amend details in place; notify participants manually. An edit cannot reopen registration. Cancellation is final; even V1.0 sees closed and a cancellation title. V1.1 binds the member action to both revisions and verifies readback. Keep V1.0 verification for preflight only; the post-upgrade verifier covers the extended schema and routines.
 
-## Activity Center V1.0
+## Activity Center V1.0 (historical)
 
 **[#164 Activity Center V1.0](https://github.com/kswlawclub/ksw-web/issues/164#issuecomment-8135388738) · 28 Dec 2026 · Production ON, controlled pilot only.** [Owner Activation GO](https://github.com/kswlawclub/ksw-web/issues/164#issuecomment-8123672300). Only the Production Activity switch was added. One redeploy of the verified OFF build, pinned to `3cbced9`; same SHA READY at 01:18:56 UTC on both domains.
 
