@@ -1,19 +1,24 @@
 import { getAdminSession } from "@/lib/admin-server-auth";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
-import { adminActivities, privateText } from "@/lib/activity-server";
+import { adminActivities, adminRoster } from "@/lib/activity-server";
 import { activityOrigin, exactKeys, fields, reply } from "@/lib/activity-http";
 import { parseMemberTarget } from "@/lib/member-target";
-import { lineSummary, parseBangkok } from "@/lib/activities";
+import { lineInvitation, lineSummary, mapPin, parseBangkok, privateText } from "@/lib/activities";
 
-function draft(data: Record<string,string>) {
+function details(data: Record<string,string>) {
   const {title,venue,note,kind,year} = data;
-  const start = parseBangkok(data.start), cutoff = parseBangkok(data.cutoff);
-  if (!start || !cutoff || cutoff>start || !title.trim() || !venue.trim() ||
-    title.length>100 || venue.length>120 || note.length>360 || /[\r\n]/.test(title+venue) ||
-    privateText.test(title) || !["ordinary","formal"].includes(kind) ||
+  const start = parseBangkok(data.start), end = data.end ? parseBangkok(data.end) : null;
+  const map = data.map.trim();
+  if (!start || (data.end && (!end || end<start)) || (map && !mapPin(map)) ||
+    !title.trim() || title.length>100 || venue.length>120 || note.length>360 ||
+    /[\p{Cc}\p{Cf}]/u.test(title+venue) || privateText.test(title) || privateText.test(venue)) return null;
+  const values = {p_title:title.trim(),p_venue:venue.trim() || "ไม่ระบุสถานที่",p_note:note.trim(),
+    p_starts_at:start,p_ends_at:end,p_map_url:map || null};
+  if (data.op==="amend") return values;
+  const cutoff = parseBangkok(data.cutoff);
+  if (!cutoff || cutoff>start || !["ordinary","formal"].includes(kind) ||
     (kind==="formal" ? !/^2[56]\d\d$/.test(year) : year!=="")) return null;
-  return { p_title:title.trim(), p_venue:venue.trim(), p_note:note.trim(), p_kind:kind,
-    p_reference_be:year ? Number(year) : null, p_starts_at:start, p_cutoff:cutoff };
+  return {...values,p_kind:kind,p_reference_be:year ? Number(year) : null,p_cutoff:cutoff};
 }
 
 export async function POST(request: Request) {
@@ -22,20 +27,26 @@ export async function POST(request: Request) {
   if (!data || !parseMemberTarget({kind:"activity",id:data.id})) return reply(400);
   const {op,id,version} = data;
   try {
-    if (op==="summary" && exactKeys(data,["op","id"])) {
+    if ((op==="summary" || op==="invite") && exactKeys(data,["op","id"])) {
       const event = (await adminActivities())?.find(a=>a.id===id);
       if (!event || event.status==="draft") return reply(409);
-      return reply(200,{summary:lineSummary(event)});
+      return reply(200,{summary:op==="invite" ? lineInvitation(event) : lineSummary(event)});
     }
-    const editing = op==="create" || op==="edit";
+    const editing = op==="create" || op==="edit" || op==="amend";
     const keys = ["op","id","version"];
-    if (editing) keys.push("title","venue","kind","year","start","cutoff","note");
+    if (editing) keys.push("title","venue","map","start","end","note");
+    if (op==="create" || op==="edit") keys.push("kind","year","cutoff");
     if (!exactKeys(data,keys) || !/^(0|[1-9]\d{0,8})$/.test(version)
-      || (!editing && op!=="publish" && op!=="close")) return reply(400);
-    const details = editing ? draft(data) : {};
-    if (!details) return reply(400);
-    const result = await getSupabaseAdmin()?.rpc("club_activity_manage",{
-      p_id:id,p_version:Number(version),p_operation:op,...details,
+      || (!editing && op!=="publish" && op!=="close" && op!=="cancel" && op!=="roster")) return reply(400);
+    if (op==="roster") {
+      const snapshot = await adminRoster(id,Number(version));
+      return snapshot ? reply(200,snapshot) : reply(409);
+    }
+    const values = editing ? details(data) : {};
+    if (!values) return reply(400);
+    const rpc = editing || op==="cancel" ? "club_activity_manage_v11" : "club_activity_manage";
+    const result = await getSupabaseAdmin()?.rpc(rpc,{
+      p_id:id,p_version:Number(version),p_operation:op,...values,
     });
     if (!result || result.error) return reply(503);
     if (result.data!==Number(version)+1) return reply(409);

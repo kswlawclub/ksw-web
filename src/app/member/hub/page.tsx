@@ -5,7 +5,7 @@ import { CalendarDays, ChevronRight, Landmark, LayoutDashboard, UserRound, Vote 
 import { getAdminSession } from "@/lib/admin-server-auth";
 import { currentMemberAccess, canUseTacticalStudio, memberCookie } from "@/lib/member-access";
 import { activitiesEnabled, upcomingActivities } from "@/lib/activity-server";
-import { bangkok } from "@/lib/activities";
+import { eventTime } from "@/lib/activities";
 import { currentHubName } from "@/lib/member-hub";
 import { hubUnavailable } from "@/lib/member-target";
 import { cookies, headers } from "next/headers";
@@ -53,7 +53,7 @@ export default async function HubPage() {
             {activities?.map(a=><Link key={a.id} prefetch={false} href={"/member/activities/"+a.id}
               className="flex min-h-14 items-center justify-between gap-2 p-4 hover:bg-slate-50">
               <div className="min-w-0">
-                <p className="text-sm text-[#805b19]">{bangkok(a.starts_at)} · {a.status==="closed"?"ปิดรับแล้ว":"เปิดรับ"}</p>
+                <p className="text-sm text-[#805b19]">{eventTime(a)} · {a.canceled_at?"ยกเลิกกิจกรรมแล้ว":a.status==="closed"?"ปิดรับแล้ว":"เปิดรับ"}</p>
                 <h3 className="my-1 font-bold [overflow-wrap:anywhere]">{a.title}</h3>
                 <p className="text-sm text-slate-600">{a.mine ? a.mine.choice==="join"?"เข้าร่วม":"ไม่เข้าร่วม":"ยังไม่ตอบ"} · ผู้เข้าร่วม {a.joined} คน</p>
               </div><ChevronRight size={20} aria-hidden className="shrink-0" />
