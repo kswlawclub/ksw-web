@@ -1,3 +1,5 @@
+import { firstAccessProof } from "@/lib/member-first-access";
+import { FirstAccess } from "../../first-access";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { activitiesEnabled, activityDigest, answerStamp, memberActivity } from "@/lib/activity-server";
@@ -20,5 +22,9 @@ export default async function ActivityPage({params}:{params:Promise<{id:string}>
   const event = await memberActivity(id,digest);
   if (!event) notFound();
   const stamp = answerStamp(digest,id,event.mine?.version??0,event.version);
-  return <><HubRefresh/><ActivityPanel key={stamp+event.as_of} initial={event} stamp={stamp}/></>;
+  return <>
+    <HubRefresh/>
+    <ActivityPanel key={stamp+event.as_of} initial={event} stamp={stamp}/>
+    <FirstAccess proof={await firstAccessProof({ activity: id })}/>
+  </>;
 }

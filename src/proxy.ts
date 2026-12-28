@@ -35,6 +35,10 @@ async function hubResponse(request: NextRequest, path: string) {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const path = pathname.replace(/\/$/, "");
+  if (pathname === "/api/member/first-access") {
+    return privateResponse(request.method === "POST" ? NextResponse.next()
+      : new NextResponse(null, { status: 405, headers: { Allow: "POST" } }));
+  }
   if (path === intakePath || path === intakeSharePath || path === intakeApi) {
     const allowed = path === intakeApi ? ["POST"] : ["GET", "HEAD"];
     return privateResponse(allowed.includes(request.method) ? NextResponse.next()

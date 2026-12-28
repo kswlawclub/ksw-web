@@ -1,8 +1,8 @@
 # Current handoff
 
-**[Member Access V1.2 · #172](https://github.com/kswlawclub/ksw-web/issues/172) · Tier B candidate, not released.** Based on `f6621be` with the local #170 checkpoint carried forward. [Admin register](MEMBER_ACCESS.md) now distinguishes recorded, no recorded sign-in and unverifiable current accounts. [Synthetic evidence and limits](../evidence/issue-172/README.md): 52/52 focused checks, scoped lint, build and TH/EN synthetic browser checks at 320, 390 and 1440 passed.
+**[Member Access V1.2 · #172](https://github.com/kswlawclub/ksw-web/issues/172#issuecomment-8146612143) · [Draft #173](https://github.com/kswlawclub/ksw-web/pull/173) · Tier C development only.** Supersedes the provider-only candidate `a4b86fd`; do not release that version. Based on `f6621be` with the independent #170 checkpoint retained. The [Admin register](MEMBER_ACCESS.md) now reports the first confirmed access to an authorized Hub, signed-in account or activity page for the current binding. [Synthetic evidence, limitations and recovery](../evidence/issue-172/README.md): 62/62 checks, lint/build, isolated PostgREST with safeupdate, browser persistence, replacement, Hub/Activity return and TH/EN Admin 320/390/1440 passed.
 
-**Next:** independent review, then separate Owner release authority. No merge, deployment, database work, activation, OTP or outreach. Keep #154/#156/#158/#162/#164/#166 and #170 acceptance separate.
+**Next:** independent review of the revised HEAD. Live function bodies cannot be established from metadata alone. Before release require explicit Owner GO for migration, app and once-only capture; verify live prerequisites, encrypted recovery readiness, file digests and verifier. No Production SQL, deployment, activation, grants, OTP or outreach performed. Keep #154/#156/#158/#162/#164/#166 and #170 acceptance separate.
 
 ### Previous Production checkpoint
 

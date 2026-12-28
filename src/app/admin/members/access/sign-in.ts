@@ -6,13 +6,13 @@ export type Grant = {
   status: string; login_enabled: boolean; finance_read: boolean;
 };
 export type Member = { id: string; nickname: string; is_active: boolean; membership_type: MembershipType };
-export type SignIn = { kind: "recorded"; at: string } | { kind: "unrecorded" | "unknown" | "excluded" };
+export type SignIn = { kind: Category | "excluded" };
 export type AccessRow = Grant & { signIn: SignIn; cancelCandidate: boolean };
-export const categories = ["recorded", "unrecorded", "unknown"] as const;
+export const categories = ["confirmed", "waiting", "unknown"] as const;
 export type Category = typeof categories[number];
 
 export function signInReport(rows: AccessRow[]) {
-  const groups: Record<Category, AccessRow[]> = { recorded: [], unrecorded: [], unknown: [] };
+  const groups: Record<Category, AccessRow[]> = { confirmed: [], waiting: [], unknown: [] };
   const seen = new Set<string>();
   for (const row of rows) {
     if (row.signIn.kind === "excluded" || !row.member_id || seen.has(row.member_id)) continue;
@@ -28,8 +28,8 @@ export function bangkokTime(iso: string, en: boolean) {
 }
 
 export function signInLabel(kind: Category, en: boolean) {
-  if (kind === "recorded") return en ? "Sign-in recorded" : "เคยเข้าสู่ระบบแล้ว";
-  if (kind === "unrecorded") return en ? "No sign-in recorded" : "ยังไม่พบประวัติเข้าสู่ระบบ";
+  if (kind === "confirmed") return en ? "Member access confirmed" : "เข้าใช้งานระบบสมาชิกสำเร็จแล้ว";
+  if (kind === "waiting") return en ? "No confirmed access yet" : "ยังไม่พบการเข้าใช้งาน";
   return en ? "Unable to verify" : "ตรวจสอบไม่ได้";
 }
 
@@ -47,7 +47,7 @@ export function signInSummary(report: ReturnType<typeof signInReport>, members: 
     return [signInLabel(kind, en) + " (" + rows.length + ")", ...names].join("\n");
   });
   return [
-    (en ? "KSW • Member sign-ins" : "KSW • สรุปการเข้าสู่ระบบสมาชิก") + " (" + report.total + ")\n" +
+    (en ? "KSW • Member access" : "KSW • สรุปการเข้าใช้งานระบบสมาชิก") + " (" + report.total + ")\n" +
       (en ? "As of " : "ข้อมูล ณ ") + bangkokTime(asOf, en) + (en ? " Bangkok time" : " น. เวลาไทย"),
     ...sections,
   ].join("\n\n");

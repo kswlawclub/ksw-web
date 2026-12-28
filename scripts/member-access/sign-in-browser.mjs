@@ -26,7 +26,7 @@ const grants=members.slice(0,52).map(({id},i)=>({id:"g"+i,revision:"r"+i,member_
   status:i===50?"inactive":i===51?"unbound":"eligible"}));
 const meta=grants.map(({id,revision},i)=>({id,revision,user_id:i===51?null:"f1700000-0000-4000-8000-"+String(i).padStart(12,"0"),history_complete:i!==1}));
 const inbox=[{id:"pending",member_id:"m52",state:"pending",revision:"one",created_at:"2026-01-01T00:00:00Z",email:"pending@example.invalid"}];
-let refreshed=false, reads=0;
+let refreshed=false, reads=0, unavailable=false, snapshots=0;
 const errors=[];
 const db=createServer((req,res)=>{
   const path=new URL(req.url,fixture).pathname;
@@ -35,6 +35,11 @@ const db=createServer((req,res)=>{
     // The Admin login first lands on the overview.
     if(path.endsWith("/club_cashbook_history"))return send([]);
     if(path.endsWith("/club_access_admin_list"))return send(grants);
+    if(path.endsWith("/club_first_access_report")){
+      snapshots++;
+      if(unavailable){res.statusCode=403;return send({message:"unavailable"});}
+      return send(grants.slice(0,48).map(({id,revision},i)=>({grant_id:id,revision,confirmed:i%2===0})));
+    }
     if(path.endsWith("/club_intake_status"))return send({accepting:true,revision:"gate"});
     if(path.endsWith("/club_intake_inbox"))return send(inbox);
   }
@@ -47,7 +52,7 @@ const db=createServer((req,res)=>{
       const i=Number(match[1]);reads++;
       return send({id:meta[i].user_id,email:i===2&&!refreshed?"mismatch@example.invalid":grants[i].email,
         email_confirmed_at:"2024-03-01T00:00:00Z",role:"authenticated",app_metadata:i===1?{}:{ksw_enrollment_id:grants[i].id},
-        user_metadata:{internal:"never-projected"},last_sign_in_at:i%2===0?"2025-12-31T19:23:01Z":null});
+        user_metadata:{internal:"never-projected"},last_sign_in_at:i%2===0||i===5?"2025-12-31T19:23:01Z":null});
     }
     if(path.startsWith("/rest/v1/"))return send([]);
   }
@@ -89,7 +94,7 @@ try{
       const en=lang==="en";
       await ctx.addCookies([{url:base,name:"ksw-admin-language",value:lang}]);
       refreshed=false;
-      const before=reads,response=await page.goto(url);
+      const before=reads,prior=snapshots,response=await page.goto(url);
       assert.equal(response.status(),200);assert.match(response.headers()["cache-control"],/private.*no-store/);
       assert.doesNotMatch(await response.text(),/f1700000-0000-|never-projected|mismatch@example|history_complete/);
       const registry=page.locator('section[aria-labelledby="registry-title"]');
@@ -97,13 +102,16 @@ try{
       await registry.getByText(en?"Members with access: 48":"สมาชิกที่เข้าใช้งานได้ 48 คน").waitFor();
       assert.equal(reads-before,50);
       assert.equal(await articles.count(),52);assert.equal(await filters.count(),4);
-      assert.match(await articles.first().innerText(),en?/01\/01\/2026 02:23/:/01\/01\/2569 02:23/);
+      assert.equal(snapshots-prior,1);
+      assert.equal(await articles.locator("time").count(),0);
+      assert.equal(await articles.first().getByText(en?"Member access confirmed":"เข้าใช้งานระบบสมาชิกสำเร็จแล้ว").count(),1);
+      assert.equal(await articles.nth(5).getByText(en?"No confirmed access yet":"ยังไม่พบการเข้าใช้งาน").count(),1);
       const cancel=en?"Cancel registration":"ยกเลิกการลงทะเบียน";
       assert.equal(await articles.nth(1).getByText(cancel).count(),0);
       assert.equal(await articles.nth(3).getByText(cancel).count(),1);
       assert.equal(await articles.nth(51).getByText(cancel).count(),1);
-      assert.equal(await registry.getByText(en?"Not included in sign-in counts":"ไม่นับในสรุปการเข้าสู่ระบบ").count(),4);
-      assert.equal(await articles.nth(1).getByText(en?"No sign-in recorded":"ยังไม่พบประวัติเข้าสู่ระบบ").count(),1);
+      assert.equal(await registry.getByText(en?"Not included in access counts":"ไม่นับในสรุปการเข้าใช้งาน").count(),4);
+      assert.equal(await articles.nth(1).getByText(en?"No confirmed access yet":"ยังไม่พบการเข้าใช้งาน").count(),1);
       const capture=async label=>{
         await page.evaluate(async()=>{
           await document.fonts.ready;
@@ -150,6 +158,11 @@ try{
       await click(registry.getByText(en?"New registration":"ลงทะเบียนใหม่"));
       assert.equal(await page.getByRole("dialog").locator('select[name="level"]').inputValue(),"none");
       await page.keyboard.press("Escape");
+      unavailable=true;
+      await click(registry.getByRole("button",{name:en?"Refresh":"รีเฟรช"}));
+      await filters.nth(3).filter({hasText:"48"}).waitFor();
+      await click(filters.nth(3));assert.equal(await articles.count(),48);
+      assert.equal(snapshots-prior,3);unavailable=false;
       console.log(width,lang,"PASS");
     }
     await ctx.close();

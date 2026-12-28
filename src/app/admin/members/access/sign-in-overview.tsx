@@ -7,23 +7,20 @@ import {
 } from "./sign-in";
 
 const cues = {
-  recorded: { Icon: CircleCheck, color: "text-emerald-800" },
-  unrecorded: { Icon: Clock3, color: "text-slate-600" },
+  confirmed: { Icon: CircleCheck, color: "text-emerald-800" },
+  waiting: { Icon: Clock3, color: "text-slate-600" },
   unknown: { Icon: CircleHelp, color: "text-amber-900" },
 };
 
 export function SignInStatus({ value, en }: { value: SignIn; en: boolean }) {
   if (value.kind === "excluded") return <p className="text-sm text-slate-600">
-    {en ? "Not included in sign-in counts" : "ไม่นับในสรุปการเข้าสู่ระบบ"}
+    {en ? "Not included in access counts" : "ไม่นับในสรุปการเข้าใช้งาน"}
   </p>;
   const { Icon, color } = cues[value.kind];
   return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
     <span className={"inline-flex items-center gap-1.5 font-medium " + color}>
       <Icon size={16} aria-hidden />{signInLabel(value.kind, en)}
     </span>
-    {value.kind === "recorded" && <time dateTime={value.at} className="tabular-nums text-slate-600">
-      {en ? "Last: " : "ล่าสุด "}{bangkokTime(value.at, en)}{en ? " ICT" : " น."}
-    </time>}
   </div>;
 }
 
@@ -92,13 +89,13 @@ export function SignInOverview({ report, members, asOf, en, filter, onFilter }: 
       <textarea ref={manual} readOnly rows={5} value={summary()} onFocus={e => e.currentTarget.select()}
         className="w-full min-w-0 rounded-md border border-amber-300 p-2 text-base text-slate-900"/>
     </label>}
-    <div role="group" aria-label={en ? "Filter by sign-in history" : "กรองตามประวัติการเข้าสู่ระบบ"}
+    <div role="group" aria-label={en ? "Filter by member access" : "กรองตามการเข้าใช้งาน"}
       className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
       {choices.map(kind => {
         const selected = kind === filter;
         const label = kind === "all" ? (en ? "All records" : "ทุกรายการ") :
-          kind === "recorded" ? (en ? "Recorded" : "เคยเข้าสู่ระบบ") :
-          kind === "unrecorded" ? (en ? "No record" : "ไม่พบประวัติ") : signInLabel(kind, en);
+          kind === "confirmed" ? (en ? "Confirmed" : "เข้าใช้แล้ว") :
+          kind === "waiting" ? (en ? "Pending" : "ยังไม่พบ") : signInLabel(kind, en);
         return <button type="button" key={kind} aria-pressed={selected} onClick={() => onFilter(kind)}
           className={"inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border px-1.5 py-1 text-sm font-semibold sm:px-3 " +
             (selected ? "border-[#102c46] bg-[#102c46] text-white" : "border-slate-300 bg-white text-[#102c46] hover:bg-slate-50") +
@@ -110,7 +107,7 @@ export function SignInOverview({ report, members, asOf, en, filter, onFilter }: 
       })}
     </div>
     <p className="text-sm text-slate-600">{en
-      ? "Only active members with login enabled and a linked account. History is for the current account, not online status."
-      : "นับเฉพาะสมาชิกปัจจุบันที่ผูกบัญชีและเปิดสิทธิ์เข้าใช้ ประวัติเป็นของบัญชีปัจจุบัน ไม่ใช่สถานะออนไลน์"}</p>
+      ? "Active members with login enabled only. First access is confirmed once per linked account. Earlier visits are not counted until the next successful visit."
+      : "นับเฉพาะสมาชิกปัจจุบันที่เปิดสิทธิ์ ยืนยันครั้งเดียวต่อบัญชีที่ผูกอยู่ ผู้ที่เคยเข้าใช้ก่อนเริ่มบันทึกจะได้รับการยืนยันเมื่อเข้าใช้สำเร็จครั้งถัดไป"}</p>
   </div>;
 }

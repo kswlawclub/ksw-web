@@ -11,7 +11,8 @@ import next from "next";
 import htmlParser from "next/dist/compiled/node-html-parser/index.js";
 import {encodeReply} from "next/dist/compiled/react-server-dom-turbopack/client.node.js";
 
-test(process.env.KSW_ACTIVITY_ONLY==="1" ? "Activity Center, local PostgREST + safeupdate + Mailpit" :
+test(process.env.KSW_FIRST_ACCESS_ONLY==="1" ? "First protected member access, real browser + PostgREST + safeupdate" :
+  process.env.KSW_ACTIVITY_ONLY==="1" ? "Activity Center, local PostgREST + safeupdate + Mailpit" :
   process.env.KSW_EMAIL_INTAKE_ONLY==="1" ? "temporary intake, guarded Admin and disposable provider (no OTP)" :
   "real GoTrue OTP, private registry and built Next forms / Finance access",async()=>{
   const otpBrowserOnly=process.env.KSW_MEMBER_OTP_BROWSER_ONLY==="1";
@@ -20,7 +21,7 @@ test(process.env.KSW_ACTIVITY_ONLY==="1" ? "Activity Center, local PostgREST + s
   if(recoveryOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)));
   const hubOnly=process.env.KSW_MEMBER_HUB_ONLY==="1";
   const intakeOnly=process.env.KSW_EMAIL_INTAKE_ONLY==="1";
-  const activityOnly=process.env.KSW_ACTIVITY_ONLY==="1";
+  const activityOnly=process.env.KSW_ACTIVITY_ONLY==="1" || process.env.KSW_FIRST_ACCESS_ONLY==="1";
   delete process.env.KSW_ACTIVITY_CENTER_ENABLED;
   if(intakeOnly || activityOnly) assert.ok(process.env.KSW_TEST_SAFEUPDATE_SO && existsSync(process.env.KSW_TEST_SAFEUPDATE_SO),
     "Intake requires a trusted PostgreSQL 17 Alpine safeupdate library. See docs/evidence/issue-156/INCIDENT.md");
@@ -53,7 +54,7 @@ test(process.env.KSW_ACTIVITY_ONLY==="1" ? "Activity Center, local PostgREST + s
   let app,server,base;
   const nativeFetch=globalThis.fetch;
   let tacticalReads=0, profileReads=0;
-  if(activityOnly || intakeOnly || hubOnly) console.log("Disposable KSW fixture:",project);
+  if(activityOnly || intakeOnly || hubOnly || replaceOnly) console.log("Disposable KSW fixture:",project);
   globalThis.fetch=(input,init)=>{
     const {origin,pathname}=new URL(input instanceof Request?input.url:input);
     assert.ok(origin===fixture || origin===base,"non-fixture HTTP blocked");
@@ -370,7 +371,7 @@ test(process.env.KSW_ACTIVITY_ONLY==="1" ? "Activity Center, local PostgREST + s
         const main=htmlParser.parse(html).querySelector("main");
         const current=main.querySelector('[aria-labelledby="current-fund"] p').text;
         const metrics=main.querySelectorAll("dl dt, dl dd").map(el=>el.text);
-        const rows=main.querySelectorAll('[aria-labelledby="statement-rows"] li').map(el=>el.text);
+        const rows=main.querySelectorAll('[aria-labelledby="statement-rows"] tbody tr').map(el=>el.text);
         assert.equal(current,"฿1.50");
         assert.deepEqual(metrics,["ยอดยกมา","฿0.00","รายรับ","+฿1.50","รายจ่าย","฿0.00","ยอดคงเหลือ","฿1.50"]);
         assert.equal(rows.length,1); assert.match(rows[0],/Synthetic receipt/); assert.match(rows[0],/\+฿1\.50คงเหลือ ฿1\.50/);

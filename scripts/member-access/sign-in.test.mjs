@@ -8,7 +8,7 @@ import { loadRatingModule as load } from "../lib/football-rating-test-support.mj
 
 const path = "src/app/admin/members/access/";
 const server = load(path+"sign-in-server.ts", {"server-only":{}});
-const { signInReport, signInSummary, bangkokTime } = load(path+"sign-in.ts", {
+const { signInReport, signInSummary } = load(path+"sign-in.ts", {
   "@/lib/bangkok-date-time":dates, "@/lib/club-members":members,
 });
 const latest = "2025-12-31T19:23:22.012345Z";
@@ -21,34 +21,35 @@ function entry(n) {
   const user = {id:meta.user_id, email:" "+row.email.toUpperCase()+" ", role:"authenticated",
     email_confirmed_at:"2025-01-01T00:00:00Z", app_metadata:{ksw_enrollment_id:row.id},
     last_sign_in_at:null, user_metadata:{private:"hidden"}};
-  return { row, member, meta, user };
+  return { row, member, meta, user, evidence: {grant_id:row.id,revision:row.revision,confirmed:false} };
 }
 
 async function project(entries, read = id => ({data:{user:entries.find(e => e.user?.id===id)?.user}})) {
   return server.registryRows({auth:{admin:{getUserById:read}}}, entries.map(e=>e.row),
-    entries.map(e=>e.member), entries.flatMap(e => e.meta ? [e.meta] : []));
+    entries.map(e=>e.member), entries.flatMap(e => e.meta ? [e.meta] : []), [...new Set(entries)].map(e=>e.evidence));
 }
 
 test("only the current account, including legacy bindings; no Auth data forwarded", async()=>{
   const a=entry(1), b=entry(2), c=entry(3);
   a.user.last_sign_in_at=latest;
+  b.user.last_sign_in_at=latest; // Auth success alone is not a visit.
+  a.evidence.confirmed=true;
   for (const item of [a,b]) {
     item.meta.history_complete=false;
     delete item.user.app_metadata.ksw_enrollment_id;
   }
   delete c.user.last_sign_in_at;
   const rows=await project([a,b,c]);
-  assert.deepEqual(rows.map(r=>r.signIn),[{kind:"recorded",at:"2025-12-31T19:23:22.012Z"},
-    {kind:"unrecorded"},{kind:"unrecorded"}]);
+  assert.deepEqual(rows.map(r=>r.signIn),[{kind:"confirmed"},
+    {kind:"waiting"},{kind:"waiting"}]);
   assert.deepEqual(rows.map(r=>r.cancelCandidate),[false,false,true]);
-  assert.doesNotMatch(JSON.stringify(rows),/provider-|history_complete|hidden|metadata|user_id|email_confirmed/);
+  assert.doesNotMatch(JSON.stringify(rows),/provider-|history_complete|hidden|metadata|user_id|email_confirmed|2025-12-31/);
 });
 
 test("uncertain proof, stale metadata and provider failures never imply no sign-in", async()=>{
   for (const patch of [{id:"wrong"},{email:"wrong@example.invalid"},{email:123},{email_confirmed_at:null},{deleted_at:latest},
     {new_email:"other@example.invalid"},{banned_until:"2099-01-01T00:00:00Z"},{is_anonymous:true},{is_sso_user:true},
-    {app_metadata:{ksw_enrollment_id:"old"}},{last_sign_in_at:"not a timestamp"},{last_sign_in_at:""},
-    {last_sign_in_at:"2025-02-30T12:00:00Z"},{last_sign_in_at:"2099-01-01T00:00:00Z"}]) {
+    {app_metadata:{ksw_enrollment_id:"old"}},{email_confirmed_at:"2025-02-30T12:00:00Z"},{email_change_sent_at:latest}]) {
     const [r]=await project([entry(1)],()=>({data:{user:{...entry(1).user,...patch}}}));
     assert.equal(r.signIn.kind,"unknown",JSON.stringify(patch));
   }
@@ -64,6 +65,25 @@ test("uncertain proof, stale metadata and provider failures never imply no sign-
     assert.equal(reads,0);
     assert.equal(r.signIn.kind,"unknown");
     assert.equal(r.cancelCandidate,false);
+  }
+});
+
+test("missing, stale, duplicated or unreadable evidence is unknown without changing cancellation", async()=>{
+  const {row,member,meta,user,evidence}=entry(7);
+  for(const data of [[],null,[null],[{...evidence,revision:"stale"}],[{...evidence,confirmed:"false"}],
+    [evidence,{...evidence,confirmed:true}],"invalid","throw","error",[evidence]]){
+    let calls=0;
+    const db={rpc(name){
+      assert.equal(name,"club_first_access_report");calls++;
+      return {abortSignal(signal){assert.ok(signal instanceof AbortSignal);return this;},returns:()=>{
+        if(data==="throw")throw Error("private");
+        return data==="error"?{error:{},data:[evidence]}:{data};
+      }};
+    },auth:{admin:{getUserById:()=>({data:{user}})}}};
+    const [r]=await server.registryRows(db,[row],[member],[meta],await server.readReceipts(db));
+    assert.equal(calls,1);
+    assert.equal(r.signIn.kind,data?.length===1 && data[0]===evidence ? "waiting":"unknown");
+    assert.equal(r.cancelCandidate,true);
   }
 });
 
@@ -95,6 +115,7 @@ test("rights and enrollment controls stay independent from the member report",as
 test("bounded, once per identity including cancellation; normalized counts and grouped private copy",async()=>{
   const entries=Array.from({length:48},(_,n)=>entry(n));
   entries[0].user.last_sign_in_at=latest;
+  entries[0].evidence.confirmed=true;
   entries[1].row.finance_read=true;
   entries[3].member.nickname="private@example.invalid";
   entries[4].member.nickname="ทนายทนายDemo 4";
@@ -112,12 +133,10 @@ test("bounded, once per identity including cancellation; normalized counts and g
   assert.equal(report.total,48);
   assert.deepEqual(Object.values(report.groups).map(g=>g.length),[1,46,1]);
   assert.equal(new Set(Object.values(report.groups).flat().map(g=>g.member_id)).size,48);
-  assert.equal(bangkokTime(rows[0].signIn.at,false),"01/01/2569 02:23");
-  assert.equal(bangkokTime(rows[0].signIn.at,true),"01/01/2026 02:23");
   for(const en of [true,false]){
     const text=signInSummary(report,entries.map(e=>e.member),asOf,en);
     assert.ok(text.includes(en?"02/01/2026 18:04":"02/01/2569 18:04"));
-    assert.ok(text.includes(en?"No sign-in recorded (46)":"ยังไม่พบประวัติเข้าสู่ระบบ (46)"));
+    assert.ok(text.includes(en?"No confirmed access yet (46)":"ยังไม่พบการเข้าใช้งาน (46)"));
     assert.ok(text.includes(en?"Unable to verify (1)":"ตรวจสอบไม่ได้ (1)"));
     assert.match(text,/ทนายDemo 1\n/);
     assert.doesNotMatch(text,/ทนายทนาย|ทนายDemo 4\n|@|grant-|rev-|provider-|login_enabled|finance|การเงิน|02:23|private|hidden/);

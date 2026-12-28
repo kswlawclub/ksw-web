@@ -12,22 +12,37 @@ function validInstant(raw: unknown) {
     && Number.isFinite(Date.parse(raw)) && new Date(raw.slice(0, 10)).toISOString().startsWith(raw.slice(0, 10));
 }
 
-function signInFor(user: User, grantId: string): SignIn {
+type Receipt = { grant_id: string; revision: string; confirmed: boolean };
+
+export async function readReceipts(db: Db | null) {
+  if (!db) return [];
+  try {
+    const { data, error } = await db.rpc("club_first_access_report")
+      .abortSignal(AbortSignal.timeout(5000)).returns<Receipt[]>();
+    return !error && Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+function signInFor(user: User, grant: Grant, evidence?: Receipt | null): SignIn {
   const receipt = user.app_metadata?.ksw_enrollment_id;
-  if ((receipt != null && receipt !== grantId) || user.email_change_sent_at ||
+  if ((receipt != null && receipt !== grant.id) || user.email_change_sent_at ||
     (user.role && user.role !== "authenticated") || !validInstant(user.email_confirmed_at)) {
     return { kind: "unknown" };
   }
-  const at = user.last_sign_in_at;
-  if (at == null) return { kind: "unrecorded" };
-  return validInstant(at) && Date.parse(at) <= Date.now()
-    ? { kind: "recorded", at: new Date(at).toISOString() }
-    : { kind: "unknown" };
+  if (evidence?.revision !== grant.revision || typeof evidence.confirmed !== "boolean") return { kind: "unknown" };
+  return { kind: evidence.confirmed ? "confirmed" : "waiting" };
 }
 
-export async function registryRows(db: Db, rows: Grant[], members: Member[], metadata: GrantMetadata[]): Promise<AccessRow[]> {
+export async function registryRows(db: Db, rows: Grant[], members: Member[], metadata: GrantMetadata[], receipts: Receipt[]): Promise<AccessRow[]> {
   const active = new Set(members.filter(m => m.is_active === true).map(m => m.id));
   const byId = new Map(metadata.map(g => [g.id, g]));
+  // Absence, stale revisions or conflicting rows are not evidence of a pending visit.
+  const evidence = new Map<string, Receipt | null>();
+  for (const item of receipts) {
+    if (item?.grant_id) evidence.set(item.grant_id, evidence.has(item.grant_id) ? null : item);
+  }
   const reads = new Map<string, Promise<User | null>>();
 
   async function read(userId: string) {
@@ -60,7 +75,7 @@ export async function registryRows(db: Db, rows: Grant[], members: Member[], met
       u.email_confirmed_at && !u.deleted_at && !u.new_email && !u.is_anonymous && !u.is_sso_user &&
       (!u.banned_until || Date.parse(u.banned_until) <= Date.now())) {
       result.cancelCandidate = complete && !u.last_sign_in_at && u.app_metadata?.ksw_enrollment_id === row.id;
-      if (reportable && row.email) result.signIn = signInFor(u, row.id);
+      if (reportable && row.email) result.signIn = signInFor(u, row, evidence.get(row.id));
     }
     return result;
   }

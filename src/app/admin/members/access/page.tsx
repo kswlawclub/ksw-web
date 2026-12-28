@@ -7,7 +7,7 @@ import { intakeEnabled, intakeStatus } from "@/lib/email-intake-server";
 import type { IntakeRequest } from "@/lib/email-intake";
 import { AccessEditor } from "./access-editor";
 import type { Grant } from "./sign-in";
-import { registryRows, type GrantMetadata } from "./sign-in-server";
+import { readReceipts, registryRows, type GrantMetadata } from "./sign-in-server";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -19,11 +19,12 @@ export default async function AccessPage() {
   await requireAdminSession();
   if (!memberAccessEnabled()) return <main className="mx-auto p-8">{tr("ยังไม่เปิดระบบสิทธิ์เข้าใช้งานสมาชิก")}</main>;
   const db = getSupabaseAdmin();
-  const [members, grants, metadata, gate, requests] = await Promise.all([
+  const [members, grants, metadata, receipts, gate, requests] = await Promise.all([
     db?.from("club_members").select("id,nickname,is_active,membership_type").order("nickname"),
     db?.rpc("club_access_admin_list").returns<Grant[]>(),
     db?.from("club_access_grants").select("id,revision,user_id,history_complete")
       .is("retired_at", null).returns<GrantMetadata[]>(),
+    readReceipts(db),
     intakeStatus(),
     intakeEnabled() ? db?.rpc("club_intake_inbox").returns<IntakeRequest[]>() : null,
   ]);
@@ -34,7 +35,7 @@ export default async function AccessPage() {
       ? <p role="alert">{tr("โหลดทะเบียนสิทธิ์ไม่ได้")}</p>
       : <AccessEditor intake={gate && Array.isArray(requests?.data) && !requests.error ? { ...gate, requests: requests.data } : undefined}
           members={members.data} rows={await registryRows(db, grants.data, members.data,
-            metadata?.error || !Array.isArray(metadata?.data) ? [] : metadata.data)}
+            metadata?.error || !Array.isArray(metadata?.data) ? [] : metadata.data, receipts)}
           asOf={new Date().toISOString()} />}
   </main>;
 }
