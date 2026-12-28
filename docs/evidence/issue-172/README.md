@@ -1,6 +1,14 @@
-# Member Access V1.2 | First confirmed access | Tier C candidate
+# Member Access V1.2 | First confirmed access | Tier C Production READY
 
-[Owner clarification and scope](https://github.com/kswlawclub/ksw-web/issues/172#issuecomment-8146612143) · [Draft #173](https://github.com/kswlawclub/ksw-web/pull/173). Supersedes the sign-in-only candidate `a4b86fd` and its review. Base `f6621be`; [#170 checkpoint](../issue-170/README.md) remains independent. No release or live recording authorized.
+[Owner clarification and scope](https://github.com/kswlawclub/ksw-web/issues/172#issuecomment-8146612143) · [Merged #173](https://github.com/kswlawclub/ksw-web/pull/173). Supersedes the sign-in-only candidate `a4b86fd` and its review. Base `f6621be`; [#170 checkpoint](../issue-170/README.md) remains independent. Automatic recording was authorized separately for this release.
+
+## Production checkpoint · 28 Dec 2026
+
+[Tier C PASS](https://github.com/kswlawclub/ksw-web/pull/173#issuecomment-8147567986) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/173#issuecomment-8147669968) · [Release evidence](https://github.com/kswlawclub/ksw-web/pull/173#issuecomment-8148002656) · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/172#issuecomment-8148008529)
+
+PR #173 `dc01e3a` merged as `81be32a` with identical Git tree. One Git deployment READY on both domains at 10:57:29 UTC. Encrypted scoped recovery and isolated PG17 restore passed 20/20. Applied only `20261228101500_member_first_access.sql` once (ledger `20261228105447`). **Do not replay.** All eight installed predecessor bodies matched. Verified eligibility view, trigger, ACLs, immutable grant binding, unique user, safeupdate and absence of prior installation. Recovery included the five enrollment and history tables, external reference keys only, not provider credentials or live sessions. Used transaction-local 3s lock and 25s statement limits. The private table was empty at cutover. REST resolved all three RPCs but denied public execution (401/42501). Service readback matched active linked grants and revisions. First-access verifier true/[] before merge and after release. Hub, intake decisions, fixed intake counter and Activity deadline verifiers passed.
+
+48/48 no-write checks across both domains covered private redirects, previews, GET/HEAD guards, prior protected routes and intake availability. Baseline comparisons unchanged for existing rights, sessions, identity, roster, activity, intake and prior functions. No receipt during smoke, no real OTP, operator login, invitations or test writes. Authorized visits may now create a receipt. The designated browser profile was not identifiable; Admin UI and member UAT are not claimed. Application rollback only to `f6621be`, retaining the additive schema and history.
 
 ## What is confirmed
 
@@ -32,10 +40,9 @@ Manual copy while filtered included all 48 display names, group counts and one B
 
 [320 Thai](320-th-all.png) · [390 manual fallback](390-th-fallback.png) · [390 English after refresh](390-en-refreshed.png) · [1440 Thai](1440-th-all.png)
 
-## Release gates and recovery (not executed)
+## Reviewed sources and original release gates
 
 - [Migration](../../../supabase/migrations/20261228101500_member_first_access.sql) SHA-256 `2312a6ddb11b89f37246ed8524f5434a12ea63efb1261daf7287efe3884a3e98`.
 - [Read-only verifier](../../../scripts/sql/verify_member_first_access.sql) SHA-256 `e1a3beec1a6c8e4d4a7bb5c228785e0fbcd489040443c0936e913e318c1bc7d9`.
-- Read-only hosted metadata confirmed prior migration versions and binding/session constraints. Installed source versions were reviewed from the repository. The metadata API does **not** prove deployed function bodies. No Production SQL was authorized or run. Before installation, compare the live definitions, eligibility view, triggers, immutable address privileges, ownership and signatures to reviewed predecessors under separate authorization. The migration checks eight predecessor body hashes, owner, search paths, trigger, uniqueness and ACL prerequisites before creating anything. Stop on drift or uncertain prior application.
-- Require independent Tier C exact-head review and explicit Owner GO for migration, application deployment **and** once-only capture. There is no new flag: deploying this build with the migration and existing enabled routes can start recording. Do not deploy for a preview against live data. Confirm a current encrypted private recovery point and isolated restore readiness before DDL. Never publish the archive, identifiers, logs or credentials.
-- Under that future GO only: check target, source hashes and ledger, apply once, verify `t|[]`, then release the reviewed application. Stop on failure. No invitation, OTP or real enrollment implied. Roll back the application to the previously verified release; retain the additive schema and historical receipts. No destructive rollback, blanket restore, backfill or rights changes. Investigate partial state privately before any retry. No Production, physical device, native LINE or Owner UAT pass is claimed.
+- Development inspection used metadata only. The release preflight above closed the live definition gate under separate authorization. Preserve both source hashes and check the ledger before any future maintenance.
+- Existing enabled routes automatically acknowledge protected page arrivals. To stop recording, restore the previous application, not a stale database. No destructive rollback, migration replay or history rewrite.

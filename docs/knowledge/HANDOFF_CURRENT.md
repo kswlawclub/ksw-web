@@ -1,8 +1,12 @@
 # Current handoff
 
-**[Member Access V1.2 · #172](https://github.com/kswlawclub/ksw-web/issues/172#issuecomment-8146612143) · [Draft #173](https://github.com/kswlawclub/ksw-web/pull/173) · Tier C development only.** Supersedes the provider-only candidate `a4b86fd`; do not release that version. Based on `f6621be` with the independent #170 checkpoint retained. The [Admin register](MEMBER_ACCESS.md) now reports the first confirmed access to an authorized Hub, signed-in account or activity page for the current binding. [Synthetic evidence, limitations and recovery](../evidence/issue-172/README.md): 62/62 checks, lint/build, isolated PostgREST with safeupdate, browser persistence, replacement, Hub/Activity return and TH/EN Admin 320/390/1440 passed.
+**[Member Access V1.2 · #172](https://github.com/kswlawclub/ksw-web/issues/172) · Tier C Production READY · first confirmation ON · 28 Dec 2026.**
 
-**Next:** independent review of the revised HEAD. Live function bodies cannot be established from metadata alone. Before release require explicit Owner GO for migration, app and once-only capture; verify live prerequisites, encrypted recovery readiness, file digests and verifier. No Production SQL, deployment, activation, grants, OTP or outreach performed. Keep #154/#156/#158/#162/#164/#166 and #170 acceptance separate.
+[Tier C PASS](https://github.com/kswlawclub/ksw-web/pull/173#issuecomment-8147567986) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/173#issuecomment-8147669968) · [Release evidence](https://github.com/kswlawclub/ksw-web/pull/173#issuecomment-8148002656) · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/172#issuecomment-8148008529)
+
+PR #173 `dc01e3a` merged as `81be32a` with identical Git tree. One Git deployment READY on both domains at 10:57:29 UTC. Encrypted scoped recovery and isolated PG17 restore passed 20/20. Applied only `20261228101500_member_first_access.sql` once (ledger `20261228105447`). **Do not replay.** [First-access verifier](../../scripts/sql/verify_member_first_access.sql) true/[] before merge and after deployment. Prior four verifiers PASS. REST schema and live service-role binding reconciliation passed. No baseline drift for grants, sessions, roster, identities, activities or intake. 48/48 no-write HTTP checks passed. [Evidence and recovery](../evidence/issue-172/README.md).
+
+**Next: Owner** to check the [register](MEMBER_ACCESS.md) after a normal signed-in member visit. Automatic confirmation is once per current binding, not a backfill. No operator OTP, live test receipt or verified signed-in Admin browser check. Recover application only to `f6621be` if necessary; keep receipts and existing data. Carry notes without a separate deployment. Keep #154/#156/#158/#162/#164/#166 and #170 acceptance separate.
 
 ### Previous Production checkpoint
 
