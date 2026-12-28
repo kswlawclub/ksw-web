@@ -1,8 +1,12 @@
 # Current handoff
 
-**[Activity Center V1.1.3 · #170](https://github.com/kswlawclub/ksw-web/issues/170) · Tier A candidate only.** Production remains V1.1.2 `bbf8690`. Selection follows the confirmed response only: neutral before answering, green check for joining, brick cross for declining. Dotted 24-hour input normalizes in the editor; activity end and the frozen registration cutoff are distinct. [Checks and limits](../evidence/issue-170/README.md).
+**[Activity Center V1.1.3 · #170](https://github.com/kswlawclub/ksw-web/issues/170) · Tier A Production ON · 28 Dec 2026.** Selection follows the confirmed response only: neutral before answering, green check for joining, brick cross for declining. Dotted 24-hour input normalizes in the editor; activity end and the frozen registration cutoff are distinct. [Checks and limits](../evidence/issue-170/README.md).
 
-**Next:** independent review of #170, then separate release authority. Confirm the provisional neutral 45–49 marker during Owner UAT. No change to stored activities, replies, published cutoff, rights, intake or operating switches. No live tests or invitations.
+[Review PASS](https://github.com/kswlawclub/ksw-web/pull/171#issuecomment-8140768267) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/171#issuecomment-8141005266) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/171#issuecomment-8141179357) · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/170#issuecomment-8141183471)
+
+PR #171 `e1d7d4a` merged as `f6621be` (identical tree). One Git deployment READY on both domains at 06:11:11 UTC. 28/28 no-write HTTP checks passed. No SQL, activation, grants, edits or messages. Hub and Activity remain ON; intake remains open on the canonical host. No separate documentation deployment.
+
+**Next: Owner** to check the signed-in saved answer, dates and formal LINE copy, including the provisional neutral 45–49 marker and plain 50+. The designated profile was not verifiable; no signed-in smoke claimed. Keep #170 open until accepted. Keep #164/#166 device checks separate.
 
 ### Accepted V1.1.2 release
 
