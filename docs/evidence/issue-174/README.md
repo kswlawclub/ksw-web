@@ -1,6 +1,16 @@
-# Activity Center V1.2 | Tier B review
+# Activity Center V1.2 | Tier B Production READY
 
-[Task and acceptance criteria](https://github.com/kswlawclub/ksw-web/issues/174) · baseline `81be32a` · development only. This candidate carries the [#172 release and Owner acceptance](../issue-172/README.md). No independent documentation release.
+[Task and acceptance criteria](https://github.com/kswlawclub/ksw-web/issues/174) · baseline `81be32a` · PR #175 merged as `0fe84b1`. This release includes the [#172 release and Owner acceptance](../issue-172/README.md). No independent documentation release.
+
+## Production checkpoint · 28 Dec 2026
+
+[Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151128744) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151162036) · [Release evidence](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151334983) · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/174#issuecomment-8151345169)
+
+GitHub merged `77ac06919f6e4245289a097130045d99a285eb4f` onto `81be32a51d864cb9ab1a42d689c2fac2247b3214` as `0fe84b109b0f72810a40feacd38a2a7e4fc8da56`. Both parents verified; candidate and main share tree `491d84cd57bc28e61ff944ac1fe2c76323b324cc`. One Git deployment READY at 13:09:41 UTC. Both production aliases reached that deployment.
+
+- kswlawyersclub.com: 26/26 PASS. ksw-web-rho.vercel.app: 26/26 PASS. Guest GET/HEAD only, no cookies, redirects checked without following them.
+- Admin index, single/duplicate selected IDs, commands and access management redirected to Admin login. Member Hub and a synthetic activity URL retained the intended sign-in return. Invalid target and nested path handling, link-preview metadata, guest page content, private headers, Finance/Tactical redirects, intake host behavior and write-only endpoint guards passed. No private proof or activity content exposed in these checks.
+- No production SQL, migrations, permission or settings changes, submissions, real activity edits, OTP or invitations. No signed-in test: designated profile not verifiable. Owner to check Admin search/detail/back and member card, saved response and direct-link continuity. Keep #174 open pending acceptance.
 
 ## Screens
 
@@ -38,4 +48,4 @@ KSW_FIRST_ACCESS_ONLY=1 node --experimental-strip-types --test --test-force-exit
 
 The server already reports elapsed registration as closed. Before cutoff, closed is distinct from open; after cutoff the UI states that the deadline passed, not who closed it. Canceled takes precedence. Explicit refresh, successful write readbacks and existing Hub refresh use server time. No background polling or automatic closure.
 
-No hosted changes, new dependencies, migrations, grant changes or invitations. The candidate branch alone opts out of automatic preview. Actual LINE device acceptance (#164/#166) and #170 Owner UAT are **not** claimed. No merge or deployment before independent review and scoped Owner Release GO. If approved and later reverted, restore just the preceding application; keep all records, flags and grants.
+Application-only release. No new dependencies, migrations, grant changes or invitations. The candidate branch alone opts out of automatic preview. Actual LINE device acceptance (#164/#166) and #170 Owner UAT are **not** claimed. If recovery is needed, restore only the preceding READY application `81be32a`; keep all records, flags and grants.

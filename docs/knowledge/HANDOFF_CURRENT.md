@@ -1,10 +1,14 @@
 # Current handoff
 
-**[Activity Center V1.2 · #174](https://github.com/kswlawclub/ksw-web/issues/174) · Tier B candidate · 28 Dec 2026.** Await independent review and scoped Owner Release GO. No merge, deployment, migration, live exercise or change to flags. Base/Production remains `81be32a`. [Screens, test matrix and limitations](../evidence/issue-174/README.md) · [Navigation rules](MEMBER_HUB.md#activity-center-v12-candidate).
+**[Activity Center V1.2 · #174](https://github.com/kswlawclub/ksw-web/issues/174) · Tier B Production READY · 28 Dec 2026.**
 
-Admin: select one activity from Upcoming, Drafts or History. Search stays on the list; Back restores the previous result and focus. Hub: three nearest entries with saved answers; the disclosure reveals the rest of the existing feed. One-tap member links and LINE return are unchanged. Do not start voting, send invitations or modify real activities. Carry the #172 checkpoint below with this PR, not a separate deployment.
+[Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151128744) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151162036) · [Release evidence](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151334983) · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/174#issuecomment-8151345169)
 
-### Latest Production checkpoint
+PR #175 `77ac069` on `81be32a` merged as `0fe84b1`. Both parents and identical Git tree verified. One Git deployment READY on both domains at 13:09:41 UTC. 52/52 guest GET/HEAD checks passed, including selected Admin detail, direct member activity return, intake, Finance, Tactical and first-access boundaries. No migration, settings, rights, records or replies changed by the release. [Evidence and recovery](../evidence/issue-174/README.md) · [Navigation rules](MEMBER_HUB.md#activity-center-v12-production-on).
+
+**Next: Owner UAT.** Check category, search, detail and Back in Admin. Check the nearest Hub cards, saved answer, disclosure when available and existing direct LINE link. No signed-in smoke claimed: designated profile not verifiable. Keep #174 open, #170 pending and #164/#166 device checks independent. No test activity, OTP, invitations or rollout. Roll back only the application to `81be32a` if needed. Carry this checkpoint forward without a separate deployment.
+
+### Previous Production checkpoint
 
 **[Member Access V1.2 · #172](https://github.com/kswlawclub/ksw-web/issues/172) · Tier C Production READY · first confirmation ON · 28 Dec 2026.**
 
@@ -12,7 +16,7 @@ Admin: select one activity from Upcoming, Drafts or History. Search stays on the
 
 PR #173 `dc01e3a` merged as `81be32a` with identical Git tree. One Git deployment READY on both domains at 10:57:29 UTC. Encrypted scoped recovery and isolated PG17 restore passed 20/20. Applied only `20261228101500_member_first_access.sql` once (ledger `20261228105447`). **Do not replay.** [First-access verifier](../../scripts/sql/verify_member_first_access.sql) true/[] before merge and after deployment. Prior four verifiers PASS. REST schema and live service-role binding reconciliation passed. No baseline drift for grants, sessions, roster, identities, activities or intake. 48/48 no-write HTTP checks passed. [Evidence and recovery](../evidence/issue-172/README.md).
 
-**Accepted:** Owner saw the green confirmation in the [register](MEMBER_ACCESS.md) after opening the member area. #172 closed. Automatic confirmation is once per current binding, not a backfill. Filter/copy and idempotence have isolated evidence, not separate device sign-off. Recover application only to `f6621be` if necessary; keep receipts and existing data. Carry notes without a separate deployment. Keep #154/#156/#158/#162/#164/#166 and #170 acceptance separate.
+**Accepted:** Owner saw the green confirmation in the [register](MEMBER_ACCESS.md) after opening the member area. #172 closed. Automatic confirmation is once per current binding, not a backfill. Filter/copy and idempotence have isolated evidence, not separate device sign-off. Recover application only to `f6621be` if necessary; keep receipts and existing data. Checkpoint included with #175. Keep #154/#156/#158/#162/#164/#166 and #170 acceptance separate.
 
 ### Previous Production checkpoint
 
