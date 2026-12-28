@@ -36,10 +36,10 @@ export function ActivityForm({editor,busy,cancel,submit,feedback}:FormProps) {
   const badOrder=!!(start && end && end<start);
   const tooLate=!!(latest && cutoff && cutoff>latest && (!showEnd || end) && !badOrder);
   const invalid=en?"Enter a valid date and 24-hour time (00:00–23:59).":"ระบุวันที่และเวลาให้ถูกต้อง (00:00–23:59)";
-  const endError=badOrder ? (en?"End cannot precede start.":"วันสิ้นสุดต้องไม่ก่อนวันเริ่ม") :
+  const endError=badOrder ? (en?"Activity end cannot precede activity start.":"วันและเวลาสิ้นสุดกิจกรรมต้องไม่ก่อนเวลาเริ่มกิจกรรม") :
     attempted && showEnd && !end ? invalid : undefined;
-  const frozenError=published && tooLate ? (en?"The fixed cutoff is later than allowed. Adjust the start or restore the end.":
-    "เวลาปิดรับที่ล็อกไว้เกินช่วงที่อนุญาต กรุณาปรับเวลาเริ่มหรือระบุวันสิ้นสุดให้ครอบคลุม") : undefined;
+  const frozenError=published && tooLate ? (en?"The fixed registration cutoff is too late. Adjust the activity start or restore the end.":
+    "เวลาปิดรับลงชื่อที่ล็อกไว้เกินช่วงที่อนุญาต กรุณาปรับเวลาเริ่มหรือสิ้นสุดกิจกรรม") : undefined;
   const [year,setYear]=useState(row?.reference_be?.toString());
   const [venue,setVenue]=useState(row?.venue??"");
   const [map,setMap]=useState(row?.map_url??"");
@@ -74,7 +74,7 @@ export function ActivityForm({editor,busy,cancel,submit,feedback}:FormProps) {
         <button type="button" onClick={cancel} className="grid size-11 place-items-center" aria-label={en?"Back":"ย้อนกลับ"}><X size={20}/></button>
       </div>
       {published ? <div className="space-y-1 border-l-2 border-[#b58938] bg-[#fcf8ed] px-3 py-2 sm:col-span-2">
-        <p>{modes[kind==="formal"?1:0].label} {row.reference_be && (en?"BE ":"พ.ศ. ")+row.reference_be} · {en?"Cutoff":"ปิดรับ"} {bangkok(row.cutoff,en)}</p>
+        <p>{modes[kind==="formal"?1:0].label} {row.reference_be && (en?"BE ":"พ.ศ. ")+row.reference_be} · {en?"Registration cutoff (fixed)":"ปิดรับลงชื่อ (ล็อกแล้ว)"} {bangkok(row.cutoff,en)}</p>
         <p className="font-normal">{en?"Replies stay unchanged. Share important changes in LINE.":"เก็บคำตอบเดิมไว้ โปรดแจ้งการเปลี่ยนแปลงสำคัญใน LINE"}</p>
       </div> : <div role="group" aria-label={en?"Activity type":"ประเภทกิจกรรม"} className="grid grid-cols-2 gap-2 sm:col-span-2">
         {modes.map(({key,Icon,label,info})=><button key={key} type="button" aria-pressed={kind===key} onClick={()=>setKind(key)}
@@ -98,13 +98,16 @@ export function ActivityForm({editor,busy,cancel,submit,feedback}:FormProps) {
             (en?"Search does not save a pin. Paste the chosen share link.":"การค้นหาไม่บันทึกหมุด วางลิงก์แชร์จากหมุดที่เลือก")}</p>
       </div>
       <div className="grid min-w-0 content-start gap-1">
-        <AdminDateTime name="start" label={en?"Start (Bangkok)":"วันและเวลาเริ่ม (ไทย)"} en={en}
+        <AdminDateTime timeHintId="activity-time-hint" name="start" label={en?"Activity start":"วันและเวลาเริ่มกิจกรรม"} en={en}
           value={startFields} onChange={setStart} error={attempted && !start ? invalid : undefined}/>
+        <p id="activity-time-hint" className="text-xs font-normal text-slate-600">
+          {en?"Bangkok time (24h): 07:30, 07.30 or 0730":"เวลาไทย 24 ชม. เช่น 07:30, 07.30 หรือ 0730"}
+        </p>
         <label className="flex min-h-11 items-center gap-2">
           <input type="checkbox" className="size-5 accent-[#102c46]" checked={showEnd} onChange={e=>toggleEnd(e.target.checked)}/>
-          {en?"Add end date and time":"ระบุวันและเวลาสิ้นสุด"}
+          {en?"Add activity end date and time":"ระบุวันและเวลาสิ้นสุดกิจกรรม"}
         </label>
-        {showEnd && <AdminDateTime name="end" label={en?"End (Bangkok)":"สิ้นสุด (ไทย)"} en={en}
+        {showEnd && <AdminDateTime timeHintId="activity-time-hint" name="end" label={en?"Activity end":"วันและเวลาสิ้นสุดกิจกรรม"} en={en}
           value={endFields} onChange={setEnd} suggestedDay={startDay} error={endError}/>}
         {frozenError && <p role="alert" className="font-medium text-red-800">{frozenError}</p>}
       </div>
@@ -118,9 +121,9 @@ export function ActivityForm({editor,busy,cancel,submit,feedback}:FormProps) {
             {manual?(en?"Custom":"กำหนดวันเวลาเอง"):(en?"At start":"ปิดรับเมื่อเริ่มกิจกรรม")}
           </label>)}
         </div>
-        {custom && <AdminDateTime name="cutoff" label={en?"Custom cutoff":"วันและเวลาปิดรับ"} en={en}
+        {custom && <AdminDateTime timeHintId="activity-time-hint" name="cutoff" label={en?"Registration cutoff date and time":"วันและเวลาปิดรับลงชื่อ"} en={en}
           value={customFields} onChange={setCutoff} suggestedDay={startDay}
-          error={tooLate ? (en?"Cutoff exceeds the limit below.":"เวลาปิดรับเกินกำหนดด้านล่าง") : attempted && !cutoff ? invalid : undefined}/>}
+          error={tooLate ? (en?"Registration cutoff exceeds the limit below.":"เวลาปิดรับลงชื่อเกินกำหนดด้านล่าง") : attempted && !cutoff ? invalid : undefined}/>}
         <p className="mt-1 text-xs font-normal text-slate-600">
           {hint && (custom ? (en?"Latest: ":"ปิดรับได้ถึง ") : (en?"Closes: ":"ปิดรับ "))}{hint && bangkok(parseBangkok(hint)!,en)}
           {custom && (!latest || (latest===start && kind==="formal")) &&

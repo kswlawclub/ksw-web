@@ -106,12 +106,21 @@ export function lineInvitation(a: Activity) {
   return [shareHeading(a),shareLink(a)].join("\n\n");
 }
 
+// Presentation only: the authorized snapshot already assigns each participant.
+const summaryBands = [
+  [25,"🟥 "], [30,"🟨 "], [35,"⬜ "], [40,"🟦 "], [45,"◇ "], [50,""], [null,""],
+] as const;
+
 export function lineSummary(a: Activity) {
   let index=0;
-  const entries = a.groups.filter(g=>g.names.length).map(g=>[
-    ...(a.kind==="formal" ? [bandLabel(g.band)+" ("+g.names.length+")"] : []),
-    ...g.names.map(name=>++index+". "+name),
-  ].join("\n"));
+  const numberName = (name:string)=>++index+". "+name;
+  const entries = a.kind==="formal" ? summaryBands.flatMap(([band,marker])=>{
+    const names = a.groups.find(g=>g.band===band)?.names ?? [];
+    if (band===null && !names.length) return [];
+    const heading = marker+bandLabel(band)+" ("+names.length+")";
+    return [heading+"\n"+(names.length ? names.map(numberName).join("\n") : "ยังไม่มี")];
+  }) : a.groups.filter(g=>g.names.length).map(g=>g.names.map(numberName).join("\n"));
   const total = (a.canceled_at ? "👥 ตอบรับก่อนยกเลิก " : "👥 ผู้เข้าร่วม ") + a.joined + " คน";
-  return [shareHeading(a),total,...entries,"🕒 ข้อมูล ณ "+bangkok(a.as_of)+" น. (ไทย)",shareLink(a)].join("\n\n");
+  const list = entries.join(a.kind==="formal" ? "\n\n──────\n" : "\n\n");
+  return [shareHeading(a),total,...(list ? [list] : []),"🕒 ข้อมูล ณ "+bangkok(a.as_of)+" น. (ไทย)",shareLink(a)].join("\n\n");
 }

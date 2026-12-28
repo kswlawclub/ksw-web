@@ -1,4 +1,14 @@
-# Activity Center V1.1.2 | Tier C candidate
+# Activity Center V1.1.2 | Tier C release
+
+**[Activity Center V1.1.2 · Production ON · 28 Dec 2026](https://github.com/kswlawclub/ksw-web/pull/169#issuecomment-8139736897).** [Review PASS](https://github.com/kswlawclub/ksw-web/pull/169#issuecomment-8139322558) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/169#issuecomment-8139448569) · [Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/168#issuecomment-8139967734). PR #169 `112fad8` merged at `bbf8690` (identical tree). One Git deployment READY on both domains at 04:59:59 UTC.
+
+Private scoped recovery and isolated PG17 restore passed 26/26. Installed only `20261228034820` once (ledger `20261228045804`). **Do not replay.** Use [the deadline verifier](../../../scripts/sql/verify_activity_multiday_deadline.sql) after this upgrade, not the superseded Activity fingerprints. Result true/[]; Hub, fixed counter and intake decisions PASS. Old-client service readback before merge and after deployment PASS. 34/34 no-write HTTP checks before and after. Activity rows, replies, log, roster, grants, intake requests and window matched at comparison. Hub and Activity remain ON. The canonical intake window remains open.
+
+Seven service-only RPCs, one private helper and three private RLS tables retained. Both file digests below verified. The approved deadline constraint and management routine were the only observed Activity definition changes. No additional deploy, configuration change, live test, grant or outreach. No rollback required.
+
+[Owner UAT PASS · #168](https://github.com/kswlawclub/ksw-web/issues/168#issuecomment-8139967734). Owner accepted the signed-in date editor and LINE copy on `bbf8690`; #168 is closed. [Subsequent LINE check](https://github.com/kswlawclub/ksw-web/issues/166#issuecomment-8140431130): Thai Activity card and KSW art confirmed for one new formal link, alongside a Maps card and a 40–44 entry. Not proof of recovery on the earlier URL. Android, OTP/return and remaining retry/rejoin checks stay separate under #164/#166.
+
+## Original candidate
 
 [Combined work order](https://github.com/kswlawclub/ksw-web/issues/168#issuecomment-8138018294). Baseline `c33c737` with the pending [#166 release record](../issue-166/README.md). Candidate only. No hosted SQL writes, changes to settings, live registrations or outbound messages. No new package or service. Branch Git deployments disabled.
 
@@ -23,10 +33,12 @@ English examples: [one-day default](default-en-320.png) · [summary copied](copy
 
 ## Release and recovery
 
+Steps 1–4 completed through no-write smoke. Owner acceptance is recorded above. This is the original plan for audit, not an instruction to reinstall.
+
 1. Require independent review and separate Owner Production GO for the exact head. Verify project, main, target, recovery and current Activity/Hub/intake contracts. Confirm prior migrations already installed and this change absent. Compare live guard definitions and service readback before proceeding. Stop on mismatch, lock timeout, missing recovery or ambiguous ledger.
 2. Database first: apply only [20261228034820](../../../supabase/migrations/20261228034820_activity_multiday_deadline.sql) once (SHA-256 `2fa03068e17d4adbb65cf61d7a567b2850af078efe6c9c3f415917e39a235fa5`). One transaction, 3s lock timeout. Only the old cutoff check and the existing V1.1 management routine change. Atomic create includes end and map. No backfill, permission change or member RPC change.
 3. Run the [read-only verifier](../../../scripts/sql/verify_activity_multiday_deadline.sql) (SHA-256 `5ac83d7b086074559833e15e47f7391d288cf1870959cbe0bf80d3e862b427d5`) **instead of** the V1.1 fingerprint verifier after upgrade. Require true/empty failures, unchanged history and permissions, prior Hub and intake checks and old-client readback before merge. If commit outcome is uncertain, reconcile ledger, routine and constraint fingerprints; never retry blindly.
 4. Only under release approval: merge the reviewed head, verify one READY deployment, both hosts and authorized read-only Admin/member smoke. Confirm flags and replies unchanged. No real test events or unsolicited messages. Owner device UAT is separate.
 5. On transaction failure leave the old app in place. If the new schema is installed, preserve it and all current records. Pause organizer writes and sharing on any mismatch. An application rollback to the previous READY version can still read existing records, but V1.1 forms/server may reject drafts with later deadlines or block valid amendments. Do not truncate deadlines, replay migrations, restore stale answers or reinstate the old constraint over valid new rows. Resume only with a verified compatible application.
 
-[Owner V1.1 screenshots](https://github.com/kswlawclub/ksw-web/issues/166#issuecomment-8137756195) confirm signed-in Admin controls and a numbered, dated LINE summary. The native preview still showed a generic account/home card for the existing URL; cause unverified. [Earlier iPhone pilot](https://github.com/kswlawclub/ksw-web/issues/164#issuecomment-8136181592): join, change to decline, Admin check and manual LINE sharing confirmed. Keep #164/#166 open for remaining iPhone and consenting Android checks (preview, Maps/range, login return, repeat/rejoin and reconciliation). No invitation or new pilot.
+The device record above supersedes the original preview checkpoint for the new URL only.

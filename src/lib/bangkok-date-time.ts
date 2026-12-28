@@ -40,5 +40,5 @@ export function dateDigits(text:string) {
 }
 
 export function timeDigits(text:string) {
-  return text.replace(/^(\d{2})(\d{2})$/, "$1:$2");
+  return text.replace(/^(\d{2})\.?(\d{2})$/, "$1:$2");
 }
