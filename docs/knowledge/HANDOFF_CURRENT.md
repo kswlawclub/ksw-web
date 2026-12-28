@@ -1,5 +1,13 @@
 # Current handoff
 
+**[Member Register V1.2 · #181](https://github.com/kswlawclub/ksw-web/issues/181) · Tier B paused before implementation · 28 Dec 2026.**
+
+The [session check and isolated comparison](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157232422) on the #180 baseline `e131c05` confirmed that saving lineup inclusion alone requires fresh OTP on previously signed-in devices for that member. The existing editor has the [same effect](ADMIN_CENTER.md#lineup-inclusion-and-member-sessions). No live writes, application changes, candidate or deployment.
+
+**Next · Owner decision on #181.** If the Owner accepts the existing sign-in consequence, record the decision on #181 before resuming the inline switch. Preserving old sessions needs separate Tier C review. Carry these notes with the next normal delivery. Keep #180 and #178 acceptance independent.
+
+### Current Production checkpoint
+
 **[Admin Analytics V1.1 · #180](https://github.com/kswlawclub/ksw-web/issues/180) · Tier A Production READY · 28 Dec 2026 · Owner UAT pending.**
 
 [Tier A review PASS](https://github.com/kswlawclub/ksw-web/pull/182#issuecomment-8156887790) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/182#issuecomment-8156945917) · [Scope and limits](ADMIN_CENTER.md#analytics-v11) · [Synthetic before and after](../evidence/issue-180/README.md)

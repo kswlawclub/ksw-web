@@ -46,6 +46,12 @@ The [approved compact profile](https://github.com/kswlawclub/ksw-web/issues/102#
 
 Tested application `27f28d2`: [eight synthetic before/after images and input results](../evidence/issue-102/v114/README.md). At 390 x 844 and 1440 x 900 the populated card needed no internal scroll in either language. Draft review only; carries #110 at `709bb03`. No merge, deployment or database changes.
 
+## Lineup inclusion and member sessions
+
+At `e131c05`, the [public team](../../src/app/team/page.tsx) lists active members. The [tactical pool](../../src/app/lineup-builder/page.tsx) additionally requires `lineup_enabled`. An inactive member retains the preference. The preference does not grant login or Finance access.
+
+The [editor](../../src/app/admin/members/member-editor.tsx) writes the member row. Even a change to lineup inclusion alone advances its update time. The [session check](../../supabase/migrations/20261205083708_club_member_access.sql#L144-L152) rejects earlier sessions for that member on the next protected read. Access grants are preserved. A fresh OTP is required on each affected device. Reversing the change does not restore prior sessions. See the [isolated comparison for #181](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157232422) and [member login rules](MEMBER_ACCESS.md#v11-persistent-login).
+
 ## Register filters
 
 [#147](https://github.com/kswlawclub/ksw-web/issues/147) · Tier B. The [Members](../../src/app/admin/members/page.tsx) and [Teams](../../src/app/admin/teams/team-register.tsx) floating filter panels use [the same callback ref](../../src/lib/filter-panel.ts). Native summary activation is unchanged. A completed outside primary click or tap dismisses without consuming the action or returning focus; Escape inside returns focus to summary. Only the disclosure closes, not the filters. React removes document listeners on unmount.
