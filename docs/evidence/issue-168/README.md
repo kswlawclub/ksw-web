@@ -1,4 +1,14 @@
-# Activity Center V1.1.2 | Tier C candidate
+# Activity Center V1.1.2 | Tier C release
+
+**[Activity Center V1.1.2 · Production ON · 28 Dec 2026](https://github.com/kswlawclub/ksw-web/pull/169#issuecomment-8139736897).** [Review PASS](https://github.com/kswlawclub/ksw-web/pull/169#issuecomment-8139322558) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/169#issuecomment-8139448569) · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/168#issuecomment-8139742913). PR #169 `112fad8` merged at `bbf8690` (identical tree). One Git deployment READY on both domains at 04:59:59 UTC.
+
+Private scoped recovery and isolated PG17 restore passed 26/26. Installed only `20261228034820` once (ledger `20261228045804`). **Do not replay.** Use [the deadline verifier](../../../scripts/sql/verify_activity_multiday_deadline.sql) after this upgrade, not the superseded Activity fingerprints. Result true/[]; Hub, fixed counter and intake decisions PASS. Old-client service readback before merge and after deployment PASS. 34/34 no-write HTTP checks before and after. Activity rows, replies, log, roster, grants, intake requests and window matched at comparison. Hub and Activity remain ON. The canonical intake window remains open.
+
+Seven service-only RPCs, one private helper and three private RLS tables retained. Both file digests below verified. The approved deadline constraint and management routine were the only observed Activity definition changes. No additional deploy, configuration change, live test, grant or outreach. No rollback required.
+
+**Next: Owner UAT only.** Refresh [Admin Activities](https://kswlawyersclub.com/admin/activities) in the designated existing session. The approved browser profile was unavailable for signed-in inspection. Check all three clipboard actions privately and the unsaved date/time form (default, optional end and multi-day cutoff); do not save or send. Keep #164/#166/#168 open. No new pilot, invitations or site-wide adoption. On app fallback pause organizer edits and sharing; keep the schema and latest replies. V1.1 may reject valid later deadlines.
+
+## Original candidate
 
 [Combined work order](https://github.com/kswlawclub/ksw-web/issues/168#issuecomment-8138018294). Baseline `c33c737` with the pending [#166 release record](../issue-166/README.md). Candidate only. No hosted SQL writes, changes to settings, live registrations or outbound messages. No new package or service. Branch Git deployments disabled.
 
@@ -22,6 +32,8 @@ English examples: [one-day default](default-en-320.png) · [summary copied](copy
 - [Boundary tests](../../../scripts/member-access/activity-deadlines.mjs): 8 Jan 07:00 start, 18:00 cutoff, 10 Jan 18:00 end; exact end accepted, one minute late rejected. Bangkok midnight crossing vs UTC-only day change; ordinary, absent, same-day and invalid ends rejected for late cutoff at HTTP and DB boundaries. Create/edit/publish deadlines checked by DB clock. Frozen terms, shortened/removed end, post-start registration, concurrent duplication, change and stale requests checked against persisted replies/receipts. Close, cancellation, expiry and edit/answer races covered. Member return via simulated LINE user agent and local inbox is not native-device acceptance.
 
 ## Release and recovery
+
+Steps 1–4 completed through no-write smoke. Owner UAT remains separate. This is the original plan for audit, not an instruction to reinstall.
 
 1. Require independent review and separate Owner Production GO for the exact head. Verify project, main, target, recovery and current Activity/Hub/intake contracts. Confirm prior migrations already installed and this change absent. Compare live guard definitions and service readback before proceeding. Stop on mismatch, lock timeout, missing recovery or ambiguous ledger.
 2. Database first: apply only [20261228034820](../../../supabase/migrations/20261228034820_activity_multiday_deadline.sql) once (SHA-256 `2fa03068e17d4adbb65cf61d7a567b2850af078efe6c9c3f415917e39a235fa5`). One transaction, 3s lock timeout. Only the old cutoff check and the existing V1.1 management routine change. Atomic create includes end and map. No backfill, permission change or member RPC change.

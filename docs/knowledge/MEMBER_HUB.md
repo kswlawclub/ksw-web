@@ -93,9 +93,15 @@ Neither membership type, club role, lineup setting, contact email nor group pres
 
 **Do not make LIFF a Foundation prerequisite.** It cannot supply the missing KSW grants or satisfy the existing provider-session check. First use requires LINE authorization as applicable, fresh KSW proof and explicit binding consent; a returning verified link might reach two taps only with a valid KSW session or a separately approved bridge. A denied consent, changed account or failed launch must leave the HTTPS/OTP option available. Reconsider a separate pilot only if measured repeat OTP friction persists.
 
-## Activity Center V1.1.2 (candidate)
+## Activity Center V1.1.2 (Production ON)
 
-**[Activity Center V1.1.2 · #168](https://github.com/kswlawclub/ksw-web/issues/168#issuecomment-8138018294) · 28 Dec 2026 · Tier C development only.** [Screens, evidence and recovery](../evidence/issue-168/README.md). Copy actions provide scoped progress, then green confirmation only on clipboard resolution. A denied or missing clipboard selects manual text; a failed snapshot is not success. Invitation and summary use fresh authorized plain text with icons, validated optional venue/map, no private note or deadline; only the summary includes joining names, total and snapshot time. The link action copies only the URL. Nothing sends to LINE.
+**[Activity Center V1.1.2 · Production ON · 28 Dec 2026](https://github.com/kswlawclub/ksw-web/pull/169#issuecomment-8139736897).** [Review PASS](https://github.com/kswlawclub/ksw-web/pull/169#issuecomment-8139322558) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/169#issuecomment-8139448569) · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/168#issuecomment-8139742913). PR #169 `112fad8` merged at `bbf8690` (identical tree). One Git deployment READY on both domains at 04:59:59 UTC.
+
+Private scoped recovery and isolated PG17 restore passed 26/26. Installed only `20261228034820` once (ledger `20261228045804`). **Do not replay.** Use [the deadline verifier](../../scripts/sql/verify_activity_multiday_deadline.sql) after this upgrade, not the superseded Activity fingerprints. Result true/[]; Hub, fixed counter and intake decisions PASS. Old-client service readback before merge and after deployment PASS. 34/34 no-write HTTP checks before and after. Activity rows, replies, log, roster, grants, intake requests and window matched at comparison. Hub and Activity remain ON. The canonical intake window remains open.
+
+**Next: Owner UAT only.** Refresh [Admin Activities](https://kswlawyersclub.com/admin/activities) in the designated existing session. The approved browser profile was unavailable for signed-in inspection. Check all three clipboard actions privately and the unsaved date/time form (default, optional end and multi-day cutoff); do not save or send. Keep #164/#166/#168 open. No new pilot, invitations or site-wide adoption. On app fallback pause organizer edits and sharing; keep the schema and latest replies. V1.1 may reject valid later deadlines. [Evidence and recovery](../evidence/issue-168/README.md).
+
+[Combined scope](https://github.com/kswlawclub/ksw-web/issues/168#issuecomment-8138018294). Copy actions provide scoped progress, then green confirmation only on clipboard resolution. A denied or missing clipboard selects manual text; a failed snapshot is not success. Invitation and summary use fresh authorized plain text with icons, validated optional venue/map, no private note or deadline; only the summary includes joining names, total and snapshot time. The link action copies only the URL. Nothing sends to LINE.
 
 ### Date & Time Standard V1.0
 
@@ -107,7 +113,7 @@ Read-only adoption inventory: after Activity UX acceptance, scope match date-tim
 
 [Owner V1.1 screenshots](https://github.com/kswlawclub/ksw-web/issues/166#issuecomment-8137756195) confirm signed-in Admin controls and a numbered, dated LINE summary. The native preview still showed a generic account/home card for the existing URL; cause unverified. [Earlier iPhone pilot](https://github.com/kswlawclub/ksw-web/issues/164#issuecomment-8136181592): join, change to decline, Admin check and manual LINE sharing confirmed. Keep #164/#166 open for remaining iPhone and consenting Android checks (preview, Maps/range, login return, repeat/rejoin and reconciliation). No invitation or new pilot.
 
-## Activity Center V1.1 (Production ON)
+## Activity Center V1.1 (previous release)
 
 **[Activity Center V1.1 · #166](https://github.com/kswlawclub/ksw-web/issues/166#issuecomment-8137436514) · Production ON · 28 Dec 2026.** [Exact-head Owner GO](https://github.com/kswlawclub/ksw-web/pull/167#issuecomment-8137126744) · [#167 evidence](https://github.com/kswlawclub/ksw-web/pull/167#issuecomment-8137428695). `3a70bd7` merged as `c33c737` (same tree). One Git deployment READY on both domains at 03:02:01 UTC. No additional deployment or configuration change. Supersedes the development-only checkpoint.
 
