@@ -1,8 +1,18 @@
 # Current handoff
 
-**[Activity Center V1.2.1 · #178](https://github.com/kswlawclub/ksw-web/issues/178) · Tier B candidate · 28 Dec 2026.** Only the Hub card list now uses the existing upcoming category before counting or splitting. Exclude canceled and finished events, not ongoing or registration-closed events. [Scope and evidence](MEMBER_HUB.md#activity-center-v121-candidate). No change to Admin history, replies, direct links, access or data.
+**[Admin Analytics V1.1 · #180](https://github.com/kswlawclub/ksw-web/issues/180) · Tier A candidate · 28 Dec 2026.** [Scope and limits](ADMIN_CENTER.md#analytics-v11) · [Before and after](../evidence/issue-180/README.md). The existing dashboard now shows UTC dates, Bangkok update time, browser IDs and event units, daily values and source percentages. Reader, tracking, calculations and access remain unchanged.
 
-**Next:** Tier B review and explicit Owner Release GO before merge or deployment. Base `8d784f7` remains Production. After an authorized release, verify source SHA, READY, the policy and carried decisions on main, focused smoke and separate Owner UAT. No documentation-only deployment.
+The [one-pass policy](MASTER_POLICY.md#tier-a-one-pass-visual-fixes) covers review, merge of the checked candidate and verification of a single Git deployment. Check source SHA, both hosts and guest Admin protection. Owner visual UAT is separate. The previous application is `9d826b2`. No separate documentation deployment.
+
+### Previous Production checkpoint
+
+**[Activity Center V1.2.1 · #178](https://github.com/kswlawclub/ksw-web/issues/178) · Tier B Production READY · 28 Dec 2026 · Owner UAT pending.**
+
+[Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/179#issuecomment-8155651884) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/179#issuecomment-8155679183) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/179#issuecomment-8155828054) · [Hub rules and recovery](MEMBER_HUB.md#activity-center-v121-production-on)
+
+PR #179 merged `40d069b` on `8d784f7` as `9d826b2`. Both parents and the identical candidate and merge trees were verified. One Git deployment reached READY on both domains at 15:50:09 UTC. Anonymous GET and HEAD checks passed 28/28. The release changed only which activities the Hub counts and displays. No SQL, settings, access or live activity changes.
+
+**Next · Owner UAT on #178.** Check the signed-in Hub with existing data. Canceled and finished activities should be absent. Ongoing and upcoming activities remain visible even when registration has closed. Where an existing canceled event is available, check the read-only notice, prior answer and Admin history. Keep #178 open pending acceptance. No new event, response or invitation is needed. Carry these notes with the next normal delivery.
 
 **[Roadmap handoff](https://github.com/kswlawclub/ksw-web/issues/27#issuecomment-8153493148) supersedes older device checklists below.** Hub, Activity, OTP and intake stay operational. Voting and remaining device acceptance are deferred, not passed. Keep #154/#156/#158/#162/#164/#166/#170 separate; follow up on real issues. Enrollment is independent. No general Hub expansion or Tactical Strategy implementation.
 
@@ -14,7 +24,7 @@ PR #177 `13ff4be` on `0fe84b1` merged as `8d784f7` with identical tree, includin
 
 **[Owner UAT PASS · #176 closed](https://github.com/kswlawclub/ksw-web/issues/176#issuecomment-8153225470).** Owner accepted the live pitch. No independent physical-device gesture retest claimed.
 
-**Workflow:** #178 carries the [one-pass Tier A standard](MASTER_POLICY.md#tier-a-one-pass-visual-fixes) from `bdf8f07`. No second routine GO for in-scope visual fixes after PASS. Tier B/C and activation gates are unchanged.
+**Workflow.** Verified the [one-pass Tier A standard](MASTER_POLICY.md#tier-a-one-pass-visual-fixes) from `bdf8f07`, #176 acceptance and the #27 roadmap decisions on main at `9d826b2`. In-scope visual fixes need no second routine GO after PASS. Tier B/C and activation gates are unchanged.
 
 ### Previous Production checkpoint
 

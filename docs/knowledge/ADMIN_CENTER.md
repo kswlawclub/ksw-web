@@ -2,6 +2,14 @@
 
 Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the management shell via #89 and the read-only overview via #91. [Owner acceptance](https://github.com/kswlawclub/ksw-web/issues/88#issuecomment-7651155570) supersedes the release-time UAT request. There was no independent reconciliation of hosted aggregates or authenticated mobile rendering.
 
+## Analytics V1.1
+
+[Admin Analytics V1.1 · #180](https://github.com/kswlawclub/ksw-web/issues/180) · [Dashboard](../../src/components/admin-analytics-dashboard.tsx) · [Local before and after](../evidence/issue-180/README.md). The existing [reader](../../src/lib/analytics/analytics-dashboard.ts) and [calculations](../../src/lib/analytics/analytics-dashboard-math.ts) supply the displayed measures. Unique visitors count distinct browser identifiers across the period. Daily counts can include the same identifier on several days. Sessions use session IDs. Page views, competition views and sponsor clicks count their respective events.
+
+Today, 7 days and 30 days use UTC calendar dates through the snapshot time. Comparison covers the preceding complete UTC dates. The last update uses Bangkok time. A zero previous total has no comparison percentage. Expand the daily figures to read every point, including coincident values. Source and device counts use events, with bars drawn at their supplied percentages. Direct means no recorded referrer. It cannot establish how a visitor opened the site.
+
+The [known row limit risk](#overview-release) remains separate. The dashboard issues one event query for both periods. Overview reads ordered pages. No production totals were inspected or reconciled in this presentation change.
+
 ## Dialog Scroll Reliability V1.0
 
 **25 Dec 2026 · Production READY.** [PR #133 smoke](https://github.com/kswlawclub/ksw-web/pull/133#issuecomment-8057391870): candidate `e617003` and merge `a9d0a32` have the same tree. Both origins on one Git release. Signed-out Sponsors and Finance redirect to login without editor content. No authenticated Production or physical device claim. [Owner UAT PASS · #132 closed](https://github.com/kswlawclub/ksw-web/issues/132#issuecomment-8057702620). Application-only fallback: `491b1af`.
