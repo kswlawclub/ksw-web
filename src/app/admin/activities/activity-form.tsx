@@ -1,7 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Check, LoaderCircle, MapPinned, Save, Trophy, UsersRound, X } from "lucide-react";
 import { useCopy } from "@/i18n/admin-client";
-import { type Activity, bangkok, dateInput, mapPin, mapSearch, privateText } from "@/lib/activities";
+import { type Activity, bangkok, latestCutoff, mapPin, mapSearch, privateText } from "@/lib/activities";
+import { AdminDateTime } from "@/components/admin-date-time";
+import { dateInput, dateTimeFields, isoDate, localMinute, parseBangkok } from "@/lib/bangkok-date-time";
 
 const input = "mt-1 block min-h-11 w-full min-w-0 max-w-full appearance-none rounded-md border border-slate-300 bg-white px-3 py-2 text-base font-normal";
 export type Editor = {id:string; row?:Activity};
@@ -19,7 +21,25 @@ export function ActivityForm({editor,busy,cancel,submit,feedback}:FormProps) {
   const {row,id}=editor;
   const published = row && row.status!=="draft";
   const [kind,setKind]=useState(row?.kind??"ordinary");
-  const [start,setStart]=useState(row?dateInput(row.starts_at):"");
+  const [startFields,setStart]=useState(()=>dateTimeFields(row?.starts_at,en));
+  const [endFields,setEnd]=useState(()=>dateTimeFields(row?.ends_at,en));
+  const [customFields,setCutoff]=useState(()=>dateTimeFields(row?.cutoff,en));
+  const [showEnd,toggleEnd]=useState(!!row?.ends_at);
+  const [custom,setCustom]=useState(!!row && dateInput(row.cutoff)!==dateInput(row.starts_at));
+  const [attempted,setAttempted]=useState(false);
+  const startDay=isoDate(startFields.date,en);
+  const start=localMinute(startFields,en);
+  const end=showEnd ? localMinute(endFields,en) : null;
+  const cutoff=published ? dateInput(row.cutoff) : custom ? localMinute(customFields,en) : start;
+  const latest=start && latestCutoff(kind,start,end);
+  const hint=custom ? latest : start;
+  const badOrder=!!(start && end && end<start);
+  const tooLate=!!(latest && cutoff && cutoff>latest && (!showEnd || end) && !badOrder);
+  const invalid=en?"Enter a valid date and 24-hour time (00:00–23:59).":"ระบุวันที่และเวลาให้ถูกต้อง (00:00–23:59)";
+  const endError=badOrder ? (en?"End cannot precede start.":"วันสิ้นสุดต้องไม่ก่อนวันเริ่ม") :
+    attempted && showEnd && !end ? invalid : undefined;
+  const frozenError=published && tooLate ? (en?"The fixed cutoff is later than allowed. Adjust the start or restore the end.":
+    "เวลาปิดรับที่ล็อกไว้เกินช่วงที่อนุญาต กรุณาปรับเวลาเริ่มหรือระบุวันสิ้นสุดให้ครอบคลุม") : undefined;
   const [year,setYear]=useState(row?.reference_be?.toString());
   const [venue,setVenue]=useState(row?.venue??"");
   const [map,setMap]=useState(row?.map_url??"");
@@ -32,15 +52,22 @@ export function ActivityForm({editor,busy,cancel,submit,feedback}:FormProps) {
 
   function save(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (pinError) return;
+    setAttempted(true);
+    if (busy || pinError || !start || !cutoff || endError || tooLate) {
+      const key=!start ? "start" : endError ? "end" : published ? "start" : "cutoff";
+      const fields=key==="start" ? startFields : key==="end" ? endFields : customFields;
+      e.currentTarget.querySelector<HTMLInputElement>('[name="'+key+(isoDate(fields.date,en)?"-time":"-date")+'"]')?.focus();
+      return;
+    }
     const fields = new FormData(e.currentTarget);
     const read = (key:string)=>String(fields.get(key)??"");
-    const details = {id,version:String(row?.version??0),title:read("title"),venue,map,start,end:read("end"),note:read("note")};
+    const details = {id,version:String(row?.version??0),title:read("title"),venue,map,start,end:end??"",note:read("note")};
     submit(published ? {...details,op:"amend"} :
-      {...details,op:row?"edit":"create",kind,cutoff:read("cutoff"),year:read("year")});
+      {...details,op:row?"edit":"create",kind,cutoff,year:read("year")});
   }
 
-  return <form onSubmit={save} className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 pb-4 pt-2 sm:px-6 sm:py-4">
+  return <form onSubmit={save} onKeyDown={e=>{if(e.key==="Enter" && e.target instanceof HTMLInputElement && !e.nativeEvent.isComposing)e.preventDefault();}}
+    className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 pb-4 pt-2 sm:px-6 sm:py-4">
     <fieldset disabled={busy} className="grid min-w-0 gap-x-4 gap-y-3 text-sm font-semibold sm:grid-cols-2">
       <div className="flex items-center justify-between sm:col-span-2">
         <h2 className="text-lg font-bold">{published?(en?"Edit details":"แก้ไขรายละเอียด"):(en?"Activity draft":"ฉบับร่างกิจกรรม")}</h2>
@@ -70,15 +97,39 @@ export function ActivityForm({editor,busy,cancel,submit,feedback}:FormProps) {
           {pinError?(en?"Use a Google Maps HTTPS link":"ใช้ลิงก์ HTTPS จาก Google Maps เท่านั้น"):
             (en?"Search does not save a pin. Paste the chosen share link.":"การค้นหาไม่บันทึกหมุด วางลิงก์แชร์จากหมุดที่เลือก")}</p>
       </div>
-      <label className="min-w-0">{en?"Start (Bangkok)":"วันและเวลาเริ่ม (ไทย)"}
-        <input className={input} type="datetime-local" required name="start" min={published?dateInput(row.cutoff):undefined} value={start} onChange={e=>setStart(e.target.value)}/></label>
-      <label className="min-w-0">{en?"End (optional)":"วันและเวลาสิ้นสุด (ถ้ามี)"}
-        <input className={input} type="datetime-local" name="end" min={start} defaultValue={row?.ends_at?dateInput(row.ends_at):""}/></label>
-      {!published && <label className="min-w-0">{en?"Cutoff (Bangkok)":"ปิดรับ (ไทย)"}
-        <input className={input} type="datetime-local" required name="cutoff" max={start} defaultValue={row?dateInput(row.cutoff):""}/></label>}
+      <div className="grid min-w-0 content-start gap-1">
+        <AdminDateTime name="start" label={en?"Start (Bangkok)":"วันและเวลาเริ่ม (ไทย)"} en={en}
+          value={startFields} onChange={setStart} error={attempted && !start ? invalid : undefined}/>
+        <label className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" className="size-5 accent-[#102c46]" checked={showEnd} onChange={e=>toggleEnd(e.target.checked)}/>
+          {en?"Add end date and time":"ระบุวันและเวลาสิ้นสุด"}
+        </label>
+        {showEnd && <AdminDateTime name="end" label={en?"End (Bangkok)":"สิ้นสุด (ไทย)"} en={en}
+          value={endFields} onChange={setEnd} suggestedDay={startDay} error={endError}/>}
+        {frozenError && <p role="alert" className="font-medium text-red-800">{frozenError}</p>}
+      </div>
+      {!published && <fieldset className="min-w-0">
+        <legend>{en?"Registration cutoff (Bangkok)":"ปิดรับลงชื่อ (ไทย)"}</legend>
+        <div className="my-1 grid grid-cols-2 gap-1 rounded-md bg-slate-100 p-1">
+          {[false,true].map(manual=><label key={String(manual)}
+            className={"grid min-h-11 cursor-pointer place-items-center rounded px-1 text-center text-sm has-focus-visible:outline-2 "+
+              (custom===manual?"bg-[#102c46] text-white":"text-slate-700")}>
+            <input type="radio" className="sr-only" name="deadline" checked={custom===manual} onChange={()=>setCustom(manual)}/>
+            {manual?(en?"Custom":"กำหนดวันเวลาเอง"):(en?"At start":"ปิดรับเมื่อเริ่มกิจกรรม")}
+          </label>)}
+        </div>
+        {custom && <AdminDateTime name="cutoff" label={en?"Custom cutoff":"วันและเวลาปิดรับ"} en={en}
+          value={customFields} onChange={setCutoff} suggestedDay={startDay}
+          error={tooLate ? (en?"Cutoff exceeds the limit below.":"เวลาปิดรับเกินกำหนดด้านล่าง") : attempted && !cutoff ? invalid : undefined}/>}
+        <p className="mt-1 text-xs font-normal text-slate-600">
+          {hint && (custom ? (en?"Latest: ":"ปิดรับได้ถึง ") : (en?"Closes: ":"ปิดรับ "))}{hint && bangkok(parseBangkok(hint)!,en)}
+          {custom && (!latest || (latest===start && kind==="formal")) &&
+            (en?" Only multi-day competitions can close after the start.":" ปิดรับหลังเริ่มได้เฉพาะการแข่งขันหลายวัน")}
+        </p>
+      </fieldset>}
       {!published && kind==="formal" && <label className="min-w-0">{en?"Reference year (BE)":"ปีอ้างอิงการแข่งขัน (พ.ศ.)"}
         <input className={input} required inputMode="numeric" pattern="2[56][0-9]{2}" maxLength={4} name="year"
-          value={year??(start?Number(start.slice(0,4))+543:"")} onChange={e=>setYear(e.target.value)}/></label>}
+          value={year??(startDay?Number(startDay.slice(0,4))+543:"")} onChange={e=>setYear(e.target.value)}/></label>}
       <label className="min-w-0 sm:col-span-2">{en?"Schedule / details (optional)":"กำหนดการ / รายละเอียด (ถ้ามี)"}
         <textarea name="note" className={input} rows={2} maxLength={360} defaultValue={row?.note}/></label>
       <div className="min-w-0 sm:col-span-2">{feedback}

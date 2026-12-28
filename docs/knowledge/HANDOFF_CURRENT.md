@@ -1,5 +1,13 @@
 # Current handoff
 
+**[Activity Center V1.1.2 · #168](https://github.com/kswlawclub/ksw-web/issues/168#issuecomment-8138018294) · 28 Dec 2026 · Tier C development only.** V1.1 is still live at `c33c737`; #166 release notes carried forward. No deployment, SQL writes, settings, permissions, intake or pilot changes. Candidate includes copy feedback, plain-text LINE formatting, Thai/English date and time inputs and one guarded multi-day deadline migration. [Screens, evidence and recovery](../evidence/issue-168/README.md).
+
+**Next:** independent review of the exact head, then separate Owner Production GO before any migration, merge or deploy. Keep the V1.1 verifier until upgrade, then use [the new verifier](../../scripts/sql/verify_activity_multiday_deadline.sql). Never replay installed migrations. Keep the schema and latest replies on application fallback; pause Admin changes to avoid the old cutoff limit.
+
+[Owner V1.1 screenshots](https://github.com/kswlawclub/ksw-web/issues/166#issuecomment-8137756195) confirm signed-in Admin controls and a numbered, dated LINE summary. The native preview still showed a generic account/home card for the existing URL; cause unverified. [Earlier iPhone pilot](https://github.com/kswlawclub/ksw-web/issues/164#issuecomment-8136181592): join, change to decline, Admin check and manual LINE sharing confirmed. Keep #164/#166 open for remaining iPhone and consenting Android checks (preview, Maps/range, login return, repeat/rejoin and reconciliation). No invitation or new pilot.
+
+### Prior V1.1 release checkpoint
+
 **[Activity Center V1.1 · #166](https://github.com/kswlawclub/ksw-web/issues/166#issuecomment-8137436514) · Production ON · 28 Dec 2026.** [Exact-head Owner GO](https://github.com/kswlawclub/ksw-web/pull/167#issuecomment-8137126744) · [#167 evidence](https://github.com/kswlawclub/ksw-web/pull/167#issuecomment-8137428695). `3a70bd7` merged as `c33c737` (same tree). One Git deployment READY on both domains at 03:02:01 UTC. No additional deployment or configuration change. Supersedes the development-only checkpoint.
 
 Protected Activity recovery and isolated PG17 restore passed 26/26. Installed only `20261228000100` (ledger `20261228030004`) once; **do not replay**. Use the [V1.1 verifier](../../scripts/sql/verify_member_activity_refinements.sql) instead of V1.0 after upgrade. V1.1 true/[], Hub, counter and intake-decision verifiers PASS. Old service readback before merge and extended readback after deploy PASS. 34/34 public GET checks before and after; 6/6 additional LINE-agent HTTP checks. All prior activity data, receipts, original ACLs, grants, roster, intake requests and window unchanged at comparison. Activity and Hub remain ON; email intake open on canonical site.

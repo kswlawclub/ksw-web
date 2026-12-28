@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Ban, CalendarDays, Check, ChevronDown, ContactRound, Copy, Link2, LoaderCircle, LockKeyhole, Pencil, Plus, RefreshCw, Send } from "lucide-react";
 import { useCopy } from "@/i18n/admin-client";
 import { type Activity, type RosterEntry, activityUrl, bangkok, eventTime, partitionRoster } from "@/lib/activities";
@@ -10,6 +10,106 @@ import { ActivityForm, type Editor } from "./activity-form";
 const button = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-60";
 const primary = button+" border-[#102c46] bg-[#102c46] text-white hover:bg-[#1f435e]";
 const input = "mt-1.5 block w-full min-w-0 max-w-full appearance-none rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base font-normal";
+
+type CopyAction = "invite" | "summary" | "link";
+
+function sendCommand(values:Record<string,string>, signal?:AbortSignal) {
+  return fetch("/admin/activities/command",{
+    method:"POST",redirect:"error",signal,
+    headers:{"x-ksw-activity":"1"},body:new URLSearchParams(values),
+  });
+}
+
+function ActivityCopy({event,en,busy}:{event:Activity;en:boolean;busy:boolean}) {
+  const [pending,setPending]=useState<CopyAction|null>(null);
+  const [copied,setCopied]=useState<CopyAction|null>(null);
+  const [fallback,setFallback]=useState<{text:string}|null>(null);
+  const manual=useRef<HTMLTextAreaElement>(null);
+  const [failed,setFailed]=useState(false);
+  const current=useRef<AbortController|null>(null);
+  const timer=useRef<number|undefined>(undefined);
+  useEffect(()=>()=>{
+    current.current?.abort();
+    window.clearTimeout(timer.current);
+  },[]);
+
+  // A missing clipboard can fail synchronously, reusing the previous textarea.
+  useEffect(()=>{
+    if (fallback) {
+      manual.current?.focus();
+      manual.current?.select();
+    }
+  },[fallback]);
+
+  async function copy(action:CopyAction) {
+    if (busy || current.current) return;
+    const task=new AbortController();
+    current.current=task;
+    window.clearTimeout(timer.current);
+    setCopied(null);
+    setFailed(false);
+    setFallback(null);
+    setPending(action);
+    let text="";
+    try {
+      if (action==="link") text=activityUrl(event.id);
+      else {
+        const response=await sendCommand({op:action,id:event.id},task.signal);
+        if (!response.ok) throw Error();
+        const data=await response.json();
+        if (!data?.summary || typeof data.summary!=="string") throw Error();
+        text=data.summary;
+      }
+      if (task.signal.aborted) return;
+      await navigator.clipboard.writeText(text);
+      if (task.signal.aborted) return;
+      setCopied(action);
+      timer.current=window.setTimeout(()=>setCopied(null),2500);
+    } catch {
+      if (!task.signal.aborted) {
+        if (text) setFallback({text});
+        else setFailed(true);
+      }
+    } finally {
+      current.current=null;
+      if (!task.signal.aborted) setPending(null);
+    }
+  }
+
+  const actions = [
+    {key:"invite",Icon:Send,label:event.canceled_at ? (en?"Copy cancellation":"คัดลอกประกาศยกเลิก") :
+      event.status==="closed" ? (en?"Copy details":"คัดลอกรายละเอียด") : (en?"Copy invitation":"คัดลอกคำเชิญ")},
+    {key:"summary",Icon:Copy,label:en?"Copy LINE summary":"คัดลอกสรุป LINE"},
+    {key:"link",Icon:Link2,label:en?"Copy link":"คัดลอกลิงก์"},
+  ] as const;
+  const done=en?"Copied":"คัดลอกแล้ว";
+  const working=en?"Copying…":"กำลังคัดลอก…";
+  return <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
+    {actions.map(({key,Icon,label})=>{
+      const waiting=pending===key, success=copied===key;
+      const tone=success?"border-emerald-800 bg-emerald-800 text-white":
+        key==="invite"?"border-[#102c46] bg-[#102c46] text-white":"border-slate-300 bg-white";
+      return <button type="button" key={key} onClick={()=>copy(key)} disabled={busy}
+        aria-label={label} aria-disabled={!!pending} aria-busy={waiting}
+        className={"grid min-h-11 min-w-0 place-items-center rounded-md border px-1.5 py-2 text-sm font-semibold active:brightness-90 focus-visible:outline-2 focus-visible:outline-offset-2 "+
+          (key==="invite"?"col-span-2 sm:col-span-1 ":"")+tone}>
+        {/* Size to the longest state so even a wrapped English label stays put. */}
+        {([[Icon,label,!waiting&&!success],[LoaderCircle,working,waiting],[Check,done,success]] as const).map(([Glyph,text,visible])=>
+          <span key={text} aria-hidden="true" className={"col-start-1 row-start-1 flex items-center justify-center gap-1 "+(visible?"":"invisible")}>
+            <Glyph size={16} className={"shrink-0 "+(Glyph===LoaderCircle?"animate-spin":"")}/>{text}
+          </span>)}
+      </button>;
+    })}
+    <span className="sr-only" role="status">{pending?working:copied?done:""}</span>
+    {failed && <p className="col-span-full text-sm text-red-800" role="alert">
+      {en?"Could not load the latest text. Try again.":"โหลดข้อความล่าสุดไม่ได้ กรุณาลองอีกครั้ง"}</p>}
+    {fallback && <label className="col-span-full text-sm" role="alert">
+      {en?"Clipboard unavailable. Copy manually.":"คัดลอกอัตโนมัติไม่ได้ เลือกข้อความเพื่อคัดลอก"}
+      <textarea readOnly ref={manual} onFocus={e=>e.target.select()} className={input} rows={5} value={fallback.text}/>
+    </label>}
+  </div>;
+}
+
 function FollowUp({rows,en}:{rows:RosterEntry[];en:boolean}) {
   const groups=partitionRoster(rows);
   const labels=en ? {join:"Joined",decline:"Declined",waiting:"Eligible · no reply",unavailable:"Not eligible now · no reply",history:"Inactive · past replies"} :
@@ -47,16 +147,9 @@ export function ActivityCenter({initial}:{initial:Activity[]|null}) {
   const [busy,setBusy]=useState(false);
   const lock=useRef(false);
   const [notice,setNotice]=useState("");
-  const [fallback,setFallback]=useState("");
   const [error,setError]=useState("");
   const status=en?{draft:"Draft",open:"Open",closed:"Closed"}:{draft:"ฉบับร่าง",open:"เปิดรับ",closed:"ปิดรับแล้ว"};
-  const reset=()=>{ setNotice("");setError("");setFallback(""); };
-  const success=en?"Copied":"คัดลอกแล้ว";
-  async function copy(text:string) {
-    reset();
-    try { await navigator.clipboard.writeText(text);setNotice(success); }
-    catch { setFallback(text); }
-  }
+  const reset=()=>{ setNotice("");setError(""); };
   async function command(values:Record<string,string>) {
     if (lock.current) return;
     lock.current=true;
@@ -64,8 +157,7 @@ export function ActivityCenter({initial}:{initial:Activity[]|null}) {
     setRoster(null);
     reset();
     try {
-      const response=await fetch("/admin/activities/command",{method:"POST",redirect:"error",
-        headers:{"x-ksw-activity":"1"},body:new URLSearchParams(values)});
+      const response=await sendCommand(values);
       if (response.status===400) {
         setError(en?"Check dates, map and title. Omit contact information.":"ตรวจวันที่ แผนที่ และชื่อกิจกรรม ไม่ใส่ข้อมูลติดต่อ");
         return;
@@ -77,7 +169,6 @@ export function ActivityCenter({initial}:{initial:Activity[]|null}) {
         setRoster(data.roster);
         return;
       }
-      if ((values.op==="summary" || values.op==="invite") && typeof data.summary==="string") return await copy(data.summary);
       if (!Array.isArray(data.events)) throw Error();
       setEvents(data.events);
       select(values.id);
@@ -94,7 +185,7 @@ export function ActivityCenter({initial}:{initial:Activity[]|null}) {
     {(error || !events) && <p role="alert" className="mb-3 border-l-2 border-red-700 bg-red-50 p-3 text-sm text-red-900">
       {error || (en?"Could not load activities":"โหลดกิจกรรมไม่ได้")} <button type="button" className="min-h-11 font-bold underline" onClick={()=>location.reload()}>{en?"Refresh":"โหลดข้อมูลล่าสุด"}</button>
     </p>}
-    {fallback && <label className="mb-3 block text-sm">{en?"Copy manually":"เลือกข้อความเพื่อคัดลอก"}<textarea readOnly autoFocus onFocus={e=>e.target.select()} className={input} rows={5} value={fallback}/></label>}
+
   </>;
   return <main className="mx-auto w-full min-w-0 max-w-4xl p-4 sm:p-7">
     <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -136,17 +227,10 @@ export function ActivityCenter({initial}:{initial:Activity[]|null}) {
                 <p className="text-xs text-slate-600">{en?"Cutoff":"ปิดรับ"} {bangkok(event.cutoff,en)}</p>
                 {event.note && <p className="whitespace-pre-line text-sm text-slate-600 [overflow-wrap:anywhere]">{event.note}</p>}
               </div>
-              <div className="flex flex-wrap gap-2">
-                {draft ? <>
-                  <button disabled={busy} className={button} onClick={()=>edit(event)}><Pencil size={16}/>{en?"Edit":"แก้ไข"}</button>
-                  <button disabled={busy} className={primary} onClick={()=>manage("publish")}><Check size={16}/>{en?"Publish and open":"เผยแพร่และเปิดรับ"}</button>
-                </> : <>
-                  <button disabled={busy} className={primary} onClick={()=>command({op:"invite",id})}><Send size={16}/>
-                    {event.canceled_at?(en?"Copy cancellation":"คัดลอกประกาศยกเลิก"):event.status==="closed"?(en?"Copy details":"คัดลอกรายละเอียด"):(en?"Copy invitation":"คัดลอกคำเชิญ")}</button>
-                  <button disabled={busy} className={button} onClick={()=>command({op:"summary",id})}><Copy size={16}/>{en?"Copy LINE summary":"คัดลอกสรุป LINE"}</button>
-                  <button disabled={busy} className={button} onClick={()=>copy(activityUrl(id))}><Link2 size={16}/>{en?"Copy link":"คัดลอกลิงก์"}</button>
-                </>}
-              </div>
+              {draft ? <div className="flex flex-wrap gap-2">
+                <button disabled={busy} className={button} onClick={()=>edit(event)}><Pencil size={16}/>{en?"Edit":"แก้ไข"}</button>
+                <button disabled={busy} className={primary} onClick={()=>manage("publish")}><Check size={16}/>{en?"Publish and open":"เผยแพร่และเปิดรับ"}</button>
+              </div> : <ActivityCopy key={id+":"+version} event={event} en={en} busy={busy}/>}
               {busy && <LoaderCircle size={18} className="animate-spin"/>}
               {feedback}
               {!draft && <>

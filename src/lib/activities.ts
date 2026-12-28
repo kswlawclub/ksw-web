@@ -16,14 +16,9 @@ export const bangkok = (value: string, en = false) => new Intl.DateTimeFormat(en
   hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 }).format(new Date(value));
 
-export function dateInput(value: string) {
-  return new Date(Date.parse(value) + 7 * 3600000).toISOString().slice(0,16);
-}
-
-export function parseBangkok(raw: string) {
-  if (!/^20\d{2}-\d\d-\d\dT\d\d:\d\d$/.test(raw)) return null;
-  const date = raw + ":00+07:00";
-  return Number.isFinite(Date.parse(date)) && dateInput(date) === raw ? date : null;
+// Both inputs are validated, fixed-width Bangkok wall times with the same offset.
+export function latestCutoff(kind: string, start: string, end: string | null) {
+  return kind==="formal" && end && end.slice(0,10)>start.slice(0,10) ? end : start;
 }
 
 export function bandLabel(band: number | null, en = false) {
@@ -89,24 +84,34 @@ export function mapPin(raw: string): string | null {
 function shareHeading(a: Activity) {
   const title = privateText.test(a.title) ? "กิจกรรมชมรม KSW" : a.title;
   const status = a.canceled_at ? "ยกเลิกกิจกรรมแล้ว" : a.status==="closed" ? "ปิดรับแล้ว" :
-    a.edited_at ? "อัปเดตรายละเอียด" : "กิจกรรม KSW";
-  return [status, title, "", eventTime(a)+" น. (ไทย)",
-    a.venue && !privateText.test(a.venue) ? a.venue : null,
-    a.map_url && mapPin(a.map_url)].filter(line=>line!=null).join("\n");
+    a.edited_at ? "อัปเดตรายละเอียด" : "";
+  const place = a.venue?.trim();
+  const map = a.map_url && mapPin(a.map_url);
+  return [
+    ...(status ? [status] : []),
+    (a.kind==="formal" ? "🏆 " : "⚽ ") + title,
+    "",
+    "📅 วันและเวลา: " + eventTime(a) + " น. (ไทย)",
+    ...(place && place!=="ไม่ระบุสถานที่" && !privateText.test(place) ? ["📍 สนาม/สถานที่: " + place] : []),
+    ...(map ? ["🗺️ พิกัด:",map] : []),
+  ].join("\n");
+}
+
+function shareLink(a: Activity) {
+  return (a.canceled_at || a.status==="closed" ? "🔗 ดูรายละเอียดล่าสุด" : "🔗 ลงชื่อและดูข้อมูลล่าสุด") +
+    "\n" + activityUrl(a.id);
 }
 
 export function lineInvitation(a: Activity) {
-  const label = a.canceled_at || a.status==="closed" ? "ดูรายละเอียด" : "ดูรายละเอียดและตอบรับ";
-  return [shareHeading(a), "", label, activityUrl(a.id)].join("\n");
+  return [shareHeading(a),shareLink(a)].join("\n\n");
 }
 
 export function lineSummary(a: Activity) {
   let index=0;
-  const entries = a.groups.map(g=>[
+  const entries = a.groups.filter(g=>g.names.length).map(g=>[
     ...(a.kind==="formal" ? [bandLabel(g.band)+" ("+g.names.length+")"] : []),
     ...g.names.map(name=>++index+". "+name),
   ].join("\n"));
-  const total = (a.canceled_at ? "ตอบรับก่อนยกเลิก " : "เข้าร่วม ") + a.joined + " คน";
-  return [shareHeading(a),total,...entries,
-    "ข้อมูล ณ "+bangkok(a.as_of)+" น. (ไทย)\n"+activityUrl(a.id)].join("\n\n");
+  const total = (a.canceled_at ? "👥 ตอบรับก่อนยกเลิก " : "👥 ผู้เข้าร่วม ") + a.joined + " คน";
+  return [shareHeading(a),total,...entries,"🕒 ข้อมูล ณ "+bangkok(a.as_of)+" น. (ไทย)",shareLink(a)].join("\n\n");
 }

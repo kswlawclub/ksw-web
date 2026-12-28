@@ -64,8 +64,7 @@ export async function verifyActivities({sql,get,base,member,admin,a,b,fixture,un
   apply(migration);
   assert.equal(retained(),history);
   assert.equal(before,baseline());
-  const check=()=>assert.equal(apply("scripts/sql/verify_member_activity_refinements.sql"),"t|[]");
-  check();
+  assert.equal(apply("scripts/sql/verify_member_activity_refinements.sql"),"t|[]");
   assert.throws(()=>apply(migration),/preflight failed/);
   await until(async()=> (await rpc("club_activity_roster",{p_id:pilot,p_version:2})).ok,"roster RPC");
   assert.deepEqual((await legacy("member",{p_id:pilot,p_digest:digest(a)})).mine,{choice:"decline",version:2});
@@ -85,6 +84,26 @@ export async function verifyActivities({sql,get,base,member,admin,a,b,fixture,un
   assert.equal(compat.map_url,managed.p_map_url);
   assert.equal(Date.parse(compat.ends_at),Date.parse(managed.p_ends_at));
   console.log("PASS pre-upgrade ordinary/formal/closed/draft, pilot receipts, guarded migration, extension retention and old RPCs");
+  const saved={...managed,p_id:randomUUID(),p_starts_at:"2035-01-08T00:00Z",p_cutoff:"2035-01-08T00:00Z",p_ends_at:"2035-01-08T01:00Z"};
+  assert.equal(await legacy("manage_v11",saved),1);
+  assert.equal(await legacy("manage",{p_id:saved.p_id,p_operation:"publish",p_version:1}),2);
+  assert.equal((await legacy("answer_v11",{...oldReply,p_id:saved.p_id,p_version:0,p_event_version:2})).version,1);
+  const full=()=>[retained(),baseline(),sql(`select jsonb_agg(to_jsonb(t) order by id) from ksw_access.activities t;
+    select oid,proowner,proacl from pg_proc where proname like 'club_activity_%' order by oid`)];
+  const previous=full();
+  const deadline="supabase/migrations/20261228034820_activity_multiday_deadline.sql";
+  const check=()=>assert.equal(apply("scripts/sql/verify_activity_multiday_deadline.sql"),"t|[]");
+  apply(deadline);
+  check();
+  assert.throws(()=>apply(deadline),/deadline preflight failed/);
+  assert.deepEqual(full(),previous);
+  // Existing clients can keep writing during a database-first rollout.
+  const oldId=randomUUID();
+  assert.equal(await legacy("manage_v11",{...saved,p_id:oldId}),1);
+  assert.equal(await legacy("manage_v11",{...saved,p_id:oldId,p_operation:"edit",p_version:1}),2);
+  assert.equal(await legacy("manage",{p_id:oldId,p_operation:"publish",p_version:2}),3);
+  assert.equal((await legacy("answer",{...oldReply,p_id:oldId,p_version:0})).version,1);
+  console.log("PASS V1.1.2 retained snapshots, ACLs, replay guard and prior clients");
   assert.equal(apply("scripts/sql/verify_member_hub_subject.sql"),"t");
   assert.equal(apply("scripts/sql/verify_member_intake_decisions.sql"),"t");
   assert.equal(apply("scripts/sql/verify_member_email_intake_counter.sql"),"fixed|t|t|t");
@@ -275,6 +294,8 @@ export async function verifyActivities({sql,get,base,member,admin,a,b,fixture,un
   console.log("PASS revision-bound edit/answer and cancel/answer races, old closed projection, frozen terms, retained replies and audit");
   const {verifyActivityBrowser}=await import("./activity-browser.mjs");
   await verifyActivityBrowser({sql,base,admin,fixture,until,manageAccess,member,a});
+  const {verifyDeadlines}=await import("./activity-deadlines.mjs");
+  await verifyDeadlines({sql,command,answer,stamp,rpc,draft,managed});
   check();
   const revoked=randomUUID();
   assert.equal((await command({...draft,id:revoked})).status,200);
