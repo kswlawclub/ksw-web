@@ -1,10 +1,10 @@
 # Current handoff
 
-**[Member Register V1.2 · #181](https://github.com/kswlawclub/ksw-web/issues/181) · Tier B paused before implementation · 28 Dec 2026.**
+**[Member Register V1.2 · #181](https://github.com/kswlawclub/ksw-web/issues/181) · Tier C proposal · 28 Dec 2026.**
 
-The [session check and isolated comparison](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157232422) on the #180 baseline `e131c05` confirmed that saving lineup inclusion alone requires fresh OTP on previously signed-in devices for that member. The existing editor has the [same effect](ADMIN_CENTER.md#lineup-inclusion-and-member-sessions). No live writes, application changes, candidate or deployment.
+After [the Tier B pause](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157232422) on the #180 baseline `e131c05`, the [Owner](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157435710) ruled out forced OTP and a general session redesign. No suitable shared setting was found. The [isolated comparison](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157560768) retained all ten original sessions across lineup changes using separate fixture inputs. This demonstrates isolation only. No preference table, migration, application code, live writes, feature PR or deployment.
 
-**Next · Owner decision on #181.** If the Owner accepts the existing sign-in consequence, record the decision on #181 before resuming the inline switch. Preserving old sessions needs separate Tier C review. Carry these notes with the next normal delivery. Keep #180 and #178 acceptance independent.
+**Next · Owner decision on [bounded Tier C development](ADMIN_CENTER.md#independent-lineup-preference-proposal).** Approval is needed before implementing the proposed table and write function locally. Verify the actual migration, API, UI and access boundaries before review. Production SQL and release need separate authorization. Carry these notes with the next normal delivery. Keep #180 and #178 acceptance independent.
 
 ### Current Production checkpoint
 
