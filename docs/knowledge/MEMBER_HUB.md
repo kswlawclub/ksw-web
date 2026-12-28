@@ -93,6 +93,14 @@ Neither membership type, club role, lineup setting, contact email nor group pres
 
 **Do not make LIFF a Foundation prerequisite.** It cannot supply the missing KSW grants or satisfy the existing provider-session check. First use requires LINE authorization as applicable, fresh KSW proof and explicit binding consent; a returning verified link might reach two taps only with a valid KSW session or a separately approved bridge. A denied consent, changed account or failed launch must leave the HTTPS/OTP option available. Reconsider a separate pilot only if measured repeat OTP friction persists.
 
+## Activity Center V1.1 (candidate)
+
+[#166 Activity Center V1.1](https://github.com/kswlawclub/ksw-web/issues/166) · [Local evidence, digests and DB-first recovery](../evidence/issue-166/README.md). Not installed. Registration belongs to an event, not a fixture or day. A consecutive tournament uses one optional end and one response per member. Ordinary lists are flat. Formal grouping uses the configured BE year minus verified birth BE, not a playing assignment. The draft suggests the Bangkok start year and preserves an override.
+
+Only Admin can expand the current roster: joined, declined, eligible without reply, or no current eligibility without reply. Eligibility is not registration history. Inactive responders are separate; their retained replies count toward historical participation, not active membership. Member and LINE views do not receive this roster. Search opens Maps; explicitly paste the chosen pin. Invitation, current summary and link are copied manually. No outbound automation.
+
+After publication, mode, BE reference and cutoff are immutable. Amend details in place; notify participants manually. An edit cannot reopen registration. Cancellation is final; even V1.0 sees closed and a cancellation title. V1.1 binds the member action to both revisions and verifies readback. Keep V1.0 verification for preflight only; the post-upgrade verifier covers the extended schema and routines.
+
 ## Activity Center V1.0
 
 **[#164 Activity Center V1.0](https://github.com/kswlawclub/ksw-web/issues/164#issuecomment-8135388738) · 28 Dec 2026 · Production ON, controlled pilot only.** [Owner Activation GO](https://github.com/kswlawclub/ksw-web/issues/164#issuecomment-8123672300). Only the Production Activity switch was added. One redeploy of the verified OFF build, pinned to `3cbced9`; same SHA READY at 01:18:56 UTC on both domains.
@@ -101,7 +109,7 @@ All four read-only verifiers passed. Guest GET 34/34: typed sign-in return, inva
 
 **[Controlled pilot published](https://github.com/kswlawclub/ksw-web/issues/164#issuecomment-8135526300).** KSW profile and signed-in [Admin Activities](https://kswlawyersclub.com/admin/activities) verified. One ordinary online-only test “ทดสอบระบบลงชื่อ — ไม่ใช่กิจกรรมจริง”, cutoff 28 Dec 2026 at 20:30 Bangkok. UI and DB matched at setup: one create, one publish, zero replies. Canonical guest path 3/3: typed login redirect, private login page and no GET answers. No enrollment, outreach or OTP by the operator. The direct URL is intentionally excluded.
 
-**Next: Owner and consenting existing members.** Reuse this one test only. All eligible linked members can see it; share privately only. Android and iPhone LINE acceptance pending: OTP return to the exact event, signed-in entry, join, reload, Admin readback, repeat, decline/rejoin and actual copied summary. Confirm one row per activity/member and reconcile displayed counts. A tap on the already-selected choice is a client no-op; do not claim it proves an identical server retry. Close after validation, retain history. If time expires report outstanding coverage, do not reopen or create a replacement. No general invitations or real competition use. #154/#156/#158/#162 remain independent.
+**[Pilot evidence](https://github.com/kswlawclub/ksw-web/issues/164#issuecomment-8136181592).** V1.0 iPhone join, change to decline, Admin reconciliation and actual LINE copy/share confirmed. One response at revision 2, two receipts. Repeat/rejoin and complete login-return not all established. Android not available yet. Keep #164 open; use a consenting participant, not a device purchase. Reuse the single test only within its authorized window. Do not reopen or replace it without separate approval. No broad invitations. #154/#156/#158/#162 remain independent.
 
 On failed write, authorization discrepancy or regression stop and disable Activity, recovering only the previous verified OFF deployment of `3cbced9` if needed. Preserve all records and enrollment state. No SQL replay or docs-only deploy.
 

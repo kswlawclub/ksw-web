@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bandLabel, dateInput, lineSummary, parseBangkok } from "../../src/lib/activities.ts";
+import { bandLabel, dateInput, lineInvitation, lineSummary, mapPin, mapSearch, partitionRoster, parseBangkok } from "../../src/lib/activities.ts";
 
 test("Bangkok controls round-trip across midnight; calendar normalization is not accepted", () => {
   const local = "2028-02-29T00:15";
@@ -19,9 +19,55 @@ test("Manual summary includes only joining display names and the dated canonical
     kind:"ordinary", groups:[{band:null,names:["หนึ่ง","สอง"]}],
   };
   const text = lineSummary(event);
-  assert.match(text,/เข้าร่วม 2 คน\nหนึ่ง · สอง\nข้อมูล ณ .*09:35/);
+  assert.match(text,/เข้าร่วม 2 คน\n\n1. หนึ่ง\n2. สอง\n\nข้อมูล ณ .*09:35/);
   assert.ok(text.endsWith("https://kswlawyersclub.com/member/activities/" + event.id));
   assert.doesNotMatch(text,/ตรวจสอบ|รุ่นอายุ|ไม่เข้าร่วม|ส่วนตัว|ยังไม่ตอบ/);
   assert.equal(bandLabel(50),"50+ ปี");
   assert.equal(bandLabel(25),"25–29 ปี");
+});
+
+test("Only parsed, direct Google Maps pins and scoped short links; no redirects or private text",()=>{
+  for(const pin of [mapSearch("สนาม 1 & 2"),"https://www.google.com/maps/place/KSW/@13.42,100.12,17z",
+    "https://www.google.com/maps/search/KSW","https://maps.google.com/?q=13.123456,100.234567",
+    "https://goo.gl/maps/Test","https://maps.app.goo.gl/Ksw123?g_st=ic",
+    "https://google.com/maps?q=KSW","https://www.google.com/maps/@13.45,100.23,15z"])
+    assert.equal(mapPin(pin),pin);
+  for(const bad of ["http://maps.app.goo.gl/Test","//maps.app.goo.gl/Test","javascript:alert(1)",
+    "https://maps.app.goo.gl.evil.invalid/pin","https://evil.invalid/?q=google.com/maps",
+    "https://user:pass@maps.google.com/?q=test","https://google.com:443/maps?q=test",
+    "https://google.com/maps/../url?q=test","https://www.google.com/maps/redirect?url=x",
+    "https://goo.gl/other","https://google.com/maps/place/%2e%2e/search",
+    "https://www.google.com/maps?q=0800000000","https://www.google.com/maps/place/0800000000",
+    "https://maps.app.goo.gl/Pin?link=x","https://maps.google.com/?q=x%40example.invalid",
+    "https://google.com/maps?q=https%3A%2F%2Fexample.invalid","https://maps.app.goo.gl/Pin%0a",
+    "https://google.com/maps/search/?api=1","https://www.google.com/maps?q=a&q=b"])
+    assert.equal(mapPin(bad),null,bad);
+});
+
+test("Bangkok one registration range, zero and large joining lists, canceled copy and private fields",()=>{
+  const event={id:"event",kind:"ordinary",title:"ซ้อม",venue:"สนาม 1",map_url:"https://goo.gl/maps/Pin",
+    starts_at:parseBangkok("2027-01-08T09:00"),ends_at:parseBangkok("2027-01-10T11:30"),
+    as_of:parseBangkok("2027-01-06T11:00"),groups:[],joined:0};
+  const invite=lineInvitation(event);
+  assert.match(invite,/8 .*2570.*09:00.*10 .*2570.*11:30/);
+  assert.ok(invite.includes(event.map_url) && invite.includes(event.venue));
+  assert.match(lineSummary(event),/เข้าร่วม 0 คน/);
+  const names=Array.from({length:180},(_,i)=>"Sample "+i);
+  const summary=lineSummary({...event,groups:[{band:null,names}],joined:names.length});
+  assert.equal(new Set(summary.match(/^\d+\. Sample \d+$/gm)).size,180);
+  assert.doesNotMatch(summary,/รุ่นอายุ/);
+  for(const make of [lineInvitation,lineSummary]){
+    const text=make({...event,title:"0800000000",venue:"hidden@example.invalid",map_url:"https://evil.invalid",
+      canceled_at:event.as_of,note:"private"});
+    assert.match(text,/^ยกเลิกกิจกรรมแล้ว/);
+    assert.doesNotMatch(text,/0800000000|hidden|private|evil|และตอบรับ/);
+  }
+});
+
+test("Active categories are exhaustive; historical responses have a separate denominator",()=>{
+  const rows=[["join",true,false],["decline",true,true],[null,true,true],[null,true,false],
+    ["join",false,false],["decline",false,false]].map(([choice,active,eligible])=>({choice,active,eligible}));
+  const groups=partitionRoster(rows);
+  assert.deepEqual(Object.values(groups).map(group=>group.length),[1,1,1,1,2]);
+  assert.deepEqual(Object.values(groups).flat(),rows);
 });

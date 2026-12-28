@@ -1,13 +1,17 @@
-import { CalendarDays, Clock3, MapPin, UsersRound } from "lucide-react";
-import { type Activity, bandLabel, bangkok } from "@/lib/activities";
+import { CalendarDays, Navigation, MapPin, UsersRound } from "lucide-react";
+import { type Activity, bandLabel, bangkok, eventTime } from "@/lib/activities";
 
 export function ActivityDetails({event, en=false}:{event:Activity; en?:boolean}) {
   return <div className="grid min-w-0 gap-2 text-sm [overflow-wrap:anywhere]">
-    <p className="flex items-start gap-2 font-semibold"><CalendarDays aria-hidden size={18} className="shrink-0"/>
-      {bangkok(event.starts_at,en)} {en ? "ICT" : "น."}</p>
+    <p className="flex items-start gap-2 text-base font-bold"><CalendarDays aria-hidden size={18} className="shrink-0"/>
+      {eventTime(event,en)} {en ? "ICT" : "น."}</p>
     <p className="flex items-start gap-2"><MapPin aria-hidden size={18} className="shrink-0"/>{event.venue}</p>
-    <p className="flex items-start gap-2"><Clock3 aria-hidden size={18} className="shrink-0"/>
-      {en ? "Cutoff" : "ปิดรับ"} {bangkok(event.cutoff,en)} {en ? "ICT" : "น."}</p>
+    {event.map_url && <a href={event.map_url} target="_blank" rel="noopener noreferrer"
+      className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md border border-current px-3 font-semibold">
+      <Navigation aria-hidden size={16}/>{en?"Open map":"เปิดแผนที่"}</a>}
+    {event.edited_at && <p className="border-l-2 border-[#c8a150] pl-2">
+      {en?"Details changed":"รายละเอียดเปลี่ยนแปลง"} · {bangkok(event.edited_at,en)}
+    </p>}
   </div>;
 }
 

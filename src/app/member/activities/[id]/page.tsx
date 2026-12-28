@@ -19,6 +19,6 @@ export default async function ActivityPage({params}:{params:Promise<{id:string}>
   if (!digest) redirect(hubUnavailable);
   const event = await memberActivity(id,digest);
   if (!event) notFound();
-  const stamp = answerStamp(digest,id,event.mine?.version??0);
+  const stamp = answerStamp(digest,id,event.mine?.version??0,event.version);
   return <><HubRefresh/><ActivityPanel key={stamp+event.as_of} initial={event} stamp={stamp}/></>;
 }

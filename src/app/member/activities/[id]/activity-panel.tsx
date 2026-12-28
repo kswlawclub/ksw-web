@@ -25,7 +25,7 @@ export function ActivityPanel({initial, stamp}:{initial:Activity;stamp:string}) 
     try {
       const res=await fetch("/api/member/activities/"+event.id,{
         method:"POST", headers:{"x-ksw-activity":"1"}, redirect:"error",
-        body:new URLSearchParams({choice:next,version:String(event.mine?.version??0),stamp:saved.stamp}),
+        body:new URLSearchParams({choice:next,revision:String(event.version),version:String(event.mine?.version??0),stamp:saved.stamp}),
       });
       const data=res.ok && await res.json();
       if (!data?.stamp || data.event?.id!==event.id || data.event?.mine?.choice!==next) throw Error();
@@ -43,8 +43,9 @@ export function ActivityPanel({initial, stamp}:{initial:Activity;stamp:string}) 
           <Image unoptimized src="/team-logos/ksw-lc.webp" width={46} height={46} alt="KSW L.C." className="size-11 object-contain" />
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-[#f4d58a]">
-          <span>{event.kind==="formal" ? "แข่งขันตามรุ่นอายุ · พ.ศ. "+event.reference_be : "ซ้อม / กระชับมิตร"}</span>
-          <span className="border-l border-white/40 pl-3 text-white">{closed?"ปิดรับแล้ว":"เปิดรับ"}</span>
+          <span>{event.kind==="formal" ? "แข่งขันตามรุ่นอายุ · พ.ศ. "+event.reference_be : "กิจกรรมทั่วไป"}</span>
+          <span className={event.canceled_at?"rounded bg-red-100 px-2 py-1 text-red-900":"border-l border-white/40 pl-3 text-white"}>
+            {event.canceled_at?"ยกเลิกกิจกรรมแล้ว":closed?"ปิดรับแล้ว":"เปิดรับ"}</span>
         </div>
         <h1 className="mb-4 mt-2 text-2xl font-bold leading-snug [overflow-wrap:anywhere] sm:text-3xl">{event.title}</h1>
         <ActivityDetails event={event}/>
@@ -54,7 +55,7 @@ export function ActivityPanel({initial, stamp}:{initial:Activity;stamp:string}) 
       <section aria-label="การตอบรับ" className="mb-6">
         <p role="status" className="mb-3 font-semibold">
           {notice==="error" ? "ยังยืนยันผลไม่ได้ กรุณาโหลดข้อมูลล่าสุด" :
-           sending ? "กำลังบันทึก…" : (notice==="saved"?"บันทึกแล้ว":"คำตอบของคุณ")+" · "+(choice?options[choice]:"ยังไม่ตอบ")}
+           sending ? "กำลังบันทึก…" : (notice==="saved"?"บันทึกแล้ว":event.canceled_at?"คำตอบก่อนยกเลิก":"คำตอบของคุณ")+" · "+(choice?options[choice]:"ยังไม่ตอบ")}
         </p>
         {!closed && notice!=="error" && <div className="grid grid-cols-2 gap-2 sm:gap-3">
           {(["join","decline"] as const).map(key=>{
@@ -65,6 +66,7 @@ export function ActivityPanel({initial, stamp}:{initial:Activity;stamp:string}) 
               <Icon size={20} aria-hidden className={sending===key?"animate-spin":""}/>{options[key]}</button>;
           })}
         </div>}
+        {!event.canceled_at && <p className="mt-2 text-xs text-slate-600">ปิดรับ {bangkok(event.cutoff)} น. (ไทย)</p>}
         {event.note && <p className="mt-4 whitespace-pre-line border-l-2 border-[#c8a150] bg-[#fcf8ed] px-3 py-2.5 text-sm [overflow-wrap:anywhere]">{event.note}</p>}
       </section>
       <Participants event={event}/>

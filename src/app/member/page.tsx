@@ -10,7 +10,21 @@ import { MemberMenuSync } from "./menu-sync";
 import { MemberAuthForm } from "./member-auth-form";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "บัญชีสมาชิก | KSW L.C.", robots: { index:false, follow:false } };
+type Params = Record<string,string|string[]|undefined>;
+function activityTarget(params:Params) {
+  return params.step==="activity" && Object.keys(params).length===2 && activitiesEnabled()
+    ? parseMemberTarget({kind:"activity",id:params.id}) : null;
+}
+
+// Guest links redirect here. Do not resolve the ID, even for preview crawlers.
+export async function generateMetadata({searchParams}:{searchParams:Promise<Params>}) {
+  const robots = {index:false,follow:false};
+  if (!activityTarget(await searchParams)) return {title:"บัญชีสมาชิก | KSW L.C.",robots};
+  const title = "กิจกรรมชมรม | KSW L.C.";
+  const description = "สมาชิกชมรมทนายความคลองสามวา เข้าสู่ระบบเพื่อดูรายละเอียดและตอบรับกิจกรรม";
+  return {title,description,robots,referrer:"no-referrer" as const,
+    openGraph:{title,description,images:["https://kswlawyersclub.com/share/ksw-home-v1.jpg"]}};
+}
 const input = "mt-1.5 block min-h-12 w-full min-w-0 rounded-md border border-slate-400 bg-white px-3 text-base font-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#365977]";
 const alert = "mb-4 rounded-md border-l-4 border-red-600 bg-red-50 px-4 py-3 text-sm text-red-900";
 export default async function MemberPage({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}) {
@@ -20,8 +34,7 @@ export default async function MemberPage({searchParams}:{searchParams:Promise<Re
   const hubEntry = step === "hub" && Object.keys(params).length === 1 && hubEnabled();
   const canOpenHub = !!access && !!await currentHubSubject();
   const flow = access ? null : await readMemberOtpFlow();
-  const entry = step==="activity" && Object.keys(params).length===2 && activitiesEnabled()
-    ? parseMemberTarget({kind:"activity",id:params.id}) : null;
+  const entry = activityTarget(params);
   const activity = !access && !flow && entry?.kind==="activity" ? entry.id : null;
   const toHub = flow ? flow.target?.kind === "hub" : hubEntry;
   const unavailable = step === "hub-unavailable" || (step === "hub" && (!hubEntry || (access && !canOpenHub)));
