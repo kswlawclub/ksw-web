@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/tactical-pitch-176": false,
       "codex/activity-center-174": false,
       "codex/member-access-172": false,
       "codex/activity-center-170": false,

@@ -1,12 +1,18 @@
 # Current handoff
 
+**[Tactical Studio pitch markings · #176](https://github.com/kswlawclub/ksw-web/issues/176) · Tier A candidate · 28 Dec 2026.** [Before/after and focused checks](../evidence/issue-176/README.md). Mirrored rectangular penalty and goal areas, separate arcs and spots. No changes to field size, player coordinates, zones, gestures or access. Base `0fe84b1` remains Production.
+
+**Next:** compact Tier A review, then separate Owner Release GO before merge or deployment. Carry #174 release and acceptance below in this candidate. No separate docs deployment or larger strategy work.
+
+### Latest Production checkpoint
+
 **[Activity Center V1.2 · #174](https://github.com/kswlawclub/ksw-web/issues/174) · Tier B Production READY · 28 Dec 2026.**
 
-[Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151128744) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151162036) · [Release evidence](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151334983) · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/174#issuecomment-8151345169)
+[Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151128744) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151162036) · [Release evidence](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151334983) · [Owner UAT PASS · closed](https://github.com/kswlawclub/ksw-web/issues/174#issuecomment-8151711039)
 
 PR #175 `77ac069` on `81be32a` merged as `0fe84b1`. Both parents and identical Git tree verified. One Git deployment READY on both domains at 13:09:41 UTC. 52/52 guest GET/HEAD checks passed, including selected Admin detail, direct member activity return, intake, Finance, Tactical and first-access boundaries. No migration, settings, rights, records or replies changed by the release. [Evidence and recovery](../evidence/issue-174/README.md) · [Navigation rules](MEMBER_HUB.md#activity-center-v12-production-on).
 
-**Next: Owner UAT.** Check category, search, detail and Back in Admin. Check the nearest Hub cards, saved answer, disclosure when available and existing direct LINE link. No signed-in smoke claimed: designated profile not verifiable. Keep #174 open, #170 pending and #164/#166 device checks independent. No test activity, OTP, invitations or rollout. Roll back only the application to `81be32a` if needed. Carry this checkpoint forward without a separate deployment.
+**Owner UAT accepted, #174 closed.** Owner inspected the signed-in Hub and Admin card index. This does not establish additional physical-device, search/back or direct-link retests. Keep #170 and #164/#166 acceptance independent. If needed restore only the application to `81be32a`.
 
 ### Previous Production checkpoint
 

@@ -114,7 +114,9 @@ async function gesture(page, target, touch, dx, dy, { during, cancel = false } =
 let browser;
 try {
   browser = await chromium.launch({ headless: true, args: ["--disable-background-networking","--disable-sync","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"], channel: process.env.KSW_BROWSER_CHANNEL || "chrome" });
-  if (process.argv.includes("--controls-only")) {
+  if (process.argv.includes("--pitch-only")) {
+    await verifyPitch(browser);
+  } else if (process.argv.includes("--controls-only")) {
     await verifyControls(browser);
   } else if (mobileDrag) {
     for (const width of [390, 768]) await verifyMobileDrag(browser, width);
@@ -854,6 +856,52 @@ async function verifyList(page) {
   assert(await ten.evaluate(el=>el.matches(":focus-visible")));
   await checkChips(chips,11);
   return ratio;
+}
+
+async function verifyPitch(browser) {
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    const mobile = width < 1024;
+    const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: mobile, isMobile: mobile, reducedMotion: "reduce" });
+    try {
+      await isolate(ctx, "th");
+      const page = await ctx.newPage();
+      await visit(page);
+      await page.evaluate(() => document.fonts.ready);
+      const pitch = page.locator(".lineup-premium-pitch");
+      const zones = page.getByRole("switch", { name: "โซนแท็กติก" });
+      const markers = pitch.locator(".lineup-marker");
+      const layout = () => pitch.evaluate(field => {
+        const rect = field.getBoundingClientRect();
+        return [rect.width, rect.height, ...Array.from(field.querySelectorAll(".lineup-marker"), button => {
+          const box = button.getBoundingClientRect();
+          return [box.x - rect.x, box.y - rect.y, box.width, box.height];
+        })];
+      });
+      await pitch.scrollIntoViewIfNeeded();
+      const initial = await layout();
+      assert.equal(await markers.count(), 11);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      for (const state of ["on", "off"]) {
+        if (state === "off") await (mobile ? zones.tap() : zones.click());
+        await page.mouse.move(0, 0);
+        assert.equal(await zones.isChecked(), state === "on");
+        assert.deepEqual(await layout(), initial);
+        if (!before) {
+          const lines = pitch.locator(":scope > [aria-hidden=true] > svg");
+          assert(await lines.evaluate(svg => getComputedStyle(svg).pointerEvents === "none"));
+          assert.equal(await lines.locator("g[transform]").count(), 2);
+        }
+        if (output) {
+          await sharp(await pitch.screenshot({ animations: "disabled" })).webp({ quality: 94 })
+            .toFile(join(output, `${before ? "before" : "after"}-${width}-${state}.webp`));
+        }
+      }
+      await page.locator("main select").selectOption("4-4-2");
+      assert.equal(await markers.count(), 11);
+      assert.notDeepEqual(await layout(), initial);
+      console.log("PASS pitch", width, "zones ON/OFF, 11 markers, formation change", JSON.stringify(initial));
+    } finally { await ctx.close(); }
+  }
 }
 
 async function verifyControls(browser) {

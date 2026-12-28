@@ -95,9 +95,9 @@ Neither membership type, club role, lineup setting, contact email nor group pres
 
 ## Activity Center V1.2 (Production ON)
 
-**[Activity Center V1.2 · #174](https://github.com/kswlawclub/ksw-web/issues/174) · Tier B Production READY · 28 Dec 2026.** [Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151128744) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151162036) · [Release evidence](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151334983) · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/174#issuecomment-8151345169).
+**[Activity Center V1.2 · #174](https://github.com/kswlawclub/ksw-web/issues/174) · Tier B Production READY · 28 Dec 2026.** [Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151128744) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151162036) · [Release evidence](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151334983) · [Owner UAT PASS · closed](https://github.com/kswlawclub/ksw-web/issues/174#issuecomment-8151711039).
 
-PR #175 `77ac069` on `81be32a` merged to `0fe84b1`. One deployment, both domains READY; 52/52 no-write checks passed. No authenticated UI acceptance implied. No SQL, activation or authorization changes. If necessary restore only the previous application. Keep #170 and #164/#166 acceptance separate.
+PR #175 `77ac069` on `81be32a` merged to `0fe84b1`. One deployment, both domains READY; 52/52 no-write checks passed. Owner accepted the signed-in Hub and Admin card index and closed #174. No additional device, search/back or direct-link retests inferred. No SQL, activation or authorization changes. If necessary restore only the previous application. Keep #170 and #164/#166 acceptance separate.
 
 [Release evidence and limitations](../evidence/issue-174/README.md). In the guarded Admin page, an exact single `?id=` in the current snapshot opens one activity. Unknown or duplicate keys show a safe return, not a guessed event. History state holds list context, not a redirect. Names, follow-up, sharing and mutations stay in detail. Refresh reads the snapshot again; a successful mutation supplies its existing revision-checked readback.
 

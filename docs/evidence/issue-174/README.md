@@ -4,13 +4,13 @@
 
 ## Production checkpoint · 28 Dec 2026
 
-[Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151128744) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151162036) · [Release evidence](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151334983) · [Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/174#issuecomment-8151345169)
+[Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151128744) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151162036) · [Release evidence](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151334983) · [Owner UAT PASS · closed](https://github.com/kswlawclub/ksw-web/issues/174#issuecomment-8151711039)
 
 GitHub merged `77ac06919f6e4245289a097130045d99a285eb4f` onto `81be32a51d864cb9ab1a42d689c2fac2247b3214` as `0fe84b109b0f72810a40feacd38a2a7e4fc8da56`. Both parents verified; candidate and main share tree `491d84cd57bc28e61ff944ac1fe2c76323b324cc`. One Git deployment READY at 13:09:41 UTC. Both production aliases reached that deployment.
 
 - kswlawyersclub.com: 26/26 PASS. ksw-web-rho.vercel.app: 26/26 PASS. Guest GET/HEAD only, no cookies, redirects checked without following them.
 - Admin index, single/duplicate selected IDs, commands and access management redirected to Admin login. Member Hub and a synthetic activity URL retained the intended sign-in return. Invalid target and nested path handling, link-preview metadata, guest page content, private headers, Finance/Tactical redirects, intake host behavior and write-only endpoint guards passed. No private proof or activity content exposed in these checks.
-- No production SQL, migrations, permission or settings changes, submissions, real activity edits, OTP or invitations. No signed-in test: designated profile not verifiable. Owner to check Admin search/detail/back and member card, saved response and direct-link continuity. Keep #174 open pending acceptance.
+- No production SQL, migrations, permission or settings changes, submissions, real activity edits, OTP or invitations. The no-write smoke did not include authenticated UI. The Owner subsequently accepted the signed-in Member Hub and Admin card index and closed #174. No new physical-device, full search/back or direct-link checks are inferred.
 
 ## Screens
 
