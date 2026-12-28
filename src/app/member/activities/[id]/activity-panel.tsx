@@ -8,6 +8,10 @@ import { ActivityDetails, Participants } from "@/components/activity-details";
 import { type Activity, type Answer, bangkok } from "@/lib/activities";
 
 const options = { join:"เข้าร่วม", decline:"ไม่เข้าร่วม" };
+const selected = {
+  join:"border-emerald-800 bg-emerald-800 text-white",
+  decline:"border-[#963f36] bg-[#963f36] text-white",
+};
 
 export function ActivityPanel({initial, stamp}:{initial:Activity;stamp:string}) {
   const [saved,setSaved] = useState({event:initial,stamp});
@@ -55,14 +59,16 @@ export function ActivityPanel({initial, stamp}:{initial:Activity;stamp:string}) 
       <section aria-label="การตอบรับ" className="mb-6">
         <p role="status" className="mb-3 font-semibold">
           {notice==="error" ? "ยังยืนยันผลไม่ได้ กรุณาโหลดข้อมูลล่าสุด" :
-           sending ? "กำลังบันทึก…" : (notice==="saved"?"บันทึกแล้ว":event.canceled_at?"คำตอบก่อนยกเลิก":"คำตอบของคุณ")+" · "+(choice?options[choice]:"ยังไม่ตอบ")}
+           sending ? "กำลังบันทึก · "+options[sending] :
+           event.canceled_at ? "คำตอบก่อนยกเลิก · "+(choice?options[choice]:"ยังไม่ตอบ") :
+           choice ? "บันทึกแล้ว · "+options[choice] : "คำตอบของคุณ · ยังไม่ตอบ"}
         </p>
         {!closed && notice!=="error" && <div className="grid grid-cols-2 gap-2 sm:gap-3">
           {(["join","decline"] as const).map(key=>{
             const Icon=sending===key ? LoaderCircle : key==="join"?Check:X;
-            return <button key={key} type="button" aria-pressed={choice===key} disabled={!!sending}
-              onClick={()=>answer(key)} className={"flex min-h-13 items-center justify-center gap-2 rounded-md border font-bold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-70 "+
-                (choice===key?"border-emerald-800 bg-emerald-800 text-white":!choice&&key==="join"?"border-[#102c46] bg-[#102c46] text-white":"border-slate-300 bg-white text-[#102c46]")}>
+            return <button key={key} type="button" aria-pressed={choice===key} aria-busy={sending===key} disabled={!!sending}
+              onClick={()=>answer(key)} className={"flex min-h-13 items-center justify-center gap-2 rounded-md border font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245677] "+
+                (choice===key ? selected[key] : "border-slate-400 bg-white text-[#102c46]")}>
               <Icon size={20} aria-hidden className={sending===key?"animate-spin":""}/>{options[key]}</button>;
           })}
         </div>}

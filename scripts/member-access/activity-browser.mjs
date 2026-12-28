@@ -121,8 +121,9 @@ export async function verifyActivityBrowser({sql,base,admin,fixture,until,manage
     await btn(page,"Save draft").tap();
     await page.getByText(/Enter a valid date/).waitFor();
     await input("start-date").fill("08012036");
-    await input("start-time").fill("0730");
-    await btn(page,"Calendar · Start (Bangkok)").tap();
+    await input("start-time").fill("07.30");
+    assert.equal(await input("start-time").inputValue(),"07:30");
+    await btn(page,"Calendar · Activity start").tap();
     await page.keyboard.press("Escape");
     assert.equal(await input("start-date").inputValue(),"08/01/2036");
     await capture(page,"default-en");
@@ -164,7 +165,7 @@ export async function verifyActivityBrowser({sql,base,admin,fixture,until,manage
     await enter("start","08012573","1730");
     await input("start-time").press("Enter");
     assert.equal(await input("start-time").inputValue(),"17:30");
-    const calendar=btn(ad,"ปฏิทิน · วันและเวลาเริ่ม (ไทย)");
+    const calendar=btn(ad,"ปฏิทิน · วันและเวลาเริ่มกิจกรรม");
     await calendar.tap();
     const dialog=ad.getByRole("dialog");
     await dialog.getByRole("button",{name:/ที่ 8 มกราคม.*2573/}).waitFor();
@@ -195,12 +196,14 @@ export async function verifyActivityBrowser({sql,base,admin,fixture,until,manage
     await input("map").fill(pin);
     await enter("start","12012573","1730");
     assert.equal(await input("year").inputValue(),"2570");
-    const duration=ad.getByText("ระบุวันและเวลาสิ้นสุด",{exact:true});
+    const duration=ad.getByText("ระบุวันและเวลาสิ้นสุดกิจกรรม",{exact:true});
     await duration.tap();
-    await enter("end","14012573","1900");
+    await ad.getByText("วันและเวลาสิ้นสุดกิจกรรม",{exact:true}).waitFor();
+    await enter("end","14012573","19:00");
     await ad.getByText("กำหนดวันเวลาเอง",{exact:true}).tap();
-    await enter("cutoff","14012573","1901");
-    await ad.getByText(/เวลาปิดรับเกิน/).waitFor();
+    await ad.getByText("วันและเวลาปิดรับลงชื่อ",{exact:true}).waitFor();
+    await enter("cutoff","14012573","19.01");
+    await ad.getByText(/เวลาปิดรับลงชื่อเกิน/).waitFor();
     await btn(ad,"บันทึกร่าง").tap();
     assert.equal(await input("map").inputValue(),pin);
     await enter("cutoff","12012573","2000");
@@ -262,16 +265,43 @@ export async function verifyActivityBrowser({sql,base,admin,fixture,until,manage
     assert.equal(await p.locator("main form").count(),0);
     assert.equal(await p.getByRole("link",{name:"เปิดแผนที่"}).getAttribute("href"),pin);
     await capture(p,"open");
+    const selected=async choice=>{
+      for(const text of ["เข้าร่วม","ไม่เข้าร่วม"]){
+        const control=btn(p,text);
+        assert.equal(await control.getAttribute("aria-pressed"),String(text===choice));
+        const color=await control.evaluate(el=>getComputedStyle(el).backgroundColor);
+        if(text!==choice)assert.equal(color,"rgb(255, 255, 255)");
+        else if(text==="ไม่เข้าร่วม")assert.equal(color,"rgb(150, 63, 54)");
+        else assert.match(await control.getAttribute("class"),/bg-emerald-800/);
+      }
+    };
+    await selected(null);
+    let confirmed=null;
     const respond=async (text,db)=>{
-      await btn(p,text).tap();
+      let release;
+      const pending=new Promise(resolve=>{ release=resolve; });
+      await p.route("**/api/member/activities/*",async route=>{
+        await pending;
+        await route.continue();
+      },{times:1});
+      try {
+        await btn(p,text).tap();
+        await p.getByRole("status").filter({hasText:"กำลังบันทึก · "+text}).waitFor();
+        assert.equal(await btn(p,text).getAttribute("aria-busy"),"true");
+        assert.ok(await btn(p,"เข้าร่วม").isDisabled() && await btn(p,"ไม่เข้าร่วม").isDisabled());
+        await selected(confirmed);
+      } finally {release();}
       await p.getByText("บันทึกแล้ว · "+text,{exact:true}).waitFor();
+      confirmed=text;
+      await selected(text);
       assert.equal(attendance(),db);
     };
     await respond("เข้าร่วม","join|1");
     await respond("ไม่เข้าร่วม","decline|2");
     await respond("เข้าร่วม","join|3");
     await p.reload({waitUntil:"networkidle"});
-    assert.equal(await btn(p,"เข้าร่วม").getAttribute("aria-pressed"),"true");
+    await selected("เข้าร่วม");
+    await p.getByText("บันทึกแล้ว · เข้าร่วม",{exact:true}).waitFor();
     assert.equal(sql(`select count(*) from ksw_access.eligible where member_id='${person}' and not finance_read`),"1");
     console.log("PASS browser Admin create/edit/open and stable link, signed-out LINE-UA OTP retry/resend/return, member-only persisted join/decline/rejoin");
 
@@ -330,7 +360,7 @@ export async function verifyActivityBrowser({sql,base,admin,fixture,until,manage
     await btn(ad,"แก้ไขรายละเอียด").tap();
     assert.equal(await input("cutoff-date").count(),0);
     await duration.tap();
-    await ad.getByText(/เวลาปิดรับที่ล็อกไว้/).waitFor();
+    await ad.getByText(/เวลาปิดรับลงชื่อที่ล็อกไว้/).waitFor();
     await btn(ad,"บันทึกการแก้ไข").tap();
     await duration.tap();
     assert.equal(await input("end-time").inputValue(),"19:00");
@@ -340,6 +370,8 @@ export async function verifyActivityBrowser({sql,base,admin,fixture,until,manage
     await ad.getByText(/โปรดแจ้งการเปลี่ยนแปลง/).waitFor();
     await btn(p,"ไม่เข้าร่วม").tap();
     await p.getByText(/ยังยืนยันผลไม่ได้/).waitFor();
+    assert.equal(await btn(p,"ไม่เข้าร่วม").count(),0);
+    await btn(p,"โหลดข้อมูลล่าสุด").waitFor();
     assert.equal(attendance(),"join|3");
     await p.reload({waitUntil:"networkidle"});
     await p.getByText(/รายละเอียดเปลี่ยนแปลง/).waitFor();

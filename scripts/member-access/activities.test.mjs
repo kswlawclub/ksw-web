@@ -22,6 +22,18 @@ test("Thai and English keyboard input preserves Bangkok civil minutes including 
     assert.equal(latestCutoff(kind,start,to),start);
 });
 
+test("Dotted, colon and four-digit times use the same strict Bangkok parser",()=>{
+  for(const [input,canonical] of [["07.30","07:30"],["07:30","07:30"],["0730","07:30"],["00.00","00:00"],["23.59","23:59"]]){
+    const time=timeDigits(input);
+    assert.equal(time,canonical);
+    assert.equal(localMinute({date:"08/01/2573",time},false),"2030-01-08T"+canonical);
+  }
+  for(const input of ["24.00","07.60","99.99","7.30","07.","07.3","07..30","07,30","07x30","2400","23:60"]){
+    assert.equal(localMinute({date:"08/01/2030",time:timeDigits(input)},true),null,input);
+  }
+  assert.equal(parseBangkok("2030-01-08T07.30"),null);
+});
+
 test("Bangkok controls round-trip across midnight; calendar normalization is not accepted", () => {
   const local = "2028-02-29T00:15";
   const value = parseBangkok(local);
@@ -99,7 +111,8 @@ test("LINE copy has landmarks, no empty/private fields, and truthful actions",()
   const invitation=lineInvitation(a);
   assert.match(invitation,/^อัปเดตรายละเอียด\n🏆 Cup\n\n📅 วันและเวลา:/);
   assert.doesNotMatch(invitation,/👥|ข้อมูล ณ|1\. A/);
-  assert.match(lineSummary(a),/👥 ผู้เข้าร่วม 2 คน\n\n50\+ ปี \(1\)\n1\. A\n\nรอตรวจสอบรุ่นอายุ \(1\)\n2\. B\n\n🕒 ข้อมูล ณ /);
+  assert.match(lineSummary(a),/👥 ผู้เข้าร่วม 2 คน\n\n🟥 25–29 ปี \(0\)/);
+  assert.match(lineSummary(a),/\n50\+ ปี \(1\)\n1\. A\n\n──────\nรอตรวจสอบรุ่นอายุ \(1\)\n2\. B\n\n🕒 ข้อมูล ณ /);
   for(const make of [lineInvitation,lineSummary]){
     assert.match(make(a),/🔗 ลงชื่อและดูข้อมูลล่าสุด\nhttps:\/\/kswlawyersclub\.com\/member\/activities\/fixture$/);
     assert.doesNotMatch(make(a),/📍|🗺|private|04:35|ปิดรับ/);
@@ -108,5 +121,32 @@ test("LINE copy has landmarks, no empty/private fields, and truthful actions",()
     assert.match(closed,/🔗 ดูรายละเอียดล่าสุด/);
     assert.doesNotMatch(closed,/ลงชื่อ/);
     assert.match(make({...a,kind:"ordinary",venue:"สนาม 1",map_url:"https://goo.gl/maps/Pin"}),/⚽ Cup[\s\S]*📍 สนาม\/สถานที่: สนาม 1\n🗺️ พิกัด:\nhttps:\/\/goo.gl\/maps\/Pin/);
+  }
+});
+
+test("Formal LINE always has six ordered bands, real counts and continuous numbering",()=>{
+  const now=parseBangkok("2030-01-01T05:00");
+  const cup={id:"fixture",title:"Cup",kind:"formal",starts_at:now,as_of:now,note:"private"};
+  const headings=["🟥 25–29 ปี","🟨 30–34 ปี","⬜ 35–39 ปี","🟦 40–44 ปี","◇ 45–49 ปี","50+ ปี"];
+  const review="รอตรวจสอบรุ่นอายุ";
+  for(const [groups,counts,names] of [
+    [[],[0,0,0,0,0,0],[]],
+    [[{band:null,names:["C"]},{band:40,names:["A","B"]}],[0,0,0,2,0,0,1],["A","B","C"]],
+    [[50,45,40,35,30,25].map(band=>({band,names:["T"+band]})),[1,1,1,1,1,1],["T25","T30","T35","T40","T45","T50"]],
+  ]){
+    const event={...cup,groups,joined:names.length};
+    const lines=lineSummary(event).split("\n");
+    assert.ok(lines.includes("👥 ผู้เข้าร่วม "+names.length+" คน"));
+    assert.deepEqual(lines.filter(s=>/ ปี \(\d+\)$|^รอตรวจสอบรุ่นอายุ/.test(s)),
+      counts.map((n,i)=>(headings[i]??review)+" ("+n+")"));
+    assert.equal(lines.filter(s=>s==="ยังไม่มี").length,counts.filter(n=>!n).length);
+    assert.equal(lines.filter(s=>s==="──────").length,counts.length-1);
+    assert.deepEqual(lines.filter(s=>/^\d+\. /.test(s)),names.map((name,i)=>(i+1)+". "+name));
+    assert.doesNotMatch(lineInvitation(event),/ยังไม่มี| ปี \(|รอตรวจสอบ|👥/);
+    assert.doesNotMatch(lineSummary({...event,kind:"ordinary"}),/ยังไม่มี| ปี \(|รอตรวจสอบ|──────/);
+    const canceled=lineSummary({...event,canceled_at:now});
+    assert.ok(canceled.includes("👥 ตอบรับก่อนยกเลิก "+names.length+" คน"));
+    assert.match(canceled,/🔗 ดูรายละเอียดล่าสุด\nhttps:\/\/kswlawyersclub.com\/member\/activities\/fixture$/);
+    assert.doesNotMatch(canceled,/ลงชื่อ|private/);
   }
 });

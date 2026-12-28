@@ -10,12 +10,13 @@ type Props = {
   onChange: (next:DateTimeFields)=>void;
   error?: string;
   suggestedDay?: string | null;
+  timeHintId?: string;
 };
 
 const box="min-h-11 min-w-0 w-full rounded-md border border-slate-300 bg-white py-2 text-base font-normal focus-visible:outline-2 focus-visible:outline-[#245677] aria-invalid:border-red-700";
 const iconButton="grid size-11 shrink-0 place-items-center rounded-md text-[#245677] hover:bg-slate-100 disabled:opacity-40";
 
-export function AdminDateTime({name,label,en,value,onChange,error,suggestedDay}:Props) {
+export function AdminDateTime({name,label,en,value,onChange,error,suggestedDay,timeHintId}:Props) {
   const id=useId();
   const [open,setOpen]=useState(false);
   const trigger=useRef<HTMLButtonElement>(null);
@@ -45,9 +46,10 @@ export function AdminDateTime({name,label,en,value,onChange,error,suggestedDay}:
         </div>
       </div>
       <label className="block text-xs font-normal text-slate-600">{timeLabel} · HH:mm
-        <input name={name+"-time"} aria-label={label+" · "+timeLabel} inputMode="numeric" autoComplete="off" maxLength={5}
+        <input name={name+"-time"} aria-label={label+" · "+timeLabel} inputMode="decimal" autoComplete="off" maxLength={5}
           className={box+" mt-1 px-1 text-center tabular-nums"} placeholder="07:30"
-          aria-invalid={invalidTime || (!!error && !invalidDate)} aria-describedby={error?id+"-error":undefined}
+          aria-invalid={invalidTime || (!!error && !invalidDate)}
+          aria-describedby={[timeHintId,error && id+"-error"].filter(Boolean).join(" ") || undefined}
           value={value.time} onChange={e=>onChange({...value,time:timeDigits(e.target.value)})}/>
       </label>
     </div>
