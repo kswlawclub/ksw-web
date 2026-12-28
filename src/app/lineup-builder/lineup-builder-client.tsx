@@ -1296,13 +1296,22 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                 </div>
               ) : null}
 
-              <div className="pointer-events-none absolute inset-4 z-20 rounded-xl border-2 border-white/55 shadow-[inset_0_0_26px_rgba(255,255,255,0.08)]" />
-              <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 size-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/45 sm:size-36" />
-              <div className="pointer-events-none absolute left-4 right-4 top-1/2 z-20 h-0.5 -translate-y-1/2 bg-white/45" />
-              <div className="pointer-events-none absolute left-1/2 top-4 z-20 h-14 w-32 -translate-x-1/2 rounded-b-full border-x-2 border-b-2 border-white/45 sm:w-44" />
-              <div className="pointer-events-none absolute bottom-4 left-1/2 z-20 h-14 w-32 -translate-x-1/2 rounded-t-full border-x-2 border-t-2 border-white/45 sm:w-44" />
-              <div className="pointer-events-none absolute left-1/2 top-4 z-20 h-7 w-16 -translate-x-1/2 rounded-b-lg border-x border-b border-white/35 sm:w-24" />
-              <div className="pointer-events-none absolute bottom-4 left-1/2 z-20 h-7 w-16 -translate-x-1/2 rounded-t-lg border-x border-t border-white/35 sm:w-24" />
+              <div aria-hidden="true" className="pointer-events-none absolute inset-4 z-20 border-2 border-white/55 shadow-[inset_0_0_26px_rgba(255,255,255,0.08)]">
+                <svg className="size-full text-white/45" viewBox="0 0 100 136" preserveAspectRatio="none" fill="none" focusable="false">
+                  <g stroke="currentColor" strokeWidth="2">
+                    <path d="M0 68 H100" vectorEffect="non-scaling-stroke" />
+                    <circle cx="50" cy="68" r="13" vectorEffect="non-scaling-stroke" />
+                  </g>
+                  <circle cx="50" cy="68" r="0.7" fill="currentColor" />
+                  {[0, 180].map(angle => (
+                    <g key={angle} transform={`rotate(${angle} 50 68)`}>
+                      <path d="M21 0 V18 H79 V0 M37 0 V6 H63 V0" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+                      <path d="M40.8 18 A11 11 0 0 0 59.2 18" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+                      <circle cx="50" cy="12" r="0.7" fill="currentColor" />
+                    </g>
+                  ))}
+                </svg>
+              </div>
               <div className="pointer-events-none absolute inset-0 z-30 shadow-[inset_0_0_70px_rgba(0,0,0,0.36)]" />
 
               {positions.map((position, index) => {

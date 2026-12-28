@@ -1,10 +1,20 @@
 # Current handoff
 
-**[Activity Center V1.2 · #174](https://github.com/kswlawclub/ksw-web/issues/174) · Tier B candidate · 28 Dec 2026.** Await independent review and scoped Owner Release GO. No merge, deployment, migration, live exercise or change to flags. Base/Production remains `81be32a`. [Screens, test matrix and limitations](../evidence/issue-174/README.md) · [Navigation rules](MEMBER_HUB.md#activity-center-v12-candidate).
+**[Tactical Studio pitch markings · #176](https://github.com/kswlawclub/ksw-web/issues/176) · Tier A candidate · 28 Dec 2026.** [Before/after and focused checks](../evidence/issue-176/README.md). Mirrored rectangular penalty and goal areas, separate arcs and spots. No changes to field size, player coordinates, zones, gestures or access. Base `0fe84b1` remains Production.
 
-Admin: select one activity from Upcoming, Drafts or History. Search stays on the list; Back restores the previous result and focus. Hub: three nearest entries with saved answers; the disclosure reveals the rest of the existing feed. One-tap member links and LINE return are unchanged. Do not start voting, send invitations or modify real activities. Carry the #172 checkpoint below with this PR, not a separate deployment.
+**Next:** compact Tier A review, then separate Owner Release GO before merge or deployment. Carry #174 release and acceptance below in this candidate. No separate docs deployment or larger strategy work.
 
 ### Latest Production checkpoint
+
+**[Activity Center V1.2 · #174](https://github.com/kswlawclub/ksw-web/issues/174) · Tier B Production READY · 28 Dec 2026.**
+
+[Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151128744) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151162036) · [Release evidence](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151334983) · [Owner UAT PASS · closed](https://github.com/kswlawclub/ksw-web/issues/174#issuecomment-8151711039)
+
+PR #175 `77ac069` on `81be32a` merged as `0fe84b1`. Both parents and identical Git tree verified. One Git deployment READY on both domains at 13:09:41 UTC. 52/52 guest GET/HEAD checks passed, including selected Admin detail, direct member activity return, intake, Finance, Tactical and first-access boundaries. No migration, settings, rights, records or replies changed by the release. [Evidence and recovery](../evidence/issue-174/README.md) · [Navigation rules](MEMBER_HUB.md#activity-center-v12-production-on).
+
+**Owner UAT accepted, #174 closed.** Owner inspected the signed-in Hub and Admin card index. This does not establish additional physical-device, search/back or direct-link retests. Keep #170 and #164/#166 acceptance independent. If needed restore only the application to `81be32a`.
+
+### Previous Production checkpoint
 
 **[Member Access V1.2 · #172](https://github.com/kswlawclub/ksw-web/issues/172) · Tier C Production READY · first confirmation ON · 28 Dec 2026.**
 
@@ -12,7 +22,7 @@ Admin: select one activity from Upcoming, Drafts or History. Search stays on the
 
 PR #173 `dc01e3a` merged as `81be32a` with identical Git tree. One Git deployment READY on both domains at 10:57:29 UTC. Encrypted scoped recovery and isolated PG17 restore passed 20/20. Applied only `20261228101500_member_first_access.sql` once (ledger `20261228105447`). **Do not replay.** [First-access verifier](../../scripts/sql/verify_member_first_access.sql) true/[] before merge and after deployment. Prior four verifiers PASS. REST schema and live service-role binding reconciliation passed. No baseline drift for grants, sessions, roster, identities, activities or intake. 48/48 no-write HTTP checks passed. [Evidence and recovery](../evidence/issue-172/README.md).
 
-**Accepted:** Owner saw the green confirmation in the [register](MEMBER_ACCESS.md) after opening the member area. #172 closed. Automatic confirmation is once per current binding, not a backfill. Filter/copy and idempotence have isolated evidence, not separate device sign-off. Recover application only to `f6621be` if necessary; keep receipts and existing data. Carry notes without a separate deployment. Keep #154/#156/#158/#162/#164/#166 and #170 acceptance separate.
+**Accepted:** Owner saw the green confirmation in the [register](MEMBER_ACCESS.md) after opening the member area. #172 closed. Automatic confirmation is once per current binding, not a backfill. Filter/copy and idempotence have isolated evidence, not separate device sign-off. Recover application only to `f6621be` if necessary; keep receipts and existing data. Checkpoint included with #175. Keep #154/#156/#158/#162/#164/#166 and #170 acceptance separate.
 
 ### Previous Production checkpoint
 

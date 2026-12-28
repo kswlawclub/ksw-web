@@ -93,15 +93,19 @@ Neither membership type, club role, lineup setting, contact email nor group pres
 
 **Do not make LIFF a Foundation prerequisite.** It cannot supply the missing KSW grants or satisfy the existing provider-session check. First use requires LINE authorization as applicable, fresh KSW proof and explicit binding consent; a returning verified link might reach two taps only with a valid KSW session or a separately approved bridge. A denied consent, changed account or failed launch must leave the HTTPS/OTP option available. Reconsider a separate pilot only if measured repeat OTP friction persists.
 
-## Activity Center V1.2 (candidate)
+## Activity Center V1.2 (Production ON)
 
-**[Activity Center V1.2 · #174](https://github.com/kswlawclub/ksw-web/issues/174) · Tier B candidate · 28 Dec 2026.** [Review evidence](../evidence/issue-174/README.md). In the guarded Admin page, an exact single `?id=` in the current snapshot opens one activity. Unknown or duplicate keys show a safe return, not a guessed event. History state holds list context, not a redirect. Names, follow-up, sharing and mutations stay in detail. Refresh reads the snapshot again; a successful mutation supplies its existing revision-checked readback.
+**[Activity Center V1.2 · #174](https://github.com/kswlawclub/ksw-web/issues/174) · Tier B Production READY · 28 Dec 2026.** [Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151128744) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151162036) · [Release evidence](https://github.com/kswlawclub/ksw-web/pull/175#issuecomment-8151334983) · [Owner UAT PASS · closed](https://github.com/kswlawclub/ksw-web/issues/174#issuecomment-8151711039).
+
+PR #175 `77ac069` on `81be32a` merged to `0fe84b1`. One deployment, both domains READY; 52/52 no-write checks passed. Owner accepted the signed-in Hub and Admin card index and closed #174. No additional device, search/back or direct-link retests inferred. No SQL, activation or authorization changes. If necessary restore only the previous application. Keep #170 and #164/#166 acceptance separate.
+
+[Release evidence and limitations](../evidence/issue-174/README.md). In the guarded Admin page, an exact single `?id=` in the current snapshot opens one activity. Unknown or duplicate keys show a safe return, not a guessed event. History state holds list context, not a redirect. Names, follow-up, sharing and mutations stay in detail. Refresh reads the snapshot again; a successful mutation supplies its existing revision-checked readback.
 
 Upcoming includes ongoing events through the recorded end (or start when absent). Drafts stay drafts regardless of date. History includes canceled events and past published rows. Registration uses database snapshot time, not the browser clock. Cutoff is not event completion. Keep the existing eligibility and historic counts distinct.
 
 The authenticated Hub presents three entries first and discloses all remaining **authorized** entries locally, including upcoming cancellations and closed notices. The saved reply is independent of registration. No archive, speculative prefetch, new reader or tracking. Hide the placeholder only; Voting remains a separate roadmap item. Member detail, RSVP, first-access acknowledgement, permissions and LINE links are unchanged.
 
-## Activity Center V1.1.3 (Production ON)
+## Activity Center V1.1.3 (previous release, Owner UAT pending)
 
 **[Activity Center V1.1.3 · #170](https://github.com/kswlawclub/ksw-web/issues/170) · Tier A Production ON · 28 Dec 2026.** Selection follows the confirmed response only: neutral before answering, green check for joining, brick cross for declining. Dotted 24-hour input normalizes in the editor; activity end and the frozen registration cutoff are distinct. [Checks and limits](../evidence/issue-170/README.md).
 
