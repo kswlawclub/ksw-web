@@ -93,15 +93,35 @@ Neither membership type, club role, lineup setting, contact email nor group pres
 
 **Do not make LIFF a Foundation prerequisite.** It cannot supply the missing KSW grants or satisfy the existing provider-session check. First use requires LINE authorization as applicable, fresh KSW proof and explicit binding consent; a returning verified link might reach two taps only with a valid KSW session or a separately approved bridge. A denied consent, changed account or failed launch must leave the HTTPS/OTP option available. Reconsider a separate pilot only if measured repeat OTP friction persists.
 
-## Activity Center V1.1 (candidate)
+## Activity Center V1.1.2 (candidate)
 
-[#166 Activity Center V1.1](https://github.com/kswlawclub/ksw-web/issues/166) · [Local evidence, digests and DB-first recovery](../evidence/issue-166/README.md). Not installed. Registration belongs to an event, not a fixture or day. A consecutive tournament uses one optional end and one response per member. Ordinary lists are flat. Formal grouping uses the configured BE year minus verified birth BE, not a playing assignment. The draft suggests the Bangkok start year and preserves an override.
+**[Activity Center V1.1.2 · #168](https://github.com/kswlawclub/ksw-web/issues/168#issuecomment-8138018294) · 28 Dec 2026 · Tier C development only.** [Screens, evidence and recovery](../evidence/issue-168/README.md). Copy actions provide scoped progress, then green confirmation only on clipboard resolution. A denied or missing clipboard selects manual text; a failed snapshot is not success. Invitation and summary use fresh authorized plain text with icons, validated optional venue/map, no private note or deadline; only the summary includes joining names, total and snapshot time. The link action copies only the URL. Nothing sends to LINE.
+
+### Date & Time Standard V1.0
+
+[AdminDateTime](../../src/components/admin-date-time.tsx) and [Bangkok conversion](../../src/lib/bangkok-date-time.ts) first apply to Activity Admin. Thai dates use BE, English CE. Accept typed DDMMYYYY or DD/MM/YYYY and 24-hour HHmm or HH:mm, validate the actual civil minute, then transmit Gregorian YYYY-MM-DDTHH:mm at +07:00. Calendar navigation uses civil dates, not the browser's zone. No time or date data conversions in storage. The explicit BE competition reference year is independent.
+
+A new draft has no end; a saved end (including same-day) starts visible. Automatic registration cutoff follows the start. Custom cutoff is limited to start except for formal events ending on a later Bangkok calendar day, where the exact end is inclusive. The DB requires a future cutoff at draft save and publish; RSVP requires DB time strictly before cutoff. Published type, year and cutoff stay frozen. Preserve replies, manual close and existing cancellation semantics. One registration per member/event.
+
+Read-only adoption inventory: after Activity UX acceptance, scope match date-time fields in match manager, tree v2, knockout and Cup/League workspaces together. Review organizer Cup's separate date/from/to semantics before reuse. Finance business dates are date-only; member editor/registration use partial BE birth components. Do not introduce instants or reinterpret historical dates there. No other rollout in #168.
+
+[Owner V1.1 screenshots](https://github.com/kswlawclub/ksw-web/issues/166#issuecomment-8137756195) confirm signed-in Admin controls and a numbered, dated LINE summary. The native preview still showed a generic account/home card for the existing URL; cause unverified. [Earlier iPhone pilot](https://github.com/kswlawclub/ksw-web/issues/164#issuecomment-8136181592): join, change to decline, Admin check and manual LINE sharing confirmed. Keep #164/#166 open for remaining iPhone and consenting Android checks (preview, Maps/range, login return, repeat/rejoin and reconciliation). No invitation or new pilot.
+
+## Activity Center V1.1 (Production ON)
+
+**[Activity Center V1.1 · #166](https://github.com/kswlawclub/ksw-web/issues/166#issuecomment-8137436514) · Production ON · 28 Dec 2026.** [Exact-head Owner GO](https://github.com/kswlawclub/ksw-web/pull/167#issuecomment-8137126744) · [#167 evidence](https://github.com/kswlawclub/ksw-web/pull/167#issuecomment-8137428695). `3a70bd7` merged as `c33c737` (same tree). One Git deployment READY on both domains at 03:02:01 UTC. No additional deployment or configuration change. Supersedes the development-only checkpoint.
+
+Protected Activity recovery and isolated PG17 restore passed 26/26. Installed only `20261228000100` (ledger `20261228030004`) once; **do not replay**. Use the [V1.1 verifier](../../scripts/sql/verify_member_activity_refinements.sql) instead of V1.0 after upgrade. V1.1 true/[], Hub, counter and intake-decision verifiers PASS. Old service readback before merge and extended readback after deploy PASS. 34/34 public GET checks before and after; 6/6 additional LINE-agent HTTP checks. All prior activity data, receipts, original ACLs, grants, roster, intake requests and window unchanged at comparison. Activity and Hub remain ON; email intake open on canonical site.
+
+**Next: Owner acceptance, not a general rollout.** Refresh existing sessions after deployment. Signed-in browser inspection pending (designated profile not verified). HTTP metadata is not native LINE acceptance. Keep #164 and #166 open for actual preview, Maps, date range, sign-in return, retry/rejoin and Admin reconciliation on iPhone and consenting Android. No new pilot, actual tournament, invitation, OTP or grant under this release. Preserve all additive fields and receipts on application fallback; pause organizer edits/sharing until the compatible app is restored. [Scoped recovery and limitations](../evidence/issue-166/README.md#db-first-gate-and-recovery).
+
+[#166 Activity Center V1.1](https://github.com/kswlawclub/ksw-web/issues/166) · [Local evidence, digests and DB-first recovery](../evidence/issue-166/README.md). Registration belongs to an event, not a fixture or day. A consecutive tournament uses one optional end and one response per member. Ordinary lists are flat. Formal grouping uses the configured BE year minus verified birth BE, not a playing assignment. The draft suggests the Bangkok start year and preserves an override.
 
 Only Admin can expand the current roster: joined, declined, eligible without reply, or no current eligibility without reply. Eligibility is not registration history. Inactive responders are separate; their retained replies count toward historical participation, not active membership. Member and LINE views do not receive this roster. Search opens Maps; explicitly paste the chosen pin. Invitation, current summary and link are copied manually. No outbound automation.
 
 After publication, mode, BE reference and cutoff are immutable. Amend details in place; notify participants manually. An edit cannot reopen registration. Cancellation is final; even V1.0 sees closed and a cancellation title. V1.1 binds the member action to both revisions and verifies readback. Keep V1.0 verification for preflight only; the post-upgrade verifier covers the extended schema and routines.
 
-## Activity Center V1.0
+## Activity Center V1.0 (historical)
 
 **[#164 Activity Center V1.0](https://github.com/kswlawclub/ksw-web/issues/164#issuecomment-8135388738) · 28 Dec 2026 · Production ON, controlled pilot only.** [Owner Activation GO](https://github.com/kswlawclub/ksw-web/issues/164#issuecomment-8123672300). Only the Production Activity switch was added. One redeploy of the verified OFF build, pinned to `3cbced9`; same SHA READY at 01:18:56 UTC on both domains.
 

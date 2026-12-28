@@ -3,7 +3,8 @@ import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { adminActivities, adminRoster } from "@/lib/activity-server";
 import { activityOrigin, exactKeys, fields, reply } from "@/lib/activity-http";
 import { parseMemberTarget } from "@/lib/member-target";
-import { lineInvitation, lineSummary, mapPin, parseBangkok, privateText } from "@/lib/activities";
+import { latestCutoff, lineInvitation, lineSummary, mapPin, privateText } from "@/lib/activities";
+import { parseBangkok } from "@/lib/bangkok-date-time";
 
 function details(data: Record<string,string>) {
   const {title,venue,note,kind,year} = data;
@@ -16,7 +17,7 @@ function details(data: Record<string,string>) {
     p_starts_at:start,p_ends_at:end,p_map_url:map || null};
   if (data.op==="amend") return values;
   const cutoff = parseBangkok(data.cutoff);
-  if (!cutoff || cutoff>start || !["ordinary","formal"].includes(kind) ||
+  if (!cutoff || cutoff>latestCutoff(kind,start,end) || !["ordinary","formal"].includes(kind) ||
     (kind==="formal" ? !/^2[56]\d\d$/.test(year) : year!=="")) return null;
   return {...values,p_kind:kind,p_reference_be:year ? Number(year) : null,p_cutoff:cutoff};
 }
@@ -44,10 +45,17 @@ export async function POST(request: Request) {
     }
     const values = editing ? details(data) : {};
     if (!values) return reply(400);
+    if (op==="amend") {
+      const current = (await adminActivities())?.find(a=>a.id===id);
+      if (!current || current.version!==Number(version) || current.canceled_at || current.status==="draft") return reply(409);
+      const limit = latestCutoff(current.kind,data.start,data.end || null);
+      if (Date.parse(current.cutoff)>Date.parse(parseBangkok(limit)!)) return reply(409);
+    }
     const rpc = editing || op==="cancel" ? "club_activity_manage_v11" : "club_activity_manage";
     const result = await getSupabaseAdmin()?.rpc(rpc,{
       p_id:id,p_version:Number(version),p_operation:op,...values,
     });
+    if (result?.error?.code==="23514") return reply(op==="amend" ? 409 : 400);
     if (!result || result.error) return reply(503);
     if (result.data!==Number(version)+1) return reply(409);
     const events = await adminActivities();

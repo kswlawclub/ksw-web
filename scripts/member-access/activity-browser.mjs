@@ -38,7 +38,7 @@ export async function verifyActivityBrowser({sql,base,admin,fixture,until,manage
       await p.waitForFunction(()=>window.scrollY===0);
       const layout=await p.evaluate(()=>({
         overflow:document.documentElement.scrollWidth-innerWidth,
-        controls:[...document.querySelectorAll("main button,main input,main textarea,main summary")].filter(el=>el.offsetWidth &&
+        controls:[...document.querySelectorAll("main button,main input:not([type=radio],[type=checkbox]),main textarea,main summary,main label:has(>input[type=checkbox]),main label:has(>input[type=radio])")].filter(el=>el.offsetWidth &&
           (el.getBoundingClientRect().height<44 || el.scrollWidth>el.clientWidth+1))
           .map(el=>[el.name || el.tagName,el.offsetHeight,el.scrollWidth,el.clientWidth]),
       }));
@@ -49,6 +49,90 @@ export async function verifyActivityBrowser({sql,base,admin,fixture,until,manage
       }
       assert.deepEqual(layout,{overflow:0,controls:[]},key+" controls fit "+width);
     }
+  }
+  async function checkCopy(ad) {
+    const link=btn(ad,"คัดลอกลิงก์"),success=ad.locator("main button.bg-emerald-800");
+    const size=b=>b.evaluate(el=>[el.offsetLeft,el.offsetTop,el.offsetWidth,el.offsetHeight]);
+    await ad.evaluate(()=>{
+      window.writes=0;
+      navigator.clipboard.writeText=text=>new Promise(resolve=>{
+        window.writes++;
+        window.complete=()=>{window.copied=text;window.complete=null;resolve();};
+      });
+    });
+    const names=["คัดลอกคำเชิญ","คัดลอกสรุป LINE","คัดลอกลิงก์"];
+    for(const [i,name] of names.entries()){
+      const control=btn(ad,name);
+      const initial=await size(control);
+      await control.focus();
+      await control.press("Enter");
+      await ad.waitForFunction(()=>!!window.complete);
+      assert.equal(await control.getAttribute("aria-busy"),"true");
+      assert.equal(await success.count(),0);
+      await control.press("Enter");
+      assert.equal(await ad.evaluate(()=>window.writes),i+1);
+      assert.deepEqual(await size(control),initial);
+      await ad.evaluate(()=>window.complete());
+      await success.waitFor();
+      assert.equal(await success.getAttribute("aria-label"),name);
+      assert.equal(await success.locator("span:visible").innerText(),"คัดลอกแล้ว");
+      assert.deepEqual(await size(control),initial);
+      assert.ok(await control.evaluate(el=>document.activeElement===el));
+    }
+    await capture(ad,"copy");
+    await success.waitFor({state:"hidden"});
+    await ad.route("**/admin/activities/command",r=>r.fulfill({status:503}),{times:1});
+    await btn(ad,names[1]).tap();
+    await ad.getByText(/โหลดข้อความล่าสุดไม่ได้/).waitFor();
+    assert.equal(await ad.evaluate(()=>window.writes),3);
+    assert.equal(await success.count(),0);
+    await link.tap();
+    const toggle=ad.locator("main article > button");
+    const selected=await toggle.evaluateAll(nodes=>nodes.findIndex(b=>b.getAttribute("aria-expanded")==="true"));
+    await toggle.nth(selected===0?1:0).tap();
+    await ad.evaluate(()=>window.complete());
+    assert.equal(await success.count(),0);
+    await toggle.nth(selected).tap();
+    assert.equal(await success.count(),0);
+    await ad.evaluate(()=>navigator.clipboard.writeText=async text=>{window.copied=text;});
+    await link.tap();
+    await success.waitFor();
+    console.log("PASS delayed clipboard, keyboard, button dimensions, duplicate, reset, failure and event switch");
+  }
+
+  async function checkEnglish(manage){
+    const page=await open(true);
+    await page.context().addCookies([{url:base,name:"ksw-admin-language",value:"en"}]);
+    await page.goto(manage,{waitUntil:"networkidle"});
+    await btn(page,"Copy LINE summary").tap();
+    await page.locator("main button.bg-emerald-800").waitFor();
+    await capture(page,"copy-en");
+    const previous=page.locator("main article > button").filter({hasText:/2035.*07:00.*08:00/}).first();
+    await previous.tap();
+    await btn(page,"Edit details").tap();
+    assert.equal(await page.locator('main [name="end-date"]').inputValue(),"08/01/2035");
+    assert.equal(await page.locator('main [name="end-time"]').inputValue(),"08:00");
+    await btn(page,"Back").tap();
+    await btn(page,"New activity").tap();
+    const input=name=>page.locator('main [name="'+name+'"]');
+    await input("title").fill("Evening training");
+    await input("start-date").fill("29022030");
+    await input("start-time").fill("2400");
+    await btn(page,"Save draft").tap();
+    await page.getByText(/Enter a valid date/).waitFor();
+    await input("start-date").fill("08012036");
+    await input("start-time").fill("0730");
+    await btn(page,"Calendar · Start (Bangkok)").tap();
+    await page.keyboard.press("Escape");
+    assert.equal(await input("start-date").inputValue(),"08/01/2036");
+    await capture(page,"default-en");
+    await btn(page,"Save draft").tap();
+    await btn(page,"Edit").tap();
+    await input("start-time").fill("0000");
+    await btn(page,"Save draft").tap();
+    await btn(page,"Edit").waitFor();
+    assert.equal(sql("select (cutoff=starts_at),ends_at is null,starts_at='2036-01-08T00:00+07' from ksw_access.activities where title='Evening training'"),"t|t|t");
+    await page.context().close();
   }
   const mail=fixture+"/mail/api/v1/";
   async function nextMail(old) {
@@ -63,6 +147,7 @@ export async function verifyActivityBrowser({sql,base,admin,fixture,until,manage
     if(out)await mkdir(out,{recursive:true});
     const ad=await open(true), p=await open();
     const manage=base+"/admin/activities";
+    await checkEnglish(manage);
     await ad.goto(manage,{waitUntil:"networkidle"});
     await btn(ad,"เพิ่มกิจกรรม").tap();
     const input=name=>ad.locator('main [name="'+name+'"]');
@@ -70,7 +155,35 @@ export async function verifyActivityBrowser({sql,base,admin,fixture,until,manage
     await input("title").fill(title);
     assert.equal(await input("year").count(),0);
     await ad.getByRole("button",{name:/แข่งขัน.*แบ่งรุ่นอายุ/}).tap();
-    await input("start").fill("2030-01-08T17:30");
+    const enter=async(key,date,time)=>{
+      await input(key+"-date").fill(date);
+      await input(key+"-time").fill(time);
+    };
+    assert.equal(await input("end-date").count(),0);
+    assert.equal(await input("cutoff-date").count(),0);
+    await enter("start","08012573","1730");
+    await input("start-time").press("Enter");
+    assert.equal(await input("start-time").inputValue(),"17:30");
+    const calendar=btn(ad,"ปฏิทิน · วันและเวลาเริ่ม (ไทย)");
+    await calendar.tap();
+    const dialog=ad.getByRole("dialog");
+    await dialog.getByRole("button",{name:/ที่ 8 มกราคม.*2573/}).waitFor();
+    await btn(ad,"เดือนถัดไป").tap();
+    await btn(ad,"เดือนก่อนหน้า").tap();
+    await dialog.getByRole("combobox",{name:"ปี พ.ศ."}).selectOption("2030");
+    for(const width of widths){
+      await ad.setViewportSize({width,height:780});
+      assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().right<=innerWidth));
+      const [monthWidth,yearWidth]=await dialog.locator("select").evaluateAll(list=>list.map(el=>el.clientWidth));
+      assert.ok(monthWidth>=108 && yearWidth>=70,"Month name and four-digit year fit");
+      if(out){
+        await ad.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+        await dialog.screenshot({path:join(out,"calendar-"+width+".png"),animations:"disabled"});
+      }
+    }
+    await dialog.locator('[tabindex="0"]').press("ArrowRight");
+    await ad.keyboard.press("Enter");
+    assert.equal(await input("start-date").inputValue(),"09/01/2573");
     assert.equal(await input("year").inputValue(),"2573");
     await input("year").fill("2570");
     await input("venue").fill("สนามฟุตบอลคลองสามวา");
@@ -80,26 +193,49 @@ export async function verifyActivityBrowser({sql,base,admin,fixture,until,manage
     await input("map").fill("https://evil.invalid/maps");
     assert.equal(await btn(ad,"บันทึกร่าง").isDisabled(),true);
     await input("map").fill(pin);
-    await input("start").fill("2030-01-12T17:30");
+    await enter("start","12012573","1730");
     assert.equal(await input("year").inputValue(),"2570");
-    await input("end").fill("2030-01-14T19:00");
-    await input("cutoff").fill("2030-01-10T20:00");
+    const duration=ad.getByText("ระบุวันและเวลาสิ้นสุด",{exact:true});
+    await duration.tap();
+    await enter("end","14012573","1900");
+    await ad.getByText("กำหนดวันเวลาเอง",{exact:true}).tap();
+    await enter("cutoff","14012573","1901");
+    await ad.getByText(/เวลาปิดรับเกิน/).waitFor();
+    await btn(ad,"บันทึกร่าง").tap();
+    assert.equal(await input("map").inputValue(),pin);
+    await enter("cutoff","12012573","2000");
+    await ad.getByText("ปิดรับเมื่อเริ่มกิจกรรม",{exact:true}).tap();
+    await ad.getByText(/ปิดรับ 12 ม.ค. 2573 17:30/).waitFor();
+    await ad.getByText("กำหนดวันเวลาเอง",{exact:true}).tap();
+    assert.equal(await input("cutoff-time").inputValue(),"20:00");
     await input("note").fill("นัดรวมทีมก่อนเริ่ม 30 นาที");
     await input("title").fill("ฟุตบอลชิงถ้วย KSW");
     await input("title").blur();
     await capture(ad,"draft");
+    await ad.route("**/admin/activities/command",r=>r.fulfill({status:503}),{times:1});
+    await btn(ad,"บันทึกร่าง").tap();
+    await ad.getByText(/ยังยืนยันผลไม่ได้/).waitFor();
+    assert.equal(await input("title").inputValue(),"ฟุตบอลชิงถ้วย KSW");
+    assert.equal(await input("note").inputValue(),"นัดรวมทีมก่อนเริ่ม 30 นาที");
+    assert.equal(await input("map").inputValue(),pin);
+    assert.equal(await input("cutoff-time").inputValue(),"20:00");
     await btn(ad,"บันทึกร่าง").tap();
     await btn(ad,"แก้ไข").tap();
+    assert.equal(await input("year").inputValue(),"2570");
+    assert.equal(await input("end-date").inputValue(),"14/01/2573");
+    assert.equal(await input("cutoff-date").inputValue(),"12/01/2573");
+    assert.equal(await input("cutoff-time").inputValue(),"20:00");
     await input("title").fill("ฟุตบอลชิงถ้วยสโมสร KSW");
     await btn(ad,"บันทึกร่าง").tap();
     await btn(ad,"เผยแพร่และเปิดรับ").tap();
-    await btn(ad,"คัดลอกลิงก์").tap();
+    await btn(ad,"คัดลอกลิงก์").waitFor();
+    await checkCopy(ad);
     const id=sql("select id from ksw_access.activities where title='ฟุตบอลชิงถ้วยสโมสร KSW'");
     assert.match(id,/^[0-9a-f-]{36}$/);
     const url="/member/activities/"+id;
     assert.equal(await ad.evaluate(()=>window.copied),"https://kswlawyersclub.com"+url);
     await btn(ad,"คัดลอกคำเชิญ").tap();
-    await ad.waitForFunction(()=>window.copied?.includes("และตอบรับ"));
+    await ad.waitForFunction(()=>window.copied?.includes("ลงชื่อและดูข้อมูลล่าสุด"));
     const invitation=await ad.evaluate(()=>window.copied);
     assert.ok(invitation.includes(pin) && invitation.includes("2573") && invitation.endsWith(url));
     assert.doesNotMatch(invitation,/ปิดรับ|นัดรวมทีม/);
@@ -192,7 +328,12 @@ export async function verifyActivityBrowser({sql,base,admin,fixture,until,manage
     assert.doesNotMatch(await p.locator("main").innerText(),/@|2525|2545|example.invalid|ไม่ต้องเผยแพร่|Synthetic/);
     await capture(p,"joined");
     await btn(ad,"แก้ไขรายละเอียด").tap();
-    assert.equal(await input("cutoff").count(),0);
+    assert.equal(await input("cutoff-date").count(),0);
+    await duration.tap();
+    await ad.getByText(/เวลาปิดรับที่ล็อกไว้/).waitFor();
+    await btn(ad,"บันทึกการแก้ไข").tap();
+    await duration.tap();
+    assert.equal(await input("end-time").inputValue(),"19:00");
     assert.equal(await input("year").count(),0);
     await input("venue").fill("สนามฟุตบอลคลองสามวา · สนาม 2");
     await btn(ad,"บันทึกการแก้ไข").tap();
@@ -225,6 +366,17 @@ export async function verifyActivityBrowser({sql,base,admin,fixture,until,manage
     await ad.evaluate(()=>navigator.clipboard.writeText=async()=>{throw Error("denied");});
     await btn(ad,"คัดลอกประกาศยกเลิก").tap();
     assert.match(await ad.locator("textarea[readonly]").inputValue(),/^ยกเลิกกิจกรรมแล้ว/);
+    assert.equal(await ad.locator("main button.bg-emerald-800").count(),0);
+    await ad.evaluate(()=>Object.defineProperty(navigator.clipboard,"writeText",{value:undefined}));
+    await btn(ad,"คัดลอกลิงก์").tap();
+    await ad.waitForFunction(()=>document.querySelector("main textarea[readonly]")?.value.startsWith("https://"));
+    const fallback=ad.locator("main textarea[readonly]");
+    assert.equal(await fallback.inputValue(),"https://kswlawyersclub.com"+url);
+    await ad.waitForFunction(()=>{
+      const el=document.activeElement;
+      return el instanceof HTMLTextAreaElement && el.selectionStart===0 && el.selectionEnd===el.value.length;
+    });
+    assert.equal(await ad.locator("main button.bg-emerald-800").count(),0);
     assert.equal(grants(),original);
     console.log("PASS formal bands, underage, missing/invalid, no cap, manual fresh summary, Hub, closed stale tab and 320/390/1440 touch");
   } finally {await browser.close();}

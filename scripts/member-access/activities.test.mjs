@@ -1,6 +1,26 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bandLabel, dateInput, lineInvitation, lineSummary, mapPin, mapSearch, partitionRoster, parseBangkok } from "../../src/lib/activities.ts";
+import { bandLabel, latestCutoff, lineInvitation, lineSummary, mapPin, mapSearch, partitionRoster } from "../../src/lib/activities.ts";
+import { dateInput, dateDigits, dateTimeFields, isoDate, localMinute, parseBangkok, timeDigits } from "../../src/lib/bangkok-date-time.ts";
+
+test("Thai and English keyboard input preserves Bangkok civil minutes including leap day and rollover",()=>{
+  for(const en of [false,true]){
+    for(const stamp of ["2028-02-29T00:00","2029-12-31T23:59","2030-01-01T00:00"]){
+      const values=dateTimeFields(new Date(parseBangkok(stamp)).toISOString(),en);
+      assert.equal(localMinute(values,en),stamp);
+      assert.equal(values.date.slice(-4),String(Number(stamp.slice(0,4))+(en?0:543)));
+    }
+    for(const time of ["24:00","07:60","7:00","99:01",""])assert.equal(localMinute({date:en?"01/01/2030":"01/01/2573",time},en),null);
+  }
+  assert.equal(isoDate(dateDigits("29022571"),false),"2028-02-29");
+  assert.equal(isoDate("29/02/2570",false),null);
+  assert.equal(isoDate("01/01/2030",false),null);
+  assert.equal(timeDigits("0730"),"07:30");
+  const start="2030-01-08T07:00",end="2030-01-10T18:00";
+  assert.equal(latestCutoff("formal",start,end),end);
+  for(const [kind,to] of [["ordinary",end],["formal",null],["formal","2030-01-08T18:00"]])
+    assert.equal(latestCutoff(kind,start,to),start);
+});
 
 test("Bangkok controls round-trip across midnight; calendar normalization is not accepted", () => {
   const local = "2028-02-29T00:15";
@@ -19,7 +39,7 @@ test("Manual summary includes only joining display names and the dated canonical
     kind:"ordinary", groups:[{band:null,names:["หนึ่ง","สอง"]}],
   };
   const text = lineSummary(event);
-  assert.match(text,/เข้าร่วม 2 คน\n\n1. หนึ่ง\n2. สอง\n\nข้อมูล ณ .*09:35/);
+  assert.match(text,/เข้าร่วม 2 คน\n\n1. หนึ่ง\n2. สอง\n\n🕒 ข้อมูล ณ .*09:35/);
   assert.ok(text.endsWith("https://kswlawyersclub.com/member/activities/" + event.id));
   assert.doesNotMatch(text,/ตรวจสอบ|รุ่นอายุ|ไม่เข้าร่วม|ส่วนตัว|ยังไม่ตอบ/);
   assert.equal(bandLabel(50),"50+ ปี");
@@ -70,4 +90,23 @@ test("Active categories are exhaustive; historical responses have a separate den
   const groups=partitionRoster(rows);
   assert.deepEqual(Object.values(groups).map(group=>group.length),[1,1,1,1,2]);
   assert.deepEqual(Object.values(groups).flat(),rows);
+});
+
+test("LINE copy has landmarks, no empty/private fields, and truthful actions",()=>{
+  const t=parseBangkok("2030-01-01T05:00");
+  const a={id:"fixture",title:"Cup",kind:"formal",venue:"ไม่ระบุสถานที่",starts_at:t,as_of:t,edited_at:t,
+    cutoff:parseBangkok("2030-01-01T04:35"),note:"private",joined:2,groups:[{band:50,names:["A"]},{band:null,names:["B"]}]};
+  const invitation=lineInvitation(a);
+  assert.match(invitation,/^อัปเดตรายละเอียด\n🏆 Cup\n\n📅 วันและเวลา:/);
+  assert.doesNotMatch(invitation,/👥|ข้อมูล ณ|1\. A/);
+  assert.match(lineSummary(a),/👥 ผู้เข้าร่วม 2 คน\n\n50\+ ปี \(1\)\n1\. A\n\nรอตรวจสอบรุ่นอายุ \(1\)\n2\. B\n\n🕒 ข้อมูล ณ /);
+  for(const make of [lineInvitation,lineSummary]){
+    assert.match(make(a),/🔗 ลงชื่อและดูข้อมูลล่าสุด\nhttps:\/\/kswlawyersclub\.com\/member\/activities\/fixture$/);
+    assert.doesNotMatch(make(a),/📍|🗺|private|04:35|ปิดรับ/);
+    const closed=make({...a,status:"closed"});
+    assert.match(closed,/^ปิดรับแล้ว/);
+    assert.match(closed,/🔗 ดูรายละเอียดล่าสุด/);
+    assert.doesNotMatch(closed,/ลงชื่อ/);
+    assert.match(make({...a,kind:"ordinary",venue:"สนาม 1",map_url:"https://goo.gl/maps/Pin"}),/⚽ Cup[\s\S]*📍 สนาม\/สถานที่: สนาม 1\n🗺️ พิกัด:\nhttps:\/\/goo.gl\/maps\/Pin/);
+  }
 });
