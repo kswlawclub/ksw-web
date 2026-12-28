@@ -95,13 +95,19 @@ Neither membership type, club role, lineup setting, contact email nor group pres
 
 **Do not make LIFF a Foundation prerequisite.** It cannot supply the missing KSW grants or satisfy the existing provider-session check. First use requires LINE authorization as applicable, fresh KSW proof and explicit binding consent; a returning verified link might reach two taps only with a valid KSW session or a separately approved bridge. A denied consent, changed account or failed launch must leave the HTTPS/OTP option available. Reconsider a separate pilot only if measured repeat OTP friction persists.
 
-## Activity Center V1.2.1 candidate
+## Activity Center V1.2.1 (Production ON)
 
-[Activity Center V1.2.1 · #178](https://github.com/kswlawclub/ksw-web/issues/178) is a Tier B read change limited to the [Hub page](../../src/app/member/hub/page.tsx). The authorized list can include future cancellations. Use [activityIndex](../../src/lib/activity-index.ts) before building links: only published, uncanceled events where `ends_at ?? starts_at` is at or after snapshot `as_of`. Retain the original start-time and ID order. Cutoff and manual registration closure do not end an event. Admin history, saved replies, direct member detail and LINE URLs are independent of Hub visibility.
+**[Activity Center V1.2.1 · #178](https://github.com/kswlawclub/ksw-web/issues/178) · 28 Dec 2026.** [Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/179#issuecomment-8155651884) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/179#issuecomment-8155679183) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/179#issuecomment-8155828054) · Owner UAT pending.
+
+The [Hub page](../../src/app/member/hub/page.tsx) uses [activityIndex](../../src/lib/activity-index.ts) before building links, counting or taking the first three cards. Show only published, uncanceled events whose `ends_at ?? starts_at` is at or after snapshot `as_of`. Retain the original start-time and ID order. Cutoff and manual registration closure do not end an event. Admin history, saved replies, direct member detail and LINE URLs are independent of Hub visibility.
+
+PR #179 merged as `9d826b2` with the same tree as `40d069b`. One Git deployment reached READY on both domains. Guest smoke passed 14/14 per domain, including Hub and direct activity redirects, sign-in prompts, preview metadata, invalid targets, Admin redirects, POST-only guards and private response headers. The activity ID was synthetic. Signed-in behavior remains for Owner UAT. If recovery is needed, restore only the previous application at `8d784f7` and retain all records, permissions and settings.
+
+### Activity Center V1.2.1 candidate
 
 - [Hub render regression](../../scripts/member-access/hub.test.mjs): canceled/finished-only snapshot renders the empty message. An ongoing event, start boundary, closed and open registrations appear in order, three plus one. The existing [category tests](../../scripts/member-access/activities.test.mjs) cover end equality and start fallback.
 - [Index browser fixture](../../scripts/member-access/activity-index-browser.mjs) on isolated production build: disabled, unavailable and empty remain distinct. Four visible when expanded, then three with no disclosure after canceling the first. Admin history retains the cancellation and participant count. The direct link shows the prior answer without controls; a guest goes to the original sign-in target. Admin and Hub layout checks passed at 320, 390 and 1440 px. Synthetic only, not device UAT.
-- 25/25 Node tests, scoped ESLint and build passed. [Reproduction](../evidence/issue-174/README.md#reproduce): use the four Node files plus Activity index and Activity regression modes only. No production changes.
+- 25/25 Node tests, scoped ESLint and build passed before release. [Reproduction](../evidence/issue-174/README.md#reproduce) uses the four Node files plus Activity index and Activity regression modes only. These checks used isolated data.
 
 ## Activity Center V1.2 (Production ON)
 
