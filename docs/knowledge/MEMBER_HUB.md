@@ -95,11 +95,23 @@ Neither membership type, club role, lineup setting, contact email nor group pres
 
 ## Activity Center V1.0
 
+**[#164 Activity Center V1.0](https://github.com/kswlawclub/ksw-web/issues/164#issuecomment-8135388738) · 28 Dec 2026 · Production ON, controlled pilot only.** [Owner Activation GO](https://github.com/kswlawclub/ksw-web/issues/164#issuecomment-8123672300). Only the Production Activity switch was added. One redeploy of the verified OFF build, pinned to `3cbced9`; same SHA READY at 01:18:56 UTC on both domains.
+
+All four read-only verifiers passed. Guest GET 34/34: typed sign-in return, invalid targets and methods rejected, Admin, Hub, Finance and Tactical guarded, intake open on the canonical site. Aggregate and private comparisons matched: linked eligibility, membership records, grants, requests, collection window and other environment bindings unchanged. Empty activity tables at activation readback. No code change or SQL replay.
+
+**[Controlled pilot published](https://github.com/kswlawclub/ksw-web/issues/164#issuecomment-8135526300).** KSW profile and signed-in [Admin Activities](https://kswlawyersclub.com/admin/activities) verified. One ordinary online-only test “ทดสอบระบบลงชื่อ — ไม่ใช่กิจกรรมจริง”, cutoff 28 Dec 2026 at 20:30 Bangkok. UI and DB matched at setup: one create, one publish, zero replies. Canonical guest path 3/3: typed login redirect, private login page and no GET answers. No enrollment, outreach or OTP by the operator. The direct URL is intentionally excluded.
+
+**Next: Owner and consenting existing members.** Reuse this one test only. All eligible linked members can see it; share privately only. Android and iPhone LINE acceptance pending: OTP return to the exact event, signed-in entry, join, reload, Admin readback, repeat, decline/rejoin and actual copied summary. Confirm one row per activity/member and reconcile displayed counts. A tap on the already-selected choice is a client no-op; do not claim it proves an identical server retry. Close after validation, retain history. If time expires report outstanding coverage, do not reopen or create a replacement. No general invitations or real competition use. #154/#156/#158/#162 remain independent.
+
+On failed write, authorization discrepancy or regression stop and disable Activity, recovering only the previous verified OFF deployment of `3cbced9` if needed. Preserve all records and enrollment state. No SQL replay or docs-only deploy.
+
+### Prior installation (OFF)
+
 **[#164 Activity Center V1.0](https://github.com/kswlawclub/ksw-web/issues/164#issuecomment-8123537506) · 27 Dec 2026 · Production READY, Activity OFF.** [Review PASS](https://github.com/kswlawclub/ksw-web/pull/165#issuecomment-8123074187) · [Owner GO](https://github.com/kswlawclub/ksw-web/pull/165#issuecomment-8123217578) · [PR #165 release evidence](https://github.com/kswlawclub/ksw-web/pull/165#issuecomment-8123529893). `d68bfe1` on `be42906` merged as `3cbced9` with identical tree. One Git deployment READY on both domains.
 
 Encrypted scoped recovery and isolated PostgreSQL 17 restore passed (four dependent tables, record signatures, links, definition and ACL metadata). [Migration](../../supabase/migrations/20261227000600_member_activity_center.sql) installed once, ledger `20261227150938`, verified SHA-256 `3948e8c15827cdd32ad010c6695a5d34a03999152f2d09cd036638a9e7ec583d`. [Read-only verifier](../../scripts/sql/verify_member_activity_center.sql) true / []; #154, #161 and #162 passed. Four service-only RPCs, one private helper and three private RLS tables. REST read routes deny public clients; write routes checked with OPTIONS only. All three tables empty after smoke. No changes to access, grants, settings or collection window. Original requests matched; concurrent intake added a separate pending request. 30/30 guest GET checks passed, including disabled routes, unavailable typed entry, existing protected destinations and canonical-only intake. Verified menus and actions against the released tree and effective OFF gate. Not a signed-in or real-device UAT. [Local evidence](../evidence/issue-164/README.md).
 
-**Next: Owner decision on separate activation and controlled pilot.** Keep OFF until explicitly approved. Published events would be visible to all eligible linked Hub members, not a pilot allowlist. Require real Android and iPhone LINE entry, OTP return, save/reload, identical retry, change, Admin readback and clipboard before general invitations. No pilot writes, OTP, grants or outreach under this release. #154/#156/#158/#162 remain independent. Recovery: keep Activity OFF and revert only the app to `be42906`; retain private data and schema, no migration replay.
+### Activity behavior
 
 Server switch `KSW_ACTIVITY_CENTER_ENABLED=true` additionally requires the existing Hub and Access gates. Default off hides Admin and retains the Foundation placeholder. This is not a pilot allowlist. No new permission or automatic messages.
 
