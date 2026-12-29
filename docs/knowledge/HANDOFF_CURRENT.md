@@ -1,14 +1,18 @@
 # Current handoff
 
-**[Tactical Studio V1.2 · #184](https://github.com/kswlawclub/ksw-web/issues/184) · Tier B review candidate · 29 Dec 2026.**
+**[Tactical Studio V1.2 · #184](https://github.com/kswlawclub/ksw-web/issues/184) · Tier B Production READY · 29 Dec 2026 · Owner UAT pending.**
 
-[Local evidence and recovery](../evidence/issue-184/README.md) · [Read-only Lawyers Cup audit](../evidence/issue-184/RULES.md)
+[Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/185#issuecomment-8182571736) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/185#issuecomment-8182646535) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/185#issuecomment-8182819748) · [Verification and recovery](../evidence/issue-184/README.md#production-verification)
 
-Based on `f44377b` with the #181 handoff from `568d003`. The pitch and picker show numeric ages without age colors. Studio defaults to the Bangkok year and accepts a local reference up to five years either way. The formal Activity LINE summary now uses plain headings. Registration bands and the web list are unchanged.
+PR #185 merged `667dd70` on `f44377b` as [`ecfe6f1`](https://github.com/kswlawclub/ksw-web/commit/ecfe6f1aa0ed54b716a27815c6f0d12989606012) with the reviewed Git tree. One Git Production deployment reached READY at 10:41:06 UTC on both KSW domains. Guest smoke passed 24/24. The designated browser profile could not be verified. Signed-in Production checks remain pending.
 
-52 focused tests, local interaction and layout checks, application typecheck, ESLint and build passed. Full TypeScript diagnostics match main's 35 test-file errors. **Ranking discrepancy remains open.** Goals scored and wins can suppress a drawing-lots decision. Multi-team handling needs organizer confirmation. No ranking or competition changes.
+[Local evidence](../evidence/issue-184/README.md#checks) covers 52/52 focused tests, 33 formations, eight LINE comparisons, application typecheck, lint and build. The full repository typecheck still has the same 35 test diagnostics as the base.
 
-**Next · Tier B review of the exact PR head.** No merge or release yet. Keep #178 and #180 acceptance separate. No authority for tournament changes, new Studio features or live data edits.
+The [Studio](SYSTEM_INDEX.md#tactical-studio-v12) pitch and picker use numeric ages without age colors. The local reference defaults to the current Bangkok year and allows five years either way. The [formal LINE summary](MEMBER_HUB.md#formal-line-summary) uses plain headings. Registration bands, the web list, RSVP, access and sessions are unchanged. The #181 acceptance record reached main.
+
+**Next · Owner UAT on #184.** In [Studio](https://kswlawyersclub.com/lineup-builder), check markers including the goalkeeper. Change the year with a populated, moved plan and verify ages, positions, opponent, switches and Undo. In [Activities](https://kswlawyersclub.com/admin/activities), inspect an existing formal summary for plain headings, counts and numbering without sending it. Keep #178 and #180 acceptance independent.
+
+**Recovery** is application-only to `f44377b`. Preserve the #181 reader and preference table. The [ranking audit](../evidence/issue-184/RULES.md) remains **NOT PASS** and separate. No competition changes. Carry these release notes with the next normal delivery without a separate deployment.
 
 ### Latest accepted Production release
 

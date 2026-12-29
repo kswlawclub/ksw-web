@@ -1,4 +1,4 @@
-# Tactical Studio V1.2 · Tier B review
+# Tactical Studio V1.2 · Tier B Production READY
 
 [Issue #184](https://github.com/kswlawclub/ksw-web/issues/184) · [General Lawyers Cup 28 audit and ranking discrepancy](RULES.md) · [Prior Owner acceptance of #181](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8171622808)
 
@@ -24,8 +24,26 @@ Same synthetic roster on the pre-change application at `f44377b` and the candida
 - [Formal summary](../../../src/lib/activities.ts) compared against the previous implementation for open, edited, closed and canceled events. In all eight combinations across ordinary and formal, invitations matched, ordinary text matched, and only the five heading prefixes changed in formal text. Exact text tests cover order, zero groups, counts, review, numbering, timestamps and link. The web list and group assignments remain unchanged.
 - Production build with synthetic configuration, application-only TypeScript check, scoped ESLint with zero warnings and diff checks passed. Whole-repository `tsc --noEmit --incremental false` returned the same 35 test-file diagnostics as `f44377b` byte for byte. These comprise 33 TS5097 diagnostics plus one TS2345 and one TS2353. No compiler configuration or unrelated tests changed.
 
-## Reproduction and gate
+## Local reproduction
 
 Use an environment-file-free checkout with a synthetic loopback build and the existing isolated Studio runner. On the original build run the candidate harness with `--age-reference --before`. On the new build run `--age-reference`, the standard suite, `--layout-only` for the workspace subset, `--controls-only`, `--opponents-only` and `--pitch-only` as applicable. Set `KSW_QA_OUTPUT` outside the checkout for local evidence. No real account, LINE send, physical-device UAT or hosted sign-in.
 
-Review the exact candidate SHA recorded in the PR. No release under this development order. After any future authorized release, recovery for these changes is application-only to `f44377b`. Keep the #181 preference reader and table intact.
+## Production verification
+
+[Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/185#issuecomment-8182571736) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/185#issuecomment-8182646535) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/185#issuecomment-8182819748) · [Main merge](https://github.com/kswlawclub/ksw-web/commit/ecfe6f1aa0ed54b716a27815c6f0d12989606012)
+
+PR #185 merged reviewed `667dd701c50cbf4bd7ef21f200afa9c39faa643a` onto `f44377b` as `ecfe6f1aa0ed54b716a27815c6f0d12989606012` on 29 Dec 2026. Both parents and the identical tree were verified. A single Git Production deployment reached READY at 10:41:06 UTC. The canonical and fallback domains both resolved to that deployment and main SHA.
+
+Guest smoke passed 12/12 per domain, 24/24 total, at 10:42 UTC. Checked exact redirect destinations and private, no-store caching on Studio, member entry, Hub and Activity routes.
+
+| Guest request | Observed on both domains | Checks per domain |
+| --- | --- | ---: |
+| Studio GET, HEAD and RSC prefetch | 307 to the tactical member entry | 3 |
+| Tactical member entry GET and HEAD | 200 with the email form on GET | 2 |
+| Activity Admin and command endpoint, GET and HEAD each | 307 to Admin login on GET, 403 on HEAD | 4 |
+| Admin login GET | 200 with the password form | 1 |
+| Member Hub and Member Register GET | 307 to Hub entry and Admin login respectively | 2 |
+
+**Pending on [#184](https://github.com/kswlawclub/ksw-web/issues/184).** The designated profile could not be verified. Guest checks establish route protection only. Signed-in Studio behavior and the formal summary await Owner UAT. No live edits, OTP requests or LINE sends. The [ranking audit](RULES.md) remains **NOT PASS** and outside this release.
+
+**Recovery.** Restore only the application to `f44377b` if needed. Keep the #181 preference reader and table intact. No database changes accompanied this release.

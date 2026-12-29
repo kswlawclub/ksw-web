@@ -23,7 +23,7 @@ authorized task verifies them.
 
 ## Tactical Studio V1.2
 
-**[Tactical Studio V1.2 · #184](https://github.com/kswlawclub/ksw-web/issues/184) · Tier B review candidate · 29 Dec 2026.** [Local evidence and recovery](../evidence/issue-184/README.md) · [Read-only Lawyers Cup audit](../evidence/issue-184/RULES.md).
+**[Tactical Studio V1.2 · #184](https://github.com/kswlawclub/ksw-web/issues/184) · Tier B Production READY · 29 Dec 2026 · Owner UAT pending.** [Production evidence](https://github.com/kswlawclub/ksw-web/pull/185#issuecomment-8182819748) · [Checks and recovery](../evidence/issue-184/README.md#production-verification) · [Read-only Lawyers Cup audit](../evidence/issue-184/RULES.md).
 
 The [page](../../src/app/lineup-builder/page.tsx) supplies the Bangkok calendar year. The [local year selector](../../src/app/lineup-builder/lineup-builder-client.tsx) offers five prior and five future years. [Calendar age](../../src/app/lineup-builder/tactical-age.ts) subtracts registered BE birth year from selected BE year. Missing, malformed, future and pre-birth values show a dash and sort last. A valid zero remains zero. Reload starts with the current year. All ages share navy and gold markers. The picker retains current, assigned, search and rating behavior. Plan history never stores the reference. The [#181 reader](ADMIN_CENTER.md#lineup-inclusion-and-member-sessions) still determines eligibility.
 
@@ -39,7 +39,7 @@ Both domains returned a private, no-store 307 to `/member?step=tactical` for gue
 
 ## Compact controls
 
-[#152 Production release](https://github.com/kswlawclub/ksw-web/pull/153#issuecomment-8113814031) · `95b9a38` · [Owner mobile UAT PASS, closed](https://github.com/kswlawclub/ksw-web/issues/152#issuecomment-8113938966) · [Local evidence](../evidence/issue-152/README.md) · [Client](../../src/app/lineup-builder/lineup-builder-client.tsx) · [Responsive styles](../../src/app/lineup-builder/studio.module.css). Below the desktop breakpoint, show Reset Positions alongside Tools and Formation Guide; pair Move (default OFF) and Zones (default ON) above the pitch. The #184 candidate removes the age legend from Tools and retains confirmed Clear Players. Reset returns positions to the current shape without changing the XI, opponent or switches. Undo restores the previous shape and its saved positions. Desktop retains its setup column.
+[#152 Production release](https://github.com/kswlawclub/ksw-web/pull/153#issuecomment-8113814031) · `95b9a38` · [Owner mobile UAT PASS, closed](https://github.com/kswlawclub/ksw-web/issues/152#issuecomment-8113938966) · [Local evidence](../evidence/issue-152/README.md) · [Client](../../src/app/lineup-builder/lineup-builder-client.tsx) · [Responsive styles](../../src/app/lineup-builder/studio.module.css). Below the desktop breakpoint, show Reset Positions alongside Tools and Formation Guide. Pair Move (default OFF) and Zones (default ON) above the pitch. The #184 release removes the age legend from Tools and retains confirmed Clear Players. Reset returns positions to the current shape without changing the XI, opponent or switches. Undo restores the previous shape and its saved positions. Desktop retains its setup column.
 
 ## Mobile drag
 
