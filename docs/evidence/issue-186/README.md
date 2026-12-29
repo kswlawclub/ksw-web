@@ -1,8 +1,8 @@
-# Tactical Studio V1.3 · Tier B candidate
+# Tactical Studio V1.3 · Tier B Production READY
 
 [Owner-approved scope](https://github.com/kswlawclub/ksw-web/issues/186) · [Prior release](https://github.com/kswlawclub/ksw-web/pull/185#issuecomment-8182819748) · [Partial Owner UAT](https://github.com/kswlawclub/ksw-web/issues/184#issuecomment-8183119002)
 
-The Owner accepted the formal LINE report. Studio acceptance remains open. This candidate adds a local pre-match planner using the General division rules supplied in #186 from the LCFC circular of 15 Dec 2569, clauses 2.7–2.8. The base is `ecfe6f1` with the #185 release record from `9b56524`. No data or access changes.
+The Owner accepted the formal LINE report. Studio acceptance remains open. This release adds a local pre-match planner using the General division rules supplied in #186 from the LCFC circular of 15 Dec 2569, clauses 2.7–2.8. The base is `ecfe6f1` with the #185 release record from `9b56524`. No data or access changes.
 
 ## Synthetic review
 
@@ -41,8 +41,23 @@ These local captures use fictional players and an isolated browser. The club cre
 - Early checks caught a 47px desktop scroll when opening the guide and a missing accessible XI label. The compact header restored the original guide position and keeps the XI label available. The narrow quota display now keeps each count and limit together.
 - Production build with synthetic configuration, application-only TypeScript, scoped ESLint and whitespace checks passed. Full repository TypeScript still reports 35 pre-existing test diagnostics, byte-identical to the base output (33 TS5097, one TS2345 and one TS2353). No changes to compiler settings or unrelated tests.
 
-### Reproduction and release boundary
+### Local reproduction
 
 Use an environment-file-free checkout with synthetic loopback configuration as in the existing runner. Run the three test files above with Node's TypeScript stripping and test runner. After a local production build, run the browser suite separately with `--cup-rules`, `--workspace-only`, `--ratings-only`, `--age-reference`, `--controls-only`, `--pitch-only` and `--opponents-only`. Point `KSW_QA_OUTPUT` outside the checkout for screenshots. No real session, physical device or hosted acceptance was used.
 
-Review the exact PR head. No merge or deployment under this order. Any subsequent release requires separate Owner GO. Application recovery would restore `ecfe6f1` with the existing #181 preference reader and table. The ranking audit remains **NOT PASS** and separate. No changes to competition settings, qualification, results, LINE or Activity behavior.
+## Production verification
+
+[Independent Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/187#issuecomment-8184069331) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/187#issuecomment-8184178338) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/187#issuecomment-8184312467) · [Main merge](https://github.com/kswlawclub/ksw-web/commit/5f52e5f16c2841401cfe7bdf5ef999ea8a90ba83)
+
+On 29 Dec 2026 PR #187 merged reviewed `0db6ef7cd205f7afa90b1e99eafc727a7179eb88` onto `ecfe6f1` as `5f52e5f16c2841401cfe7bdf5ef999ea8a90ba83`. Both parent SHAs and the identical tree were verified. One Git Production deployment from this main SHA reached READY at 11:41:50 UTC. The canonical and fallback domains both resolved to the same deployment.
+
+Guest smoke passed 5/5 on each domain at 11:42 UTC. All ten responses included private, no-store cache directives. No pitch, player or preference markers appeared in the guest responses.
+
+| Request | Result on each domain | Checks per domain |
+| --- | --- | ---: |
+| Studio GET, HEAD and RSC prefetch | 307 to the same-origin `/member?step=tactical` | 3 |
+| Tactical member entry GET and HEAD | 200 on both, with the restricted-access notice and email form on GET | 2 |
+
+**Acceptance remains pending.** The designated browser profile could not be verified. The guest checks verified route protection. The signed-in General and Cup experiences still need Owner UAT on [#186](https://github.com/kswlawclub/ksw-web/issues/186) and [#184](https://github.com/kswlawclub/ksw-web/issues/184). The Owner previously accepted the formal LINE result. No OTP, form submission, database or LINE operation was performed.
+
+**Recovery.** Restore the application to `ecfe6f1` if necessary. Retain the existing #181 preference reader and table. No migration or rollback SQL is needed. The ranking audit remains **NOT PASS** and separate.

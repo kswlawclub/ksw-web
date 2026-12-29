@@ -23,7 +23,7 @@ authorized task verifies them.
 
 ## Tactical Studio V1.3
 
-**[Tactical Studio V1.3 · #186](https://github.com/kswlawclub/ksw-web/issues/186) · Tier B review candidate · 29 Dec 2026.** [Local verification](../evidence/issue-186/README.md) · [Rule and preview tests](../../scripts/studio-rules.test.mjs) · [Browser checks](../../scripts/lib/studio-rules.browser.mjs).
+**[Tactical Studio V1.3 · #186](https://github.com/kswlawclub/ksw-web/issues/186) · Tier B Production READY · 29 Dec 2026 · Owner UAT pending.** [Production evidence](https://github.com/kswlawclub/ksw-web/pull/187#issuecomment-8184312467) · [Verification and recovery](../evidence/issue-186/README.md#production-verification) · [Rule and preview tests](../../scripts/studio-rules.test.mjs) · [Browser checks](../../scripts/lib/studio-rules.browser.mjs).
 
 The [client](../../src/app/lineup-builder/lineup-builder-client.tsx) defaults to General and remembers its local year. The Cup 28 General profile fixes BE 2570 regardless of opponent. The [rule model](../../src/app/lineup-builder/studio-rules.ts) derives natural bands from valid calendar ages and stores only explicit younger assignments. It delegates moves and formation history to the [existing plan](../../src/app/lineup-builder/tactical-plan.ts). An outfielder keeps that choice through swaps, mode changes and formation Undo. A move to GK, removal, replacement or clear retires it in either mode. Moving from GK to the outfield starts at the natural band. Reload resets the plan.
 
