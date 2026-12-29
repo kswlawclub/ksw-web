@@ -1,4 +1,5 @@
 // Run against a local production build made with the fixture URL/key below.
+import { verifyCupRules } from "./lib/studio-rules.browser.mjs";
 import { opponentFixture, verifyOpponentPicker } from "./lib/tactical-opponents.browser.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
@@ -114,7 +115,9 @@ async function gesture(page, target, touch, dx, dy, { during, cancel = false } =
 let browser;
 try {
   browser = await chromium.launch({ headless: true, args: ["--disable-background-networking","--disable-sync","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"], channel: process.env.KSW_BROWSER_CHANNEL || "chrome" });
-  if (process.argv.includes("--age-reference")) {
+  if (process.argv.includes("--cup-rules")) {
+    await verifyCupRules({ browser, isolate, visit, members, output, gesture });
+  } else if (process.argv.includes("--age-reference")) {
     await verifyReferenceYear(browser);
   } else if (process.argv.includes("--pitch-only")) {
     await verifyPitch(browser);

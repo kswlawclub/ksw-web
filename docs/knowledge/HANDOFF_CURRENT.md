@@ -1,14 +1,28 @@
 # Current handoff
 
-**[Tactical Studio V1.2 · #184](https://github.com/kswlawclub/ksw-web/issues/184) · Tier B review candidate · 29 Dec 2026.**
+**[Tactical Studio V1.3 · #186](https://github.com/kswlawclub/ksw-web/issues/186) · Tier B review candidate · 29 Dec 2026.**
 
-[Local evidence and recovery](../evidence/issue-184/README.md) · [Read-only Lawyers Cup audit](../evidence/issue-184/RULES.md)
+[Partial Owner UAT · #184](https://github.com/kswlawclub/ksw-web/issues/184#issuecomment-8183119002) · [Planning rules](SYSTEM_INDEX.md#tactical-studio-v13) · [Local verification](../evidence/issue-186/README.md)
 
-Based on `f44377b` with the #181 handoff from `568d003`. The pitch and picker show numeric ages without age colors. Studio defaults to the Bangkok year and accepts a local reference up to five years either way. The formal Activity LINE summary now uses plain headings. Registration bands and the web list are unchanged.
+Based on Production `ecfe6f1` with the #185 release record from `9b56524`. General retains the V1.2 year choice. Cup 28 fixes BE 2570, shows assigned bands and checks only the starting XI age quotas. Both modes use circular markers, including empty slots and GK. Assignments belong to outfield members and stay local. Removing a player or moving them to GK clears that choice. Reload starts a fresh General plan.
 
-52 focused tests, local interaction and layout checks, application typecheck, ESLint and build passed. Full TypeScript diagnostics match main's 35 test-file errors. **Ranking discrepancy remains open.** Goals scored and wins can suppress a drawing-lots decision. Multi-team handling needs organizer confirmation. No ranking or competition changes.
+**Next · Independent Tier B review of the exact PR head.** Review caps, the 50+ minimum, explicit replacement previews, band retention and round markers. The 35 existing test diagnostics match the base. No merge or deployment until separate Owner Release GO. Preserve #181, the accepted LINE report and independent #178 and #180 acceptance. The ranking audit remains **NOT PASS** and outside this task.
 
-**Next · Tier B review of the exact PR head.** No merge or release yet. Keep #178 and #180 acceptance separate. No authority for tournament changes, new Studio features or live data edits.
+### Current Production
+
+**[Tactical Studio V1.2 · #184](https://github.com/kswlawclub/ksw-web/issues/184) · Tier B Production READY · 29 Dec 2026 · Partial Owner UAT.**
+
+[Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/185#issuecomment-8182571736) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/185#issuecomment-8182646535) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/185#issuecomment-8182819748) · [Verification and recovery](../evidence/issue-184/README.md#production-verification)
+
+PR #185 merged `667dd70` on `f44377b` as [`ecfe6f1`](https://github.com/kswlawclub/ksw-web/commit/ecfe6f1aa0ed54b716a27815c6f0d12989606012) with the reviewed Git tree. One Git Production deployment reached READY at 10:41:06 UTC on both KSW domains. Guest smoke passed 24/24. The designated browser profile could not be verified. No signed-in check was performed during release smoke.
+
+[Local evidence](../evidence/issue-184/README.md#checks) covers 52/52 focused tests, 33 formations, eight LINE comparisons, application typecheck, lint and build. The full repository typecheck still has the same 35 test diagnostics as the base.
+
+The [Studio](SYSTEM_INDEX.md#tactical-studio-v12) pitch and picker use numeric ages without age colors. The local reference defaults to the current Bangkok year and allows five years either way. The [formal LINE summary](MEMBER_HUB.md#formal-line-summary) uses plain headings. Registration bands, the web list, RSVP, access and sessions are unchanged. The #181 acceptance record reached main.
+
+[Partial Owner UAT · #184](https://github.com/kswlawclub/ksw-web/issues/184#issuecomment-8183119002). The Owner accepted the formal LINE summary and observed the Studio year selector and neutral markers. Studio acceptance remains open. The new age planning workflow is tracked separately on #186.
+
+**Recovery** is application-only to `f44377b`. Preserve the #181 reader and preference table. The [ranking audit](../evidence/issue-184/RULES.md) remains **NOT PASS** and separate. No competition changes. Carry these release notes with the next normal delivery without a separate deployment.
 
 ### Latest accepted Production release
 
