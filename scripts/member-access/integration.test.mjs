@@ -11,7 +11,9 @@ import next from "next";
 import htmlParser from "next/dist/compiled/node-html-parser/index.js";
 import {encodeReply} from "next/dist/compiled/react-server-dom-turbopack/client.node.js";
 
-test(process.env.KSW_FIRST_ACCESS_ONLY==="1" ? "First protected member access, real browser + PostgREST + safeupdate" :
+const lineupOnly=process.env.KSW_LINEUP_ONLY==="1";
+test(lineupOnly ? "Independent lineup preferences, built Admin actions + guarded PostgREST" :
+  process.env.KSW_FIRST_ACCESS_ONLY==="1" ? "First protected member access, real browser + PostgREST + safeupdate" :
   process.env.KSW_ACTIVITY_ONLY==="1" ? "Activity Center, local PostgREST + safeupdate + Mailpit" :
   process.env.KSW_EMAIL_INTAKE_ONLY==="1" ? "temporary intake, guarded Admin and disposable provider (no OTP)" :
   "real GoTrue OTP, private registry and built Next forms / Finance access",async()=>{
@@ -23,10 +25,10 @@ test(process.env.KSW_FIRST_ACCESS_ONLY==="1" ? "First protected member access, r
   const intakeOnly=process.env.KSW_EMAIL_INTAKE_ONLY==="1";
   const activityOnly=process.env.KSW_ACTIVITY_ONLY==="1" || process.env.KSW_FIRST_ACCESS_ONLY==="1";
   delete process.env.KSW_ACTIVITY_CENTER_ENABLED;
-  if(intakeOnly || activityOnly) assert.ok(process.env.KSW_TEST_SAFEUPDATE_SO && existsSync(process.env.KSW_TEST_SAFEUPDATE_SO),
+  if (intakeOnly || activityOnly || lineupOnly) assert.ok(process.env.KSW_TEST_SAFEUPDATE_SO && existsSync(process.env.KSW_TEST_SAFEUPDATE_SO),
     "Intake requires a trusted PostgreSQL 17 Alpine safeupdate library. See docs/evidence/issue-156/INCIDENT.md");
   delete process.env.KSW_EMAIL_INTAKE_ENABLED;
-  const navigationOnly=activityOnly || intakeOnly || hubOnly || process.env.KSW_NAVIGATION_ONLY==="1";
+  const navigationOnly=lineupOnly || activityOnly || intakeOnly || hubOnly || process.env.KSW_NAVIGATION_ONLY==="1";
   delete process.env.KSW_MEMBER_HUB_ENABLED;
   if(navigationOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)));
   if(replaceOnly) assert.ok(![".env",".env.local",".env.production",".env.production.local"].some(path=>existsSync(path)),
@@ -54,7 +56,7 @@ test(process.env.KSW_FIRST_ACCESS_ONLY==="1" ? "First protected member access, r
   let app,server,base;
   const nativeFetch=globalThis.fetch;
   let tacticalReads=0, profileReads=0;
-  if(activityOnly || intakeOnly || hubOnly || replaceOnly) console.log("Disposable KSW fixture:",project);
+  if(lineupOnly || activityOnly || intakeOnly || hubOnly || replaceOnly) console.log("Disposable KSW fixture:",project);
   globalThis.fetch=(input,init)=>{
     const {origin,pathname}=new URL(input instanceof Request?input.url:input);
     assert.ok(origin===fixture || origin===base,"non-fixture HTTP blocked");
@@ -89,7 +91,7 @@ test(process.env.KSW_FIRST_ACCESS_ONLY==="1" ? "First protected member access, r
   try{
     docker(["up","-d","--pull","never"]);
     await until(async()=>(await fetch(fixture+"/auth/v1/health")).ok,"Auth");
-    if (intakeOnly || activityOnly) {
+    if (intakeOnly || activityOnly || lineupOnly) {
       // Match the connection that handles RPCs, not just the fixture's SQL console.
       docker(["cp",process.env.KSW_TEST_SAFEUPDATE_SO,"db:/usr/local/lib/postgresql/safeupdate.so"]);
       sql("alter role authenticator set session_preload_libraries='safeupdate'");
@@ -276,10 +278,20 @@ test(process.env.KSW_FIRST_ACCESS_ONLY==="1" ? "First protected member access, r
     const a=await authLogin(email,"/club-finance"), b=await authLogin(viewer,"/member");
     assert.deepEqual(await nav(a),{authenticated:false,member:true,finance:true,tactical:true,memberAccessEnabled:true});
     assert.deepEqual(await nav(b),{authenticated:false,member:true,finance:false,tactical:false,memberAccessEnabled:true});
+    if(lineupOnly){
+      const {verifyLineup}=await import("./lineup-fixture.mjs");
+      await verifyLineup({sql,get,nav,base,member,email,admin,a,b,fixture,until,token,authLogin,manifest,encodeReply});
+      return;
+    }
     if(activityOnly){
       const {verifyActivities}=await import("./activity-fixture.mjs");
       await verifyActivities({sql,get,base,member,admin,a,b,fixture,until,token,manageAccess,authLogin});
       return;
+    }
+    if(navigationOnly){
+      // The navigation and Hub fixtures also load Studio with pre-existing members.
+      sql("alter table club_members alter column is_active set not null, alter column lineup_enabled set not null");
+      sql(readFileSync("supabase/migrations/20261228165908_member_lineup_preferences.sql","utf8"));
     }
     if(hubOnly){
       const {verifyHub}=await import("./hub-fixture.mjs");

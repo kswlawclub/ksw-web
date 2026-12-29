@@ -1,8 +1,22 @@
 # Current handoff
 
-**[Admin Analytics V1.1 · #180](https://github.com/kswlawclub/ksw-web/issues/180) · Tier A candidate · 28 Dec 2026.** [Scope and limits](ADMIN_CENTER.md#analytics-v11) · [Before and after](../evidence/issue-180/README.md). The existing dashboard now shows UTC dates, Bangkok update time, browser IDs and event units, daily values and source percentages. Reader, tracking, calculations and access remain unchanged.
+**[Member Register V1.2 · #181](https://github.com/kswlawclub/ksw-web/issues/181) · Tier C review candidate · 29 Dec 2026.**
 
-The [one-pass policy](MASTER_POLICY.md#tier-a-one-pass-visual-fixes) covers review, merge of the checked candidate and verification of a single Git deployment. Check source SHA, both hosts and guest Admin protection. Owner visual UAT is separate. The previous application is `9d826b2`. No separate documentation deployment.
+[Initial pause](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157232422) · [Independent design](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157560768) · [Owner Development GO](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157650285) · [Behavior](ADMIN_CENTER.md#lineup-inclusion-and-member-sessions) · [Local evidence and recovery](../evidence/issue-181/README.md)
+
+Built on #180 Production `e131c05`. A separate preference controls the tactical pool without updating member records. Both original member sessions remained valid after register and editor saves through guarded PostgREST. The baseline membership, identity and Finance controls still denied invalid access. No live SQL, data writes, permission changes, release or activation.
+
+**Next · Tier C review on the exact candidate recorded on #181.** Review the migration, service-only permissions, read failure behavior, concurrency and recovery with saved overrides. Wait for separate explicit Owner Production GO. After any saved preference, preserve the table and a compatible reader. A legacy-only rollback can re-enable excluded players. Keep #180 and #178 UAT independent.
+
+### Current Production checkpoint
+
+**[Admin Analytics V1.1 · #180](https://github.com/kswlawclub/ksw-web/issues/180) · Tier A Production READY · 28 Dec 2026 · Owner UAT pending.**
+
+[Tier A review PASS](https://github.com/kswlawclub/ksw-web/pull/182#issuecomment-8156887790) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/182#issuecomment-8156945917) · [Scope and limits](ADMIN_CENTER.md#analytics-v11) · [Synthetic before and after](../evidence/issue-180/README.md)
+
+PR #182 merged `fbe5e0a` on `9d826b2` as `e131c05` with the same Git tree. One Git deployment reached READY at 16:29:56 UTC on both domains. Guest checks passed 16/16, including each Analytics range, HEAD, RSC prefetch, Admin and login. No authenticated check was made because the designated profile could not be verified. The reader, tracking, calculations, settings and permissions remain unchanged.
+
+**Next · Owner visual UAT on #180.** Check the [Analytics dashboard](https://kswlawyersclub.com/admin/analytics) with existing access. Inspect the date ranges, five measures, daily table and rankings. Keep the documented row limit caveat separate. Application-only recovery point is `9d826b2`. The #178 notes reached main and its acceptance remains pending independently. Carry these release notes with the next normal delivery.
 
 ### Previous Production checkpoint
 

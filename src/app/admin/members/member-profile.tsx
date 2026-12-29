@@ -71,7 +71,7 @@ export function MemberProfile({member:m, onClose, onEdit, onRating, ratingDisabl
         </dl>
         <dl className="mr-profile-status">
           <Detail label={tr("mr.status")}><MemberChip tone={m.is_active?"active":"inactive"}/></Detail>
-          <Detail label={tr("Lineup")}><MemberChip tone={m.lineup_enabled?"on":"off"}/></Detail>
+          <Detail label={tr(m.is_active?"mr.pool":"mr.poolStored")}><MemberChip tone={m.lineup_enabled?"on":"off"}/></Detail>
         </dl>
       </div><footer><div><button data-action="rating" disabled={ratingDisabled} onClick={()=>onRating({action:"rating",top:body.current?.scrollTop??0})}><ChartNoAxesColumn size={16}/>{tr("mr.rating")}</button><button data-action="edit" className="mc-primary" onClick={()=>onEdit({action:"edit",top:body.current?.scrollTop??0})}><Pencil size={16}/>{tr("Edit")}</button></div></footer></div>
   </dialog>;

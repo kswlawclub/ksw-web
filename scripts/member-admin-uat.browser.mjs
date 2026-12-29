@@ -29,6 +29,7 @@ export async function fixture(req,res,url,table){
     const selected=columns.split(",rating:")[0].split(",").map(c=>c.trim());
     const result=rows.filter(r=>(!id||r.id===id)&&(!q.has("is_active")||r.is_active)&&(!q.has("lineup_enabled")||r.lineup_enabled))
       .map(r=>Object.fromEntries(selected.filter(c=>c in r).map(c=>[c,r[c]])));
+    res.setHeader("Content-Range", "*/"+result.length);
     return send(req.headers.accept?.includes("vnd.pgrst.object")?result[0]:result);
   }
   assert.equal(req.method,"PATCH");assert.equal(id,first.id);

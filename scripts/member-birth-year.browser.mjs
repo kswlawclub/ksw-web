@@ -56,7 +56,8 @@ export async function verify({ p, base, password, visit }) {
     await p.locator(".mr-profile[open]").waitFor();
     assert.equal(writes.at(-1).id, row.id);
     assert.equal(writes.at(-1).body.birth_year_be, stored);
-    assert.equal(writes.at(-1).body.lineup_enabled, false);
+    if (rollback) assert.equal(writes.at(-1).body.lineup_enabled, false);
+    else assert(!Object.hasOwn(writes.at(-1).body,"lineup_enabled"));
     await p.keyboard.press("Escape");
     await p.locator(".mc-heading .mc-primary").click();
     await openDates();

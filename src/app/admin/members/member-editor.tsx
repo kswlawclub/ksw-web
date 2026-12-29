@@ -4,6 +4,8 @@ import { Camera, Save, X } from "lucide-react";
 import { useCopy } from "@/i18n/admin-client";
 import { uppercaseJerseyName, clubRoles, defaultMemberClassification, getMemberDisplayName, membershipTypes, type ClubMember, type ClubRole, type MembershipType, type MemberPayload } from "@/lib/club-members";
 import { createMember, removeMemberPhoto, updateMember, uploadMemberPhoto } from "./actions";
+import type { RegisterMember } from "./lineup-actions";
+import { LineupSwitch, type LineupControl } from "./lineup-switch";
 import { LoginEmail, MemberAges, MemberChip, useMemberDetail } from "./member-presentation";
 
 type MemberForm = {
@@ -132,8 +134,9 @@ function initialForm(member: ClubMember | null): MemberForm {
       lineupEnabled: member.lineup_enabled,
   };
 }
-export function MemberEditor({member, onClose, onSaved, onRemoved, asOf}: {
-  member: ClubMember | null; onClose: () => void; onSaved: (payload: MemberPayload) => Promise<void>; onRemoved: () => void; asOf:Date;
+export function MemberEditor({member, onClose, onSaved, onRemoved, asOf, lineupControl, lineupError}: {
+  lineupControl: LineupControl; lineupError: string;
+  member: RegisterMember | null; onClose: () => void; onSaved: (payload: MemberPayload) => Promise<void>; onRemoved: () => void; asOf:Date;
 }) {
   const tr = useCopy();
   const detail=useMemberDetail(member?.id);
@@ -182,9 +185,11 @@ export function MemberEditor({member, onClose, onSaved, onRemoved, asOf}: {
     nickname.current?.focus({preventScroll:true});
     return () => node.close();
   }, []);
+  const profileChanged = !!photoFile || !!Object.keys(privateChanges).length || JSON.stringify(form) !== JSON.stringify(initial);
+  const unavailable = lineupError === "mr.poolUnavailable";
   function cancel() {
-    if (mutationInFlight.current) return;
-    if ((photoFile || Object.keys(privateChanges).length || JSON.stringify(form) !== JSON.stringify(initial)) && !window.confirm(tr("mc.discard"))) return;
+    if (mutationInFlight.current || lineupControl.pending) return;
+    if (profileChanged && !window.confirm(tr("mc.discard"))) return;
     onClose();
   }
   function set<K extends keyof MemberForm>(field: K, value: MemberForm[K]) {
@@ -192,7 +197,8 @@ export function MemberEditor({member, onClose, onSaved, onRemoved, asOf}: {
   }
   async function saveMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (mutationInFlight.current) return;
+    if (mutationInFlight.current || lineupControl.pending || unavailable) return;
+    if (member && !profileChanged) { onClose(); return; }
     if (!form.nickname.trim()) { setError("Nickname is required."); nickname.current?.focus(); return; }
     const existing = member;
     if (existing?.is_active && !form.isActive && !window.confirm(tr("ปิดใช้งาน {name} หรือไม่? ระบบจะเก็บข้อมูล รูป และการตั้งค่า Lineup Builder ไว้", {name:getMemberDisplayName(existing)}))) return;
@@ -264,7 +270,7 @@ export function MemberEditor({member, onClose, onSaved, onRemoved, asOf}: {
         phone: form.phone.trim() || null,
         photo_url: photoUrl,
         is_active: form.isActive,
-        lineup_enabled: form.lineupEnabled,
+        lineup_enabled: member?.lineup_enabled ?? form.lineupEnabled,
       };
       const result = form.id ? await updateMember(form.id, payload) : await createMember(payload);
 
@@ -289,7 +295,7 @@ export function MemberEditor({member, onClose, onSaved, onRemoved, asOf}: {
   }
 
   async function removeCurrentPhoto() {
-    if (mutationInFlight.current || !form.id || !form.photoUrl) {
+    if (mutationInFlight.current || lineupControl.pending || unavailable || !form.id || !form.photoUrl) {
       return;
     }
 
@@ -328,7 +334,7 @@ export function MemberEditor({member, onClose, onSaved, onRemoved, asOf}: {
   }
 
 
-  const pending = saving || removingPhoto;
+  const pending = saving || removingPhoto || !!lineupControl.pending;
   const input = (key: "firstName"|"lastName"|"phone"|"lawyerLicenseNo"|"shirtNumber", label: string, type="text") =>
     <label>{tr(label)}<input name={key} type={type}
       {...(type==="number" ? {defaultValue:initial[key]} : {value:form[key]})}
@@ -340,7 +346,7 @@ export function MemberEditor({member, onClose, onSaved, onRemoved, asOf}: {
       field.focus();
     }}>
       <header className="mr-dialog-head"><h2 id="mr-edit-title">{tr(form.id?"Edit Member":"Add Member")}</h2><button type="button" disabled={pending} aria-label={tr("Close")} onClick={cancel}><X/></button></header>
-      <div className="mr-body"><fieldset className="mr-edit-fields" disabled={pending}>
+      <div className="mr-body"><fieldset className="mr-edit-fields" disabled={saving || removingPhoto || unavailable}>
         <div className="mr-upload">
           <span className="mr-avatar">{photoPreview||form.photoUrl ? <Image unoptimized width={72} height={72} alt={tr("Member photo preview")} src={photoPreview||form.photoUrl}/> : <Camera/>}</span>
           <div><label className="mr-file">{tr("Upload Photo")}<input type="file" accept={allowedPhotoTypes.join(",")} onChange={e=>{
@@ -365,13 +371,19 @@ export function MemberEditor({member, onClose, onSaved, onRemoved, asOf}: {
           <label>{tr("Birth Month")}<select name="birthMonth" value={form.birthMonth} onChange={e=>set("birthMonth",e.target.value)}><option value="">–</option>{birthMonths.map(v=><option value={v.value} key={v.value}>{tr(v.label)}</option>)}</select></label>
           <label>{tr("Birth Year (B.E.)")}<select name="birthYearBe" value={form.birthYearBe} onChange={e=>set("birthYearBe",e.target.value)}><option value="">–</option>{(form.birthYearBe&&!birthYearsBe.includes(Number(form.birthYearBe))?[Number(form.birthYearBe),...birthYearsBe]:birthYearsBe).map(v=><option key={v}>{v}</option>)}</select></label>
         </div><MemberAges asOf={asOf} year={form.birthYearBe} month={form.birthMonth} day={form.birthDay}/>
-          <div className="mr-fields">{input("shirtNumber","Shirt Number","number")}{privateInput("jersey_name","mr.jersey")}</div><label className="mr-check"><input type="checkbox" checked={form.lineupEnabled} onChange={e=>set("lineupEnabled",e.target.checked)}/>{tr("Available for Lineup Builder")} <MemberChip tone={form.lineupEnabled?"on":"off"}/></label></details>
+          <div className="mr-fields">{input("shirtNumber","Shirt Number","number")}{privateInput("jersey_name","mr.jersey")}</div>
+          {!member ? <label className="mr-check"><input type="checkbox" checked={form.lineupEnabled} onChange={e=>set("lineupEnabled",e.target.checked)}/>{tr("mr.pool")} <MemberChip tone={form.lineupEnabled?"on":"off"}/></label>
+            : member.is_active ? <div className="mr-edit-pool">
+              <LineupSwitch member={member} control={lineupControl}/>
+              <small>{tr("mr.poolInstant")}</small>
+            </div> : <div className="mr-check">{tr("mr.poolStored")} <MemberChip tone={member.lineup_enabled?"on":"off"}/></div>}
+        </details>
         <details><summary>{tr("mr.contact")}</summary><div className="mr-fields">{input("phone","Phone","tel")}{input("lawyerLicenseNo","Lawyer License No. (optional)")}{privateInput("contact_email","mr.contactEmail")}
           {member&&<div className="mr-readonly"><strong>{tr("mr.loginEmail")}</strong><br/><LoginEmail detail={detail}/></div>}</div></details>
         <details><summary>{tr("mr.status")} <MemberChip tone={form.isActive?"active":"inactive"}/></summary><label className="mr-check"><input type="checkbox" checked={form.isActive} onChange={e=>set("isActive",e.target.checked)}/>{tr("Active")}</label></details>
       </fieldset></div>
-      <footer>{error&&<p role="alert" className="mr-error">{tr(error)}</p>}{message&&<p role="status">{tr(message)}</p>}
-        <div><button type="button" disabled={pending} onClick={cancel}>{tr("Cancel")}</button><button className="mc-primary" disabled={pending} type="submit"><Save size={16}/>{tr(saving?"Saving...":"Save")}</button></div>
+      <footer>{lineupError&&<p role="alert" className="mr-error">{tr(lineupError)}</p>}{error&&<p role="alert" className="mr-error">{tr(error)}</p>}{message&&<p role="status">{tr(message)}</p>}
+        <div><button type="button" disabled={pending} onClick={cancel}>{tr("Cancel")}</button><button className="mc-primary" disabled={pending || unavailable} type="submit"><Save size={16}/>{tr(saving?"Saving...":"Save")}</button></div>
       </footer>
     </form></dialog>;
 }

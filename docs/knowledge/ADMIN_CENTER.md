@@ -4,6 +4,8 @@ Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the managem
 
 ## Analytics V1.1
 
+**Production READY · 28 Dec 2026.** [Tier A review PASS](https://github.com/kswlawclub/ksw-web/pull/182#issuecomment-8156887790) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/182#issuecomment-8156945917). PR #182 released `fbe5e0a` as `e131c05` with identical files. Both hosts passed guest Admin checks. Signed-in Owner UAT is pending. Application-only recovery point is `9d826b2`.
+
 [Admin Analytics V1.1 · #180](https://github.com/kswlawclub/ksw-web/issues/180) · [Dashboard](../../src/components/admin-analytics-dashboard.tsx) · [Local before and after](../evidence/issue-180/README.md). The existing [reader](../../src/lib/analytics/analytics-dashboard.ts) and [calculations](../../src/lib/analytics/analytics-dashboard-math.ts) supply the displayed measures. Unique visitors count distinct browser identifiers across the period. Daily counts can include the same identifier on several days. Sessions use session IDs. Page views, competition views and sponsor clicks count their respective events.
 
 Today, 7 days and 30 days use UTC calendar dates through the snapshot time. Comparison covers the preceding complete UTC dates. The last update uses Bangkok time. A zero previous total has no comparison percentage. Expand the daily figures to read every point, including coincident values. Source and device counts use events, with bars drawn at their supplied percentages. Direct means no recorded referrer. It cannot establish how a visitor opened the site.
@@ -43,6 +45,14 @@ Authenticated hosted appearance was not established by the release-time guest sm
 The [approved compact profile](https://github.com/kswlawclub/ksw-web/issues/102#issuecomment-7675008162) changes only the read-only dialog. Desktop uses a 432px content-height card at the right; on short displays only the body scrolls. It uses the member's current saved image (or the existing icon), a single identity row, three precise age metrics, eight details in pairs, separately labeled roster/lineup states and the same Rating/Edit actions. List and editor retain their existing presentation and data paths.
 
 Tested application `27f28d2`: [eight synthetic before/after images and input results](../evidence/issue-102/v114/README.md). At 390 x 844 and 1440 x 900 the populated card needed no internal scroll in either language. Draft review only; carries #110 at `709bb03`. No merge, deployment or database changes.
+
+## Lineup inclusion and member sessions
+
+**Member Register V1.2 · [#181](https://github.com/kswlawclub/ksw-web/issues/181) · Tier C review candidate.** On `e131c05`, the old editor saved lineup changes on the member row and invalidated earlier sessions. [Original finding](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157232422) · [Design](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157560768) · [Development GO](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157650285) · [Migration, checks and recovery](../evidence/issue-181/README.md).
+
+The active register and [editor](../../src/app/admin/members/member-editor.tsx) share the same [Admin action](../../src/app/admin/members/lineup-actions.ts). “จัดตัวได้” and “ไม่จัดตัว” set a persistent Tactical Studio preference. It saves immediately and independently of profile drafts. The current and inactive tabs show membership status. Deactivation excludes a member and keeps the saved choice for reactivation. The [public team](../../src/app/team/page.tsx) continues to show active members regardless of this choice.
+
+The [server resolver](../../src/lib/lineup-preferences.ts) applies the independent value to register, profile, editor, filter and [Studio](../../src/app/lineup-builder/page.tsx). Only confirmed absence inherits the initial `lineup_enabled` value, including false. Unavailable or incomplete preference reads block editing and roster exposure. No backfill. Lineup-only saves leave the member timestamp untouched. Other member edits still follow the [existing session check](../../supabase/migrations/20261205083708_club_member_access.sql#L144-L152). After the first independent save, retain a compatible reader during recovery to avoid reinstating excluded players.
 
 ## Register filters
 

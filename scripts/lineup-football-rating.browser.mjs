@@ -46,7 +46,7 @@ globalThis.fetch = async (input, init) => {
     return Response.json(body.p_digest === createHash("sha256").update(linked).digest("hex"));
   }
   assert.equal(init?.method ?? input?.method ?? "GET", "GET");
-  const eligible = members.filter(m => m.is_active && m.lineup_enabled);
+  const eligible = members.filter(m => m.is_active && (!url.searchParams.has("lineup_enabled") || m.lineup_enabled));
   if (large) for (let i=7; i<=40; i++) eligible.push({ ...members[2], id: fixtureId(i), shirt_number: i, photo_url: i === 40 ? "/globe.svg" : null, nickname: i===7 ? "ผู้เล่นทดสอบชื่อยาวเป็นพิเศษ" : "Studio " + i });
   const table = url.pathname.split("/").pop();
   if (opponentsOnly && (table === "teams" || table === "team_admin_classifications")) {
@@ -63,7 +63,7 @@ globalThis.fetch = async (input, init) => {
     ...member, rating:ratings.find(r => r.member_id === member.id) ?? null,
   })) : table === "club_members" ? eligible : table === "teams" ? [team] :
     table === "club_member_football_ratings" ? ratings : [];
-  return Response.json(rows);
+  return Response.json(rows,{headers:{"Content-Range":"*/"+rows.length}});
 };
 const app = require("next")({dir:root, dev:false, hostname:"127.0.0.1"});
 await app.prepare();

@@ -145,7 +145,10 @@ export async function updateMember(id: string, payload: MemberPayload): Promise<
     return { ok: false, error };
   }
 
-  const result = await supabase.from("club_members").update(validation.payload).eq("id", id).select("id").maybeSingle();
+  // The creation-time lineup bit is a read-only fallback on existing members.
+  const { lineup_enabled: legacy, ...profile } = validation.payload;
+  void legacy;
+  const result = await supabase.from("club_members").update(profile).eq("id", id).select("id").maybeSingle();
 
   if (result.error) {
     console.error("admin club member update failed", result.error.code);
