@@ -2,6 +2,24 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { formationOptions, formationPositions, initialStudio, updatePlan } from "../src/app/lineup-builder/tactical-plan.ts";
+import { bangkokYearBE, referenceYears, tacticalAge } from "../src/app/lineup-builder/tactical-age.ts";
+
+test("Studio uses the Bangkok new year and a five-year window on each side", () => {
+  assert.equal(bangkokYearBE(new Date("2026-12-31T16:59:59.999Z")),2569);
+  assert.equal(bangkokYearBE(new Date("2026-12-31T17:00:00Z")),2570);
+  assert.deepEqual(referenceYears(2569),[2564,2565,2566,2567,2568,2569,2570,2571,2572,2573,2574]);
+});
+
+test("Studio age uses the selected calendar year without validating a future birth or producing a negative age", () => {
+  for (const [birth,age] of [[2527,42],[2535,34],[2569,0],[2400,169]]) {
+    assert.equal(tacticalAge(birth,2569,2569),age);
+    assert.equal(tacticalAge(birth,2570,2569),age+1);
+  }
+  assert.equal(tacticalAge(2569,2568,2569),null);
+  for (const birth of [null,undefined,0,2399,2570,NaN,Infinity,2535.1,"2535"]) {
+    assert.equal(tacticalAge(birth,2570,2569),null);
+  }
+});
 
 const all = Array.from({ length: 11 }, (_, i) => i);
 const switchTo = (state, formation) => updatePlan(state, { type: "formation", formation });

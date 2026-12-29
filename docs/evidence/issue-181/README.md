@@ -10,7 +10,7 @@
 - Preflight verified PostgreSQL 17.11, the member key, existing privileges, safeupdate and absence of an earlier installation. Encrypted recovery included all member columns and schema, ACL and relationship metadata. Restored the member rows into an isolated, network-disabled PostgreSQL 17 instance. All 16 checks passed. Metadata was verified as data. No credentials or individual session records were exported.
 - Applied the reviewed file once before merge. Ledger `20261229020024` matches the SHA-256 below. **Do not replay.** All 15 database checks passed before merge and after deployment. Service-role reads returned the expected inherited roster. Anonymous roster HEAD passed. Anonymous preference GET returned 401/42501. Checked the RPC through metadata and OPTIONS without calling the writer.
 - One Git deployment from main reached READY at 02:04:12 UTC on both domains. All aliases moved off the old deployment. Guest smoke passed 24/24 across the register, access, login, tactical sign-in, Studio, Hub, Finance and public Team. No writes, OTP, session changes or preference rows observed. Hub and first-access verification passed. All 12 baseline comparisons matched, including prior grants, member timestamps, ratings, session rows and existing access definitions.
-- Owner UAT remains pending. Refresh pre-release Admin tabs. No signed-in Production or physical-device check was performed. The session preservation and write tests below used isolated data.
+- [Owner UAT PASS · #181 closed](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8171622808). The Owner confirmed the live switch and Studio roster. Release smoke was guest-only. The session preservation and write tests below used isolated data.
 
 ## Contract
 

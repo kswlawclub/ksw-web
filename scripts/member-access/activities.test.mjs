@@ -155,7 +155,7 @@ test("LINE copy has landmarks, no empty/private fields, and truthful actions",()
   const invitation=lineInvitation(a);
   assert.match(invitation,/^อัปเดตรายละเอียด\n🏆 Cup\n\n📅 วันและเวลา:/);
   assert.doesNotMatch(invitation,/👥|ข้อมูล ณ|1\. A/);
-  assert.match(lineSummary(a),/👥 ผู้เข้าร่วม 2 คน\n\n🟥 25–29 ปี \(0\)/);
+  assert.match(lineSummary(a),/👥 ผู้เข้าร่วม 2 คน\n\n25–29 ปี \(0\)/);
   assert.match(lineSummary(a),/\n50\+ ปี \(1\)\n1\. A\n\n──────\nรอตรวจสอบรุ่นอายุ \(1\)\n2\. B\n\n🕒 ข้อมูล ณ /);
   for(const make of [lineInvitation,lineSummary]){
     assert.match(make(a),/🔗 ลงชื่อและดูข้อมูลล่าสุด\nhttps:\/\/kswlawyersclub\.com\/member\/activities\/fixture$/);
@@ -171,7 +171,7 @@ test("LINE copy has landmarks, no empty/private fields, and truthful actions",()
 test("Formal LINE always has six ordered bands, real counts and continuous numbering",()=>{
   const now=parseBangkok("2030-01-01T05:00");
   const cup={id:"fixture",title:"Cup",kind:"formal",starts_at:now,as_of:now,note:"private"};
-  const headings=["🟥 25–29 ปี","🟨 30–34 ปี","⬜ 35–39 ปี","🟦 40–44 ปี","◇ 45–49 ปี","50+ ปี"];
+  const headings=["25–29 ปี","30–34 ปี","35–39 ปี","40–44 ปี","45–49 ปี","50+ ปี"];
   const review="รอตรวจสอบรุ่นอายุ";
   for(const [groups,counts,names] of [
     [[],[0,0,0,0,0,0],[]],
@@ -193,4 +193,18 @@ test("Formal LINE always has six ordered bands, real counts and continuous numbe
     assert.match(canceled,/🔗 ดูรายละเอียดล่าสุด\nhttps:\/\/kswlawyersclub.com\/member\/activities\/fixture$/);
     assert.doesNotMatch(canceled,/ลงชื่อ|private/);
   }
+});
+
+test("Formal LINE headings are plain text, with exact invitation and ordinary copy preserved",()=>{
+  const event={id:"fixture",title:"Cup",kind:"formal",starts_at:parseBangkok("2030-01-01T05:00"),
+    as_of:parseBangkok("2030-01-01T05:05"),joined:3,groups:[{band:null,names:["C"]},{band:40,names:["A","B"]}]};
+  const time="📅 วันและเวลา: 1 ม.ค. 2573 05:00 น. (ไทย)";
+  const total="👥 ผู้เข้าร่วม 3 คน";
+  const timestamp="🕒 ข้อมูล ณ 1 ม.ค. 2573 05:05 น. (ไทย)";
+  const link="🔗 ลงชื่อและดูข้อมูลล่าสุด\nhttps://kswlawyersclub.com/member/activities/fixture";
+  const bands=["25–29 ปี (0)\nยังไม่มี","30–34 ปี (0)\nยังไม่มี","35–39 ปี (0)\nยังไม่มี",
+    "40–44 ปี (2)\n1. A\n2. B","45–49 ปี (0)\nยังไม่มี","50+ ปี (0)\nยังไม่มี","รอตรวจสอบรุ่นอายุ (1)\n3. C"];
+  assert.equal(lineSummary(event),["🏆 Cup",time,total,bands.join("\n\n──────\n"),timestamp,link].join("\n\n"));
+  assert.equal(lineInvitation(event),["🏆 Cup",time,link].join("\n\n"));
+  assert.equal(lineSummary({...event,kind:"ordinary"}),["⚽ Cup",time,total,"1. C\n\n2. A\n3. B",timestamp,link].join("\n\n"));
 });
