@@ -20,13 +20,13 @@ async function checkMarkers(page, filled, cup) {
         const style = getComputedStyle(circle);
         const label = button.nextElementSibling;
         const badge = button.querySelector(":scope > span[aria-hidden]");
-        const tag = button.querySelector(":scope > small[data-band]");
+        const hasTag = button.querySelector("small[data-band]") || /\bB[1-6]\b/.test(button.title + label?.textContent);
         const bounds = button.parentElement.getBoundingClientRect();
         return rect.height === rect.width && (style.borderRadius === "50%" || (style.borderRadius.endsWith("px") && parseFloat(style.borderRadius) >= rect.width/2)) &&
           bounds.left >= pitch.left && bounds.right <= pitch.right && bounds.top >= pitch.top && bounds.bottom <= pitch.bottom &&
           hit.width >= 44 && hit.height >= 44 && (!filled || (visible(badge) &&
             visible(label) && visible(label.querySelector("strong + span")) &&
-            (!cup || !i || (visible(tag) && tag.getBoundingClientRect().right <= badge.getBoundingClientRect().left))));
+            !hasTag && circle.hasAttribute("data-band") === (cup && i !== 0)));
       }),
     };
   }, [filled,cup]);
@@ -34,6 +34,7 @@ async function checkMarkers(page, filled, cup) {
 }
 
 export async function verifyCupRules({ browser, isolate, visit, members, output, gesture }) {
+  const before=process.argv.includes("--before");
   const original=members.slice();
   members.splice(0, members.length,...ages.map((age,i)=>({
     ...original[0],nickname:names[i],birth_year_be:age===null ? null : 2570-age,
@@ -41,6 +42,7 @@ export async function verifyCupRules({ browser, isolate, visit, members, output,
   })));
   try {
     for (const [width,height] of [[390,844],[1440,900],[320,740],[375,812]]) for (const locale of ["th","en"]) {
+      if(before && !(width===390 && locale==="th" || width===1440 && locale==="en"))continue;
       const mobile=width<1024;
       const ctx=await browser.newContext({viewport:{width,height},hasTouch:mobile,reducedMotion:"reduce"});
       try {
@@ -56,7 +58,15 @@ export async function verifyCupRules({ browser, isolate, visit, members, output,
         const markers=p.locator(".lineup-marker");
         const summary=p.locator("#cup-quotas"), rows=p.locator(".lineup-picker-scroll > div");
         const band=i=>markers.nth(i).locator(".lineup-marker-circle").getAttribute("data-band");
-        const success=()=>summary.locator('[data-met="true"]').count();
+        const cells=summary.locator("li[data-band]");
+        const totals=async (expected,unknown=0)=>{
+          assert.deepEqual((await cells.locator("strong").allTextContents()).map(Number),expected);
+          const message=summary.locator('[aria-live] p');
+          assert.equal(await message.count(),Number(unknown>0));
+          if(unknown)assert.match(await message.innerText(),new RegExp("(Unknown age|ไม่ทราบอายุ) "+unknown+"$"));
+          assert.equal(await summary.locator('[data-met],[role=alert]').count(),0);
+          assert.doesNotMatch(await summary.innerText(),/meets|invalid|eligible|short|over \d|ผ่านเฉพาะ|เกินโควตา|ยังขาด/i);
+        };
         const snap=async (stage,fullPage=false)=>{
           if(!output || !(width===390 && locale==="th" || width===1440 && locale==="en" || width===320 && locale==="en"))return;
           await p.mouse.move(0,0);
@@ -68,6 +78,15 @@ export async function verifyCupRules({ browser, isolate, visit, members, output,
           await sharp(image).webp({quality:92})
             .toFile(join(output,locale+"-"+width+"-"+stage+".webp"));
         };
+        if(before) {
+          await selectMode("cup28");
+          await press(markers.nth(2));
+          await rows.first().waitFor();
+          assert(await rows.locator("select").count()>0);
+          await snap("before");
+          console.log("V1.3 synthetic picker",width,locale);
+          continue;
+        }
         const open=async slot=>{
           await press(markers.nth(slot));
           if (mobile) await press(p.getByRole("button",{name:locale==="th"?"เปลี่ยนผู้เล่น":"Change player",exact:true}));
@@ -98,7 +117,7 @@ export async function verifyCupRules({ browser, isolate, visit, members, output,
             for(const name of shapes){
               await shape.selectOption(name);
               await checkMarkers(p,filled,mode==="cup28");
-              if(mode==="cup28")assert.equal(await success(),Number(filled));
+              if(mode==="cup28")await totals(filled?[1,1,2,2,2,2]:[0,0,0,0,0,0]);
             }
           }
           console.log("PASS round markers and labels",width,filled?"filled":"empty","33 formations x both modes");
@@ -114,81 +133,83 @@ export async function verifyCupRules({ browser, isolate, visit, members, output,
         assert(await year.isDisabled());
         assert.equal(await year.inputValue(),"2570");
         await checkMarkers(p,false,true);
-        assert.equal(await success(),0);
-        assert.equal(await summary.locator("li").count(),6);
-        await snap("empty",true);
-        await press(summary.locator("button"));
-        const rules=p.locator("dialog[open]");
-        assert.equal(await rules.locator("tbody tr").count(),7);
-        assert.match(await rules.innerText(),/No reentry|ห้ามกลับลง/);
-        assert.match(await rules.innerText(),/Rolling subs|เปลี่ยนหมุนเวียน/);
-        assert.match(await rules.innerText(),/GK return only|กลับได้เฉพาะ GK/);
-        await snap("rules");
-        await p.keyboard.press("Escape");
-        assert(await summary.locator("button").evaluate(el=>document.activeElement===el));
+        await totals([0,0,0,0,0,0]);
+        const disclosure=summary.locator("summary");
+        const rules=summary.locator("ul");
+        assert(!await rules.isVisible());
+        await press(disclosure);
+        assert(await rules.isVisible());
+        assert.equal(await p.locator("dialog[open],#cup-quotas table").count(),0);
+        assert.match(await rules.innerText(),/lasts for the match|จนจบนัด/);
+        assert.match(await rules.innerText(),/cannot return|ห้ามกลับลง/);
+        assert.match(await rules.innerText(),/can rotate|เปลี่ยนหมุนเวียน/);
+        assert.match(await rules.innerText(),/only as goalkeeper|เฉพาะตำแหน่งผู้รักษาประตู/);
+        await snap("rules",true);
+        await disclosure.press("Enter");
+        assert(!await rules.isVisible());
         await allShapes(false);
-        await selectMode("general");
         await shape.selectOption("4-3-3");
+        const colors=await cells.evaluateAll(items=>items.map(el=>getComputedStyle(el).borderInlineStartColor));
+        assert.deepEqual(colors,["rgb(255, 255, 255)","rgb(104, 180, 255)","rgb(255, 223, 53)",
+          "rgb(255, 119, 119)","rgb(86, 234, 145)","rgb(195, 207, 218)"]);
+        await press(markers.nth(2));
+        await rows.first().waitFor();
+        await snap("after");
+        assert.equal(await rows.count(),ages.length);
+        assert.equal(await p.locator("main select").count(),2); // formation and year
+        assert.doesNotMatch((await rows.allTextContents()).join(" "),/\bB[1-6]\b|reentry|rolling|preview|ห้ามกลับลง|หมุนเวียน/i);
+        const expectedBands=[null,"1","2","3","3","4","4","5","5","6","6","6","2",null,"1"];
+        for(const [i,name] of names.entries()) {
+          const row=rows.filter({hasText:name});
+          assert.equal(await row.count(),1);
+          assert.equal(await row.locator("button:not([aria-haspopup])").count(),1);
+          const button=row.locator("button").first();
+          const text=await button.innerText();
+          assert(text.includes("#"+(11+i)) && text.endsWith(String(ages[i]??"-")),text);
+          assert.equal(await button.getAttribute("data-band"),expectedBands[i]);
+          const stripe=await button.evaluate(el=>getComputedStyle(el).boxShadow);
+          if(expectedBands[i])assert(stripe.includes(colors[Number(expectedBands[i])-1]),stripe);
+          else assert.equal(stripe,"none");
+        }
+        const pick=async (slot,i)=>{
+          await press(rows.filter({hasText:names[i]}).locator("button").first());
+          await rows.first().waitFor({state:"detached"});
+          assert((await markers.nth(slot).getAttribute("title")).includes(names[i]));
+        };
+        await pick(2,2);
+        await selectMode("general");
         await press(p.locator("#opponent-current").locator(".."));
         await press(p.getByRole("option",{name:/AWY/}));
         for(let slot=0;slot<11;slot++) {
+          if(slot===2)continue;
           await press(markers.nth(slot));
-          await press(rows.filter({hasText:names[slot]}).locator("button").first());
+          assert.equal(await rows.locator("[data-band]").count(),0);
+          await pick(slot,slot);
         }
         await press(p.getByRole("switch").first());
         await press(p.getByRole("switch").last());
         await markers.nth(2).press("ArrowRight");
         const moved=await board();
-        await snap("general",true);
         await selectMode("cup28");
         assert.deepEqual(await board(),moved);
-        assert.equal(await success(),1);
-        assert.deepEqual(await Promise.all(ages.slice(0,11).map((_,i)=>band(i))),[null,"1","2","3","3","4","4","5","5","6","6"]);
-        assert.match(await markers.nth(1).getAttribute("title"),/24.*B1/);
-        assert.equal(new Set(await markers.locator("[data-band].lineup-marker-circle").evaluateAll(c=>c.map(el=>getComputedStyle(el).borderColor))).size,6);
-        assert(await summary.locator("li").evaluateAll(items=>items.every(li=>{
-          const count=li.querySelector("strong");
-          return li.scrollWidth<=li.clientWidth+1 && count.scrollWidth<=count.clientWidth+1 &&
-            count.getBoundingClientRect().height<=parseFloat(getComputedStyle(count).lineHeight)+1;
-        })));
+        await totals([1,1,2,2,2,2]);
+        assert.deepEqual(await Promise.all(ages.slice(0,11).map((_,i)=>band(i))),expectedBands.slice(0,11));
+        assert.match(await markers.nth(1).getAttribute("title"),/24$/);
+        assert(await markers.nth(0).locator("small").filter({hasText:"GK"}).isVisible());
+        assert.deepEqual(await markers.locator(".lineup-marker-circle[data-band]").evaluateAll(
+          circles=>circles.map(el=>getComputedStyle(el).borderColor)),expectedBands.slice(1,11).map(b=>colors[Number(b)-1]));
+        assert(await cells.evaluateAll(items=>items.every(li=>
+          [li,...li.children].every(el=>el.scrollWidth<=el.clientWidth+1))));
         await snap("cup",true);
         await markers.nth(2).press("ArrowLeft");
         await press(p.getByRole("switch").first());
-        for(const formation of ["3-6-1","4-1-2-1-2"]) {
-          await shape.selectOption(formation);
-          await checkMarkers(p,true,true);
-          await snap(formation,true);
-          const saved=await board();
-          await selectMode("general");
-          assert.deepEqual(await board(),saved);
-          await checkMarkers(p,true,false);
-          await selectMode("cup28");
-          assert.equal(await success(),1);
-        }
-        await allShapes(true);
-        await shape.selectOption("4-3-3");
         await open(2);
-        const filter=p.locator("main label select").filter({has:p.locator('option[value="all"]')});
-        await filter.selectOption("2");
-        assert.equal(await rows.count(),2);
-        assert.match(await rows.first().innerText(),/B2/);
-        assert.equal(await rows.locator('[data-met="true"]').count(),2);
-        await snap("cover");
-        await filter.selectOption("all");
-        const older=await find("North");
-        assert.equal(await older.locator("select").inputValue(),"6");
-        assert.equal(await older.locator("option").count(),6);
-        await older.locator("select").selectOption("1");
-        assert.match(await older.innerText(),/B1 (Over|เกิน) 1/);
-        assert.match(await older.innerText(),/No reentry|ห้ามกลับลง/);
-        await snap("warning");
-        await older.locator("select").selectOption("2");
-        assert.equal(await older.locator('[data-met="true"]').count(),1);
-        const apply=older.getByRole("button",{name:/Replace|เปลี่ยนแทน/});
-        if(mobile)await press(apply);else await apply.press("Enter");
-        assert.equal(await band(2),"2");
-        assert.match(await markers.nth(2).getAttribute("title"),/North.*55.*B2/);
-        assert.equal(await success(),1);
+        await find("North");
+        await pick(2,11);
+        assert.equal(await band(2),"6");
+        assert.match(await markers.nth(2).getAttribute("title"),/North.*55$/);
+        await totals([1,0,2,2,2,3]);
+        const replaced=await board();
         await shape.selectOption("3-5-2");
         await selectMode("general");
         assert.equal(await year.inputValue(),String(Number(defaultYear)-1));
@@ -196,62 +217,53 @@ export async function verifyCupRules({ browser, isolate, visit, members, output,
         assert.equal(await markers.locator("[data-band]").count(),0);
         await selectMode("cup28");
         await press(p.locator("main button[title]").filter({hasText:/Undo|ย้อนกลับ/}));
-        assert.equal(await band(2),"2");
+        assert.deepEqual(await board(),replaced);
         await open(3);
-        const selected=await find("North");
-        await press(selected.getByRole("button",{name:/Swap|สลับ/i}));
-        assert.equal(await band(3),"2");
+        await press((await find("North")).getByRole("button",{name:/Swap|สลับ/i}));
+        assert.equal(await band(3),"6");
         assert.equal(await band(2),"3");
         await press(p.getByRole("switch").first());
         const beforeDrag=await board();
         await gesture(p,markers.nth(3),mobile,18,12);
         assert.notDeepEqual(await board(),beforeDrag);
-        assert.equal(await band(3),"2");
+        assert.equal(await band(3),"6");
         await press(p.getByRole("switch").first());
         await open(0);
         await press((await find("North")).getByRole("button",{name:/Swap|สลับ/i}));
         assert.equal(await band(0),null);
-        assert.equal(await success(),0);
-        assert.match(await summary.innerText(),/Unknown age|ไม่ทราบอายุ/);
+        assert.equal(await band(3),null);
+        assert.match(await markers.nth(3).getAttribute("title"),/Keeper.*-$/);
+        await totals([1,0,2,2,2,2],1);
         await open(3);
         await press((await find("North")).getByRole("button",{name:/Swap|สลับ/i}));
-        assert.equal(await band(3),"6");
-        assert.equal(await success(),1);
+        await totals([1,0,2,2,2,3]);
         await open(3);
-        const current=await find("North");
-        await current.locator("select").selectOption("1");
-        await press(current.getByRole("button",{name:/Apply|ใช้กลุ่มนี้/}));
-        assert.equal(await band(3),"1");
-        assert.equal(await success(),0);
-        assert.match(await summary.innerText(),/Over 1|เกิน 1/);
-        // Remove the overridden player, reselect, then clear the entire plan.
-        if (width===390 && locale==="en" || width===1440 && locale==="en") {
-          await open(3);
-          await press(p.getByRole("button",{name:"Clear Position",exact:true}));
-          await press(markers.nth(3));
-          const back=await find("North");
-          assert.equal(await back.locator("select").inputValue(),"6");
-          await press(back.getByRole("button",{name:"Pick",exact:true}));
-          assert.equal(await band(3),"6");
+        await press(p.getByRole("button",{name:/^(Clear Position|ล้างตำแหน่ง)$/}));
+        await press(markers.nth(3));
+        await press((await find("Moon")).getByRole("button",{name:/Move|ย้าย/i}));
+        assert.equal(await band(3),"3");
+        assert.equal(await band(2),null);
+        await press(markers.nth(2));
+        await pick(2,14);
+        await totals([2,0,2,2,2,2]);
+        await open(2);
+        await pick(2,2);
+        await totals([1,1,2,2,2,2]);
+        await allShapes(true);
+        if ((width===390 || width===1440) && locale==="en") {
           if(mobile)await press(p.getByRole("button",{name:"Tools",exact:true}));
           await press(p.getByRole("button",{name:"Clear Players",exact:true}));
           await press(p.getByRole("alertdialog").getByRole("button",{name:"Clear Players",exact:true}));
           if(mobile)await p.keyboard.press("Escape");
           assert.equal(await markers.locator("[data-band]").count(),0);
-          assert.equal(await success(),0);
-          await press(markers.nth(1));
-          const unknown=await find("Bay");
-          assert.equal(await unknown.locator("select").count(),0);
-          await press(unknown.getByRole("button",{name:"Pick",exact:true}));
-          assert.equal(await band(1),null);
-          assert.match(await summary.innerText(),/Unknown age 1/);
+          await totals([0,0,0,0,0,0]);
         }
         await p.reload({waitUntil:"networkidle"});
         assert.equal(await year.inputValue(),defaultYear);
         assert.equal(await summary.count(),0);
         assert.equal(await p.locator(".lineup-marker-selected").count(),0);
         assert.deepEqual(errors,[]);
-        console.log("PASS Cup",width,locale,"round markers, full XI, rules, modes, replacement, preview, swap, Undo, GK, drag and reload");
+        console.log("PASS Cup",width,locale,"single action, rules, natural colors and counts, modes, transfer, Undo, GK, drag and reload");
       } finally {await ctx.close()}
     }
   } finally {members.splice(0,members.length,...original)}

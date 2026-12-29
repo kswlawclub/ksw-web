@@ -1,6 +1,16 @@
 # Current handoff
 
-**[Tactical Studio V1.3 · #186](https://github.com/kswlawclub/ksw-web/issues/186) · Tier B Production READY · 29 Dec 2026 · Owner UAT pending.**
+**[Tactical Studio V1.3.1 · #186](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8184545488) · Tier B corrective candidate · 29 Dec 2026.** The Owner rated V1.3 usability **NOT PASS**. Production remains at `5f52e5f` from #187. The correction carries the release record from `b340531`.
+
+Both modes use the V1.2 picker. Select or replace with one row action. In Cup 28, color and count players by actual age in BE 2570. The coach handles downward assignments. [Implementation](SYSTEM_INDEX.md#tactical-studio-v131) · [Before and after](../evidence/issue-186-v1-3-1/README.md#picker-comparison) · [Local checks](../evidence/issue-186-v1-3-1/README.md#local-verification). All 24 focused tests and 264 formation layout checks passed. The 35 existing test diagnostics match the base.
+
+**Next step** is Tier B review of the exact candidate on [#186](https://github.com/kswlawclub/ksw-web/issues/186). Check single-action replacement, a third player aged 50+, swapping with GK, unknown ages, mode and year retention and formation Undo. Merge, deployment, Production smoke and Owner acceptance remain pending. Obtain separate release authority. Application recovery after a future release is to `5f52e5f` with the #181 reader and table intact.
+
+Keep #184 and #186 open for Owner UAT. Preserve the accepted LINE report. The ranking audit remains **NOT PASS** and separate.
+
+### Latest Production release
+
+**[Tactical Studio V1.3 · #186](https://github.com/kswlawclub/ksw-web/issues/186) · Tier B Production READY · 29 Dec 2026 · Owner UAT pending at release.**
 
 [Independent Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/187#issuecomment-8184069331) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/187#issuecomment-8184178338) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/187#issuecomment-8184312467) · [Verification and recovery](../evidence/issue-186/README.md#production-verification)
 
@@ -8,7 +18,7 @@ PR #187 merged `0db6ef7` on `ecfe6f1` as [`5f52e5f`](https://github.com/kswlawcl
 
 The [pre-match planner](SYSTEM_INDEX.md#tactical-studio-v13) starts in General and remembers the chosen year during mode changes. Cup 28 General fixes BE 2570, shows assigned groups and checks only XI age quotas. Both modes use round markers. The [local evidence](../evidence/issue-186/README.md#verification) includes 26/26 focused tests and 264 formation cases. The 35 pre-existing test diagnostics still match the base.
 
-**Next · Owner UAT on [Studio](https://kswlawyersclub.com/lineup-builder).** Check empty slots, a full XI and GK. Change the General year, move a player, then switch to Cup and back. Confirm the XI, positions, opponent, switches and General year are retained. Preview an older replacement in a younger group, verify warnings and check the 50+ minimum. Check swap, formation Undo and clearing a player. Reload discards this local plan.
+[Owner UAT](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8184545488) supersedes the V1.3 replacement and assignment checks. The Owner found the picker, replacement choices and expanded rules too cluttered.
 
 [Partial Owner UAT · #184](https://github.com/kswlawclub/ksw-web/issues/184#issuecomment-8183119002). The accepted LINE summary is unchanged. Keep #184 and #186 open for Studio acceptance. Keep #178 and #180 separate. The ranking audit remains **NOT PASS** and outside this release.
 
