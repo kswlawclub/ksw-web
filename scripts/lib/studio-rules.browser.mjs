@@ -112,17 +112,32 @@ export async function verifyCupRules({ browser, isolate, visit, members, output,
           if (locale!=="en" || ![320,1440].includes(width))return;
           const shapes=await shape.locator("option").allTextContents();
           assert.equal(shapes.length,33);
-          for(const mode of ["general","cup28"]) {
+          for(const mode of ["general","league","cup28"]) {
             await selectMode(mode);
             for(const name of shapes){
               await shape.selectOption(name);
-              await checkMarkers(p,filled,mode==="cup28");
+              await checkMarkers(p,filled,mode!=="general");
               if(mode==="cup28")await totals(filled?[1,1,2,2,2,2]:[0,0,0,0,0,0]);
             }
           }
-          console.log("PASS round markers and labels",width,filled?"filled":"empty","33 formations x both modes");
+          console.log("PASS round markers and labels",width,filled?"filled":"empty","33 formations x three profiles");
         };
         const defaultYear=await year.inputValue();
+        const league=p.locator("#league-counts");
+        const leagueRows=league.locator("li[data-band]");
+        const leagueCounts=async counts=>{
+          assert.deepEqual((await leagueRows.locator("strong").allTextContents()).map(Number),counts);
+          assert.equal(await league.locator("details,small,select,button").count(),0);
+          assert.equal(await summary.count(),0);
+        };
+        await selectMode("league");
+        assert.equal(await year.inputValue(),defaultYear);
+        assert(await year.isEnabled());
+        await leagueCounts([0,0,0,0,0]);
+        assert(await p.locator("main [data-profile]").evaluateAll(items=>items.length===3 &&
+          items.every(el=>el.clientWidth>=44 && el.scrollWidth<=el.clientWidth+1 &&
+            el.getBoundingClientRect().right<=innerWidth && el.getBoundingClientRect().y===items[0].getBoundingClientRect().y)));
+        await selectMode("general");
         assert.equal(await summary.count(),0);
         await year.selectOption(String(Number(defaultYear)-1));
         await shape.selectOption("3-6-1");
@@ -190,6 +205,22 @@ export async function verifyCupRules({ browser, isolate, visit, members, output,
         await press(p.getByRole("switch").last());
         await markers.nth(2).press("ArrowRight");
         const moved=await board();
+        await selectMode("league");
+        assert.equal(await year.inputValue(),String(Number(defaultYear)-1));
+        await year.selectOption("2570");
+        assert.deepEqual(await board(),moved);
+        await leagueCounts([2,2,2,2,2]);
+        const palette=["rgb(201, 58, 58)","rgb(231, 201, 71)","rgb(255, 255, 255)","rgb(59, 130, 196)","rgb(216, 173, 69)"];
+        assert.deepEqual(await leagueRows.evaluateAll(items=>items.map(el=>getComputedStyle(el).borderTopColor)),palette);
+        assert(await leagueRows.evaluateAll(items=>items.every(el=>el.scrollWidth<=el.clientWidth+1)));
+        assert.deepEqual(await markers.locator(".lineup-marker-circle[data-band]").evaluateAll(
+          circles=>circles.map(el=>getComputedStyle(el).borderColor)),palette.flatMap(color=>[color,color]));
+        assert.equal(await band(0),null);
+        assert.equal(await league.locator("[aria-live] p").count(),0);
+        await snap("league",true);
+        await selectMode("general");
+        assert.equal(await year.inputValue(),"2570");
+        await year.selectOption(String(Number(defaultYear)-1));
         await selectMode("cup28");
         assert.deepEqual(await board(),moved);
         await totals([1,1,2,2,2,2]);
@@ -203,6 +234,28 @@ export async function verifyCupRules({ browser, isolate, visit, members, output,
         await snap("cup",true);
         await markers.nth(2).press("ArrowLeft");
         await press(p.getByRole("switch").first());
+        await selectMode("league");
+        await year.selectOption("2570");
+        await open(2);
+        assert.equal(await rows.count(),names.length);
+        assert.equal(await rows.locator("select").count(),0);
+        for(let i=1;i<=10;i++) {
+          const button=rows.filter({hasText:names[i]}).locator("button").first();
+          assert((await button.evaluate(el=>getComputedStyle(el).boxShadow)).includes(palette[Math.floor((i-1)/2)]));
+        }
+        await pick(2,13);
+        assert.equal(await band(2),null);
+        assert.match(await markers.nth(2).getAttribute("title"),/Bay.*-$/);
+        assert.match(await league.innerText(),/ไม่ทราบอายุ 1|Unknown age 1/);
+        await leagueCounts([1,2,2,2,2]);
+        await open(2);
+        await press(p.getByRole("button",{name:/^(Clear Position|ล้างตำแหน่ง)$/}));
+        await press(markers.nth(2));
+        await snap("league-picker");
+        await pick(2,2);
+        await leagueCounts([2,2,2,2,2]);
+        await year.selectOption(String(Number(defaultYear)-1));
+        await selectMode("cup28");
         await open(2);
         await find("North");
         await pick(2,11);
@@ -211,6 +264,8 @@ export async function verifyCupRules({ browser, isolate, visit, members, output,
         await totals([1,0,2,2,2,3]);
         const replaced=await board();
         await shape.selectOption("3-5-2");
+        await selectMode("league");
+        assert.equal(await year.inputValue(),String(Number(defaultYear)-1));
         await selectMode("general");
         assert.equal(await year.inputValue(),String(Number(defaultYear)-1));
         assert.equal(await summary.count(),0);

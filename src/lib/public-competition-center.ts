@@ -38,7 +38,7 @@ export function projectCenter(
   const groups = displayGroups(state.groups).map(g => {
     const standing = standings.find(s => s.group_id === g.id);
     const rows = (standing?.rows ?? []).map(r => ({
-      id: r.team_id, rank: r.position, played: r.played, won: r.won, drawn: r.drawn, lost: r.lost,
+      id: r.team_id, rank: r.decision ? null : r.position, decision: r.decision, played: r.played, won: r.won, drawn: r.drawn, lost: r.lost,
       gd: r.goal_difference, points: r.points, approved: r.qualifies, tied: r.tie_unresolved,
     }));
     const count = standing?.finished_matches ?? 0;

@@ -1,14 +1,24 @@
 # Current handoff
 
-**[Tactical Studio V1.3.1 · #186](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8184545488) · Tier B Production READY · 29 Dec 2026 · Owner UAT pending.**
+**[Competition readiness · #189](https://github.com/kswlawclub/ksw-web/issues/189) · Tier B review candidate · 30 Dec 2026.** The base is `2d0524b` with the #188 release record from `44b770b`. The [review thread](https://github.com/kswlawclub/ksw-web/issues/189) holds the candidate SHA. Production has not changed.
+
+League adds one compact choice to the accepted Studio picker. General and League share the editable year. Cup remains fixed at BE 2570. For Lawyers Cup 28 General only, two teams level on points use the direct meeting, then overall GD, then an organizer ruling by lots. A tie of three or more awaits a ruling without inferring a mini-table. Official seeds still require Admin approval.
+
+[Preflight and synthetic evidence](../evidence/issue-189/README.md) · [System index](SYSTEM_INDEX.md#competition-readiness) · [Release and recovery](../evidence/issue-189/README.md#release-boundary). The preflight found no results or approved or bound seeds. All 55 focused and regression tests, the two isolated Cup browser scenarios, 396 formation cases, application typecheck, build and scoped lint passed. The same 35 repository test diagnostics remain.
+
+**Next step** is independent Tier B review of both changes in one PR. Separate Owner Release GO is required. Before release repeat the read-only competition impact check and verify both refs. Stop on an approved snapshot, played dependencies or material drift. Preserve the schedule, results and decisions. Hosted checks and Owner UAT for #189 remain pending.
+
+### Latest Production acceptance
+
+**Tactical Studio V1.3.1 · 30 Dec 2026.** [Owner UAT PASS for #184](https://github.com/kswlawclub/ksw-web/issues/184#issuecomment-8203568838) and [#186](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8203570414). Both issues closed on Production `2d0524b`. This is Owner acceptance. No new authenticated smoke was claimed. Preserve the accepted LINE report. The separate [#87 ranking follow-up](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-8203577653) is under review in #189.
+
+**[Tactical Studio V1.3.1 · #186](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8184545488) · Tier B Production READY · 29 Dec 2026 · Owner UAT passed on 30 Dec 2026.**
 
 [Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/188#issuecomment-8185067102) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/188#issuecomment-8185087259) · [Main merge](https://github.com/kswlawclub/ksw-web/commit/2d0524b408a00a578a29c76cfb5caa40db97f547) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/188#issuecomment-8185204050) · [Verification and recovery](../evidence/issue-186-v1-3-1/README.md#production-verification)
 
-PR #188 merged reviewed `f6f5b4e` on `5f52e5f` as `2d0524b`. Both parents and the exact tree were verified. The prior #187 release record `b340531` reached main. One Git Production deployment reached READY at 12:17:02 UTC and serves both KSW domains. Guest smoke passed 10/10. The designated Chrome profile could not be verified, so signed-in Production checks remain pending.
+PR #188 merged reviewed `f6f5b4e` on `5f52e5f` as `2d0524b`. Both parents and the exact tree were verified. The prior #187 release record `b340531` reached main. One Git Production deployment reached READY at 12:17:02 UTC and serves both KSW domains. Guest smoke passed 10/10. The designated Chrome profile could not be verified, so the independent smoke covered guests only.
 
 The Owner rated V1.3 usability **NOT PASS**. Both modes now use the V1.2 picker. Select or replace with one row action. Cup 28 colors and counts outfielders by actual age in BE 2570. The coach handles downward assignments. [Implementation](SYSTEM_INDEX.md#tactical-studio-v131) · [Before and after](../evidence/issue-186-v1-3-1/README.md#picker-comparison) · [Local checks](../evidence/issue-186-v1-3-1/README.md#local-verification). All 24 focused tests and 264 formation layout checks passed on the candidate. The 35 existing test diagnostics match the base.
-
-**Next step is Owner UAT on [Studio](https://kswlawyersclub.com/lineup-builder).** Try selecting and replacing a player once, adding a third 50+ outfielder, swapping with GK and opening the short rules. Check unknown ages, year and position retention across mode switches and formation Undo. Keep #184 and #186 open until acceptance. Preserve the accepted LINE report. The ranking audit remains **NOT PASS** and separate.
 
 **Recovery** is application-only to `5f52e5f` with the #181 reader and table intact. Carry this record in the next normal delivery without a separate deployment.
 

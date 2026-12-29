@@ -18,6 +18,7 @@ export type Result = {
 };
 export type Fixture = Slot & { match: Result | null };
 export type CupState = Draw & {
+  competitionSlug?: string;
   revision: number;
   slots: Fixture[];
   snapshot: CupQualificationEntry[];
@@ -50,6 +51,7 @@ export function qualification(state: CupState) {
       : [],
   );
   const q = calculateCupQualification({
+    competitionSlug: state.competitionSlug,
     groups: state.groups,
     teams: state.teams,
     matches,
@@ -58,8 +60,9 @@ export function qualification(state: CupState) {
   const ready = q.standings.length > 0 && q.standings.every((g) => q.groupComplete.get(g.group_id));
   const ties = q.standings.flatMap((g) =>
     g.rows
-      .filter((row) => row.qualifies && row.tie_unresolved)
+      .filter((row) => row.position <= g.qualifiers_count && row.tie_unresolved)
       .map((row) => ({
+        decision: row.decision,
         key: g.group_id + ":" + row.position,
         label: g.group_name + " / " + row.position,
         options: g.rows
@@ -67,7 +70,7 @@ export function qualification(state: CupState) {
           .map((t) => ({ id: t.team_id, name: t.team_name })),
       })),
   );
-  return { ready, ties, entries: q.confirmed, standings: q.standings };
+  return { ready, ties, entries: q.confirmed, preview: q.preview, standings: q.standings };
 }
 
 function scoreMatch(slot: Fixture, score: NonNullable<Change["score"]>): Result {
@@ -143,12 +146,12 @@ export function proposeChange(state: CupState, change: Change) {
   const ties = q?.ties ?? [];
   const undecided = ties.filter((t) => !t.options.some((o) => o.id === change.choices?.[t.key]));
   const approved = q
-    ? q.entries.map((e) => {
+    ? q.preview.map((e) => {
         const key = e.groupId + ":" + e.rank;
         const tie = ties.find((t) => t.key === key);
         if (!tie) return e;
         const team = tie.options.find((t) => t.id === change.choices?.[key]);
-        return { ...e, teamId: team?.id ?? "", teamName: team?.name ?? "" };
+        return { ...e, temporary: !team, teamId: team?.id ?? "", teamName: team?.name ?? "" };
       })
     : snapshot;
   const missing = undecided.length > 0;
@@ -314,12 +317,16 @@ export function officialStandings(state: CupState, q = qualification(state)) {
     const rank = new Map(seeds.map((e) => [e.teamId, e.rank]));
     const rows = [...g.rows]
       .sort((a, b) => (rank.get(a.team_id) ?? Infinity) - (rank.get(b.team_id) ?? Infinity))
-      .map((r, i) => ({
-        ...r,
-        position: i + 1,
-        qualifies: rank.has(r.team_id),
-        tie_unresolved: r.tie_unresolved && !rank.has(r.team_id),
-      }));
+      .map((r, i) => {
+        const approved = rank.has(r.team_id);
+        // After the organizer fills the seeds, a sole remaining team has a known place.
+        const pending = r.tie_unresolved && !approved && (!r.decision ||
+          g.rows.filter(other => other.tie_group === r.tie_group && !rank.has(other.team_id)).length > 1);
+        return {
+          ...r, position: i + 1, qualifies: approved, tie_unresolved: pending,
+          decision: pending ? r.decision : undefined,
+        };
+      });
     return { ...g, rows };
   });
 }

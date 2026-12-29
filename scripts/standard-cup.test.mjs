@@ -352,8 +352,14 @@ test("V2 organizer cup: real transactions, two concurrent operators, title + opt
         this.tables.teams.find(t => t.id === clubId).is_ksw = true;
       },
       async finishGroups() {
-        for (const f of s.slots.filter((f) => f.kind === "group" && !ops.played(f)))
-          await run(score(f.ref, 0, f.ref === 46 ? 0 : 1));
+        // The published edition already has a locked draw. Exercise that path
+        // after the standard fixture builder has created the isolated schedule.
+        if (process.env.KSW_CUP_GENERAL === "1") this.slug = standings.generalCupSlug;
+        const cutoff = { 1:[0,0], 7:[1,0], 25:[0,2], 30:[2,0], 67:[3,1], 73:[0,2] };
+        for (const f of s.slots.filter((f) => f.kind === "group" && !ops.played(f))) {
+          const result = this.slug && (cutoff[f.ref] ?? (f.home.startsWith("G") ? [0,0] : null));
+          await run(score(f.ref, ...(result || [0, f.ref === 46 ? 0 : 1])));
+        }
         await this.refresh();
         assert.equal(ops.qualification(s).standings[0].rows[0].team_name, "KSW A4");
       },

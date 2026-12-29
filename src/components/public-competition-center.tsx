@@ -220,9 +220,10 @@ function Standings({ group }: { group: CenterGroup }) {
           <tbody>{group.rows.map(row => {
             const team = teams.get(row.id);
             return team && <tr key={row.id} data-follow={selected?.id === row.id}>
-              <td>{group.count ? row.rank : "–"}</td>
+              <td>{group.count && row.rank != null ? row.rank : "–"}</td>
               <td><TeamLink team={team}/>
                 {row.approved ? <small><Check size={13}/>{tr("ผ่านเข้ารอบ")}</small>
+                  : row.decision ? <small>{tr(row.decision === "lots" ? "รอจับสลาก" : "รอคำตัดสินผู้จัด")}</small>
                   : group.count > 0 && row.tied && group.count === group.total && <small>{tr("รอตัดสินอันดับ")}</small>}
               </td>
               <td>{row.played}</td><td>{row.won}</td><td>{row.drawn}</td><td>{row.lost}</td><td>{row.gd}</td>

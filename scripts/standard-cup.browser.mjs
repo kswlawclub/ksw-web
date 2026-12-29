@@ -27,7 +27,7 @@ export async function fixture(req, res, url, table, leagues) {
   }
   if (!["GET", "HEAD"].includes(req.method)) return false;
   if (table === "leagues")
-    return rows([{ ...leagues[5], id: cup.id, season_status: cup.current.completed ? "completed" : "active" }]);
+    return rows([{ ...leagues[5], id: cup.id, slug: cup.slug ?? leagues[5].slug, season_status: cup.current.completed ? "completed" : "active" }]);
   if (
     ![
       "teams",
@@ -143,6 +143,10 @@ export async function verify({ p, ctx, password, base, visit, capture }) {
     await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
     await p.setViewportSize({ width: 1440, height: 920 });
     await cup.finishGroups();
+    if (cup.slug) {
+      await verifyGeneral({ p, field, path, visit, capture });
+      return;
+    }
     await visit(path, "th");
     await field.getByText("ตรวจผู้ผ่านเข้ารอบ", { exact: true }).click();
     const approve = field.getByText("ยืนยันผลและอันดับเข้ารอบ", { exact: true });
@@ -221,4 +225,58 @@ export async function verify({ p, ctx, password, base, visit, capture }) {
   } finally {
     await cdp.detach();
   }
+}
+
+async function verifyGeneral({ p, field, path, visit, capture }) {
+  const publicPath = "/competitions/" + cup.slug;
+  const showGroup = async name => {
+    await visit(publicPath, "th");
+    await p.locator('main nav a[href="#view=standings"]').click();
+    await p.locator('nav a[href*="group="]').getByText(name, { exact: true }).first().click();
+    await p.locator("main table").first().scrollIntoViewIfNeeded();
+  };
+  const pending = async (group, label, count) => {
+    await showGroup(group);
+    const rows = p.locator("main tbody tr").filter({hasText:label});
+    await rows.first().waitFor();
+    assert.equal(await rows.count(), count);
+    assert.deepEqual(await rows.locator("td:first-child").allTextContents(),Array(count).fill("–"));
+    assert.equal(await p.locator("main tbody tr").filter({hasText:"ผ่านเข้ารอบ"}).count(),0);
+    await capture("general-group-"+group);
+  };
+  await pending("E","รอจับสลาก",2);
+  await pending("G","รอคำตัดสินผู้จัด",4);
+  await visit(path,"th");
+  await field.getByText("ตรวจผู้ผ่านเข้ารอบ",{exact:true}).click();
+  const approve=field.getByText("ยืนยันผลและอันดับเข้ารอบ",{exact:true});
+  const fields=field.locator("label").filter({has:p.locator("select")});
+  assert.equal(await fields.filter({hasText:"รอจับสลาก"}).count(),3);
+  assert.equal(await fields.filter({hasText:"รอคำตัดสินผู้จัด"}).count(),2);
+  const pick=(seed,name)=>fields.filter({hasText:seed}).locator("select").selectOption({label:name});
+  await pick("A / 1","Team A5");
+  await pick("A / 2","KSW A4");
+  await pick("E / 2","Team E2");
+  await pick("G / 1","Team G4");
+  await pick("G / 2","Team G4");
+  await field.getByText(/ผู้ผ่านเข้ารอบซ้ำ/).waitFor();
+  assert(await approve.isDisabled());
+  await pick("G / 2","Team G3");
+  assert(await approve.isDisabled());
+  await field.locator("input:not([type])").fill("Synthetic organizer decision");
+  await fields.first().scrollIntoViewIfNeeded();
+  await capture("general-approval");
+  await approve.click();
+  await p.locator(".cc-organizer").getByText("ทบทวนอันดับเข้ารอบ",{exact:true}).waitFor();
+  assert.equal(cup.current.snapshot.length,16);
+  for (const [code,name] of [["@E2","Team E2"],["@G1","Team G4"],["@G2","Team G3"]]) {
+    const slot=cup.current.slots.find(s=>s.home===code || s.away===code);
+    assert.equal(slot.match[slot.home===code?"home_team_id":"away_team_id"], cup.current.teams.find(t=>t.name===name).team_id);
+  }
+  await showGroup("E");
+  const second=p.locator("main tbody tr").filter({hasText:"Team E2"});
+  assert.equal(await second.locator("td").first().innerText(),"2");
+  assert.match(await second.innerText(),/ผ่านเข้ารอบ/);
+  assert.equal(await p.locator("main tbody tr").filter({hasText:"รอจับสลาก"}).count(),0);
+  await capture("general-approved");
+  console.log("PASS scoped public and admin ranking, duplicate guard, reason, approved snapshot and R16 teams");
 }

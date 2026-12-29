@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdminSession } from "@/lib/admin-server-auth";
+import { generalCupSlug } from "@/lib/cup-group-standings";
 import { calculateCupQualification } from "@/lib/cup-qualification";
 import { isCupCompetition, normalizeCompetitionType } from "@/lib/competition-format";
 import { calculateCompetitionStructure } from "@/lib/competition-structure";
@@ -38,9 +39,11 @@ async function load(competitionId: string) {
   await requireAdminSession();
   const supabase = getSupabaseAdmin();
   if (!supabase) return { error: "ไม่สามารถเชื่อมต่อข้อมูลผู้ดูแล", supabase: null };
-  const competition = await supabase.from("leagues").select("competition_type").eq("id", competitionId).maybeSingle();
+  const competition = await supabase.from("leagues").select("competition_type, slug").eq("id", competitionId).maybeSingle();
   if (competition.error) return { error: qualificationLoadError("competition", competition.error), supabase: null };
   if (!competition.data || !isCupCompetition(normalizeCompetitionType(competition.data.competition_type))) return { error: "ไม่พบการแข่งขันแบบ Cup", supabase: null };
+  // This edition approves seeds only via the revision-checked organizer action.
+  if (competition.data.slug === generalCupSlug) return { error: "ใช้ขั้นตอนยืนยันของผู้จัดการแข่งขัน", supabase: null };
   const [config, groups, participants, matches] = await Promise.all([
     supabase.from("competition_knockout_configs").select("entrant_count, bracket_capacity, entry_mode, extra_rank_enabled, extra_rank, extra_qualifier_count, qualification_status").eq("competition_id", competitionId).maybeSingle(),
     supabase.from("competition_groups").select("id, name, label, sort_order, qualifiers_count").eq("competition_id", competitionId),

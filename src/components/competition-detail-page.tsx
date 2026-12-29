@@ -18,6 +18,7 @@ import { TeamLogo } from "@/components/team-logo";
 import { PublicCouncilCupBrackets, PublicKnockoutBracket } from "@/components/public-knockout-bracket";
 import {
   calculateCupGroupStandings,
+  generalCupSlug,
   type CupGroupStanding,
 } from "@/lib/cup-group-standings";
 import {
@@ -791,7 +792,7 @@ function PublicCupGroupStandings({ collapsible = false, matches, standings }: { 
                 <div className="overflow-x-auto border-b border-slate-100">
                   <table className="w-full min-w-[660px] border-separate border-spacing-0 text-left text-xs">
                     <thead className="bg-[#061426] text-white"><tr>{["#", "Team", "P", "W", "D", "L", "GF", "GA", "GD", "Pts", "Status"].map((label) => <th className="px-3 py-2 font-black" key={label}>{tr(label)}</th>)}</tr></thead>
-                    <tbody>{group.rows.map((row) => <tr className={row.qualifies ? "bg-[#fff7e6]" : "bg-white"} key={row.team_id}><td className="border-b border-slate-100 px-3 py-2 font-black">{row.position}</td><td className="min-w-48 border-b border-slate-100 px-3 py-2 font-black"><span className="break-words">{row.team_name}</span>{row.tie_unresolved ? <span className="mt-1 block text-[10px] font-bold text-[#8a6418]">{tr("อันดับยังเสมอกัน")}</span> : null}</td>{[row.played, row.won, row.drawn, row.lost, row.goals_for, row.goals_against, row.goal_difference, row.points].map((value, valueIndex) => <td className="border-b border-slate-100 px-3 py-2 font-bold" key={valueIndex}>{value}</td>)}<td className="border-b border-slate-100 px-3 py-2">{row.qualifies ? <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-black text-emerald-700">{tr("ผ่านเข้ารอบ")}</span> : null}</td></tr>)}</tbody>
+                    <tbody>{group.rows.map((row) => <tr className={row.qualifies ? "bg-[#fff7e6]" : "bg-white"} key={row.team_id}><td className="border-b border-slate-100 px-3 py-2 font-black">{row.decision ? "–" : row.position}</td><td className="min-w-48 border-b border-slate-100 px-3 py-2 font-black"><span className="break-words">{row.team_name}</span>{row.tie_unresolved ? <span className="mt-1 block text-[10px] font-bold text-[#8a6418]">{tr(row.decision === "lots" ? "รอจับสลาก" : row.decision === "organizer" ? "รอคำตัดสินผู้จัด" : "อันดับยังเสมอกัน")}</span> : null}</td>{[row.played, row.won, row.drawn, row.lost, row.goals_for, row.goals_against, row.goal_difference, row.points].map((value, valueIndex) => <td className="border-b border-slate-100 px-3 py-2 font-bold" key={valueIndex}>{value}</td>)}<td className="border-b border-slate-100 px-3 py-2">{row.qualifies ? <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-black text-emerald-700">{tr("ผ่านเข้ารอบ")}</span> : null}</td></tr>)}</tbody>
                   </table>
                 </div>
                 <div className="px-4 py-4" id={index === 0 ? "fixtures" : undefined}>
@@ -1133,7 +1134,7 @@ function CompletedKswTournamentSummary({ center, cupV2, groupStandings, league =
   const leaguePosition = league && kswLeagueRow ? leagueStandings.findIndex((row) => row === kswLeagueRow) + 1 : 0;
   const statItems = standing
     ? [
-        [center ? "อันดับกลุ่ม" : "อันดับ", String(leaguePosition || ("position" in standing ? standing.position : standings.findIndex((row) => row === standing) + 1))],
+        [center ? "อันดับกลุ่ม" : "อันดับ", kswGroupRow?.decision ? "–" : String(leaguePosition || ("position" in standing ? standing.position : standings.findIndex((row) => row === standing) + 1))],
         ["แข่ง", String("played" in standing ? standing.played : number(standing as Row, ["played", "p"]))],
         ["ชนะ", String("won" in standing ? standing.won : number(standing as Row, ["won", "w"]))],
         ["เสมอ", String("drawn" in standing ? standing.drawn : number(standing as Row, ["drawn", "draws", "d"]))],
@@ -1287,7 +1288,12 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
     .filter((match) => ["finished", "completed"].includes(text(match, ["status"], "").toLowerCase()));
   const legacyKswJourney = legacyFixtures.filter(isKswMatchByFlag).sort((a, b) => matchTime(a) - matchTime(b));
   const legacyCupGroupStandings = organizerStandings ?? (isCup
-    ? calculateCupGroupStandings({ groups: canonicalCupGroups, matches: canonicalCupGroupMatches, teams: canonicalCupGroupTeams })
+    ? calculateCupGroupStandings({
+        competitionSlug: text(competition, ["slug"]), groups: canonicalCupGroups,
+        matches: canonicalCupGroupMatches, teams: canonicalCupGroupTeams,
+      }).map(group => competition.slug === generalCupSlug
+        ? { ...group, rows: group.rows.map(row => ({ ...row, qualifies: false })) }
+        : group)
     : []);
 
   if (isTournamentArchive) {

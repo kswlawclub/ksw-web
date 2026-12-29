@@ -2,7 +2,7 @@
 
 [Owner UAT and corrective scope](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8184545488) · [V1.3 release record](../issue-186/README.md#production-verification) · [Implementation](../../knowledge/SYSTEM_INDEX.md#tactical-studio-v131)
 
-The Owner rated V1.3 usability **NOT PASS**. This correction starts from Production `5f52e5f` and carries the release handoff `b340531`. The exact candidate is recorded on the [#186 review thread](https://github.com/kswlawclub/ksw-web/issues/186). The [Production release](#production-verification) is live. Owner acceptance remains pending.
+The Owner rated V1.3 usability **NOT PASS**. This correction starts from Production `5f52e5f` and carries the release handoff `b340531`. The exact candidate is recorded on the [#186 review thread](https://github.com/kswlawclub/ksw-web/issues/186). The [Production release](#production-verification) is live. On 30 Dec 2026 the Owner accepted V1.3.1. [Owner UAT PASS for #184](https://github.com/kswlawclub/ksw-web/issues/184#issuecomment-8203568838) and [#186](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8203570414). Both issues closed.
 
 ## Picker comparison
 
@@ -48,6 +48,6 @@ One Git Production deployment from this merge SHA reached READY at 12:17:02 UTC.
 | Studio GET, HEAD and RSC prefetch | 307 to the same-origin `/member?step=tactical` | 3 |
 | Tactical member entry GET and HEAD | 200 on both, with the restricted access notice and email form on GET | 2 |
 
-All ten responses used private, no-store cache directives. No protected pitch, picker or preference markers appeared. No sign-in, OTP or form submission was attempted. The designated Chrome profile could not be verified. Signed-in behavior and Owner UAT remain pending on [#184](https://github.com/kswlawclub/ksw-web/issues/184) and [#186](https://github.com/kswlawclub/ksw-web/issues/186).
+All ten responses used private, no-store cache directives. No protected pitch, picker or preference markers appeared. No sign-in, OTP or form submission was attempted. The designated Chrome profile could not be verified. At release the signed-in checks were pending on [#184](https://github.com/kswlawclub/ksw-web/issues/184) and [#186](https://github.com/kswlawclub/ksw-web/issues/186).
 
 **Recovery** is application-only to `5f52e5f`. Retain the #181 preference table and reader. No database, session, access, LINE, Activity or competition changes. The ranking audit remains **NOT PASS** and separate.
