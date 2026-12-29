@@ -2,7 +2,7 @@
 .workspace { margin: auto; max-width: 92rem; padding: .65rem .65rem 1rem; }
 .title, .title > div, .status, .fixture, .setup h2, .sheetHeading { display: flex; align-items: center; }
 .title { justify-content: space-between; gap: .5rem; margin-bottom: .65rem; }
-.title > div { gap: .55rem; min-width: 0; }
+.title > div:first-child { gap: .55rem; min-width: 0; }
 .title h1 { font-size: 1.22rem; font-weight: 600; line-height: 1.2; }
 .emblem { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; background: #10293d; color: #eac982; border-radius: 4px; flex: none; }
 .emblem svg { width: 1.15rem; }
@@ -96,7 +96,6 @@
     width: var(--dot,40px); height: var(--dot,40px); border-width: 3px;
   }
   .slotNumber { font-size: 11px; width: 16px; height: 15px; top: -3px; }
-  .slot :global(.lineup-marker-selected .lineup-marker-tail) { display: none; }
   .nameplate { margin-top: calc(var(--dot,43px) - 43px); padding-block: 0; }
   .nameplate strong { line-height: 14px; }
   .pitch[data-lines="6"] .slotNumber { top: -3px; right: -1px; }
@@ -189,6 +188,7 @@
 .picker :global(.lineup-picker-scroll) { height: clamp(10rem,calc(86dvh - 18rem),25.5rem); align-content: start; }
 @media (max-width: 63.999rem) {
   .setup h2 { display: none; }
+  .title { gap: .25rem; }
   .selectors { margin-top: 0; }
   .grid { gap: .35rem; }
   .title { margin-bottom: .35rem; }
@@ -208,12 +208,18 @@
 @media (max-width: 39.999rem) {
   .mode .zoneSwitch { flex-direction: column; gap: .15rem; line-height: 1.35; }
 }
+@media (max-width: 34rem) {
+  .title h1 span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .title > div:first-child { gap: .28rem; }
+}
 @media (max-width: 23.99rem) {
   .selectors { gap: .25rem; grid-template-columns: minmax(0,1fr) 5.6rem 4.65rem; }
   .selectors label { font-size: .75rem; }
   .selectors select, .selectors .opponentTrigger { padding-inline: .25rem; font-size: .85rem; }
   .status span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .title h1 { font-size: 1rem; }
+  .title .emblem { display: none; }
+  .title { margin-bottom: .1rem; }
   .toolBar { grid-template-columns: .68fr 1.16fr 1.16fr; gap: .25rem; }
   .toolBar button { flex-direction: column; padding: .1rem; font-size: .77rem; }
   .mode .zoneSwitch { font-size: .78rem; }
@@ -248,10 +254,17 @@
     height: max(41rem,calc(100dvh - 4.0625rem));
   }
   .grid { display: contents; }
-  .title { grid-area: title; align-items: flex-start; flex-direction: column; gap: .2rem; margin: 0; }
-  .title h1 { font-size: 1.16rem; }
-  .status { padding-left: 2.75rem; }
-  .setup { grid-area: setup; padding: .7rem; overflow-y: auto; }
+  .workspace:has(:global(#cup-quotas)) {
+    grid-template-areas: "title field players" "quotas field players" "setup field players";
+    grid-template-rows: auto auto minmax(0,1fr);
+  }
+  .title { grid-area: title; display: grid; grid-template-columns: 1fr auto; gap: .18rem; margin: 0; }
+  .title h1 { font-size: 1rem; }
+  .title .emblem, .setup h2 { display: none; }
+  .title .status span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .title > [role=group] { grid-row: 2; grid-column: 1 / -1; }
+  .selectors { margin-top: 0; }
+  .setup { grid-area: setup; padding: .5rem .7rem; overflow-y: auto; }
   .toolBar { grid-template-columns: 1fr; }
   .zoneSwitch span[aria-hidden] { margin-left: auto; }
   .mode .zoneSwitch { grid-column: 1 / -1; }
@@ -270,3 +283,12 @@
   .pitch { width: min(100cqw,75cqh); }
   .sheet[data-guide] { inset: 0; margin: auto; width: min(36rem,calc(100vw - 3rem)); max-height: min(74dvh,42rem); padding: 1rem 1.2rem; border-radius: 8px; border-top: 2px solid #c6a35d; }
 }
+
+/* Competition colors are scoped to the planner and its dialogs. */
+:is(.workspace, .sheet) [data-band="1"] { --band: #fff; }
+:is(.workspace, .sheet) [data-band="2"] { --band: #68b4ff; }
+:is(.workspace, .sheet) [data-band="3"] { --band: #ffdf35; }
+:is(.workspace, .sheet) [data-band="4"] { --band: #ff7777; }
+:is(.workspace, .sheet) [data-band="5"] { --band: #56ea91; }
+:is(.workspace, .sheet) [data-band="6"] { --band: #c3cfda; }
+.slot :global(.lineup-marker-circle)[data-band] { border-color: var(--band); }

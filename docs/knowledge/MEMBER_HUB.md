@@ -123,7 +123,7 @@ V1.2 showed three entries first and disclosed remaining authorized entries local
 
 ## Formal LINE summary
 
-**Production READY · 29 Dec 2026 · `ecfe6f1`.** [Production evidence](https://github.com/kswlawclub/ksw-web/pull/185#issuecomment-8182819748) · Signed-in Owner UAT pending on #184.
+**Production READY · 29 Dec 2026 · `ecfe6f1`.** [Production evidence](https://github.com/kswlawclub/ksw-web/pull/185#issuecomment-8182819748) · [Owner accepted the LINE result](https://github.com/kswlawclub/ksw-web/issues/184#issuecomment-8183119002). Studio acceptance is separate.
 
 [Issue #184](https://github.com/kswlawclub/ksw-web/issues/184) removes the five decorative heading prefixes from [formal summary text](../../src/lib/activities.ts). Keep the six ordered age headings, empty counts, optional review section and continuous numbering. No change to the [web list](../../src/components/activity-details.tsx), RSVP, visibility, invitation or ordinary summary. The Studio view year has no effect here. Registration still starts its youngest band at 25 and sends under-25 ages to review. See [synthetic text comparison](../evidence/issue-184/README.md) and [organizer rule distinction](../evidence/issue-184/RULES.md).
 

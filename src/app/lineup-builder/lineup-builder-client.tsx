@@ -9,8 +9,11 @@ import { getMemberDisplayName, getMemberNickname, type MembershipType } from "@/
 import { ArrowLeftRight, ArrowRight, BookOpen, ChevronDown, ClipboardList, Info, Layers, Move, Plus, RotateCcw, Search, Settings2, Shirt, UsersRound, Undo2, UserMinus, X } from "lucide-react";
 import Image from "next/image";
 import { useLineupMemberRating } from "@/components/lineup-member-rating";
-import { formationLines, formationOptions, formationPositions, initialStudio, updatePlan, type Formation, type Role } from "./tactical-plan";
+import { formationLines, formationOptions, formationPositions, type Formation, type Role } from "./tactical-plan";
 import { referenceYears, tacticalAge } from "./tactical-age";
+import { assignedBand, canCover, checkQuotas, initialBoard, naturalBand, profiles, updateBoard, type Profile } from "./studio-rules";
+import { bandName, CupOption, QuotaSummary, ReplacementFilter, RuleKey, type Filter } from "./cup-planner";
+import cupStyle from "./cup.module.css";
 import { OpponentPicker } from "./opponent-picker";
 import studio from "./studio.module.css";
 import styles from "@/components/public-signature.module.css";
@@ -653,9 +656,16 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
   const tr = useCopy();
   const guideText = translator(guideCopy, useLanguage().locale);
   const ratingUI = useLineupMemberRating();
-  const [{ current, previous }, dispatch] = useReducer(updatePlan, initialStudio);
+  const [board, dispatch] = useReducer(updateBoard, initialBoard);
+  const { current, previous } = board;
   const { formation, selectedPlayers, customPositions } = current;
-  const [referenceBE, setReferenceBE] = useState(currentBE);
+  const [generalBE, setReferenceBE] = useState(currentBE);
+  const [profile, setProfile] = useState<Profile>("general");
+  const cup = profile === "cup28";
+  const referenceBE = profiles[profile].year ?? generalBE;
+  const [filter, setFilter] = useState<Filter>("all");
+  const [showRules, setShowRules] = useState(false);
+  const rulesTrigger = useRef<HTMLButtonElement>(null);
   const [opponentId, setOpponentId] = useState("");
   const [choosingOpponent, setChoosingOpponent] = useState(false);
   const opponentTrigger = useRef<HTMLButtonElement>(null);
@@ -704,6 +714,8 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
         formatDropdownNickname(a.nickname).localeCompare(formatDropdownNickname(b.nickname))),
     [members, referenceBE, currentBE],
   );
+  const roster = useMemo(() => new Map(sortedMembers.map(member =>
+    [member.id, naturalBand(member.age)])), [sortedMembers]);
   const formationGuide = formationGuides[formation];
   const formationResources = getFormationResources(formation);
   const activePosition = activePickerPosition === null ? null : positions[activePickerPosition] ?? null;
@@ -773,6 +785,7 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
   function openPositionPicker(positionIndex: number, fromList = false) {
     if (activePickerPosition !== positionIndex) {
       setMobileRoleGuideExpanded(false);
+      setFilter("all");
       setSearch("");
     }
     pickerOpener.current = { index: positionIndex, fromList };
@@ -854,7 +867,11 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
     const hasSelection = Boolean(selectedId);
     const roleGuide = positionRoleGuides[position.label];
     const query = search.trim().toLowerCase();
-    const results = sortedMembers.filter(member => matchesPlayer(member, query));
+    const results = sortedMembers.filter(member => {
+      if (!matchesPlayer(member, query)) return false;
+      if (!cup || filter === "all") return true;
+      return !selectedIds.has(member.id) && (filter === "keeper" || canCover(roster.get(member.id) ?? null, filter));
+    });
 
     return (
       <div className={studio.picker} key={positionIndex} onKeyDown={event => {
@@ -940,6 +957,8 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
           )}
         </div>
 
+        {cup && <ReplacementFilter t={guideText} target={assignedBand(board, roster, selectedId)}
+          keeper={positionIndex === 0} value={filter} onChange={setFilter} />}
         <div className={studio.search}>
           <Search size={17} aria-hidden="true" />
           <input type="search" ref={searchInput} value={search} autoComplete="off"
@@ -948,10 +967,10 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
           {search && <button type="button" aria-label={tr("ล้างคำค้นผู้เล่น")}
             onClick={() => { setSearch(""); searchInput.current?.focus(); }}><X size={16} /></button>}
         </div>
-        <div key={query} className="lineup-picker-scroll mt-2 grid gap-2 overflow-y-auto pr-1">
+        <div key={query + "/" + filter} className="lineup-picker-scroll mt-2 grid gap-2 overflow-y-auto pr-1">
           {!results.length ? (
             <p role="status" className="rounded-lg border border-white/10 bg-white/[0.04] p-3 text-sm font-bold text-slate-300">
-              {sortedMembers.length ? tr("ไม่พบผู้เล่นที่ตรงกับคำค้น") : tr("No active members available.")}
+              {cup && filter !== "all" ? guideText("No available players match this filter.") : sortedMembers.length ? tr("ไม่พบผู้เล่นที่ตรงกับคำค้น") : tr("No active members available.")}
             </p>
           ) : (
             results.map((member) => {
@@ -960,11 +979,17 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
               const origin = positions[from];
               const isCurrent = selectedId === member.id;
 
-              return (
+              const label = memberOptionLabel(member, member.age, tr("· Age"));
+              const identity = (
                 <div key={member.id} className="flex min-w-0 gap-1"
                   onPointerMove={(event) => ratingUI.pointerPreview(event, member, ratings[member.id])} onPointerLeave={ratingUI.scheduleClose}
                   onFocus={(event) => ratingUI.focusPreview(event, member, ratings[member.id])} onBlur={ratingUI.scheduleClose}>
-                <button
+                {cup ? <div className={cupStyle.identity}>
+                  <strong>{label}</strong>
+                  {isCurrent && <small>{tr("Current")}</small>}
+                  {assigned && <small>{guideText("On pitch")} · {from === 0 ? "GK" :
+                    bandName(guideText, assignedBand(board, roster, member.id))}</small>}
+                </div> : <button
                   className={`flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#f4d58a] ${
                     isCurrent
                       ? "border-[#d8ad45]/60 bg-[#d8ad45]/12"
@@ -974,9 +999,9 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
                   onClick={() => { ratingUI.dismiss(); selectPlayer(positionIndex, member.id); }}
                   type="button"
                 >
-                  <span className="min-w-0 wrap-anywhere text-slate-100">{memberOptionLabel(member, member.age, tr("· Age"))}</span>
+                  <span className="min-w-0 wrap-anywhere text-slate-100">{label}</span>
                   {isCurrent && <span className="shrink-0 text-xs font-semibold text-[#f4d58a]">{tr("Current")}</span>}
-                </button>
+                </button>}
                 {assigned && <button type="button" className={studio.transfer}
                   aria-label={getMemberDisplayName(member) + " · " + (hasSelection
                     ? tr("สลับ {from} กับ {to}", { from: describe(origin), to: describe(position) })
@@ -992,6 +1017,13 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
                   onClick={(event) => { event.stopPropagation(); ratingUI.info(member, ratings[member.id], event.currentTarget); }}><Info aria-hidden="true" className="size-5" /></button> : null}
                 </div>
               );
+              return cup ? <CupOption key={member.id} board={board} roster={roster} filter={filter}
+                id={member.id} name={label} slot={positionIndex} from={from} t={guideText}
+                onApply={action => {
+                  dispatch(action);
+                  setRecentlyChangedPosition(positionIndex);
+                  closePicker();
+                }}>{identity}</CupOption> : identity;
             })
           )}
         </div>
@@ -1094,7 +1126,15 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
     <main className={`${styles.surface} ${studio.page}`}>
       <div className={studio.workspace}>
         <header className={studio.title}>
-          <div><span className={studio.emblem}><ClipboardList aria-hidden="true" /></span><h1>KSW Tactical Studio</h1></div>
+          <div><span className={studio.emblem}><ClipboardList aria-hidden="true" /></span><h1><span>KSW Tactical </span>Studio</h1></div>
+          <div className={cupStyle.profiles} role="group" aria-label={guideText("Planning mode")}>
+            {(["general", "cup28"] as const).map(mode => <button key={mode} type="button"
+              aria-pressed={profile === mode} data-profile={mode}
+              aria-label={guideText(mode === "general" ? "General" : "Lawyers Cup 28 · General")}
+              onClick={() => {
+                if (mode !== profile) { leavePicker(); setProfile(mode); }
+              }}>{guideText(mode === "general" ? "General" : "Cup 28")}</button>)}
+          </div>
           <span className={studio.status} aria-live="polite"><Shirt size={16} aria-hidden="true" /> {selectedIds.size} / 11 <span>{tr("ชุดเริ่มเกม")}</span></span>
         </header>
         <div className={studio.grid}>
@@ -1114,9 +1154,9 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
                 {formationOptions.map(option => <option key={option}>{option}</option>)}
               </select></label>
               <label>{tr("Age in BE")}
-                <select id="studio-age-year" value={referenceBE} aria-describedby="studio-age-help"
+                <select id="studio-age-year" disabled={cup} value={referenceBE} aria-describedby="studio-age-help"
                   onChange={event => setReferenceBE(Number(event.target.value))}>
-                  {referenceYears(currentBE).map(year => <option key={year}>{year}</option>)}
+                  {(cup ? [referenceBE] : referenceYears(currentBE)).map(year => <option key={year}>{year}</option>)}
                 </select>
               </label>
               <span id="studio-age-help" className="sr-only">{tr("Age is the selected Buddhist year minus birth year.")}</span>
@@ -1149,6 +1189,8 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
             </div>
             {desktop && tools}
           </section>
+          {cup && <QuotaSummary t={guideText} result={checkQuotas(board, roster)} trigger={rulesTrigger}
+            onRules={() => { ratingUI.dismiss(); setShowRules(true); }} />}
           <section className={studio.field} aria-label={tr("Tactical pitch")}>
             <div className={studio.fixture}>
               <Shirt size={17} aria-hidden="true" />
@@ -1224,6 +1266,9 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
                 const hasSelectedPlayer = Boolean(member);
                 const age = member?.age;
                 const description = describe(position);
+                const band = cup && member ? assignedBand(board, roster, member.id) : null;
+                const assignment = cup && member ? " · " + (index === 0 ? "GK" :
+                  guideText("Assigned band") + " " + bandName(guideText, band)) : "";
 
                 return (
                   <div
@@ -1243,7 +1288,7 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
                         draggingPosition === index ? "lineup-marker-dragging" : ""
                       } ${recentlyChangedPosition === index ? "lineup-marker-bounce" : ""}`}
                       onPointerEnter={(event) => { if (member && !movePositionsMode) ratingUI.pointerPreview(event, member, ratings[member.id]); }}
-                      title={member ? `${description} · ${getMemberDisplayName(member)} ${tr("· Age")} ${age ?? "-"}` : description}
+                      title={member ? `${description} · ${getMemberDisplayName(member)} ${tr("· Age")} ${age ?? "-"}${assignment}` : description}
                       onPointerLeave={ratingUI.scheduleClose}
                       onFocus={(event) => { if (member && !movePositionsMode && (activePickerPosition !== null || !pickerOpener.current)) ratingUI.focusPreview(event, member, ratings[member.id]); }}
                       onBlur={ratingUI.scheduleClose}
@@ -1272,6 +1317,7 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
                       type="button"
                     >
                       <div
+                        data-band={band ?? undefined}
                         className={`lineup-marker-circle relative z-10 flex size-10 items-center justify-center overflow-hidden rounded-full shadow-sm transition duration-300 ${
                           member
                             ? "border-4 border-[#e4c17b] bg-[#061426]"
@@ -1295,16 +1341,11 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
                       {member && position.label === "GK" && <small aria-hidden="true" className={studio.compactKeeper}>GK</small>}
                       {member?.photo_url && member.shirt_number && <span className={studio.compactShirt} data-keeper={position.label === "GK" || undefined}>#{member.shirt_number}</span>}
                       {member && <span aria-hidden="true" className={`${studio.numberChip} ${studio.slotNumber}`}>{position.number}</span>}
-                      <span
-                        className={`lineup-marker-tail -mt-1 block size-2 rotate-45 rounded-[2px] ${
-                          member
-                            ? "bg-gradient-to-br from-[#f4d58a] to-[#d8ad45]"
-                            : "bg-white/30"
-                        }`}
-                      />
+                      {member && cup && index !== 0 && <small className={cupStyle.tag} data-band={band ?? undefined}
+                        aria-hidden="true">{band ? "B" + band : "?"}</small>}
                     </button>
                     {member && <div className={studio.nameplate} title={getMemberDisplayName(member)}>
-                      <span className="sr-only" id={`studio-player-${index}`}>{getMemberDisplayName(member)} · #{member.shirt_number ?? "-"} {tr("· Age")} {age ?? "-"}</span>
+                      <span className="sr-only" id={`studio-player-${index}`}>{getMemberDisplayName(member)} · #{member.shirt_number ?? "-"} {tr("· Age")} {age ?? "-"}{assignment}</span>
                       <strong>{formatDropdownNickname(member.nickname)}</strong>
                       <span className={studio.ageLine}>
                         <b>{member.photo_url && member.shirt_number && position.label !== "GK" ? `#${member.shirt_number}` : position.label} ·</b>
@@ -1324,6 +1365,13 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
           </aside>}
         </div>
       </div>
+      {showRules && <StudioSheet label={guideText("Starting XI age quotas")} guideTrigger={rulesTrigger}
+        onClose={() => setShowRules(false)}>
+        <div className={studio.sheetHeading}><h2>{guideText("Starting XI age quotas")}</h2>
+          <button type="button" className={studio.close} aria-label={tr("Close panel")} onClick={() => setShowRules(false)}><X size={18} /></button>
+        </div>
+        <div className={studio.guide}><RuleKey t={guideText} /></div>
+      </StudioSheet>}
       {choosingOpponent && opponents && <StudioSheet label={tr("Opponent")} opponentTrigger={opponentTrigger}
         onClose={() => setChoosingOpponent(false)}>
         <OpponentPicker teams={opponents} selectedId={opponentId} onClose={() => setChoosingOpponent(false)}

@@ -44,6 +44,6 @@ Guest smoke passed 12/12 per domain, 24/24 total, at 10:42 UTC. Checked exact re
 | Admin login GET | 200 with the password form | 1 |
 | Member Hub and Member Register GET | 307 to Hub entry and Admin login respectively | 2 |
 
-**Pending on [#184](https://github.com/kswlawclub/ksw-web/issues/184).** The designated profile could not be verified. Guest checks establish route protection only. Signed-in Studio behavior and the formal summary await Owner UAT. No live edits, OTP requests or LINE sends. The [ranking audit](RULES.md) remains **NOT PASS** and outside this release.
+**[Partial Owner UAT](https://github.com/kswlawclub/ksw-web/issues/184#issuecomment-8183119002).** Guest checks establish route protection only. The designated profile could not be verified during release smoke. The Owner subsequently accepted the formal summary. Studio remains open with competition-specific planning tracked on [#186](https://github.com/kswlawclub/ksw-web/issues/186). No live edits, OTP requests or LINE sends. The [ranking audit](RULES.md) remains **NOT PASS** and outside this release.
 
 **Recovery.** Restore only the application to `f44377b` if needed. Keep the #181 preference reader and table intact. No database changes accompanied this release.
