@@ -10,8 +10,8 @@ the inspected baseline and the current issue for runtime validation requirements
 | Standard Cup V1.1 (Production, organizer mode inactive) | [Operation, evidence and recovery](STANDARD_CUP.md) |
 | Temporary email intake (Production ON, Owner-controlled window) | [Share preview](MEMBER_HUB.md#email-registration-share-preview) · [Operation and recovery](MEMBER_HUB.md#temporary-email-intake) · [Review evidence and controls](../evidence/issue-156/README.md) · [Existing enrollment](MEMBER_ACCESS.md) |
 | Member Hub (Production ON, device checks deferred) | [Activity Center V1.2.1 release and recovery](MEMBER_HUB.md#activity-center-v121-production-on), [Architecture and entry](MEMBER_HUB.md), [Tier C checks and rollback](../evidence/issue-154/README.md), [Member Access](MEMBER_ACCESS.md), [Recovery](MEMBER_ACCESS_RECOVERY.md), [Navigation](NAVIGATION.md) |
-| Members and team | [Independent lineup preference · #181 candidate](ADMIN_CENTER.md#lineup-inclusion-and-member-sessions) · [Verification and recovery](../evidence/issue-181/README.md) · [Register filters](ADMIN_CENTER.md#register-filters), [Birth-year review and recovery](ADMIN_CENTER.md#member-birth-year-compatibility), [Admin Members](../../src/app/admin/members/page.tsx), [public team](../../src/app/team/page.tsx), [member tests](../../scripts/member-management.test.mjs) |
-| Lineup Builder | [Pitch markings (#176 Production)](../evidence/issue-176/README.md), [Compact controls](#compact-controls), [Mobile drag](#mobile-drag), [Opponent picker](#opponent-picker), [Tactical Studio V1.1.2](#tactical-studio-v112), [V1.1.1 history](#tactical-studio-v111), [V1.1 history](#tactical-studio-v11), [Page](../../src/app/lineup-builder/page.tsx), [rating integration tests](../../scripts/lineup-football-rating.test.mjs) |
+| Members and team | [Independent lineup preference · #181 Production](ADMIN_CENTER.md#lineup-inclusion-and-member-sessions) · [Verification and recovery](../evidence/issue-181/README.md) · [Register filters](ADMIN_CENTER.md#register-filters), [Birth-year review and recovery](ADMIN_CENTER.md#member-birth-year-compatibility), [Admin Members](../../src/app/admin/members/page.tsx), [public team](../../src/app/team/page.tsx), [member tests](../../scripts/member-management.test.mjs) |
+| Lineup Builder | [Reference year and neutral ages · #184](#tactical-studio-v12), [Pitch markings (#176 Production)](../evidence/issue-176/README.md), [Compact controls](#compact-controls), [Mobile drag](#mobile-drag), [Opponent picker](#opponent-picker), [Tactical Studio V1.1.2](#tactical-studio-v112), [V1.1.1 history](#tactical-studio-v111), [V1.1 history](#tactical-studio-v11), [Page](../../src/app/lineup-builder/page.tsx), [rating integration tests](../../scripts/lineup-football-rating.test.mjs) |
 | Dialog accessibility | [Dialog Scroll Reliability V1.0](ADMIN_CENTER.md#dialog-scroll-reliability-v10), [inventory and synthetic examples](../evidence/issue-132/README.md) |
 | Admin Analytics | [Metrics, dates and limits](ADMIN_CENTER.md#analytics-v11), [synthetic evidence](../evidence/issue-180/README.md), [dashboard](../../src/components/admin-analytics-dashboard.tsx) |
 | Admin access | [Route proxy](../../src/proxy.ts), [server session guard](../../src/lib/admin-server-auth.ts) |
@@ -20,6 +20,12 @@ the inspected baseline and the current issue for runtime validation requirements
 The presence of a route, migration or verifier establishes a source location.
 Record deployment, applied schema and production behavior separately when an
 authorized task verifies them.
+
+## Tactical Studio V1.2
+
+**[Tactical Studio V1.2 · #184](https://github.com/kswlawclub/ksw-web/issues/184) · Tier B review candidate · 29 Dec 2026.** [Local evidence and recovery](../evidence/issue-184/README.md) · [Read-only Lawyers Cup audit](../evidence/issue-184/RULES.md).
+
+The [page](../../src/app/lineup-builder/page.tsx) supplies the Bangkok calendar year. The [local year selector](../../src/app/lineup-builder/lineup-builder-client.tsx) offers five prior and five future years. [Calendar age](../../src/app/lineup-builder/tactical-age.ts) subtracts registered BE birth year from selected BE year. Missing, malformed, future and pre-birth values show a dash and sort last. A valid zero remains zero. Reload starts with the current year. All ages share navy and gold markers. The picker retains current, assigned, search and rating behavior. Plan history never stores the reference. The [#181 reader](ADMIN_CENTER.md#lineup-inclusion-and-member-sessions) still determines eligibility.
 
 ## Opponent picker
 
@@ -33,7 +39,7 @@ Both domains returned a private, no-store 307 to `/member?step=tactical` for gue
 
 ## Compact controls
 
-[#152 Production release](https://github.com/kswlawclub/ksw-web/pull/153#issuecomment-8113814031) · `95b9a38` · [Owner mobile UAT PASS, closed](https://github.com/kswlawclub/ksw-web/issues/152#issuecomment-8113938966) · [Local evidence](../evidence/issue-152/README.md) · [Client](../../src/app/lineup-builder/lineup-builder-client.tsx) · [Responsive styles](../../src/app/lineup-builder/studio.module.css). Below the desktop breakpoint, show Reset Positions alongside Tools and Formation Guide; pair Move (default OFF) and Zones (default ON) above the pitch. Tools contains the age legend and confirmed Clear Players. Reset returns positions to the current shape without changing the XI, opponent or switches. Undo restores the previous shape and its saved positions. Desktop retains its setup column.
+[#152 Production release](https://github.com/kswlawclub/ksw-web/pull/153#issuecomment-8113814031) · `95b9a38` · [Owner mobile UAT PASS, closed](https://github.com/kswlawclub/ksw-web/issues/152#issuecomment-8113938966) · [Local evidence](../evidence/issue-152/README.md) · [Client](../../src/app/lineup-builder/lineup-builder-client.tsx) · [Responsive styles](../../src/app/lineup-builder/studio.module.css). Below the desktop breakpoint, show Reset Positions alongside Tools and Formation Guide; pair Move (default OFF) and Zones (default ON) above the pitch. The #184 candidate removes the age legend from Tools and retains confirmed Clear Players. Reset returns positions to the current shape without changing the XI, opponent or switches. Undo restores the previous shape and its saved positions. Desktop retains its setup column.
 
 ## Mobile drag
 

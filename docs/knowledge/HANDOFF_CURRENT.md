@@ -1,14 +1,28 @@
 # Current handoff
 
-**[Member Register V1.2 · #181](https://github.com/kswlawclub/ksw-web/issues/181) · Tier C review candidate · 29 Dec 2026.**
+**[Tactical Studio V1.2 · #184](https://github.com/kswlawclub/ksw-web/issues/184) · Tier B review candidate · 29 Dec 2026.**
 
-[Initial pause](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157232422) · [Independent design](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157560768) · [Owner Development GO](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157650285) · [Behavior](ADMIN_CENTER.md#lineup-inclusion-and-member-sessions) · [Local evidence and recovery](../evidence/issue-181/README.md)
+[Local evidence and recovery](../evidence/issue-184/README.md) · [Read-only Lawyers Cup audit](../evidence/issue-184/RULES.md)
 
-Built on #180 Production `e131c05`. A separate preference controls the tactical pool without updating member records. Both original member sessions remained valid after register and editor saves through guarded PostgREST. The baseline membership, identity and Finance controls still denied invalid access. No live SQL, data writes, permission changes, release or activation.
+Based on `f44377b` with the #181 handoff from `568d003`. The pitch and picker show numeric ages without age colors. Studio defaults to the Bangkok year and accepts a local reference up to five years either way. The formal Activity LINE summary now uses plain headings. Registration bands and the web list are unchanged.
 
-**Next · Tier C review on the exact candidate recorded on #181.** Review the migration, service-only permissions, read failure behavior, concurrency and recovery with saved overrides. Wait for separate explicit Owner Production GO. After any saved preference, preserve the table and a compatible reader. A legacy-only rollback can re-enable excluded players. Keep #180 and #178 UAT independent.
+52 focused tests, local interaction and layout checks, application typecheck, ESLint and build passed. Full TypeScript diagnostics match main's 35 test-file errors. **Ranking discrepancy remains open.** Goals scored and wins can suppress a drawing-lots decision. Multi-team handling needs organizer confirmation. No ranking or competition changes.
 
-### Current Production checkpoint
+**Next · Tier B review of the exact PR head.** No merge or release yet. Keep #178 and #180 acceptance separate. No authority for tournament changes, new Studio features or live data edits.
+
+### Latest accepted Production release
+
+**[Member Register V1.2 · #181](https://github.com/kswlawclub/ksw-web/issues/181) · Tier C Production READY · 29 Dec 2026 · Owner accepted.**
+
+[Tier C review PASS](https://github.com/kswlawclub/ksw-web/pull/183#issuecomment-8170875967) · [Owner Production GO](https://github.com/kswlawclub/ksw-web/pull/183#issuecomment-8170930509) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/183#issuecomment-8171264356) · [Behavior](ADMIN_CENTER.md#lineup-inclusion-and-member-sessions) · [Verification and recovery](../evidence/issue-181/README.md)
+
+PR #183 merged `6f9ef28` on `e131c05` as `f44377b` with the same Git tree. The scoped encrypted backup passed 16/16 isolated restore checks. Applied the [independent preference migration](../../supabase/migrations/20261228165908_member_lineup_preferences.sql) once before merge. Ledger `20261229020024` matches the reviewed digest. **Do not replay.** All 15 database checks passed before merge and after deployment. One Git Production deployment reached READY at 02:04:12 UTC on both domains. The prior deployment retained no aliases. Guest smoke passed 24/24. All 12 baseline comparisons matched. The table was empty after smoke.
+
+[Owner UAT PASS · #181 closed](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8171622808). Owner confirmed the live switch and Studio roster. Session persistence was verified on two isolated sessions. No new Production login or OTP test.
+
+**Recovery depends on saved choices.** Only while the table is still empty can the previous application be restored with the table retained. After a saved override, suspend edits, keep the table and a compatible reader, and withhold the roster until reads are reliable. Never copy choices back to member rows.
+
+### Previous Production checkpoint
 
 **[Admin Analytics V1.1 · #180](https://github.com/kswlawclub/ksw-web/issues/180) · Tier A Production READY · 28 Dec 2026 · Owner UAT pending.**
 
@@ -28,7 +42,7 @@ PR #179 merged `40d069b` on `8d784f7` as `9d826b2`. Both parents and the identic
 
 **Next · Owner UAT on #178.** Check the signed-in Hub with existing data. Canceled and finished activities should be absent. Ongoing and upcoming activities remain visible even when registration has closed. Where an existing canceled event is available, check the read-only notice, prior answer and Admin history. Keep #178 open pending acceptance. No new event, response or invitation is needed. Carry these notes with the next normal delivery.
 
-**[Roadmap handoff](https://github.com/kswlawclub/ksw-web/issues/27#issuecomment-8153493148) supersedes older device checklists below.** Hub, Activity, OTP and intake stay operational. Voting and remaining device acceptance are deferred, not passed. Keep #154/#156/#158/#162/#164/#166/#170 separate; follow up on real issues. Enrollment is independent. No general Hub expansion or Tactical Strategy implementation.
+**[Roadmap handoff](https://github.com/kswlawclub/ksw-web/issues/27#issuecomment-8153493148) supersedes older device checklists below.** Hub, Activity, OTP and intake stay operational. Voting and remaining device acceptance are deferred, not passed. Keep #154/#156/#158/#162/#164/#166/#170 separate; follow up on real issues. Enrollment is independent. The only subsequent Studio scope here is #184. General Hub expansion stays paused.
 
 ### Latest accepted Production checkpoint
 

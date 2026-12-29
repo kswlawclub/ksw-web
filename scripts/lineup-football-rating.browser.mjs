@@ -32,7 +32,7 @@ process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "fixture-only";
 process.env.NEXT_TELEMETRY_DISABLED = "1";
 const members = ["Alpha", "Keeper", "NoRating", "Backup", "Inactive", "Disabled"].map((nickname, i) => ({
   id: fixtureId(i+1), nickname, photo_url: mobileDrag && i === 0 ? "/team-logos/ksw-lc.png" : null, membership_type: i===1 ? "extraordinary" : "ordinary",
-  shirt_number: i+1, birth_year_be: i===3 ? null : new Date().getFullYear()+543-(30+i*10), is_active: i!==4, lineup_enabled: i!==5,
+  shirt_number: i+1, birth_year_be: i===3 ? null : Number(new Intl.DateTimeFormat("en",{year:"numeric",timeZone:"Asia/Bangkok"}).format())+543-(30+i*10), is_active: i!==4, lineup_enabled: i!==5,
 }));
 const snapshot = structuredClone(members);
 let large = false, ratingError = false;
@@ -114,8 +114,13 @@ async function gesture(page, target, touch, dx, dy, { during, cancel = false } =
 let browser;
 try {
   browser = await chromium.launch({ headless: true, args: ["--disable-background-networking","--disable-sync","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"], channel: process.env.KSW_BROWSER_CHANNEL || "chrome" });
-  if (process.argv.includes("--pitch-only")) {
+  if (process.argv.includes("--age-reference")) {
+    await verifyReferenceYear(browser);
+  } else if (process.argv.includes("--pitch-only")) {
     await verifyPitch(browser);
+  } else if (process.argv.includes("--layout-only")) {
+    large = true;
+    await verifyWorkspace(browser);
   } else if (process.argv.includes("--controls-only")) {
     await verifyControls(browser);
   } else if (mobileDrag) {
@@ -196,7 +201,7 @@ async function verifyRatings(browser) {
     await click(marker);
     await picker.waitFor({ state: "visible" });
     assert.deepEqual(await picker.locator('.lineup-picker-scroll > div > button:first-child').allTextContents(), [
-      "#1 Alpha · Age 30U35", "#2 Keeper · Age 4040-44", "#3 NoRating · Age 5050+", "#4 Backup · Age -Age -",
+      "#1 Alpha · Age 30", "#2 Keeper · Age 40", "#3 NoRating · Age 50", "#4 Backup · Age -",
     ]);
     assert.doesNotMatch(await picker.locator(".lineup-picker-scroll").innerText(), /Inactive|Disabled|OVR/);
     if (width === 375) {
@@ -472,7 +477,7 @@ async function verifyPicker(browser) {
       await search.waitFor({state:"hidden"});
       await focused(marker(desktop?1:2));
       assert.equal(await p.locator(".lineup-marker-selected").count(),1);
-      const formation=p.locator("main select").last();
+      const formation=p.locator("main select:not(#studio-age-year)").last();
       const undo=p.locator("main section").first().locator('button[title]');
       await formation.selectOption("4-4-2");
       assert.equal(await p.getByRole("alertdialog").count(),0);
@@ -669,7 +674,7 @@ async function verifyGestures(browser) {
       page.on("pageerror", error => errors.push(error.message));
       await visit(page);
       const mode = page.getByRole("switch",{name:"Move Positions"});
-      const formation = page.locator("main select").last();
+      const formation = page.locator("#studio-formation");
       const undo = page.getByRole("button",{name:/Restore /});
       const search = page.getByRole("searchbox");
       const actions = page.locator('[data-lineup-rating-overlay="actions"]');
@@ -896,7 +901,7 @@ async function verifyPitch(browser) {
             .toFile(join(output, `${before ? "before" : "after"}-${width}-${state}.webp`));
         }
       }
-      await page.locator("main select").selectOption("4-4-2");
+      await page.locator("main select:not(#studio-age-year)").last().selectOption("4-4-2");
       assert.equal(await markers.count(), 11);
       assert.notDeepEqual(await layout(), initial);
       console.log("PASS pitch", width, "zones ON/OFF, 11 markers, formation change", JSON.stringify(initial));
@@ -923,7 +928,7 @@ async function verifyControls(browser) {
         const button = name => page.getByRole("button", { name, exact: true });
         const mode = page.getByRole("switch", { name: move, exact: true });
         const zone = page.getByRole("switch", { name: zones, exact: true });
-        const formation = page.locator("main select");
+        const formation = page.locator("#studio-formation");
         const restore = page.getByRole("button", { name: new RegExp("^" + undo) });
         const pitch = page.locator(".lineup-premium-pitch");
         const capture = async stage => {
@@ -936,7 +941,7 @@ async function verifyControls(browser) {
           assert.equal(await page.getByRole("switch").count(), 2);
           assert.equal(await button(reset).count(), 1);
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
-          const controls = [mode, zone, button(reset), page.getByRole("button", { name: /^(คู่มือแผนการเล่น|Formation Guide|阵型指南)$/ })];
+          const controls = [formation, page.locator("#studio-age-year"), mode, zone, button(reset), page.getByRole("button", { name: /^(คู่มือแผนการเล่น|Formation Guide|阵型指南)$/ })];
           if (mobile) controls.push(button(tools));
           if (await restore.count()) controls.push(restore);
           const boxes = [];
@@ -973,7 +978,7 @@ async function verifyControls(browser) {
           const sheet = page.getByRole("dialog");
           assert.equal(await sheet.getByRole("switch").count(), 0);
           assert.equal(await sheet.getByRole("button", { name: reset }).count(), 0);
-          assert(await sheet.locator("summary").isVisible());
+          assert.equal(await sheet.locator("summary").count(),0);
           assert(await button(clear).isDisabled());
           if (width === 390 && locale === "th") await capture("tools");
         }
@@ -996,7 +1001,7 @@ async function verifyWorkspace(browser) {
       async function pic(stage) {
         const widths = {
           empty: [1280], picker: [390], move: [320,390,768,1280,1440],
-          remap: [390,1280], dense: [320], swap: [390,1440], drag: [768,1280],
+          remap: [390,1280], dense: [320], diamond: [320], swap: [390,1440], drag: [768,1280],
         };
         if (!output || !widths[stage]?.includes(width)) return;
         if (stage !== "drag") await p.mouse.move(0,0);
@@ -1020,7 +1025,7 @@ async function verifyWorkspace(browser) {
           await verifyList(p);
           await click(mode);
         }
-        const all=p.locator("main select").last();
+        const all=p.locator("#studio-formation");
         const options=await all.locator("option").allTextContents();
         if(width===320 || width===1280) {
           for(const formation of options) {
@@ -1075,7 +1080,7 @@ async function verifyWorkspace(browser) {
       if(desktop&&!short)assert.deepEqual(await pos(),initial);
       if (!before && !short) assert(geom.y+geom.height<=height);
       const opener=p.getByRole("button",{name:"คู่มือแผนการเล่น",exact:true});
-      const formation=p.locator("main select").last();
+      const formation=p.locator("main select:not(#studio-age-year)").last();
       const undo=p.getByRole("button",{name:/กลับไปแผน/});
       // Capture the same starting XI before remapping or swapping anyone.
       await click(mode);
@@ -1108,6 +1113,10 @@ async function verifyWorkspace(browser) {
           const labels=markers.map(btn=>btn.nextElementSibling.getBoundingClientRect());
           return markers.map((btn,i)=>{
             const hit=btn.getBoundingClientRect();
+            const label=btn.nextElementSibling;
+            const age=label.querySelector("strong + span");
+            if(!age || !age.getBoundingClientRect().width || age.scrollWidth>age.clientWidth+1 || age.firstElementChild.scrollWidth>age.firstElementChild.clientWidth+1 || label.scrollWidth>label.clientWidth+1)
+              return {ok:false,reason:"clipped age",i};
             const badge=btn.querySelector(":scope > span[aria-hidden]");
             const b=badge.getBoundingClientRect();
             const overlaps=labels.some((l,j)=>i!==j && l.left<b.right && b.left<l.right && l.top<b.bottom && b.top<l.bottom);
@@ -1208,16 +1217,13 @@ async function verifyWorkspace(browser) {
         assert.equal(await mode.locator("i").evaluate(el=>getComputedStyle(el).backgroundColor),value?"rgb(21, 113, 76)":"rgb(103, 119, 132)");
       };
       const zones=p.getByRole("switch",{name:"โซนแท็กติก"});
-      const legend=p.locator("main details");
       const clear=p.getByRole("button",{name:"ล้างรายชื่อ",exact:true});
       const confirm=p.getByRole("alertdialog");
       const count=async n=>assert.equal(await p.locator(".lineup-marker-selected").count(),n);
       assert(!await mode.isChecked());
       if(!desktop) await click(tools);
-      assert.equal(await legend.getAttribute("open"),null);
-      await click(legend.locator("summary"));
-      assert.equal(await legend.locator("li:visible").count(),7);
-      await click(legend.locator("summary"));
+      assert.equal(await p.locator("main details").count(),0);
+      assert(await clear.isVisible());
       if(!desktop)await click(panelClose);
       const overlay=pitch.getByText("เกมรับ",{exact:true});
       for (const on of [true,false,true]) {
@@ -1307,4 +1313,136 @@ async function verifyWorkspace(browser) {
       console.log("PASS workspace",width,height,JSON.stringify(geom));
     }finally{await ctx.close();}
   }
+}
+
+async function verifyReferenceYear(browser) {
+  const now = Number(new Intl.DateTimeFormat("en", {year:"numeric", timeZone:"Asia/Bangkok"}).format(new Date())) + 543;
+  const samples = [
+    ["River",now-34], ["Keeper",now-42], ["North",now-38], ["West",now-47],
+    ["South",now-55], ["East",null], ["Sky",now-24], ["Storm",now-30],
+    ["Cloud",now-27], ["Star",now-39], ["Moon",now-49], ["Future",now+1], ["Invalid",2399], ["Zero",now],
+  ];
+  const original = members.slice();
+  members.splice(0, members.length, ...samples.map(([nickname,birth_year_be],i)=>({
+    ...original[0], nickname, birth_year_be, id:fixtureId(i+1), shirt_number:i+11,
+    photo_url:i===2?"/team-logos/ksw-lc.png":null,
+  })));
+  try {
+    for(const [width,height] of [[320,740],[375,812],[390,844],[1440,900]]) for(const locale of ["th","en"]) {
+      const mobile=width<1024;
+      if(before && !(width===390 && locale==="th" || width===1440 && locale==="en")) continue;
+      const ctx=await browser.newContext({viewport:{width,height},hasTouch:mobile,reducedMotion:"reduce",timezoneId:"America/Los_Angeles"});
+      try {
+        await isolate(ctx,locale);
+        const p=await ctx.newPage(),errors=[];
+        p.on("pageerror",e=>errors.push(e.message));
+        p.on("console",m=>{if(m.type()==="error") errors.push(m.text())});
+        await visit(p);
+        const on=async target=>mobile ? target.tap() : target.click();
+        const year=p.locator("#studio-age-year"), formation=p.locator("main select").first();
+        const markers=p.locator(".lineup-marker"), rows=p.locator(".lineup-picker-scroll > div > button:first-child");
+        const snap=async state=>{
+          if(!output || !(width===390 && locale==="th" || width===1440 && locale==="en"))return;
+          await p.mouse.move(0,0);
+          await p.evaluate(()=>document.fonts.ready);
+          await p.waitForTimeout(350);
+          const raw=await p.screenshot({animations:"disabled"});
+          await sharp(raw).webp({quality:91}).toFile(join(output,(before?"before":"after")+"-"+locale+"-"+width+"-"+state+".webp"));
+        };
+        const fits=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth &&
+          [...document.querySelectorAll("main select")].every(el=>el.getBoundingClientRect().height>=44 && el.getBoundingClientRect().right<=innerWidth)));
+        const checkPicker=async delta=>{
+          const values=await rows.allTextContents();
+          const valid=y=>y!==null&&y>=2400&&y<=now&&y<=now+delta;
+          const expected=samples.map(([name,y],i)=>({name,shirt:11+i,age:valid(y)?now+delta-y:null}))
+            .sort((a,b)=>(a.age??Infinity)-(b.age??Infinity)||a.name.localeCompare(b.name));
+          assert.equal(values.length,samples.length);
+          for(const [i,row] of expected.entries()){
+            const prefix="#"+row.shirt+" "+row.name+(locale==="th"?" · อายุ ":" · Age ")+(row.age??"-");
+            assert(values[i].startsWith(prefix),JSON.stringify([values[i],prefix]));
+          }
+          assert.equal(await rows.locator(".rounded-full").count(),0);
+          assert.equal(new Set(await rows.evaluateAll(els=>els.map(el=>getComputedStyle(el.firstElementChild).color))).size,1);
+        };
+        if(!before){
+          assert.equal(await year.inputValue(),String(now));
+          assert.equal(await p.getByRole("combobox",{name:locale==="th"?/อายุ.*พ\.ศ\./:/Age.*BE/}).count(),1);
+          assert.equal(await p.locator("main details").count(),0);
+          await fits();
+        }
+        await on(p.locator("#opponent-current").locator(".."));
+        await on(p.getByRole("option",{name:/AWY/}));
+        for(let i=0;i<11;i++) {
+          await on(markers.nth(i));
+          await rows.first().waitFor();
+          if(!i){
+            await snap("picker");
+            if(!before) {
+              await checkPicker(0);
+              await p.getByRole("searchbox").fill("#12");
+              assert.equal(await rows.count(),1);
+            }
+          }
+          const shirt=i===0?12:i===1?11:i+11;
+          await on(rows.filter({hasText:new RegExp("^#"+shirt+" ")}));
+        }
+        await p.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
+        await snap("pitch");
+        if(before) continue;
+        await fits();
+        const state=()=>p.evaluate(()=>({
+          pitch:[...document.querySelectorAll(".lineup-marker-selected")].map(b=>[b.ariaLabel,b.parentElement.style.cssText,b.textContent,b.nextElementSibling.querySelector("strong").textContent]),
+          shape:document.querySelector("main select").value,opponent:document.querySelector("#opponent-current").textContent,
+          modes:[...document.querySelectorAll('main [role="switch"]')].map(b=>b.ariaChecked),
+        }));
+        const age=async (i,n)=>{
+          const label=(locale==="th"?"· อายุ ":"· Age ")+n;
+          assert((await markers.nth(i).getAttribute("title")).endsWith(label));
+          assert((await p.locator("#studio-player-"+i).textContent()).endsWith(label));
+          assert((await markers.nth(i).locator("..").locator("strong + span").innerText()).endsWith(String(n)));
+        };
+        await age(0,42);await age(1,34);await age(5,"-");
+        assert.match(await markers.first().getAttribute("aria-label"),/GK/);
+        const circles=await p.locator(".lineup-marker-selected .lineup-marker-circle").evaluateAll(els=>els.map(el=>[getComputedStyle(el).borderColor,getComputedStyle(el).boxShadow].join("/")));
+        assert.equal(circles.length,11);assert.equal(new Set(circles).size,1);
+        if(width===390 && locale==="th"){
+          const populated=await state();
+          await year.selectOption(String(now+1));
+          await age(0,43);await age(1,35);
+          assert.deepEqual(await state(),populated);
+          await snap("next-year");
+          await year.selectOption(String(now));
+        }
+        const switches=p.locator('main [role="switch"]');
+        await on(switches.first());await on(switches.last());
+        const start=await state();
+        await markers.first().press("ArrowRight");
+        const moved=await state();
+        assert.notDeepEqual(moved,start);assert.deepEqual(moved.modes,["true","false"]);
+        await year.selectOption(String(now+1));
+        assert.deepEqual(await state(),moved);await age(0,43);await age(1,35);
+        await formation.selectOption("4-4-2");
+        const remapped=await state();
+        assert.equal(remapped.shape,"4-4-2");
+        await year.selectOption(String(now-1));
+        assert.deepEqual(await state(),remapped);
+        await on(p.locator("main button[title]").filter({hasText:/Undo|ย้อนกลับ/}));
+        assert.deepEqual(await state(),moved);
+        assert.equal(await year.inputValue(),String(now-1));
+        await age(0,41);
+        for(const delta of [-1,1]){
+          await year.selectOption(String(now+delta));
+          await on(markers.last());
+          if(mobile)await on(p.getByRole("button",{name:locale==="th"?"เปลี่ยนผู้เล่น":"Change player",exact:true}));
+          await rows.first().waitFor();await checkPicker(delta);
+          await p.getByRole("searchbox").fill("river");assert.equal(await rows.count(),1);
+          await p.keyboard.press("Escape");
+        }
+        await p.reload({waitUntil:"networkidle"});
+        assert.equal(await year.inputValue(),String(now));
+        assert.deepEqual(errors,[]);
+        console.log("PASS reference",locale,width,"neutral XI, picker order/search, labels, movement, switches, remap/undo and reload");
+      } finally {await ctx.close()}
+    }
+  } finally {members.splice(0,members.length,...original)}
 }

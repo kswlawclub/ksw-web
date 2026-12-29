@@ -4,12 +4,13 @@ import { useLanguage } from "@/i18n/document";
 import { indexCatalog, translator } from "@/i18n/locale";
 import tactics from "@/i18n/tactics.json";
 import { useCopy } from "@/i18n/public-client";
-import { type CSSProperties, type ReactNode, type RefObject, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, type RefObject, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { getMemberDisplayName, getMemberNickname, type MembershipType } from "@/lib/club-members";
 import { ArrowLeftRight, ArrowRight, BookOpen, ChevronDown, ClipboardList, Info, Layers, Move, Plus, RotateCcw, Search, Settings2, Shirt, UsersRound, Undo2, UserMinus, X } from "lucide-react";
 import Image from "next/image";
 import { useLineupMemberRating } from "@/components/lineup-member-rating";
 import { formationLines, formationOptions, formationPositions, initialStudio, updatePlan, type Formation, type Role } from "./tactical-plan";
+import { referenceYears, tacticalAge } from "./tactical-age";
 import { OpponentPicker } from "./opponent-picker";
 import studio from "./studio.module.css";
 import styles from "@/components/public-signature.module.css";
@@ -53,6 +54,7 @@ const roleNames: Record<Role, string> = {
 };
 
 type LineupBuilderProps = {
+  currentBE: number;
   members: LineupMember[];
   opponents: OpponentTeam[] | null;
   ratings?: Record<string, MemberFootballRating>;
@@ -570,92 +572,8 @@ function formatDropdownNickname(nickname: string) {
   return getMemberNickname(nickname) || "Player";
 }
 
-function currentBuddhistYear() {
-  return new Date().getFullYear() + 543;
-}
-
-function displayAge(member: Pick<LineupMember, "birth_year_be">) {
-  const birthYear = member.birth_year_be;
-  const currentYear = currentBuddhistYear();
-
-  if (!birthYear || Number.isNaN(birthYear) || birthYear < 2400 || birthYear > currentYear) {
-    return null;
-  }
-
-  return currentYear - birthYear;
-}
-
-const ageGroupStyles = [
-  {
-    label: "U35",
-    sampleClass: "bg-[#c93a3a]",
-    borderClass: "border-[#c93a3a]",
-    textColor: "#ff8b8b",
-    glow: "rgba(201,58,58,0.3)",
-    match: (age: number | null) => age !== null && age < 35,
-  },
-  {
-    label: "35-39",
-    sampleClass: "bg-[#e7c947]",
-    borderClass: "border-[#e7c947]",
-    textColor: "#f4d85f",
-    glow: "rgba(231,201,71,0.32)",
-    match: (age: number | null) => age !== null && age >= 35 && age <= 39,
-  },
-  {
-    label: "40-44",
-    sampleClass: "bg-white ring-1 ring-slate-300",
-    borderClass: "border-white",
-    textColor: "#ffffff",
-    glow: "rgba(255,255,255,0.34)",
-    match: (age: number | null) => age !== null && age >= 40 && age <= 44,
-  },
-  {
-    label: "45-49",
-    sampleClass: "bg-[#3b82c4]",
-    borderClass: "border-[#3b82c4]",
-    textColor: "#8fc5ff",
-    glow: "rgba(59,130,196,0.34)",
-    match: (age: number | null) => age !== null && age >= 45 && age <= 49,
-  },
-  {
-    label: "50+",
-    sampleClass: "bg-[#d8ad45]",
-    borderClass: "border-[#d8ad45]",
-    textColor: "#f4d58a",
-    glow: "rgba(216,173,69,0.36)",
-    match: (age: number | null) => age !== null && age >= 50,
-  },
-];
-const missingAgeGroup = {
-  label: "Age -",
-  sampleClass: "bg-slate-400",
-  borderClass: "border-slate-400",
-  textColor: "#cbd5e1",
-  glow: "rgba(148,163,184,0.26)",
-};
-const goalkeeperAgeGroup = {
-  label: "GK",
-  sampleClass: "bg-[#d8ad45]",
-  borderClass: "border-[#d8ad45]",
-  textColor: "#f4d58a",
-  glow: "rgba(216,173,69,0.38)",
-};
-const ageLegend = [...ageGroupStyles, missingAgeGroup];
-
-function ageGroup(age: number | null) {
-  return (
-    ageGroupStyles.find((group) => group.match(age)) ?? missingAgeGroup
-  );
-}
-
-function markerGroupForPosition(positionLabel: string, age: number | null) {
-  return positionLabel === "GK" ? goalkeeperAgeGroup : ageGroup(age);
-}
-
-function memberOptionLabel(member: LineupMember, ageLabel: string) {
+function memberOptionLabel(member: LineupMember, age: number | null, ageLabel: string) {
   const number = member.shirt_number ? `#${member.shirt_number} ` : "";
-  const age = displayAge(member);
 
   return `${number}${formatDropdownNickname(member.nickname)} ${ageLabel} ${age ?? "-"}`;
 }
@@ -685,20 +603,6 @@ type MarkerPress = {
 
 function boundCoordinate(value: number) {
   return Math.min(95, Math.max(5, value));
-}
-
-function compareMembersByDisplayAge(a: LineupMember, b: LineupMember) {
-  const leftAge = displayAge(a);
-  const rightAge = displayAge(b);
-
-  if (leftAge === null && rightAge === null) {
-    return formatDropdownNickname(a.nickname).localeCompare(formatDropdownNickname(b.nickname));
-  }
-
-  if (leftAge === null) return 1;
-  if (rightAge === null) return -1;
-
-  return leftAge - rightAge || formatDropdownNickname(a.nickname).localeCompare(formatDropdownNickname(b.nickname));
 }
 
 function initials(value: string) {
@@ -745,12 +649,13 @@ function StudioSheet({ label, onClose, children, guideTrigger, opponentTrigger, 
     }}>{children}</dialog>;
 }
 
-export function LineupBuilderClient({ members, opponents, ratings = {} }: LineupBuilderProps) {
+export function LineupBuilderClient({ members, opponents, currentBE, ratings = {} }: LineupBuilderProps) {
   const tr = useCopy();
   const guideText = translator(guideCopy, useLanguage().locale);
   const ratingUI = useLineupMemberRating();
   const [{ current, previous }, dispatch] = useReducer(updatePlan, initialStudio);
   const { formation, selectedPlayers, customPositions } = current;
+  const [referenceBE, setReferenceBE] = useState(currentBE);
   const [opponentId, setOpponentId] = useState("");
   const [choosingOpponent, setChoosingOpponent] = useState(false);
   const opponentTrigger = useRef<HTMLButtonElement>(null);
@@ -793,8 +698,11 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
     [selectedPlayers],
   );
   const sortedMembers = useMemo(
-    () => [...members].sort(compareMembersByDisplayAge),
-    [members],
+    () => members
+      .map(member => ({ ...member, age: tacticalAge(member.birth_year_be, referenceBE, currentBE) }))
+      .sort((a, b) => (a.age ?? Infinity) - (b.age ?? Infinity) ||
+        formatDropdownNickname(a.nickname).localeCompare(formatDropdownNickname(b.nickname))),
+    [members, referenceBE, currentBE],
   );
   const formationGuide = formationGuides[formation];
   const formationResources = getFormationResources(formation);
@@ -1050,7 +958,6 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
               const from = positions.findIndex((_, index) => selectedPlayers[index] === member.id);
               const assigned = from !== -1 && from !== positionIndex;
               const origin = positions[from];
-              const optionAgeGroup = ageGroup(displayAge(member));
               const isCurrent = selectedId === member.id;
 
               return (
@@ -1065,14 +972,10 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                   } disabled:cursor-default`}
                   disabled={assigned}
                   onClick={() => { ratingUI.dismiss(); selectPlayer(positionIndex, member.id); }}
-                  style={{ color: optionAgeGroup.textColor }}
                   type="button"
                 >
-                  <span className="min-w-0 wrap-anywhere">{memberOptionLabel(member, tr("· Age"))}</span>
-                  {!assigned && <span className="flex shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                    <span className={`size-2.5 rounded-full ${optionAgeGroup.sampleClass}`} />
-                    {isCurrent ? tr("Current") : tr(optionAgeGroup.label)}
-                  </span>}
+                  <span className="min-w-0 wrap-anywhere text-slate-100">{memberOptionLabel(member, member.age, tr("· Age"))}</span>
+                  {isCurrent && <span className="shrink-0 text-xs font-semibold text-[#f4d58a]">{tr("Current")}</span>}
                 </button>
                 {assigned && <button type="button" className={studio.transfer}
                   aria-label={getMemberDisplayName(member) + " · " + (hasSelection
@@ -1126,11 +1029,6 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
   );
   const tools = <>
     {desktop && zonesControl}
-    <details className={studio.legend}>
-      <summary>{tr("Age legend")}<ChevronDown aria-hidden="true" /></summary>
-      <ul>{[...ageLegend, goalkeeperAgeGroup].map(group =>
-        <li key={group.label}><i className={group.sampleClass} aria-hidden="true" />{tr(group.label)}</li>)}</ul>
-    </details>
     <div className={studio.commands}>
       {desktop && resetControl}
       <button type="button" disabled={!selectedIds.size} onClick={() => { ratingUI.dismiss(); setConfirmClear(true); }}>
@@ -1212,9 +1110,16 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                   <ChevronDown size={16} aria-hidden="true" />
                 </button>
               </label>
-              <label>{tr("Formation")}<select ref={formationInput} value={formation} onChange={e => changeFormation(e.target.value as Formation)}>
+              <label>{tr("Formation")}<select id="studio-formation" ref={formationInput} value={formation} onChange={e => changeFormation(e.target.value as Formation)}>
                 {formationOptions.map(option => <option key={option}>{option}</option>)}
               </select></label>
+              <label>{tr("Age in BE")}
+                <select id="studio-age-year" value={referenceBE} aria-describedby="studio-age-help"
+                  onChange={event => setReferenceBE(Number(event.target.value))}>
+                  {referenceYears(currentBE).map(year => <option key={year}>{year}</option>)}
+                </select>
+              </label>
+              <span id="studio-age-help" className="sr-only">{tr("Age is the selected Buddhist year minus birth year.")}</span>
             </div>
             {!opponents && <p id="opponent-unavailable" className={studio.opponentError} role="status">
               {tr("โหลดคู่แข่งไม่ได้ กรุณาโหลดหน้าใหม่")}
@@ -1315,10 +1220,9 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
               <div className="pointer-events-none absolute inset-0 z-30 shadow-[inset_0_0_70px_rgba(0,0,0,0.36)]" />
 
               {positions.map((position, index) => {
-                const member = members.find((item) => item.id === selectedPlayers[index]);
+                const member = sortedMembers.find((item) => item.id === selectedPlayers[index]);
                 const hasSelectedPlayer = Boolean(member);
-                const age = member ? displayAge(member) : null;
-                const markerAgeGroup = markerGroupForPosition(position.label, age);
+                const age = member?.age;
                 const description = describe(position);
 
                 return (
@@ -1370,14 +1274,9 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                       <div
                         className={`lineup-marker-circle relative z-10 flex size-10 items-center justify-center overflow-hidden rounded-full shadow-sm transition duration-300 ${
                           member
-                            ? `border-4 ${markerAgeGroup.borderClass} bg-[#061426] shadow-[#d8ad45]/30`
+                            ? "border-4 border-[#e4c17b] bg-[#061426]"
                             : "border-2 border-white/55 bg-white/15"
                         }`}
-                        style={
-                          member
-                            ? ({ "--lineup-age-glow": markerAgeGroup.glow } as CSSProperties)
-                            : undefined
-                        }
                       >
                         {member?.photo_url ? (
                           <Image unoptimized draggable={false} loading="eager" width={64} height={64}
@@ -1393,7 +1292,8 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                           <span className={studio.emptyNumber}><b className={studio.numberChip}>{position.number}</b><small>{position.label}</small></span>
                         )}
                       </div>
-                      {member?.photo_url && member.shirt_number && <span className={studio.compactShirt}>#{member.shirt_number}</span>}
+                      {member && position.label === "GK" && <small aria-hidden="true" className={studio.compactKeeper}>GK</small>}
+                      {member?.photo_url && member.shirt_number && <span className={studio.compactShirt} data-keeper={position.label === "GK" || undefined}>#{member.shirt_number}</span>}
                       {member && <span aria-hidden="true" className={`${studio.numberChip} ${studio.slotNumber}`}>{position.number}</span>}
                       <span
                         className={`lineup-marker-tail -mt-1 block size-2 rotate-45 rounded-[2px] ${
@@ -1406,7 +1306,10 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
                     {member && <div className={studio.nameplate} title={getMemberDisplayName(member)}>
                       <span className="sr-only" id={`studio-player-${index}`}>{getMemberDisplayName(member)} · #{member.shirt_number ?? "-"} {tr("· Age")} {age ?? "-"}</span>
                       <strong>{formatDropdownNickname(member.nickname)}</strong>
-                      <span className={studio.ageLine}>{member.photo_url && member.shirt_number ? `#${member.shirt_number}` : position.label} · {age ?? "-"}</span>
+                      <span className={studio.ageLine}>
+                        <b>{member.photo_url && member.shirt_number && position.label !== "GK" ? `#${member.shirt_number}` : position.label} ·</b>
+                        {age ?? "-"}
+                      </span>
                     </div>}
                   </div>
                 );
@@ -1486,7 +1389,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
           box-shadow:
             0 0 0 3px rgba(216, 173, 69, 0.14),
             0 14px 24px rgba(0, 0, 0, 0.34),
-            0 0 20px var(--lineup-age-glow, rgba(216, 173, 69, 0.22));
+            0 0 20px rgba(216, 173, 69, 0.22);
         }
 
         .lineup-marker-selected:not(.lineup-marker-movable):hover,
@@ -1499,7 +1402,7 @@ export function LineupBuilderClient({ members, opponents, ratings = {} }: Lineup
           box-shadow:
             0 0 0 3px rgba(244, 213, 138, 0.18),
             0 18px 30px rgba(0, 0, 0, 0.38),
-            0 0 26px var(--lineup-age-glow, rgba(216, 173, 69, 0.32));
+            0 0 26px rgba(216, 173, 69, 0.32);
         }
 
         .lineup-marker-empty:not(.lineup-marker-dragging) {

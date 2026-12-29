@@ -103,7 +103,7 @@ export async function verifyOpponentPicker({ browser, opponents, isolate, visit,
       const options = list.getByRole("option");
       const current = page.locator("#opponent-current");
       const heading = page.locator('main h2[title^="KSW L.C."]');
-      const formation = page.locator("main select");
+      const formation = page.locator("#studio-formation");
       const pitch = page.locator(".lineup-premium-pitch");
       const mode = page.locator('main [role="switch"]').first();
       const undo = page.locator('main button[title]').filter({ hasText: /Undo|ย้อนกลับ|撤销/ });

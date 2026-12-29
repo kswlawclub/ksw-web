@@ -70,6 +70,7 @@ function harness({ preferences = () => ({data:[],count:0}), teams = [], metadata
         }) }) };
       } },
     }),
+    "./tactical-age": loadRatingModule("src/app/lineup-builder/tactical-age.ts"),
     "./lineup-builder-client": { LineupBuilderClient: () => null },
   });
   return { client, calls, load: async () => (await page.default()).props };

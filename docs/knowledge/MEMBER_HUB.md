@@ -121,11 +121,15 @@ Upcoming includes ongoing events through the recorded end (or start when absent)
 
 V1.2 showed three entries first and disclosed remaining authorized entries locally, including upcoming cancellations and closed notices. #178 changes only the card selection described above. The saved reply is independent of registration. No archive, speculative prefetch, new reader or tracking. Member detail, RSVP, first-access acknowledgement, permissions and LINE links are unchanged.
 
+## Formal LINE summary · #184 candidate
+
+[Issue #184](https://github.com/kswlawclub/ksw-web/issues/184) removes the five decorative heading prefixes from [formal summary text](../../src/lib/activities.ts). Keep the six ordered age headings, empty counts, optional review section and continuous numbering. No change to the [web list](../../src/components/activity-details.tsx), RSVP, visibility, invitation or ordinary summary. The Studio view year has no effect here. Registration still starts its youngest band at 25 and sends under-25 ages to review. See [synthetic text comparison](../evidence/issue-184/README.md) and [organizer rule distinction](../evidence/issue-184/RULES.md).
+
 ## Activity Center V1.1.3 (previous release, Owner UAT pending)
 
 **[Activity Center V1.1.3 · #170](https://github.com/kswlawclub/ksw-web/issues/170) · Tier A Production ON · 28 Dec 2026.** Selection follows the confirmed response only: neutral before answering, green check for joining, brick cross for declining. Dotted 24-hour input normalizes in the editor; activity end and the frozen registration cutoff are distinct. [Checks and limits](../evidence/issue-170/README.md).
 
-Formal LINE summaries always print 25–29, 30–34, 35–39, 40–44, 45–49 and 50+ in order. Red, yellow, white and blue markers apply to the first four. The 45–49 diamond is neutral pending Owner confirmation; 50+ stays plain. These are display cues, not confirmed organizer bib colors. Empty groups use zero and “ยังไม่มี”; populated review names follow without restarting numbering. No change to eligibility, age assignment or the ordinary list.
+Formal LINE summaries always print 25–29, 30–34, 35–39, 40–44, 45–49 and 50+ in order. The markers in #170 are superseded by the #184 candidate. Empty groups use zero and “ยังไม่มี”; populated review names follow without restarting numbering. No change to eligibility, age assignment or the ordinary list.
 
 [PR #171 release](https://github.com/kswlawclub/ksw-web/pull/171#issuecomment-8141179357): reviewed `e1d7d4a` shipped unchanged as `f6621be`. Both domains READY; 28/28 GET checks passed. [Signed-in Owner UAT pending](https://github.com/kswlawclub/ksw-web/issues/170#issuecomment-8141183471); no change to Hub, intake, member rights or existing responses.
 

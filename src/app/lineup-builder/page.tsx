@@ -6,6 +6,7 @@ import { canUseTacticalStudio, memberCookie, tacticalLoginPath } from "@/lib/mem
 import { getSupabase } from "@/lib/supabase";
 import { resolveLineup } from "@/lib/lineup-preferences";
 import { readRosterWithRatings } from "@/lib/public-member-football-ratings";
+import { bangkokYearBE } from "./tactical-age";
 import { readOpponents } from "./opponents.server";
 import { LineupBuilderClient, type LineupMember } from "./lineup-builder-client";
 
@@ -60,5 +61,5 @@ export default async function LineupBuilderPage() {
     const tr = await getCopy();
     return <main className="p-6" role="alert">{tr("โหลดรายชื่อจัดตัวไม่ได้ กรุณาลองใหม่")}</main>;
   }
-  return <LineupBuilderClient {...data} />;
+  return <LineupBuilderClient {...data} currentBE={bangkokYearBE()} />;
 }
