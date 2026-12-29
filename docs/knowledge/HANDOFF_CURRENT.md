@@ -1,14 +1,16 @@
 # Current handoff
 
-**[Member Register V1.2 · #181](https://github.com/kswlawclub/ksw-web/issues/181) · Tier C review candidate · 29 Dec 2026.**
+**[Member Register V1.2 · #181](https://github.com/kswlawclub/ksw-web/issues/181) · Tier C Production READY · 29 Dec 2026 · Owner UAT pending.**
 
-[Initial pause](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157232422) · [Independent design](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157560768) · [Owner Development GO](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157650285) · [Behavior](ADMIN_CENTER.md#lineup-inclusion-and-member-sessions) · [Local evidence and recovery](../evidence/issue-181/README.md)
+[Tier C review PASS](https://github.com/kswlawclub/ksw-web/pull/183#issuecomment-8170875967) · [Owner Production GO](https://github.com/kswlawclub/ksw-web/pull/183#issuecomment-8170930509) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/183#issuecomment-8171264356) · [Behavior](ADMIN_CENTER.md#lineup-inclusion-and-member-sessions) · [Verification and recovery](../evidence/issue-181/README.md)
 
-Built on #180 Production `e131c05`. A separate preference controls the tactical pool without updating member records. Both original member sessions remained valid after register and editor saves through guarded PostgREST. The baseline membership, identity and Finance controls still denied invalid access. No live SQL, data writes, permission changes, release or activation.
+PR #183 merged `6f9ef28` on `e131c05` as `f44377b` with the same Git tree. The scoped encrypted backup passed 16/16 isolated restore checks. Applied the [independent preference migration](../../supabase/migrations/20261228165908_member_lineup_preferences.sql) once before merge. Ledger `20261229020024` matches the reviewed digest. **Do not replay.** All 15 database checks passed before merge and after deployment. One Git Production deployment reached READY at 02:04:12 UTC on both domains. The prior deployment retained no aliases. Guest smoke passed 24/24. All 12 baseline comparisons matched. The table was empty after smoke.
 
-**Next · Tier C review on the exact candidate recorded on #181.** Review the migration, service-only permissions, read failure behavior, concurrency and recovery with saved overrides. Wait for separate explicit Owner Production GO. After any saved preference, preserve the table and a compatible reader. A legacy-only rollback can re-enable excluded players. Keep #180 and #178 UAT independent.
+**Next · Owner UAT on #181.** Refresh any older [Admin register](https://kswlawyersclub.com/admin/members) tab. Check the lineup labels and membership status, editor, filter and [Studio](https://kswlawyersclub.com/lineup-builder) with existing access. The 2/2 session preservation result is from isolated testing. No signed-in smoke or live toggle. Keep #180 and #178 acceptance independent.
 
-### Current Production checkpoint
+**Recovery depends on saved choices.** Only while the table is still empty can the previous application be restored with the table retained. After a saved override, suspend edits, keep the table and a compatible reader, and withhold the roster until reads are reliable. Never copy choices back to member rows. Carry these notes with the next regular delivery.
+
+### Previous Production checkpoint
 
 **[Admin Analytics V1.1 · #180](https://github.com/kswlawclub/ksw-web/issues/180) · Tier A Production READY · 28 Dec 2026 · Owner UAT pending.**
 

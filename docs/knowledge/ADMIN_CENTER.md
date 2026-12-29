@@ -48,11 +48,13 @@ Tested application `27f28d2`: [eight synthetic before/after images and input res
 
 ## Lineup inclusion and member sessions
 
-**Member Register V1.2 · [#181](https://github.com/kswlawclub/ksw-web/issues/181) · Tier C review candidate.** On `e131c05`, the old editor saved lineup changes on the member row and invalidated earlier sessions. [Original finding](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157232422) · [Design](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157560768) · [Development GO](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157650285) · [Migration, checks and recovery](../evidence/issue-181/README.md).
+**Member Register V1.2 · [#181](https://github.com/kswlawclub/ksw-web/issues/181) · [Tier C Production READY](https://github.com/kswlawclub/ksw-web/pull/183#issuecomment-8171264356) · Owner UAT pending.** On `e131c05`, the old editor saved lineup changes on the member row and invalidated earlier sessions. [Original finding](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157232422) · [Design](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157560768) · [Development GO](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157650285) · [Migration, checks and recovery](../evidence/issue-181/README.md).
 
 The active register and [editor](../../src/app/admin/members/member-editor.tsx) share the same [Admin action](../../src/app/admin/members/lineup-actions.ts). “จัดตัวได้” and “ไม่จัดตัว” set a persistent Tactical Studio preference. It saves immediately and independently of profile drafts. The current and inactive tabs show membership status. Deactivation excludes a member and keeps the saved choice for reactivation. The [public team](../../src/app/team/page.tsx) continues to show active members regardless of this choice.
 
 The [server resolver](../../src/lib/lineup-preferences.ts) applies the independent value to register, profile, editor, filter and [Studio](../../src/app/lineup-builder/page.tsx). Only confirmed absence inherits the initial `lineup_enabled` value, including false. Unavailable or incomplete preference reads block editing and roster exposure. No backfill. Lineup-only saves leave the member timestamp untouched. Other member edits still follow the [existing session check](../../supabase/migrations/20261205083708_club_member_access.sql#L144-L152). After the first independent save, retain a compatible reader during recovery to avoid reinstating excluded players.
+
+PR #183 shipped as `f44377b` on 29 Dec 2026. Refresh any old register tabs before use. The migration is installed. See [Production checks and recovery](../evidence/issue-181/README.md#production-verification) before considering rollback.
 
 ## Register filters
 

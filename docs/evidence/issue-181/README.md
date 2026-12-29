@@ -2,7 +2,15 @@
 
 [Issue #181](https://github.com/kswlawclub/ksw-web/issues/181) · [Tier C Development GO](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157650285) · [Original session finding](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157232422) · [Approved design](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157560768)
 
-Review candidate on `e131c057b6c139c45c284dc65ddcc33657b342ac` after #180. No Production SQL, release or activation. See the issue and draft PR for the immutable candidate SHA.
+## Production verification
+
+[Tier C review PASS](https://github.com/kswlawclub/ksw-web/pull/183#issuecomment-8170875967) · [Owner Production GO](https://github.com/kswlawclub/ksw-web/pull/183#issuecomment-8170930509) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/183#issuecomment-8171264356).
+
+- Reviewed `6f9ef285ab2b7aa182520c55a6fd98585ecbc698` on `e131c057b6c139c45c284dc65ddcc33657b342ac`. Both parents and the identical tree were checked at [merge `f44377b`](https://github.com/kswlawclub/ksw-web/commit/f44377b3d3849f3b28e3dd9be703d32c0bb3a042).
+- Preflight verified PostgreSQL 17.11, the member key, existing privileges, safeupdate and absence of an earlier installation. Encrypted recovery included all member columns and schema, ACL and relationship metadata. Restored the member rows into an isolated, network-disabled PostgreSQL 17 instance. All 16 checks passed. Metadata was verified as data. No credentials or individual session records were exported.
+- Applied the reviewed file once before merge. Ledger `20261229020024` matches the SHA-256 below. **Do not replay.** All 15 database checks passed before merge and after deployment. Service-role reads returned the expected inherited roster. Anonymous roster HEAD passed. Anonymous preference GET returned 401/42501. Checked the RPC through metadata and OPTIONS without calling the writer.
+- One Git deployment from main reached READY at 02:04:12 UTC on both domains. All aliases moved off the old deployment. Guest smoke passed 24/24 across the register, access, login, tactical sign-in, Studio, Hub, Finance and public Team. No writes, OTP, session changes or preference rows observed. Hub and first-access verification passed. All 12 baseline comparisons matched, including prior grants, member timestamps, ratings, session rows and existing access definitions.
+- Owner UAT remains pending. Refresh pre-release Admin tabs. No signed-in Production or physical-device check was performed. The session preservation and write tests below used isolated data.
 
 ## Contract
 
@@ -38,6 +46,6 @@ node --experimental-strip-types --test src/lib/club-members.test.ts scripts/memb
 
 ## Recovery
 
-A separate, exact-SHA Owner Production GO is required before any live operation. Verify baseline, backup and restore, migration digest and prerequisite privileges first. Apply the additive migration once before serving the matching application. Verify ACLs and reader availability. Avoid mixed versions and retire old writers before enabling edits.
+The migration is installed. Check the current preference state before any recovery decision. The release-time empty table is historical evidence only. Keep a single application version serving the register and Studio. Any further live operation needs its own authority.
 
 Before the first override, the old app can continue with the empty table retained. After any saved override, stop preference writes, retain the table, and restore a reader that honors the saved values. Keep the roster unavailable if that reader cannot verify the preferences. Check an explicit exclusion and an inclusion against the saved revisions before resuming writes. A legacy-only rollback could silently include excluded players. Do not copy settings back into member rows or drop the table.
