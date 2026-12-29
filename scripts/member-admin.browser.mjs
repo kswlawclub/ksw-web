@@ -120,7 +120,7 @@ export async function verify({p,ctx,base,password,visit,choose,capture}){
   await search.fill("Synthetic New");await list.first().waitFor();
   await button(list.first(),"View details").click();await dialog.locator("footer .mc-primary").click();await dialog.locator("summary").last().click();
   await dialog.locator("input[type=checkbox]").last().uncheck();await expectConfirm(save,false);assert.equal(writes.length,1);
-  await expectConfirm(save,true);await wait("outside");await list.waitFor({state:"detached"});assert.equal(writes.at(-1).body.is_active,false);assert.equal(writes.at(-1).body.lineup_enabled,true);
+  await expectConfirm(save,true);await wait("outside");await list.waitFor({state:"detached"});assert.equal(writes.at(-1).body.is_active,false);assert(!Object.hasOwn(writes.at(-1).body,"lineup_enabled"));
   await p.locator(".mr-profile[open]").waitFor();await p.keyboard.press("Escape");
   await tabs.last().click();await list.first().waitFor();await button(list.first(),"Reactivate").click();await list.waitFor({state:"detached"});
   assert.deepEqual(writes.at(-1).body,{is_active:true});

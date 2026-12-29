@@ -7,9 +7,11 @@ import { filterPanelRef } from "@/lib/filter-panel";
 import { AdminPageHeading } from "@/components/admin-page-heading";
 import { AdminMemberRatingModal } from "@/components/admin-member-rating-modal";
 import { useCopy } from "@/i18n/admin-client";
-import { clubRoles, getMemberDisplayName, getMemberListView, memberStatusTabs, membershipTypes, matchesMemberFilters, type ClubMember, type MemberFilters, type MemberStatusTab, type MemberPayload } from "@/lib/club-members";
+import { clubRoles, getMemberDisplayName, getMemberListView, memberStatusTabs, membershipTypes, matchesMemberFilters, type MemberFilters, type MemberStatusTab, type MemberPayload } from "@/lib/club-members";
 import type { MemberFootballRating } from "@/lib/member-football-rating";
-import { listMembers, setMemberActive } from "./actions";
+import { setMemberActive } from "./actions";
+import { listRegisterMembers, saveLineupPreference, type RegisterMember } from "./lineup-actions";
+import { LineupSwitch } from "./lineup-switch";
 import { listMemberFootballRatings } from "./rating-actions";
 import { compareMembers, fullName, matchesRosterSearch, memberPage, shirtNumberDisplay, sortOptions, untilBangkokMidnight, type SortOption } from "./member-register";
 import { MemberEditor } from "./member-editor";
@@ -17,13 +19,13 @@ import { MemberAvatar, MemberProfile, type ProfilePosition } from "./member-prof
 import { MemberAges, MemberChip } from "./member-presentation";
 import "./members.css";
 
-type Surface = ({kind:"profile"|"rating"; row:ClubMember} | {kind:"editor";row:ClubMember|null}) & {resume?:ProfilePosition};
+type Surface = ({kind:"profile"|"rating"; row:RegisterMember} | {kind:"editor";row:RegisterMember|null}) & {resume?:ProfilePosition};
 const allFilters: MemberFilters = {membershipType:"all",clubRole:"all"};
 
 export default function AdminMembersPage() {
   const tr=useCopy();
   const [loading,setLoading]=useState(true), [busy,setBusy]=useState(false);
-  const [members,setMembers]=useState<ClubMember[]>([]);
+  const [members,setMembers]=useState<RegisterMember[]>([]);
   const [ratings,setRatings]=useState<Record<string,MemberFootballRating>>({});
   const [ratingError,setRatingError]=useState(""), [loadError,setLoadError]=useState(false);
   const [statusTab,setStatusTab]=useState<MemberStatusTab>("active");
@@ -60,10 +62,12 @@ export default function AdminMembersPage() {
   },[showingPopup]);
   const lock=useRef(false), readSeq=useRef(0), opener=useRef<HTMLElement|null>(null), add=useRef<HTMLButtonElement>(null);
 
+  const [lineupPending,setLineupPending]=useState<string|null>(null);
+  const [lineupError,setLineupError]=useState("");
   const read=useCallback((signal?:AbortSignal)=>{
     const n=++readSeq.current;
     const current=()=>n===readSeq.current && !signal?.aborted;
-    return listMembers().then(async result=>{
+    return listRegisterMembers().then(async result=>{
       if(!current()) return;
       if(!result.ok) throw Error();
       const rows=result.members??[];
@@ -92,10 +96,12 @@ export default function AdminMembersPage() {
   const filtered=Boolean(query.trim()||lineup!=="all"||filters.membershipType!=="all"||filters.clubRole!=="all");
   function tab(next:MemberStatusTab){setStatusTab(next);setPage(1);}
   function reset(){setQuery("");setLineup("all");setFilters(allFilters);setSortBy("youngest");setPage(1);}
-  function open(next:Surface,trigger:HTMLElement){registerScroll.current=window.scrollY;opener.current=trigger;setNotice("");setError("");setSurface(next);}
+  function open(next:Surface,trigger:HTMLElement){setLineupError("");registerScroll.current=window.scrollY;opener.current=trigger;setNotice("");setError("");setSurface(next);}
   function close(){setSurface(null);requestAnimationFrame(()=>{(opener.current?.isConnected?opener.current:add.current)?.focus({preventScroll:true});window.scrollTo({top:registerScroll.current,behavior:"instant"});});}
   async function refresh(){lock.current=true;setBusy(true);try{return await read();}finally{lock.current=false;setBusy(false);}}
   function back(){
+    setLineupError("");
+    if(loadError){close();return;}
     const row=surface?.row && members.find(m=>m.id===surface.row?.id);
     if(row && surface?.resume)setSurface({kind:"profile",row,resume:surface.resume});
     else close();
@@ -110,7 +116,7 @@ export default function AdminMembersPage() {
     if(updated && surface?.resume)setSurface({kind:"profile",row:updated,resume:surface.resume});
     else close();
   }
-  async function changeMemberStatus(member:ClubMember){
+  async function changeMemberStatus(member:RegisterMember){
     if(lock.current) return;
     if(member.is_active && !window.confirm(tr("ปิดใช้งาน {name} หรือไม่? ระบบจะเก็บข้อมูล รูป และการตั้งค่า Lineup Builder ไว้",{name:getMemberDisplayName(member)}))) return;
     lock.current=true;setBusy(true);setNotice("");setError("");
@@ -121,11 +127,51 @@ export default function AdminMembersPage() {
     } catch {setError("Could not change member status. Please try again.");}
     finally {lock.current=false;setBusy(false);}
   }
-  const columns=["mc.members","mr.class","mr.age","Shirt No.","Lineup","Actions"];
+  async function changeLineup(member:RegisterMember, button:HTMLButtonElement) {
+    if(lock.current || !member.is_active || loadError) return;
+    lock.current=true;
+    setBusy(true);
+    setLineupPending(member.id);
+    setLineupError("");setError("");setNotice("");
+    const index=Array.from(register.current?.querySelectorAll(".mr-row .mr-switch")??[]).indexOf(button);
+    try {
+      const result=await saveLineupPreference(member.id,!member.lineup_enabled,member.lineup_revision);
+      if(!result.ok) throw Error();
+      const confirmed={lineup_enabled:result.enabled,lineup_revision:result.revision};
+      setMembers(rows=>rows.map(row=>row.id===member.id?{...row,...confirmed}:row));
+      setSurface(current=>current?.kind==="editor" && current.row?.id===member.id
+        ? {...current,row:{...current.row,...confirmed}} : current);
+    } catch {
+      // A lost response can still mean a committed change. Never retry blindly.
+      const rows=await read();
+      const latest=rows?.find(row=>row.id===member.id);
+      if(latest && latest.is_active===member.is_active) {
+        setSurface(current=>current?.kind==="editor" && current.row?.id===member.id
+          ? {...current,row:latest} : current);
+        setLineupError("mr.poolFailed");
+      } else {
+        setLineupError("mr.poolUnavailable");
+      }
+    } finally {
+      lock.current=false;
+      setBusy(false);setLineupPending(null);
+      // A matching filter may remove this row. Do not steal focus if the user moved on.
+      if(index>=0 && (button===document.activeElement || document.activeElement===document.body)) {
+        requestAnimationFrame(()=>{
+          if(button.isConnected || document.activeElement!==document.body) return;
+          const buttons=register.current?.querySelectorAll<HTMLButtonElement>(".mr-row .mr-switch");
+          (buttons?.[index]??buttons?.[buttons.length-1]??register.current?.querySelector<HTMLInputElement>(".mr-search input"))?.focus();
+        });
+      }
+    }
+  }
+  const lineupControl={pending:lineupPending,disabled:busy || loadError,change:changeLineup};
+  const columns=["mc.members","mr.class","mr.age","Shirt No.",statusTab==="active"?"mr.pool":"mr.status","Actions"];
   return <main className="mc-page mr-page" ref={register} data-member-popup={surface ? "" : undefined}>
     <AdminPageHeading title={tr("mc.members")}><button className="mc-primary" ref={add} disabled={busy||loading} onClick={e=>open({kind:"editor",row:null},e.currentTarget)}><Plus size={18}/>{tr("Add Member")}</button></AdminPageHeading>
     <nav className="mr-links" aria-label={tr("mc.members")}><Link href="/admin/members/registration"><BookOpen size={17}/>{tr("mr.registration")}</Link><Link href="/admin/members/access"><KeyRound size={17}/>{tr("mr.access")}</Link></nav>
     {notice&&<p role="status" className="mr-notice">{tr(notice)}</p>}{error&&<p role="alert" className="mr-error">{tr(error)}</p>}
+    {lineupError && !surface && <p role="alert" className="mr-error">{tr(lineupError)}</p>}
     <div role="tablist" aria-label={tr("สถานะรายชื่อ KSW")} className="mr-tabs">{memberStatusTabs.map((t,i)=><button key={t.value} role="tab" id={"member-tab-"+t.value} aria-controls="member-list-panel" aria-selected={t.value===statusTab} tabIndex={t.value===statusTab?0:-1} onClick={()=>tab(t.value)}
       onKeyDown={e=>{const ix=e.key==="Home"?0:e.key==="End"?1:["ArrowRight","ArrowLeft"].includes(e.key)?1-i:null;if(ix===null)return;e.preventDefault();const next=memberStatusTabs[ix].value;tab(next);document.getElementById("member-tab-"+next)?.focus();}}>
       {tr(t.label)} <b>{loading||loadError?"–":listView.counts[t.value]}</b></button>)}</div>
@@ -134,7 +180,7 @@ export default function AdminMembersPage() {
         <details className="mr-filters" ref={filterPanelRef}><summary><SlidersHorizontal size={17}/>{tr("mr.filters")}{(lineup!=="all"||filters.membershipType!=="all"||filters.clubRole!=="all"||sortBy!=="youngest")&&<span> •</span>}</summary>
           <div><label>{tr("ประเภทสมาชิก")}<select value={filters.membershipType} onChange={e=>{setFilters({...filters,membershipType:e.target.value as MemberFilters["membershipType"]});setPage(1);}}><option value="all">{tr("ทุกประเภท")}</option>{membershipTypes.map(o=><option key={o.value} value={o.value}>{tr(o.label)}</option>)}</select></label>
           <label>{tr("บทบาทในสโมสร")}<select value={filters.clubRole} onChange={e=>{setFilters({...filters,clubRole:e.target.value as MemberFilters["clubRole"]});setPage(1);}}><option value="all">{tr("ทุกบทบาท")}</option>{clubRoles.map(o=><option key={o.value} value={o.value}>{tr(o.label)}</option>)}</select></label>
-          <label>{tr("Lineup")}<select value={lineup} onChange={e=>{setLineup(e.target.value);setPage(1);}}><option value="all">{tr("mr.all")}</option><option value="yes">{tr("Available")}</option><option value="no">{tr("Hidden")}</option></select></label>
+          <label>{tr(statusTab==="active"?"mr.pool":"mr.poolStored")}<select value={lineup} onChange={e=>{setLineup(e.target.value);setPage(1);}}><option value="all">{tr("mr.all")}</option><option value="yes">{tr("mr.inPool")}</option><option value="no">{tr("mr.outPool")}</option></select></label>
           <label>{tr("Sort By")}<select value={sortBy} onChange={e=>{setSortBy(e.target.value as SortOption);setPage(1);}}>{sortOptions.map(o=><option key={o.value} value={o.value}>{tr("mr.sort."+o.value)}</option>)}</select></label></div>
         </details>
         <button className="mr-reset" title={tr("mr.reset")} aria-label={tr("mr.reset")} disabled={!filtered&&sortBy==="youngest"} onClick={reset}><RotateCcw size={17}/></button></div>
@@ -148,7 +194,9 @@ export default function AdminMembersPage() {
             <div className="mr-class"><MemberChip tone={member.membership_type}/><MemberChip tone={member.club_role}/></div>
             <MemberAges asOf={asOf} year={member.birth_year_be} month={member.birth_month} day={member.birth_day} compact/>
             <span className="mr-stat"><small>{tr("Shirt No.")} </small>{shirtNumberDisplay(member.shirt_number)}</span>
-            <div className="mr-chips"><MemberChip tone={member.is_active?"active":"inactive"}/><span><span className="sr-only">{tr("Lineup")}: </span><MemberChip tone={member.lineup_enabled?"on":"off"}/></span></div>
+            <div className="mr-pool">{member.is_active
+              ? <LineupSwitch member={member} control={lineupControl}/>
+              : <MemberChip tone="inactive"/>}</div>
             <div className="mr-actions">
               <button title={tr("mr.view")} aria-label={tr("mr.view")} disabled={busy} onClick={e=>open({kind:"profile",row:member},e.currentTarget)}><Eye size={16}/><span>{tr("mr.view")}</span></button>
               <button title={tr("mr.rating")} aria-label={tr("mr.rating")} disabled={busy||!!ratingError} onClick={e=>open({kind:"rating",row:member},e.currentTarget)}><ChartNoAxesColumn size={17}/><span>{tr("mr.rating")}</span></button>
@@ -157,7 +205,7 @@ export default function AdminMembersPage() {
           <nav className="mr-pager" aria-label={tr("mr.pages")}><span>{tr("mr.range",{start:page.start,end:page.end,total:sorted.length})}</span><button disabled={page.page<=1} aria-label={tr("mr.prev")} onClick={()=>setPage(page.page-1)}><ChevronLeft/></button><b>{page.page} / {page.pages}</b><button disabled={page.page>=page.pages} aria-label={tr("mr.next")} onClick={()=>setPage(page.page+1)}><ChevronRight/></button></nav></>:<p className="mr-empty">{tr(statusTab==="active"?"ไม่พบสมาชิกปัจจุบันตามตัวกรองที่เลือก":"ไม่พบรายชื่อที่ไม่ใช้งานตามตัวกรองที่เลือก")}</p>}</>}
     </section>
     {surface?.kind==="profile"&&<MemberProfile asOf={asOf} member={surface.row} onClose={close} resume={surface.resume} notice={notice} onEdit={resume=>{setNotice("");setSurface({kind:"editor",row:surface.row,resume});}} ratingDisabled={!!ratingError} onRating={resume=>setSurface({kind:"rating",row:surface.row,resume})}/>}
-    {surface?.kind==="editor"&&<MemberEditor asOf={asOf} member={surface.row} onClose={back} onSaved={saved} onRemoved={()=>setMembers(rows=>rows.map(m=>m.id===surface.row?.id?{...m,photo_url:null}:m))}/>}
+    {surface?.kind==="editor"&&<MemberEditor asOf={asOf} lineupControl={lineupControl} lineupError={lineupError} member={surface.row} onClose={back} onSaved={saved} onRemoved={()=>setMembers(rows=>rows.map(m=>m.id===surface.row?.id?{...m,photo_url:null}:m))}/>}
     {surface?.kind==="rating"&&<AdminMemberRatingModal member={surface.row} initialRating={ratings[surface.row.id]??null} onClose={back} onSaved={rating=>setRatings(r=>{const next={...r};if(rating) next[surface.row.id]=rating;else delete next[surface.row.id];return next;})}/>}
   </main>;
 }

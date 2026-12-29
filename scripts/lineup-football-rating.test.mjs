@@ -5,11 +5,12 @@ import * as jsx from "react/jsx-runtime";
 import { loadRatingModule, ratingContract, fixtureId, ratingRow } from "./lib/football-rating-test-support.mjs";
 
 const loader = loadRatingModule("src/lib/public-member-football-ratings.ts", { "./member-football-rating": ratingContract });
+const memberContract = await import("../src/lib/club-members.ts");
 const presentation = loadRatingModule("src/lib/lineup-rating-presentation.ts");
 const member = (index, overrides = {}) => ({ id: fixtureId(index), nickname: `Member ${index}`, photo_url: null, shirt_number: index, birth_year_be: 2540,
   membership_type: "ordinary", is_active: true, lineup_enabled: true, ...overrides });
 
-function harness({ teams = [], metadata, members = [], ratings = [], failure = false, unavailable = false, authorized = true } = {}) {
+function harness({ preferences = () => ({data:[],count:0}), teams = [], metadata, members = [], ratings = [], failure = false, unavailable = false, authorized = true } = {}) {
   const calls = [];
   const client = { from(table) {
     calls.push(["from", table]);
@@ -33,7 +34,7 @@ function harness({ teams = [], metadata, members = [], ratings = [], failure = f
         const data = table === "teams" ? teams : members.map(member => embed ? {
           ...member, rating: ratings.find(r => r.member_id === member.id) ?? null,
         } : member);
-        return Promise.resolve({ data, error: embed && failure ? {} : null });
+        return Promise.resolve({ data, count:data.length, error: embed && failure ? {} : null });
       },
     };
     return query;
@@ -46,6 +47,16 @@ function harness({ teams = [], metadata, members = [], ratings = [], failure = f
     "@/lib/member-access": { canUseTacticalStudio: async () => authorized, tacticalLoginPath: () => "/member?step=tactical" },
     "@/lib/supabase": { getSupabase: () => { assert(authorized,"authorization before client creation"); return unavailable ? null : client; } },
     "@/lib/public-member-football-ratings": loader,
+    "@/lib/lineup-preferences": loadRatingModule("src/lib/lineup-preferences.ts", {
+      "server-only": {}, "./club-members":memberContract,
+      "./supabase-admin": {getSupabaseAdmin:()=>({from:table=>{
+        assert.equal(table,"club_lineup_preferences");
+        return {select:(fields,opts)=>{
+          assert.equal(fields,"member_id,enabled,revision");assert.deepEqual(opts,{count:"exact"});
+          return {in:(field,ids)=>{assert.equal(field,"member_id");return preferences(ids);}};
+        }};
+      }})},
+    }),
     "./opponents.server": loadRatingModule("src/app/lineup-builder/opponents.server.ts", {
       "server-only": {},
       "@/lib/supabase-admin": { getSupabaseAdmin: () => {
@@ -123,11 +134,31 @@ test("real Lineup loader retains public-safe membership SELECT, active + lineup 
   assert.deepEqual(Object.keys(props.ratings), [fixtureId(1), fixtureId(2)]);
   assert.deepEqual(h.calls.filter(([table]) => table === "club_members"), [
     ["club_members", "select", "id, nickname, photo_url, shirt_number, birth_year_be, is_active, lineup_enabled, membership_type, rating:club_member_football_ratings(" + ratingContract.footballRatingColumns + ")"],
-    ["club_members", "eq", "is_active", true], ["club_members", "eq", "lineup_enabled", true],
+    ["club_members", "eq", "is_active", true],
     ["club_members", "order", "nickname", { ascending: true }],
   ]);
   assert.deepEqual(h.calls.filter(([operation]) => operation === "ratings"), []);
   assert.deepEqual(rows, snapshot);
+});
+
+test("effective choices supersede both legacy states without exposing excluded ratings or revision tokens", async()=>{
+  const rows=[member(1),member(2,{lineup_enabled:false}),member(3,{is_active:false})];
+  const result=await harness({members:rows,ratings:rows.map(m=>ratingRow("player",m.id)),
+    preferences:ids=>({count:ids.length,data:ids.map(id=>({member_id:id,enabled:id!==rows[0].id,revision:fixtureId(40)}))})}).load();
+  assert.deepEqual(result.members,[member(2)]);
+  assert.deepEqual(Object.keys(result.ratings),[rows[1].id]);
+});
+
+test("a failed, partial, ambiguous or malformed override read cannot fall back to legacy", async()=>{
+  const row={member_id:fixtureId(1),enabled:false,revision:fixtureId(50)};
+  const members=Array.from({length:101},(_,i)=>member(i+1));
+  for(const preferences of [
+    ()=>{throw Error("offline");},()=>({error:{},data:[],count:0}),()=>({data:[]}),
+    ()=>({data:[row],count:2}),()=>({data:[row,row],count:2}),
+    ()=>({data:[{...row,enabled:"false"}],count:1}),()=>({data:[{...row,revision:null}],count:1}),
+    ()=>({data:[{...row,member_id:fixtureId(200)}],count:1}),
+    ids=>({data:[],count:ids.length===1?1:0}),
+  ]) assert.equal((await harness({members,preferences}).load()).role,"alert");
 });
 
 test("Rating reads are bounded batches, map by member ID, exclude outsiders and retain DB overall", async () => {
@@ -151,7 +182,7 @@ test("missing/broken Rating never removes selectable members; empty eligibility 
   const empty = harness();
   assert.deepEqual((await empty.load()).ratings, {});
   assert.equal(empty.calls.filter(([operation]) => operation === "ratings").length, 0);
-  assert.deepEqual((await harness({ unavailable: true }).load()).members, []);
+  assert.equal((await harness({ unavailable: true }).load()).role, "alert");
 });
 
 test("actual pointer wins over screen size/capability; keyboard keeps the selection workflow", () => {

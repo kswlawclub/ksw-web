@@ -1,10 +1,12 @@
 # Current handoff
 
-**[Member Register V1.2 · #181](https://github.com/kswlawclub/ksw-web/issues/181) · Tier C proposal · 28 Dec 2026.**
+**[Member Register V1.2 · #181](https://github.com/kswlawclub/ksw-web/issues/181) · Tier C review candidate · 29 Dec 2026.**
 
-After [the Tier B pause](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157232422) on the #180 baseline `e131c05`, the [Owner](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157435710) ruled out forced OTP and a general session redesign. No suitable shared setting was found. The [isolated comparison](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157560768) retained all ten original sessions across lineup changes using separate fixture inputs. This demonstrates isolation only. No preference table, migration, application code, live writes, feature PR or deployment.
+[Initial pause](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157232422) · [Independent design](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157560768) · [Owner Development GO](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157650285) · [Behavior](ADMIN_CENTER.md#lineup-inclusion-and-member-sessions) · [Local evidence and recovery](../evidence/issue-181/README.md)
 
-**Next · Owner decision on [bounded Tier C development](ADMIN_CENTER.md#independent-lineup-preference-proposal).** Approval is needed before implementing the proposed table and write function locally. Verify the actual migration, API, UI and access boundaries before review. Production SQL and release need separate authorization. Carry these notes with the next normal delivery. Keep #180 and #178 acceptance independent.
+Built on #180 Production `e131c05`. A separate preference controls the tactical pool without updating member records. Both original member sessions remained valid after register and editor saves through guarded PostgREST. The baseline membership, identity and Finance controls still denied invalid access. No live SQL, data writes, permission changes, release or activation.
+
+**Next · Tier C review on the exact candidate recorded on #181.** Review the migration, service-only permissions, read failure behavior, concurrency and recovery with saved overrides. Wait for separate explicit Owner Production GO. After any saved preference, preserve the table and a compatible reader. A legacy-only rollback can re-enable excluded players. Keep #180 and #178 UAT independent.
 
 ### Current Production checkpoint
 

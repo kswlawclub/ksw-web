@@ -27,7 +27,7 @@ export function LoginEmail({detail,separateLink=false}:{detail?:PrivateMemberDet
 type Tone = MembershipType | ClubRole | "active" | "inactive" | "on" | "off";
 export function MemberChip({tone}:{tone:Tone}) {
   const tr=useCopy();
-  const key=tone==="on"?"Available":tone==="off"?"Hidden":tone==="active"?"Active":tone==="inactive"?"Inactive":
+  const key=tone==="on"?"mr.inPool":tone==="off"?"mr.outPool":tone==="active"?"Active":tone==="inactive"?"Inactive":
     tone==="ordinary"||tone==="extraordinary"?membershipTypeLabel(tone):clubRoleLabel(tone);
   if(tone==="member") return null;
   return <span className="mr-chip" data-tone={tone}>{tr(key)}</span>;

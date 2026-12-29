@@ -51,6 +51,10 @@ const financeRegister = process.argv.includes("--finance-register") ? await impo
 const db=createServer(async (req,res)=>{
   const u=new URL(req.url,fixture), table=u.pathname.split("/").at(-1);
   res.setHeader("Content-Type","application/json");
+  if (table==="club_lineup_preferences" && req.method==="GET") {
+    res.setHeader("Content-Range","*/0");
+    return res.end("[]");
+  }
   if (dialogs && await dialogs.fixture(req,res,u,table,leagues)) return;
   if (center && await center.fixture(req,res,u,table,leagues)) return;
   if (organizer && await organizer.fixture(req,res,u,table,leagues))return;

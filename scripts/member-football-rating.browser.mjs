@@ -26,7 +26,7 @@ const row=(type,n)=>{const fields=type==="player"?["pace","shooting","passing","
 export const ratings=new Map([row("player",1),row("goalkeeper",5),row("player",8),row("player",9)].map(r=>[r.member_id,r]));
 const snapshot=JSON.stringify(members);
 window.qa={writes:[],members,ratings,assertUnchanged:()=>JSON.stringify(members)===snapshot};
-export const listMembers=async()=>({ok:true,members});
+export const listRegisterMembers=async()=>({ok:true,members:members.map(m=>({...m,lineup_revision:null}))});
 export const listMemberFootballRatings=async(ids)=>({ok:true,ratings:mapFootballRatings([...ratings.values()],ids)});
 export async function saveMemberFootballRating(input){
   window.qa.writes.push(["save",input]);await new Promise(r=>setTimeout(r,180));
@@ -37,7 +37,7 @@ export async function saveMemberFootballRating(input){
 }
 export async function clearMemberFootballRating(id){window.qa.writes.push(["clear",id]);await new Promise(r=>setTimeout(r,180));ratings.delete(id);return {ok:true,rating:null};}
 const forbidden=()=>{throw Error("Member mutation forbidden in browser QA");};
-export const createMember=forbidden,setMemberActive=forbidden,removeMemberPhoto=forbidden,updateMember=forbidden,uploadMemberPhoto=forbidden;
+export const saveLineupPreference=forbidden,createMember=forbidden,setMemberActive=forbidden,removeMemberPhoto=forbidden,updateMember=forbidden,uploadMemberPhoto=forbidden;
 export function getSupabase(){return {from(table){if(table==="club_member_football_ratings")return {select(){return {in(_field,ids){return Promise.resolve({data:[...ratings.values()].filter(r=>ids.includes(r.member_id)),error:null});}};}};if(table!=="club_members")throw Error("Unexpected table");return {select(){return {eq(){return {order(){return Promise.resolve({data:members.filter(m=>m.is_active),error:null});}};}};}};}};}
 `);
 const link = generated("link.tsx", 'export default function Link({children,...props}){return <a {...props}>{children}</a>;}');
@@ -57,7 +57,7 @@ await new Promise((accept, reject) => webpack({
   output: { path: temp, filename: "bundle.js" },
   resolve: { extensions: [".tsx", ".ts", ".js", ".mjs"], modules: [join(root, "node_modules")], alias: { "@": join(root, "src"), "next/link$": link } },
   module: { rules: [{ test: /\.tsx?$/, use: [loader] }] },
-  plugins: [new webpack.DefinePlugin({ "process.env": JSON.stringify({ NODE_ENV: "development" }) }), new webpack.NormalModuleReplacementPlugin(/rating-actions|\.\/actions|@\/lib\/supabase$/, (resource) => {
+  plugins: [new webpack.DefinePlugin({ "process.env": JSON.stringify({ NODE_ENV: "development" }) }), new webpack.NormalModuleReplacementPlugin(/lineup-actions|rating-actions|\.\/actions|@\/lib\/supabase$/, (resource) => {
     if (resource.request.includes("rating-actions") || resource.request === "@/lib/supabase" || resource.context === join(root, "src/app/admin/members")) resource.request = fixture;
   })],
 }, (error, stats) => {

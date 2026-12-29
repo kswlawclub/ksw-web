@@ -200,6 +200,8 @@ function adminPresentationHarness(seed) {
     "lucide-react": icons,
     "@/lib/club-members": members,
     "./actions": backend.actions,
+    "./lineup-actions": {listRegisterMembers:backend.actions.listMembers},
+    "./lineup-switch": {LineupSwitch:()=>null},
     "@/lib/filter-panel": filterPanel,
     "./member-presentation": {MemberChip:()=>null,MemberAges:()=>null}, "./members.css": {}, "./member-editor": {}, "./member-register": register,
     "./member-profile": {MemberAvatar: () => null},
@@ -315,6 +317,41 @@ test("real list action selects classification, includes inactive Staff and keeps
   assert.equal(calls.some(([name]) => name === "update" || name === "insert"), false);
 });
 
+test("lineup writes require Admin and an exact fresh readback before revalidation",async()=>{
+  let allowed=false,reply=null,request;
+  const refreshed=[];
+  const db={rpc:(name,args)=>{
+    assert.equal(name,"club_set_lineup_preference");request=args;
+    return {maybeSingle:async()=>reply};
+  }};
+  const client={getSupabaseAdmin:()=>db};
+  const prefs=loadModule("src/lib/lineup-preferences.ts",{
+    "server-only":{},"./club-members":members,"./supabase-admin":client,
+  });
+  const {saveLineupPreference}=loadModule("src/app/admin/members/lineup-actions.ts",{
+    "@/lib/admin-server-auth":{requireAdminSession:async()=>{if(!allowed)throw Error("Denied");}},
+    "@/lib/supabase-admin":client,"@/lib/club-members":members,"@/lib/lineup-preferences":prefs,
+    "next/cache":{revalidatePath:path=>refreshed.push(path)},"./actions":{},
+  });
+  const revision="abf2c2f7-e035-47d9-b7e1-b9aa8ae1166a";
+  const run=()=>saveLineupPreference(id,false,revision);
+  await assert.rejects(run,/Denied/);
+  allowed=true;
+  for(const args of [[id,"false",null],["bad",true,null],[id,true],[id,true,{}]])
+    assert.equal((await saveLineupPreference(...args)).ok,false);
+  assert.equal(request,undefined);
+  const good={member_id:id,enabled:false,revision:"af253124-d3ab-48dc-905b-2ac997a3f002"};
+  for(reply of [{error:{},data:good},{data:null},{data:{...good,revision}},{data:{...good,revision:null}},
+    {data:{...good,member_id:revision}},{data:{...good,enabled:true}},{data:[good,good]}]){
+    assert.equal((await run()).ok,false);
+  }
+  assert.deepEqual(refreshed,[]);
+  reply={data:good};
+  assert.deepEqual(await run(),{ok:true,enabled:false,revision:good.revision});
+  assert.deepEqual(request,{p_member_id:id,p_enabled:false,p_expected_revision:revision});
+  assert.deepEqual(refreshed,["/admin/members","/lineup-builder"]);
+});
+
 test("real create/update actions reject invalid classification and flags before database access", async () => {
   for (const change of [{ membership_type: "ORDINARY" }, { membership_type: null }, { club_role: "admin" }, { club_role: ["coach"] }, { is_active: "false" }, { lineup_enabled: 1 }]) {
     const harness = actionHarness();
@@ -341,6 +378,7 @@ test("editing staged Staff preserves inactive/lineup flags, ID and membership ty
   const harness = actionHarness();
   assert.equal((await harness.actions.updateMember(id, { ...staged, nickname: "edited nickname" })).ok, true);
   assert.deepEqual(harness.rows[0], { ...staged, nickname: "edited nickname" });
+  assert.equal(Object.hasOwn(harness.calls.find(([op])=>op==="update")[1],"lineup_enabled"),false);
 });
 
 test("real deactivate/reactivate actions preserve record, photo and independent lineup setting", async () => {
@@ -390,7 +428,7 @@ test("UI defaults and edit mappings preserve separate type/role/active/lineup va
   assert.match(source, /compareMembers\(a,b,sortBy\)/);
   assert.match(source, /existing\?\.is_active && !form\.isActive && !window\.confirm/);
   assert.match(source, /member\.is_active && !window\.confirm/);
-  assert.match(source, /if \(mutationInFlight\.current\) return/);
+  assert.match(source, /if \(mutationInFlight\.current \|\| lineupControl\.pending \|\| unavailable\) return/);
 });
 
 test("Admin, Registration/CSV and Lineup use shared names; CSV keeps original default fields", () => {
@@ -410,8 +448,10 @@ test("Admin, Registration/CSV and Lineup use shared names; CSV keeps original de
 
 test("Lineup only adds the already-public membership_type column; eligibility stays active && lineup", () => {
   const query = read("src/app/lineup-builder/page.tsx");
-  assert.match(query, /"id, nickname, photo_url, shirt_number, birth_year_be, is_active, lineup_enabled, membership_type",\s*columns => supabase\.from\("club_members"\)\.select\(columns\)/);
-  assert.match(query, /\.eq\("is_active", true\)\s*\.eq\("lineup_enabled", true\)/);
+  assert.match(query, /"id, nickname, photo_url, shirt_number, birth_year_be, is_active, lineup_enabled, membership_type"/);
+  assert.match(query, /\.eq\("is_active", true\)/);
+  assert.doesNotMatch(query, /\.eq\("lineup_enabled"/);
+  assert.match(query, /resolveLineup\(roster.members\)/);
   assert.match(query, /member => member\.is_active && member\.lineup_enabled/);
   assert.doesNotMatch(query, /\.eq\("(?:membership_type|club_role)"/);
 });
