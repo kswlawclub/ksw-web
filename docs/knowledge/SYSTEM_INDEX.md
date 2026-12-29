@@ -23,7 +23,7 @@ authorized task verifies them.
 
 ## Tactical Studio V1.3.1
 
-**[Tactical Studio V1.3.1 · #186](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8184545488) · Tier B corrective candidate · 29 Dec 2026.** [Synthetic comparison and verification](../evidence/issue-186-v1-3-1/README.md) · [Sporting reference](../evidence/issue-186/README.md#rules-and-state).
+**[Tactical Studio V1.3.1 · #186](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8184545488) · Tier B Production READY · 29 Dec 2026 · Owner UAT pending.** [Production evidence](https://github.com/kswlawclub/ksw-web/pull/188#issuecomment-8185204050) · [Verification and recovery](../evidence/issue-186-v1-3-1/README.md#production-verification) · [Synthetic comparison and verification](../evidence/issue-186-v1-3-1/README.md) · [Sporting reference](../evidence/issue-186/README.md#rules-and-state).
 
 The [client](../../src/app/lineup-builder/lineup-builder-client.tsx) shares a single V1.2 picker and the [plan reducer](../../src/app/lineup-builder/tactical-plan.ts) across modes. General stays neutral and retains its local year. Cup 28 General fixes BE 2570. The [age helpers](../../src/app/lineup-builder/studio-rules.ts) derive colors and count distinct outfielders by calendar age. Slot zero is GK. Unknown ages stay neutral with a dash. The [compact panel](../../src/app/lineup-builder/cup-planner.tsx) shows unknowns only when present and includes a short disclosure. The limits are references. The coach decides how to cover younger bands. Studio stores no assignments or match history and issues no eligibility verdict.
 

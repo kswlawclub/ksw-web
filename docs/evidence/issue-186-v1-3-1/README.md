@@ -1,8 +1,8 @@
-# Tactical Studio V1.3.1 · Tier B review
+# Tactical Studio V1.3.1 · Tier B Production READY
 
 [Owner UAT and corrective scope](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8184545488) · [V1.3 release record](../issue-186/README.md#production-verification) · [Implementation](../../knowledge/SYSTEM_INDEX.md#tactical-studio-v131)
 
-The Owner rated V1.3 usability **NOT PASS**. This correction starts from Production `5f52e5f` and carries the release handoff `b340531`. The exact candidate is recorded on the [#186 review thread](https://github.com/kswlawclub/ksw-web/issues/186). Release and acceptance are pending.
+The Owner rated V1.3 usability **NOT PASS**. This correction starts from Production `5f52e5f` and carries the release handoff `b340531`. The exact candidate is recorded on the [#186 review thread](https://github.com/kswlawclub/ksw-web/issues/186). The [Production release](#production-verification) is live. Owner acceptance remains pending.
 
 ## Picker comparison
 
@@ -33,4 +33,21 @@ The coach decides whether an older player covers a younger band. That assignment
 - Next production build with synthetic settings, application TypeScript, scoped ESLint and diff checks passed. Full repository TypeScript still reports 35 pre-existing test diagnostics, identical byte for byte to the baseline (33 TS5097, one TS2345 and one TS2353).
 - To reproduce locally, run the three focused test files with Node type stripping. Use the browser runner after an isolated production build with synthetic loopback configuration, first with no flag, then separately with `--cup-rules`, `--age-reference`, `--controls-only`, `--pitch-only` and `--opponents-only`. For the before images, run the candidate Cup harness against the V1.3 build with `--cup-rules --before`. Keep screenshot output outside the checkout.
 
-Only local fixtures and emulated viewports were used. No hosted or physical-device acceptance. No schema, data, access, LINE, Activity or ranking changes. A future release requires separate authority. If recovery is needed after release, restore the application to `5f52e5f` and retain the #181 reader and table.
+The candidate checks above used local fixtures and emulated viewports. No physical-device acceptance was established.
+
+## Production verification
+
+[Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/188#issuecomment-8185067102) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/188#issuecomment-8185087259) · [Main merge](https://github.com/kswlawclub/ksw-web/commit/2d0524b408a00a578a29c76cfb5caa40db97f547) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/188#issuecomment-8185204050)
+
+On 29 Dec 2026 at 12:15:59 UTC, PR #188 merged into main as `2d0524b408a00a578a29c76cfb5caa40db97f547`. Verified the first parent `5f52e5f16c2841401cfe7bdf5ef999ea8a90ba83`, second parent `f6f5b4e70f85070e2842311a515ee3ae0568546e` and an identical file tree to the reviewed candidate. The prior release handoff `b340531` is included.
+
+One Git Production deployment from this merge SHA reached READY at 12:17:02 UTC. The canonical and fallback KSW domains resolved to the same deployment. Guest smoke passed **5/5 per domain** at 12:17 UTC.
+
+| Guest request | Result on both domains | Count per domain |
+| --- | --- | ---: |
+| Studio GET, HEAD and RSC prefetch | 307 to the same-origin `/member?step=tactical` | 3 |
+| Tactical member entry GET and HEAD | 200 on both, with the restricted access notice and email form on GET | 2 |
+
+All ten responses used private, no-store cache directives. No protected pitch, picker or preference markers appeared. No sign-in, OTP or form submission was attempted. The designated Chrome profile could not be verified. Signed-in behavior and Owner UAT remain pending on [#184](https://github.com/kswlawclub/ksw-web/issues/184) and [#186](https://github.com/kswlawclub/ksw-web/issues/186).
+
+**Recovery** is application-only to `5f52e5f`. Retain the #181 preference table and reader. No database, session, access, LINE, Activity or competition changes. The ranking audit remains **NOT PASS** and separate.

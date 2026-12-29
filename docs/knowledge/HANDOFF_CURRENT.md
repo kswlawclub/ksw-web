@@ -1,14 +1,18 @@
 # Current handoff
 
-**[Tactical Studio V1.3.1 · #186](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8184545488) · Tier B corrective candidate · 29 Dec 2026.** The Owner rated V1.3 usability **NOT PASS**. Production remains at `5f52e5f` from #187. The correction carries the release record from `b340531`.
+**[Tactical Studio V1.3.1 · #186](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8184545488) · Tier B Production READY · 29 Dec 2026 · Owner UAT pending.**
 
-Both modes use the V1.2 picker. Select or replace with one row action. In Cup 28, color and count players by actual age in BE 2570. The coach handles downward assignments. [Implementation](SYSTEM_INDEX.md#tactical-studio-v131) · [Before and after](../evidence/issue-186-v1-3-1/README.md#picker-comparison) · [Local checks](../evidence/issue-186-v1-3-1/README.md#local-verification). All 24 focused tests and 264 formation layout checks passed. The 35 existing test diagnostics match the base.
+[Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/188#issuecomment-8185067102) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/188#issuecomment-8185087259) · [Main merge](https://github.com/kswlawclub/ksw-web/commit/2d0524b408a00a578a29c76cfb5caa40db97f547) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/188#issuecomment-8185204050) · [Verification and recovery](../evidence/issue-186-v1-3-1/README.md#production-verification)
 
-**Next step** is Tier B review of the exact candidate on [#186](https://github.com/kswlawclub/ksw-web/issues/186). Check single-action replacement, a third player aged 50+, swapping with GK, unknown ages, mode and year retention and formation Undo. Merge, deployment, Production smoke and Owner acceptance remain pending. Obtain separate release authority. Application recovery after a future release is to `5f52e5f` with the #181 reader and table intact.
+PR #188 merged reviewed `f6f5b4e` on `5f52e5f` as `2d0524b`. Both parents and the exact tree were verified. The prior #187 release record `b340531` reached main. One Git Production deployment reached READY at 12:17:02 UTC and serves both KSW domains. Guest smoke passed 10/10. The designated Chrome profile could not be verified, so signed-in Production checks remain pending.
 
-Keep #184 and #186 open for Owner UAT. Preserve the accepted LINE report. The ranking audit remains **NOT PASS** and separate.
+The Owner rated V1.3 usability **NOT PASS**. Both modes now use the V1.2 picker. Select or replace with one row action. Cup 28 colors and counts outfielders by actual age in BE 2570. The coach handles downward assignments. [Implementation](SYSTEM_INDEX.md#tactical-studio-v131) · [Before and after](../evidence/issue-186-v1-3-1/README.md#picker-comparison) · [Local checks](../evidence/issue-186-v1-3-1/README.md#local-verification). All 24 focused tests and 264 formation layout checks passed on the candidate. The 35 existing test diagnostics match the base.
 
-### Latest Production release
+**Next step is Owner UAT on [Studio](https://kswlawyersclub.com/lineup-builder).** Try selecting and replacing a player once, adding a third 50+ outfielder, swapping with GK and opening the short rules. Check unknown ages, year and position retention across mode switches and formation Undo. Keep #184 and #186 open until acceptance. Preserve the accepted LINE report. The ranking audit remains **NOT PASS** and separate.
+
+**Recovery** is application-only to `5f52e5f` with the #181 reader and table intact. Carry this record in the next normal delivery without a separate deployment.
+
+### Previous Production checkpoint
 
 **[Tactical Studio V1.3 · #186](https://github.com/kswlawclub/ksw-web/issues/186) · Tier B Production READY · 29 Dec 2026 · Owner UAT pending at release.**
 
