@@ -292,3 +292,5 @@
 :is(.workspace, .sheet) [data-band="5"] { --band: #56ea91; }
 :is(.workspace, .sheet) [data-band="6"] { --band: #c3cfda; }
 .slot :global(.lineup-marker-circle)[data-band] { border-color: var(--band); }
+.picker :global(.lineup-picker-scroll) button[data-band] { box-shadow: inset 4px 0 var(--band); }
+.compactKeeper[data-cup] { display: block; }

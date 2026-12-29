@@ -1,14 +1,30 @@
 # Current handoff
 
-**[Tactical Studio V1.3 · #186](https://github.com/kswlawclub/ksw-web/issues/186) · Tier B review candidate · 29 Dec 2026.**
+**[Tactical Studio V1.3.1 · #186](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8184545488) · Tier B corrective candidate · 29 Dec 2026.** The Owner rated V1.3 usability **NOT PASS**. Production remains at `5f52e5f` from #187. The correction carries the release record from `b340531`.
 
-[Partial Owner UAT · #184](https://github.com/kswlawclub/ksw-web/issues/184#issuecomment-8183119002) · [Planning rules](SYSTEM_INDEX.md#tactical-studio-v13) · [Local verification](../evidence/issue-186/README.md)
+Both modes use the V1.2 picker. Select or replace with one row action. In Cup 28, color and count players by actual age in BE 2570. The coach handles downward assignments. [Implementation](SYSTEM_INDEX.md#tactical-studio-v131) · [Before and after](../evidence/issue-186-v1-3-1/README.md#picker-comparison) · [Local checks](../evidence/issue-186-v1-3-1/README.md#local-verification). All 24 focused tests and 264 formation layout checks passed. The 35 existing test diagnostics match the base.
 
-Based on Production `ecfe6f1` with the #185 release record from `9b56524`. General retains the V1.2 year choice. Cup 28 fixes BE 2570, shows assigned bands and checks only the starting XI age quotas. Both modes use circular markers, including empty slots and GK. Assignments belong to outfield members and stay local. Removing a player or moving them to GK clears that choice. Reload starts a fresh General plan.
+**Next step** is Tier B review of the exact candidate on [#186](https://github.com/kswlawclub/ksw-web/issues/186). Check single-action replacement, a third player aged 50+, swapping with GK, unknown ages, mode and year retention and formation Undo. Merge, deployment, Production smoke and Owner acceptance remain pending. Obtain separate release authority. Application recovery after a future release is to `5f52e5f` with the #181 reader and table intact.
 
-**Next · Independent Tier B review of the exact PR head.** Review caps, the 50+ minimum, explicit replacement previews, band retention and round markers. The 35 existing test diagnostics match the base. No merge or deployment until separate Owner Release GO. Preserve #181, the accepted LINE report and independent #178 and #180 acceptance. The ranking audit remains **NOT PASS** and outside this task.
+Keep #184 and #186 open for Owner UAT. Preserve the accepted LINE report. The ranking audit remains **NOT PASS** and separate.
 
-### Current Production
+### Latest Production release
+
+**[Tactical Studio V1.3 · #186](https://github.com/kswlawclub/ksw-web/issues/186) · Tier B Production READY · 29 Dec 2026 · Owner UAT pending at release.**
+
+[Independent Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/187#issuecomment-8184069331) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/187#issuecomment-8184178338) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/187#issuecomment-8184312467) · [Verification and recovery](../evidence/issue-186/README.md#production-verification)
+
+PR #187 merged `0db6ef7` on `ecfe6f1` as [`5f52e5f`](https://github.com/kswlawclub/ksw-web/commit/5f52e5f16c2841401cfe7bdf5ef999ea8a90ba83) with the exact reviewed tree. One Git Production deployment reached READY at 11:41:50 UTC on both KSW domains. Guest smoke passed 10/10. The designated browser profile could not be verified, so signed-in Production checks remain pending.
+
+The [pre-match planner](SYSTEM_INDEX.md#tactical-studio-v13) starts in General and remembers the chosen year during mode changes. Cup 28 General fixes BE 2570, shows assigned groups and checks only XI age quotas. Both modes use round markers. The [local evidence](../evidence/issue-186/README.md#verification) includes 26/26 focused tests and 264 formation cases. The 35 pre-existing test diagnostics still match the base.
+
+[Owner UAT](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8184545488) supersedes the V1.3 replacement and assignment checks. The Owner found the picker, replacement choices and expanded rules too cluttered.
+
+[Partial Owner UAT · #184](https://github.com/kswlawclub/ksw-web/issues/184#issuecomment-8183119002). The accepted LINE summary is unchanged. Keep #184 and #186 open for Studio acceptance. Keep #178 and #180 separate. The ranking audit remains **NOT PASS** and outside this release.
+
+**Recovery** is application-only to `ecfe6f1` with the #181 preference table and reader intact. No database steps. Carry this release record with the next normal delivery without an additional deployment.
+
+### Previous Production checkpoint
 
 **[Tactical Studio V1.2 · #184](https://github.com/kswlawclub/ksw-web/issues/184) · Tier B Production READY · 29 Dec 2026 · Partial Owner UAT.**
 
