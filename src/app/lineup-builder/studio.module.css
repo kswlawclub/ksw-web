@@ -208,6 +208,9 @@
 @media (max-width: 39.999rem) {
   .mode .zoneSwitch { flex-direction: column; gap: .15rem; line-height: 1.35; }
 }
+@media (max-width: 28rem) {
+  .status span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 @media (max-width: 34rem) {
   .title h1 span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .title > div:first-child { gap: .28rem; }
@@ -216,7 +219,6 @@
   .selectors { gap: .25rem; grid-template-columns: minmax(0,1fr) 5.6rem 4.65rem; }
   .selectors label { font-size: .75rem; }
   .selectors select, .selectors .opponentTrigger { padding-inline: .25rem; font-size: .85rem; }
-  .status span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .title h1 { font-size: 1rem; }
   .title .emblem { display: none; }
   .title { margin-bottom: .1rem; }
@@ -254,7 +256,7 @@
     height: max(41rem,calc(100dvh - 4.0625rem));
   }
   .grid { display: contents; }
-  .workspace:has(:global(#cup-quotas)) {
+  .workspace:has(:global(#cup-quotas), :global(#league-counts)) {
     grid-template-areas: "title field players" "quotas field players" "setup field players";
     grid-template-rows: auto auto minmax(0,1fr);
   }
@@ -293,4 +295,10 @@
 :is(.workspace, .sheet) [data-band="6"] { --band: #c3cfda; }
 .slot :global(.lineup-marker-circle)[data-band] { border-color: var(--band); }
 .picker :global(.lineup-picker-scroll) button[data-band] { box-shadow: inset 4px 0 var(--band); }
-.compactKeeper[data-cup] { display: block; }
+.compactKeeper[data-colored] { display: block; }
+:is(.workspace, .sheet) [data-band="league-u35"] { --band: #c93a3a; }
+:is(.workspace, .sheet) [data-band="league-35"] { --band: #e7c947; }
+:is(.workspace, .sheet) [data-band="league-40"] { --band: #fff; }
+:is(.workspace, .sheet) [data-band="league-45"] { --band: #3b82c4; }
+:is(.workspace, .sheet) [data-band="league-50"] { --band: #d8ad45; }
+.slot :global(.lineup-marker-circle)[data-neutral] { border-color: #94a3b8; }

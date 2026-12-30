@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { calculateCupGroupStandings, type CupGroupRow } from "@/lib/cup-group-standings";
+import { calculateCupGroupStandings, generalCupSlug, type CupGroupRow } from "@/lib/cup-group-standings";
 import { requireAdminSession } from "@/lib/admin-server-auth";
 import { isCupCompetition, normalizeCompetitionType } from "@/lib/competition-format";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
@@ -143,7 +143,7 @@ async function verifyCupCompetition(
 
   const result = await supabase
     .from("leagues")
-    .select("id, competition_type")
+    .select("id, competition_type, slug")
     .eq("id", competitionId)
     .limit(1)
     .maybeSingle();
@@ -161,6 +161,7 @@ async function verifyCupCompetition(
     return { error: "Knockout setup is available for cup competitions only." };
   }
 
+  if (result.data.slug === generalCupSlug) return { error: "Use the organizer schedule and approved seeds." };
   return { competition: result.data };
 }
 

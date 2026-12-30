@@ -2,6 +2,8 @@
 
 [Issue #184](https://github.com/kswlawclub/ksw-web/issues/184) · [General Lawyers Cup 28 audit and ranking discrepancy](RULES.md) · [Prior Owner acceptance of #181](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8171622808)
 
+[Owner UAT PASS for #184](https://github.com/kswlawclub/ksw-web/issues/184#issuecomment-8203568838) and [#186](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8203570414). Both closed on 30 Dec 2026. LINE remains accepted. [Ranking follow-up](../issue-189/README.md).
+
 ## Synthetic comparison
 
 Same synthetic roster on the pre-change application at `f44377b` and the candidate, using local Chromium with external traffic blocked. The setup uses the current Bangkok year, BE 2569 at capture.

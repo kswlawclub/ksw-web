@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/competition-readiness-189": false,
       "codex/studio-simple-186": false,
       "codex/studio-rules-186": false,
       "codex/tactical-age-184": false,

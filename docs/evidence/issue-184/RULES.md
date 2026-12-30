@@ -1,6 +1,6 @@
 # General Lawyers Cup 28 · read-only review
 
-**The ranking audit did not pass.** [Issue #184](https://github.com/kswlawclub/ksw-web/issues/184) records the Owner-supplied review of the LCFC announcement of 15 Dec 2569, clauses 2.7, 2.8, 3.6 and 4.1–4.3. This comparison uses that rule summary. The original circular was not independently obtained. No rankings, policy, official choices, schedules, snapshots, tournament settings or results were changed.
+**The ranking audit did not pass.** [Issue #189](../issue-189/README.md) carries a scoped candidate. The observations below describe the pre-correction engine at `2d0524b`. [Issue #184](https://github.com/kswlawclub/ksw-web/issues/184) records the Owner-supplied review of the LCFC announcement of 15 Dec 2569, clauses 2.7, 2.8, 3.6 and 4.1–4.3. This comparison uses that rule summary. The original circular was not independently obtained. No rankings, policy, official choices, schedules, snapshots, tournament settings or results were changed.
 
 ## Published edition
 
@@ -15,7 +15,7 @@ A read-only aggregate check of the [General edition](https://kswlawyersclub.com/
 
 ## Ranking risk at the cutoff
 
-The [standings engine](../../../src/lib/cup-group-standings.ts#L162-L214) gives 3/1/0 points and prioritizes the direct meeting of two tied teams. The recorded order is head-to-head, then overall goal difference, then drawing lots. The [fallback](../../../src/lib/cup-group-standings.ts#L72-L93) also uses goals scored and wins to separate teams. This can suppress the unresolved-tie flag and skip a required decision.
+The [standings engine](https://github.com/kswlawclub/ksw-web/blob/2d0524b408a00a578a29c76cfb5caa40db97f547/src/lib/cup-group-standings.ts#L162-L214) gives 3/1/0 points and prioritizes the direct meeting of two tied teams. The recorded order is head-to-head, then overall goal difference, then drawing lots. The [fallback](https://github.com/kswlawclub/ksw-web/blob/2d0524b408a00a578a29c76cfb5caa40db97f547/src/lib/cup-group-standings.ts#L72-L93) also uses goals scored and wins to separate teams. This can suppress the unresolved-tie flag and skip a required decision.
 
 Reproduced locally with four fictional teams in a completed group, two qualifiers and these scores.
 
@@ -29,8 +29,8 @@ For three or more tied teams, the current mini-table applies head-to-head points
 
 ## Affected paths
 
-- [Public competition table](../../../src/components/competition-detail-page.tsx#L1290) and [Admin group view](../../../src/components/admin-competition-groups-manager.tsx#L202) use the shared engine.
-- [Qualification](../../../src/lib/cup-qualification.ts#L46) feeds [Standard Cup decisions](../../../src/lib/standard-cup-operations.ts#L39-L73). Only unresolved qualifying rows present a choice. An incorrect automatic separation can therefore reach the [approval and correction path](../../../src/lib/standard-cup-operations.ts#L140-L178), the saved seeds, [official standings](../../../src/lib/standard-cup-operations.ts#L310-L322) and knockout bindings. This is a prospective risk. No affected result was observed.
+- [Public competition table](https://github.com/kswlawclub/ksw-web/blob/2d0524b408a00a578a29c76cfb5caa40db97f547/src/components/competition-detail-page.tsx#L1290) and [Admin group view](https://github.com/kswlawclub/ksw-web/blob/2d0524b408a00a578a29c76cfb5caa40db97f547/src/components/admin-competition-groups-manager.tsx#L202) use the shared engine.
+- [Qualification](https://github.com/kswlawclub/ksw-web/blob/2d0524b408a00a578a29c76cfb5caa40db97f547/src/lib/cup-qualification.ts#L46) feeds [Standard Cup decisions](https://github.com/kswlawclub/ksw-web/blob/2d0524b408a00a578a29c76cfb5caa40db97f547/src/lib/standard-cup-operations.ts#L39-L73). Only unresolved qualifying rows present a choice. An incorrect automatic separation can therefore reach the [approval and correction path](https://github.com/kswlawclub/ksw-web/blob/2d0524b408a00a578a29c76cfb5caa40db97f547/src/lib/standard-cup-operations.ts#L140-L178), the saved seeds, [official standings](https://github.com/kswlawclub/ksw-web/blob/2d0524b408a00a578a29c76cfb5caa40db97f547/src/lib/standard-cup-operations.ts#L310-L322) and knockout bindings. This is a prospective risk. No affected result was observed.
 
 ## Other rule boundaries
 

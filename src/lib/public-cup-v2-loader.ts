@@ -54,12 +54,12 @@ async function publishedCup(competition: Row, knownConfig?: Row | null) {
   if (templateKey === "legacy_cup") return null;
 
   const scheduled = templateKey === "ksw_standard" && Boolean(configResult.data?.organizer_revision);
-  return { supabase, competitionId, templateKey, scheduled, config: configResult.data as Row };
+  return { supabase, competitionId, competitionSlug: text(competition, "slug"), templateKey, scheduled, config: configResult.data as Row };
 }
 
 type PublishedCup = NonNullable<Awaited<ReturnType<typeof publishedCup>>>;
 
-async function readOrganizer({ supabase, competitionId, scheduled }: PublishedCup) {
+async function readOrganizer({ supabase, competitionId, competitionSlug, scheduled }: PublishedCup) {
   if (!scheduled) return null;
   const { data, error } = await supabase.rpc("standard_cup_state", { p_id: competitionId });
   const state = data as PublicCupV2Data["organizer"];
@@ -67,7 +67,7 @@ async function readOrganizer({ supabase, competitionId, scheduled }: PublishedCu
     logReadFailure("organizer slots", competitionId, error);
     return null;
   }
-  return state;
+  return { ...state, competitionSlug };
 }
 
 async function readCupTeams({ supabase, competitionId, scheduled }: PublishedCup, ids: string[]) {

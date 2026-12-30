@@ -6,7 +6,7 @@
   background: #d9e2e5;
 }
 .profiles button {
-  padding: 0 .55rem;
+  padding: 0 .38rem;
   min-height: 44px;
   min-width: 44px;
   border-radius: 4px;
@@ -46,6 +46,22 @@
 .quotas details[open] svg { transform: rotate(180deg); }
 .quotas ul { list-style: disc; padding-inline-start: 1rem; margin-bottom: .45rem; }
 .quotas p { color: #d0e0e9; margin-top: .35rem; font-size: .75rem; }
+.league {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .18rem;
+  font-variant-numeric: tabular-nums;
+}
+.league li {
+  display: grid;
+  text-align: center;
+  padding-block: .18rem;
+  background: #203f55;
+  border-top: 4px solid var(--band);
+  border-radius: 3px;
+  font-size: .72rem;
+}
+.league strong { font-size: 1rem; }
 .grid {
   display: grid;
   grid-template-columns: repeat(3,minmax(0,1fr));
@@ -78,5 +94,5 @@
   .grid span, .grid small { font-size: .69rem; }
 }
 @media (max-width: 23.99rem) {
-  .profiles button { padding-inline: .42rem; }
+  .profiles button { padding-inline: .24rem; font-size: .75rem; }
 }

@@ -1,3 +1,5 @@
+export const generalCupSlug = "lawyers-cup-28-general";
+
 export type CupGroupRow = Record<string, unknown>;
 
 export type CupGroupStandingRow = {
@@ -16,6 +18,7 @@ export type CupGroupStandingRow = {
   team_name: string;
   tie_unresolved: boolean;
   tie_group?: string;
+  decision?: "lots" | "organizer";
   won: number;
 };
 
@@ -213,10 +216,36 @@ function resolveTiedRows(rows: CupGroupStandingRow[], matches: CupGroupRow[]): R
   return { rows: sortedByOverall, unresolvedTeamIds };
 }
 
-function rankStandingRows(rows: CupGroupStandingRow[], matches: CupGroupRow[]) {
+// Clause 4.2 specifies only a two-team direct result. Preserve the draw
+// order for display when a sporting rank cannot be inferred.
+function generalCupTie(rows: CupGroupStandingRow[], matches: CupGroupRow[], complete: boolean): RankedRows {
+  const unresolvedTeamIds = new Set<string>();
+  if (!complete) return { rows, unresolvedTeamIds };
+  if (rows.length === 2) {
+    const [a, b] = rows;
+    const meeting = matches.find(m =>
+      (m.home_team_id === a.team_id && m.away_team_id === b.team_id) ||
+      (m.home_team_id === b.team_id && m.away_team_id === a.team_id));
+    if (meeting) {
+      const score = (meeting.home_score as number) - (meeting.away_score as number);
+      const direct = meeting.home_team_id === a.team_id ? score : -score;
+      const advantage = direct || (a.goal_difference - b.goal_difference);
+      if (advantage) return { rows: advantage > 0 ? rows : [b, a], unresolvedTeamIds };
+    }
+  }
+  const tieGroup = rows.map(r => r.team_id).sort().join(":");
+  for (const row of rows) {
+    row.tie_group = tieGroup;
+    row.decision = rows.length === 2 ? "lots" : "organizer";
+    unresolvedTeamIds.add(row.team_id);
+  }
+  return { rows, unresolvedTeamIds };
+}
+
+function rankStandingRows(rows: CupGroupStandingRow[], matches: CupGroupRow[], general: boolean, complete: boolean) {
   const sortedByPoints = [...rows].sort((a, b) => {
     const pointsDiff = b.points - a.points;
-    if (pointsDiff) return pointsDiff;
+    if (pointsDiff || general) return pointsDiff;
     return a.team_name.localeCompare(b.team_name);
   });
   const rankedRows: CupGroupStandingRow[] = [];
@@ -228,7 +257,7 @@ function rankStandingRows(rows: CupGroupStandingRow[], matches: CupGroupRow[]) {
       return;
     }
 
-    const result = resolveTiedRows(group, matches);
+    const result = general ? generalCupTie(group, matches, complete) : resolveTiedRows(group, matches);
     rankedRows.push(...result.rows);
     result.unresolvedTeamIds.forEach((teamId) => unresolvedTeamIds.add(teamId));
   });
@@ -237,14 +266,17 @@ function rankStandingRows(rows: CupGroupStandingRow[], matches: CupGroupRow[]) {
 }
 
 export function calculateCupGroupStandings({
+  competitionSlug,
   groups,
   matches,
   teams,
 }: {
+  competitionSlug?: string;
   groups: CupGroupRow[];
   matches: CupGroupRow[];
   teams: CupGroupRow[];
 }): CupGroupStanding[] {
+  const general = competitionSlug === generalCupSlug;
   const teamsByGroup = new Map<string, CupGroupRow[]>();
 
   teams.forEach((team) => {
@@ -257,7 +289,7 @@ export function calculateCupGroupStandings({
     const groupId = text(group, "id");
     const groupTeams = [...(teamsByGroup.get(groupId) ?? [])].sort((a, b) => {
       const orderDiff = number(a, "display_order") - number(b, "display_order");
-      if (orderDiff) return orderDiff;
+      if (orderDiff || general) return orderDiff;
       return text(a, "name", text(a, "team_name")).localeCompare(text(b, "name", text(b, "team_name")));
     });
     const groupTeamIds = new Set(groupTeams.map((team) => text(team, "team_id", text(team, "id"))).filter(Boolean));
@@ -327,11 +359,21 @@ export function calculateCupGroupStandings({
       away.goal_difference = away.goals_for - away.goals_against;
     });
 
-    const ranking = rankStandingRows(Array.from(rowsByTeamId.values()), finishedMatches);
+    const required = (groupTeams.length * (groupTeams.length - 1)) / 2;
+    // A duplicate fixture must never stand in for an unplayed meeting.
+    const complete = general
+      ? required > 0 && groupTeamIds.size === groupTeams.length &&
+        matches.filter(m => m.competition_stage === "group" && m.group_id === groupId).length === required &&
+        finishedMatches.length === required &&
+        finishedMatches.every(m => m.home_team_id !== m.away_team_id &&
+          [m.home_score, m.away_score].every(s => typeof s === "number" && Number.isInteger(s) && s >= 0)) &&
+        new Set(finishedMatches.map(m => [m.home_team_id, m.away_team_id].sort().join(":"))).size === required
+      : finishedMatches.length >= required;
+    const ranking = rankStandingRows(Array.from(rowsByTeamId.values()), finishedMatches, general, complete);
     const sortedRows = ranking.rankedRows.map((row, index) => ({
       ...row,
       position: index + 1,
-      qualifies: index < number(group, "qualifiers_count", 2),
+      qualifies: index < number(group, "qualifiers_count", 2) && (!general || (complete && !row.decision)),
     }));
 
     return {
@@ -339,7 +381,7 @@ export function calculateCupGroupStandings({
       group_id: groupId,
       group_label: groupDisplayName(group),
       group_name: text(group, "name"),
-      is_complete: finishedMatches.length >= (groupTeams.length * (groupTeams.length - 1)) / 2,
+      is_complete: complete,
       qualifiers_count: number(group, "qualifiers_count", 2),
       rows: sortedRows.map((row) => ({
         ...row,
@@ -347,7 +389,7 @@ export function calculateCupGroupStandings({
       })),
       sort_order: number(group, "sort_order"),
       team_count: groupTeams.length,
-      total_required_matches: (groupTeams.length * (groupTeams.length - 1)) / 2,
+      total_required_matches: required,
     };
   });
 }

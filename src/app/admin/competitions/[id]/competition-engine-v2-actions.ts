@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { calculateCupGroupStandings, type CupGroupRow } from "@/lib/cup-group-standings";
+import { calculateCupGroupStandings, generalCupSlug, type CupGroupRow } from "@/lib/cup-group-standings";
 import {
   calculateCompetitionStructure,
   type CompetitionStructureEntryMode,
@@ -911,7 +911,10 @@ function resolveCompetitionTreeSource(
 async function inspectCompetitionFixturesV2(
   supabase: SupabaseClient,
   competitionId: string,
+  slug: string | null | undefined,
 ): Promise<InspectedCompetitionFixturesV2Result> {
+  // Legacy preview resolves by array index. Only the organizer may bind this edition.
+  if (slug === generalCupSlug) return { ...fixtureResultBase(), error: "Use the organizer schedule and approved seeds.", ok: false };
   const context = await loadCompetitionFixturesV2Context(supabase, competitionId);
   if ("error" in context) return { ...fixtureResultBase(), error: context.error, ok: false };
   const result = fixtureResultBase(context.workflow.status ?? undefined);
@@ -1015,7 +1018,7 @@ async function inspectCompetitionFixturesV2(
 export async function previewCompetitionFixturesV2(competitionId: string): Promise<CompetitionFixturesV2Result> {
   const verified = await verifyCupCompetition(competitionId);
   if (verified.error || !verified.supabase) return { ...fixtureResultBase(), error: verified.error, ok: false };
-  return inspectCompetitionFixturesV2(verified.supabase, competitionId);
+  return inspectCompetitionFixturesV2(verified.supabase, competitionId, verified.slug);
 }
 
 export async function createCompetitionFixturesV2(competitionId: string, roundIndex: number): Promise<CompetitionFixturesV2Result> {
@@ -1025,7 +1028,7 @@ export async function createCompetitionFixturesV2(competitionId: string, roundIn
     return { ...fixtureResultBase(), error: "รอบการแข่งขันไม่ถูกต้อง", ok: false };
   }
 
-  const inspected = await inspectCompetitionFixturesV2(verified.supabase, competitionId);
+  const inspected = await inspectCompetitionFixturesV2(verified.supabase, competitionId, verified.slug);
   if (!inspected.ok) return inspected;
   if (inspected.status !== "reviewed" && inspected.status !== "fixtures_created") {
     return { ...inspected, error: "Competition fixtures can only be created after the tree is reviewed.", ok: false };
@@ -1189,7 +1192,7 @@ export async function saveCompetitionKnockoutMatchV2(payload: {
     return { error: "ไม่พบแมตช์รอบน็อกเอาต์ของรายการนี้", ok: false };
   }
 
-  const fixtureInspection = await inspectCompetitionFixturesV2(verified.supabase, payload.competitionId);
+  const fixtureInspection = await inspectCompetitionFixturesV2(verified.supabase, payload.competitionId, verified.slug);
   const currentRoundIndex = fixtureInspection.roundEngine?.currentRound?.roundIndex;
   if (currentRoundIndex === undefined || nodeResult.data.round_index !== currentRoundIndex) {
     return { error: "ยังบันทึกแมตช์นี้ไม่ได้ เพราะไม่ใช่รอบการแข่งขันปัจจุบัน", ok: false };

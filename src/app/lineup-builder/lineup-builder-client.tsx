@@ -11,7 +11,7 @@ import Image from "next/image";
 import { useLineupMemberRating } from "@/components/lineup-member-rating";
 import { formationLines, formationOptions, formationPositions, initialStudio, updatePlan, type Formation, type Role } from "./tactical-plan";
 import { referenceYears, tacticalAge } from "./tactical-age";
-import { countAgeBands, naturalBand, profiles, type Profile } from "./studio-rules";
+import { bands, countAgeBands, leagueBands, naturalBand, profiles, type Profile } from "./studio-rules";
 import { AgeSummary } from "./cup-planner";
 import cupStyle from "./cup.module.css";
 import { OpponentPicker } from "./opponent-picker";
@@ -658,10 +658,12 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
   const ratingUI = useLineupMemberRating();
   const [{ current, previous }, dispatch] = useReducer(updatePlan, initialStudio);
   const { formation, selectedPlayers, customPositions } = current;
-  const [generalBE, setReferenceBE] = useState(currentBE);
+  const [editableBE, setReferenceBE] = useState(currentBE);
   const [profile, setProfile] = useState<Profile>("general");
   const cup = profile === "cup28";
-  const referenceBE = profiles[profile].year ?? generalBE;
+  const colored = profile !== "general";
+  const palette = profile === "league" ? leagueBands : bands;
+  const referenceBE = profiles[profile].year ?? editableBE;
   const [opponentId, setOpponentId] = useState("");
   const [choosingOpponent, setChoosingOpponent] = useState(false);
   const opponentTrigger = useRef<HTMLButtonElement>(null);
@@ -711,7 +713,7 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
     [members, referenceBE, currentBE],
   );
   const roster = useMemo(() => new Map(sortedMembers.map(member =>
-    [member.id, naturalBand(member.age)])), [sortedMembers]);
+    [member.id, naturalBand(member.age, palette)])), [sortedMembers, palette]);
   const formationGuide = formationGuides[formation];
   const formationResources = getFormationResources(formation);
   const activePosition = activePickerPosition === null ? null : positions[activePickerPosition] ?? null;
@@ -978,7 +980,7 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
                       ? "border-[#d8ad45]/60 bg-[#d8ad45]/12"
                       : "border-white/10 bg-white/[0.04] hover:border-[#d8ad45]/40 hover:bg-white/[0.08]"
                   } disabled:cursor-default`}
-                  data-band={cup && positionIndex !== 0 ? roster.get(member.id) ?? undefined : undefined}
+                  data-band={colored && positionIndex !== 0 ? roster.get(member.id) ?? undefined : undefined}
                   disabled={assigned}
                   onClick={() => { ratingUI.dismiss(); selectPlayer(positionIndex, member.id); }}
                   type="button"
@@ -1105,12 +1107,12 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
         <header className={studio.title}>
           <div><span className={studio.emblem}><ClipboardList aria-hidden="true" /></span><h1><span>KSW Tactical </span>Studio</h1></div>
           <div className={cupStyle.profiles} role="group" aria-label={guideText("Planning mode")}>
-            {(["general", "cup28"] as const).map(mode => <button key={mode} type="button"
+            {(["general", "league", "cup28"] as const).map(mode => <button key={mode} type="button"
               aria-pressed={profile === mode} data-profile={mode}
-              aria-label={guideText(mode === "general" ? "General" : "Lawyers Cup 28 · General")}
+              aria-label={guideText(mode === "cup28" ? "Lawyers Cup 28 · General" : profiles[mode].label)}
               onClick={() => {
                 if (mode !== profile) { leavePicker(); setProfile(mode); }
-              }}>{guideText(mode === "general" ? "General" : "Cup 28")}</button>)}
+              }}>{guideText(profiles[mode].label)}</button>)}
           </div>
           <span className={studio.status} aria-live="polite"><Shirt size={16} aria-hidden="true" /> {selectedIds.size} / 11 <span>{tr("ชุดเริ่มเกม")}</span></span>
         </header>
@@ -1166,7 +1168,7 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
             </div>
             {desktop && tools}
           </section>
-          {cup && <AgeSummary t={guideText} counts={countAgeBands(selectedPlayers, roster)} />}
+          {colored && <AgeSummary t={guideText} cup={cup} counts={countAgeBands(selectedPlayers, roster, palette)} />}
           <section className={studio.field} aria-label={tr("Tactical pitch")}>
             <div className={studio.fixture}>
               <Shirt size={17} aria-hidden="true" />
@@ -1242,7 +1244,7 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
                 const hasSelectedPlayer = Boolean(member);
                 const age = member?.age;
                 const description = describe(position);
-                const band = cup && member && index !== 0 ? roster.get(member.id) : null;
+                const band = colored && member && index !== 0 ? roster.get(member.id) : null;
 
                 return (
                   <div
@@ -1292,6 +1294,7 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
                     >
                       <div
                         data-band={band ?? undefined}
+                        data-neutral={profile === "league" && member && !band ? true : undefined}
                         className={`lineup-marker-circle relative z-10 flex size-10 items-center justify-center overflow-hidden rounded-full shadow-sm transition duration-300 ${
                           member
                             ? "border-4 border-[#e4c17b] bg-[#061426]"
@@ -1312,7 +1315,7 @@ export function LineupBuilderClient({ members, opponents, currentBE, ratings = {
                           <span className={studio.emptyNumber}><b className={studio.numberChip}>{position.number}</b><small>{position.label}</small></span>
                         )}
                       </div>
-                      {member && position.label === "GK" && <small aria-hidden="true" className={studio.compactKeeper} data-cup={cup || undefined}>GK</small>}
+                      {member && position.label === "GK" && <small aria-hidden="true" className={studio.compactKeeper} data-colored={colored || undefined}>GK</small>}
                       {member?.photo_url && member.shirt_number && <span className={studio.compactShirt} data-keeper={position.label === "GK" || undefined}>#{member.shirt_number}</span>}
                       {member && <span aria-hidden="true" className={`${studio.numberChip} ${studio.slotNumber}`}>{position.number}</span>}
                     </button>

@@ -16,6 +16,7 @@ import {
   type AdminCompetitionGroup,
   type AdminCompetitionGroupTeam,
 } from "@/components/admin-competition-groups-manager";
+import { generalCupSlug } from "@/lib/cup-group-standings";
 import { readStandardCup } from "@/lib/standard-cup-server";
 import "../cup.css";
 import { AdminCupCompetitionWorkspace } from "@/components/admin-cup-competition-workspace";
@@ -646,9 +647,10 @@ export default async function AdminCompetitionWorkspacePage({
     && !matches.length && !engineV2TreeNodes.length && groups.length > 0 && groupTeams.length > 0
     && engineV2Config.qualificationStatus !== "approved" && competition.season_status !== "completed";
   const organizer = organizerEnabled || canSchedule
-    ? await readStandardCup(id) : null;
+    ? await readStandardCup(id, competition) : null;
   const seasonStatus = text(competition, ["season_status"], "Not set");
   const slug = text(competition, ["slug"], "");
+  const needsOrganizer = organizerEnabled || (isCup && slug === generalCupSlug);
   const coverImageUrl = text(competition, ["cover_image_url"], "");
   const shortDescription = text(competition, ["short_description"], "");
   const isPublished = competition.is_published === true;
@@ -761,8 +763,8 @@ export default async function AdminCompetitionWorkspacePage({
         </details>
       </> : null}
 
-      {organizerEnabled && !organizer?.revision ? <p role="alert" className="p-4 text-center text-red-800">{tr("ตรวจข้อมูลล่าสุดก่อนลองใหม่")}</p> : null}
-      {isCup ? organizerEnabled && !organizer?.revision ? null : (
+      {needsOrganizer && !organizer?.revision ? <p role="alert" className="p-4 text-center text-red-800">{tr("ตรวจข้อมูลล่าสุดก่อนลองใหม่")}</p> : null}
+      {isCup ? needsOrganizer && !organizer?.revision ? null : (
         <AdminCupCompetitionWorkspace
           key={id}
           organizer={organizer}

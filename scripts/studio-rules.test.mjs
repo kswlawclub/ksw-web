@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as plan from "../src/app/lineup-builder/tactical-plan.ts";
 import { tacticalAge } from "../src/app/lineup-builder/tactical-age.ts";
-import { bands, countAgeBands, naturalBand, profiles } from "../src/app/lineup-builder/studio-rules.ts";
+import { bands, countAgeBands, leagueBands, naturalBand, profiles } from "../src/app/lineup-builder/studio-rules.ts";
 
 test("Cup age uses fixed 2570 and all boundaries without a lower registration threshold", () => {
   assert.equal(profiles.general.year, null);
@@ -76,4 +76,19 @@ test("counts follow the plan through a GK swap, move, formation, Undo, remove an
   assert.deepEqual(counts(),[0,0,0,0,0,1,0]);
   apply({type:"clear"});
   assert.deepEqual(counts(),[0,0,0,0,0,0,0]);
+});
+
+test("League uses editable year, five original bands without quotas, unknown and GK excluded", () => {
+  assert.equal(profiles.league.year,null);
+  assert.deepEqual(leagueBands.map(b=>b.color),["Red","Yellow","White","Blue","Gold"]);
+  const ages=[52,34,35,39,40,44,45,49,50,56,null];
+  const roster=new Map(ages.map((age,i)=>[String(i),naturalBand(age,leagueBands)]));
+  assert.deepEqual([...roster.values()],["league-50","league-u35","league-35","league-35","league-40",
+    "league-40","league-45","league-45","league-50","league-50",null]);
+  const counts=countAgeBands(Object.fromEntries([...roster.keys()].entries()),roster,leagueBands);
+  assert.deepEqual(counts.totals.map(b=>b.count),[1,2,2,2,2]);
+  assert(counts.totals.every(b=>!("minimum" in b || "limit" in b)));
+  assert.equal(counts.unknown,1);
+  assert.equal(naturalBand(tacticalAge(2535,2569,2569),leagueBands),"league-u35");
+  assert.equal(naturalBand(tacticalAge(2535,2570,2569),leagueBands),"league-35");
 });

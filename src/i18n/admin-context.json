@@ -77,6 +77,8 @@
   "cw.noTeams": ["ไม่พบทีม","No matching teams"],
   "cw.candidate": ["ในโควตาชั่วคราว","Provisional"],
   "cw.confirmed": ["ผ่านเข้ารอบ","Approved"],
+  "cw.lots": ["รอจับสลาก","Awaiting draw of lots"],
+  "cw.organizer": ["รอคำตัดสินผู้จัด","Awaiting organizer ruling"],
   "cw.tie": ["รอตัดสิน","Unresolved"],
   "cw.quota": ["โควตาเข้ารอบ","Qualifier quota"],
   "cw.estimate": ["ประมาณการ ไม่รวมคู่ชิงอันดับที่ยังไม่ได้กำหนด","Estimate excluding unconfigured placement matches"],

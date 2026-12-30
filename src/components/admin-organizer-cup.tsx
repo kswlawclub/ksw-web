@@ -205,7 +205,7 @@ function Decision({
     <div className="grid gap-3 rounded-md bg-amber-50 p-3 text-sm">
       {p.ties.map((t) => (
         <label key={t.key}>
-          {tr("คำตัดสินผู้จัด")} · {t.label}
+          {tr(t.decision === "lots" ? "cw.lots" : t.decision === "organizer" ? "cw.organizer" : "คำตัดสินผู้จัด")} · {t.label}
           <select
             className={field}
             value={choices[t.key] ?? ""}

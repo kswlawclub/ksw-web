@@ -124,17 +124,18 @@ export function GroupStandingsTable({ standings, approved }: { standings: CupGro
             <tbody>
               {standings.rows.map(row => {
                 const mark = standingMark(standings.finished_matches, row, approved.has(row.team_id));
+                const status = row.decision === "lots" ? "cw.lots" : row.decision === "organizer" ? "cw.organizer" : "cw."+mark;
                 return <tr key={row.team_id} className={mark === "confirmed" ? "bg-emerald-50" : "bg-white"}>
-                  <td className="border-b border-slate-100 px-3 py-2.5 font-black">{standings.finished_matches ? row.position : "–"}</td>
+                  <td className="border-b border-slate-100 px-3 py-2.5 font-black">{standings.finished_matches && !row.decision ? row.position : "–"}</td>
                   <td className="min-w-44 border-b border-slate-100 px-3 py-2.5 font-black text-[#061426]">
                     <span className="break-words">{row.team_name}</span>
-                    {mark && <span className={"cw-inline-rank cw-rank cw-"+mark}>{tr("cw."+mark)}</span>}
+                    {mark && <span className={"cw-inline-rank cw-rank cw-"+mark}>{tr(status)}</span>}
                   </td>
                   {[row.played, row.won, row.drawn, row.lost, row.goals_for, row.goals_against, row.goal_difference, row.points].map((value, index) => (
                     <td className="border-b border-slate-100 px-3 py-2.5 font-bold" key={index}>{value}</td>
                   ))}
                   <td className="border-b border-slate-100 px-3 py-2.5">
-                    {mark && <span className={"cw-rank cw-"+mark}>{tr("cw."+mark)}</span>}
+                    {mark && <span className={"cw-rank cw-"+mark}>{tr(status)}</span>}
                   </td>
                 </tr>;
               })}
