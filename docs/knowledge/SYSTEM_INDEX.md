@@ -5,7 +5,7 @@ the inspected baseline and the current issue for runtime validation requirements
 
 | Area | Start here |
 | --- | --- |
-| Performance V1.1 · #84 candidate | [Current status](PERFORMANCE.md#performance-v11), [before and after](../evidence/issue-84-v1-1/README.md), [published detail](../../src/lib/public-competition-detail.ts) |
+| Performance V1.1 · #84 Production | [Current status](PERFORMANCE.md#performance-v11), [Production evidence](../evidence/issue-84-v1-1/README.md#production-verification), [published detail](../../src/lib/public-competition-detail.ts) |
 | Public home and competitions | [Home share preview](#home-share-preview-v10), [Public Competition Center V1.0](PUBLIC_COMPETITION_CENTER.md), [Home](../../src/app/page.tsx), [competition archive](../../src/app/competitions/page.tsx), [competition detail](../../src/app/competitions/%5Bslug%5D/page.tsx) |
 | Competition administration | [Cup Workspace V1.2 Production and recovery](COMPETITION_ADMIN.md#cup-workspace-release-and-recovery), [Admin Center V1.1 Production and recovery](COMPETITION_ADMIN.md#production-release-and-recovery), [Admin competitions](../../src/app/admin/competitions/page.tsx), [competition workspace](../../src/app/admin/competitions/%5Bid%5D/page.tsx) |
 | Standard Cup V1.1 (Production, General draw locked) | [Operation, evidence and recovery](STANDARD_CUP.md) |

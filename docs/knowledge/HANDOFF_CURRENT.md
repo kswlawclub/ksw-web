@@ -1,14 +1,18 @@
 # Current handoff
 
-**[Performance V1.1 · #84](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-8205219142) · Tier B candidate · 30 Dec 2026.** [Measurements, read paths and release gates](../evidence/issue-84-v1-1/README.md).
+**[Performance V1.1 · #84](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-8205219142) · Tier B Production READY · 30 Dec 2026 · Owner UAT pending.**
 
-The Owner resumed #84 only for public read reliability and performance on the existing stack. Both rejected anonymous reads were traced to missing SELECT on restricted tables. Remove the redundant group query and scope league rules to a verified published row on the server. Reuse current organizer data, badges and archive names within the request. Keep current reads dynamic. No grant, database, region, spending, session or ranking changes.
+[Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/191#issuecomment-8205908608) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/191#issuecomment-8206013566) · [Main merge](https://github.com/kswlawclub/ksw-web/commit/0df830442c86b71ad341feb39fcc01deed69bbe2) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/191#issuecomment-8206193376)
 
-Median link to content on matched synthetic builds improved from 784 to 591 ms on Home, 803 to 598 ms on Chronicle, 792 to 595 ms on General and 612 to 429 ms on a configured league. Direct General reads fell from 16 to 5. Production remains `3ef7cd2`. The designated browser profile could not be verified. No authenticated Production PASS.
+[PR #191](https://github.com/kswlawclub/ksw-web/pull/191) merged reviewed `6f2b558` on `3ef7cd2` as `0df8304` with an identical tree. One normal Git deployment reached READY at 01:27:14 UTC on both intended domains. [Hosted timings, runtime checks and recovery](../evidence/issue-84-v1-1/README.md#production-verification).
 
-[Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/189#issuecomment-8204832498) on `3ef7cd2` closed #189. #184 and #186 remain closed. The [release record](https://github.com/kswlawclub/ksw-web/commit/0d7b579fbe4364f3b513af7c971d2cd2d5c600cd) at `0d7b579` travels with this candidate. #87 remains the wider readiness record.
+Both former `42501` denials were absent during verification. Before release, six General and six Season 6 requests failed on restricted reads. After release, project logs showed 23 successful organizer requests, 22 successful league config reads and no direct group endpoint requests. Public and guest checks passed 18/18. Both read-only checks and both public draws agreed on 36 teams, eight groups, 64 scheduled games, 16 unbound slots and all R16 pairs. No results, approval, snapshot entries or bindings.
 
-**Next step** is independent review of the exact draft head followed by separate Owner Release GO. Use the [performance record](PERFORMANCE.md#performance-v11) and the SHA on the linked #84 review. No merge or deployment yet. Recheck the published draw before release and stop for impact review on any result, approval, binding or drift. After authorization, verify one Git deployment, both domains, runtime errors, fresh public results, guest guards and comparable live timings. Owner UAT remains separate.
+Canonical median document TTFB improved for General from 2355 to 1729 ms on new connections and 1794 to 1487 ms on reused sockets. Chronicle improved from 1780 to 1499 ms and 1706 to 1257 ms respectively. **Season 6 needs Owner assessment.** New connections slowed from 1837 to 2193 ms in the matched sample. Four of five release observations exceeded the baseline maximum. Reused sockets improved from 1793 to 1610 ms. Home and Gallery varied. The cause of the Season 6 difference is unresolved.
+
+[Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/189#issuecomment-8204832498) closed #189 on `3ef7cd2`. The [release record](https://github.com/kswlawclub/ksw-web/commit/0d7b579fbe4364f3b513af7c971d2cd2d5c600cd) at `0d7b579` reached main with #191. #184 and #186 remain closed. #87 remains separate.
+
+**Next step** is Owner UAT on the live site, including first entry to [Season 6](https://kswlawyersclub.com/competitions/thai-lawyers-league-season-6). Keep #84 open. The designated Chrome profile could not be verified. Signed-in smoke and live browser navigation measurements remain pending. No further work without new authority. Preserve competition data, the #189 rules, #181 reader and table, access, Finance, LINE and Activity. No added spend or separate documentation deployment.
 
 **[Competition readiness · #189](https://github.com/kswlawclub/ksw-web/issues/189) · Tier B Production READY · 30 Dec 2026 · Owner UAT passed and issue closed.**
 
