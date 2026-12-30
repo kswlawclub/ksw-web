@@ -8,8 +8,6 @@ export type Row = Record<string, unknown>;
 
 export type PublicCompetitionDetailData = {
   competition: Row;
-  cupGroupTeams: Row[];
-  cupGroups: Row[];
   matches: Row[];
   publicCupV2?: PublicCupV2Data | null;
   scheduledMatches: Row[];
@@ -26,10 +24,6 @@ export const standingsColumns =
   "team_id, league_id, team_name, short_name, logo_url, is_ksw, played, won, drawn, lost, goals_for, goals_against, goal_difference, points";
 export const matchColumns =
   "id, league_id, group_id, competition_stage, fixture_source, knockout_partition_key, matchweek, scheduled_matchweek, league_fixture_version, league_fixture_key, match_date, home_team_id, away_team_id, home_score, away_score, penalty_home_score, penalty_away_score, venue, status, match_type";
-export const groupColumns =
-  "id, competition_id, name, label, sort_order, qualifiers_count";
-export const competitionTeamGroupColumns =
-  "id, competition_id, team_id, group_id, is_active, display_order";
 export const snapshotColumns =
   "snapshot_id, league_id, team_id, position, played, won, drawn, lost, goals_for, goals_against, goal_difference, points, matchday, created_at";
 export const sponsorColumns = "id, name, logo_url, website_url, tier, sort_order, is_active";
@@ -133,34 +127,15 @@ function matchTeamIds(matches: Row[]) {
   );
 }
 
-function withGroupTeamData(groupRows: Row[], teams: Row[]) {
-  const teamsById = new Map(teams.map((team) => [text(team, ["id"], ""), team]));
-
-  const rows: Row[] = [];
-
-  groupRows.forEach((row) => {
-    const team = teamsById.get(text(row, ["team_id"], ""));
-    if (!team) return;
-
-    rows.push({
-        ...row,
-        is_ksw: team.is_ksw === true,
-        logo_url: text(team, ["logo_url"], "") || null,
-        name: text(team, ["name", "short_name"], "Team unavailable"),
-        short_name: text(team, ["short_name"], "") || null,
-    });
-  });
-
-  return rows;
-}
-
-async function runSupabaseQuery<T>(source: string, query: PromiseLike<{ data: T[] | null; error: unknown }>) {
+async function runSupabaseQuery<T>(source: string, query: PromiseLike<{ data: T[] | null; error: unknown }>, required = false) {
   try {
     const result = await query;
+    if (required && result.error) throw result.error;
     if (result.error) console.error("Supabase competition query failed", source, result.error);
     return result.data ?? [];
   } catch (error) {
     console.error("Supabase competition query failed", source, error, getSupabaseConfig().diagnostics);
+    if (required) throw error;
     return [];
   }
 }
@@ -232,39 +207,36 @@ export async function loadLegacySeasonCompetition() {
   return bySeason[0];
 }
 
-export async function loadCompetitionDetailData(competition: Row): Promise<PublicCompetitionDetailData> {
+export async function loadCompetitionSponsors() {
   const supabase = getSupabase();
-  const leagueId = text(competition, ["id"], "");
-  const competitionType = normalizeCompetitionType(competition.competition_type);
-  const loadStandings = supportsLeagueStandings(competitionType);
+  if (!supabase) return [];
+  return runSupabaseQuery(
+    "competition_sponsors",
+    supabase.from("sponsors").select(sponsorColumns).order("sort_order", { ascending: true, nullsFirst: false }),
+  );
+}
 
-  if (!supabase || !leagueId) {
-    return {
-      competition,
-      matches: [] as Row[],
-      scheduledMatches: [] as Row[],
-      cupGroups: [] as Row[],
-      cupGroupTeams: [] as Row[],
-      snapshots: [] as Row[],
-      sponsors: [] as Row[],
-      standings: [] as Row[],
-      teams: [] as Row[],
-    };
-  }
-
-  const isCup = competitionType === "cup";
-  const standardConfigRows = competitionType === "league"
-    ? await runSupabaseQuery("standard_league_config", supabase.from("competition_league_configs").select("template_key, fixture_version, win_points, draw_points, loss_points, champion_team_id, champion_at").eq("competition_id", leagueId).limit(1))
-    : [] as Row[];
-  const standardConfig = standardConfigRows[0];
-  const isStandardLeague = text(standardConfig, ["template_key"], "") === "standard_league";
-  const [standings, finishedMatches, scheduledMatches, snapshots, teams, sponsors, cupGroups, cupGroupRows] = await Promise.all([
-    loadStandings && !isStandardLeague
-      ? runSupabaseQuery(
-          "competition_standings",
-          supabase.from("league_standings_view").select(standingsColumns).eq("league_id", leagueId),
-        )
-      : Promise.resolve([] as Row[]),
+export async function loadCompetitionDetailData(
+  competition: Row,
+  leagueConfig: Promise<Row | null> = Promise.resolve(null),
+  sponsorRead = loadCompetitionSponsors(),
+): Promise<PublicCompetitionDetailData> {
+  const supabase = getSupabase();
+  const leagueId = text(competition, ["id"]);
+  if (!supabase || !leagueId) throw new Error("Competition unavailable");
+  const loadStandings = supportsLeagueStandings(normalizeCompetitionType(competition.competition_type));
+  const readTable = () => runSupabaseQuery(
+    "competition_standings",
+    supabase.from("league_standings_view").select(standingsColumns).eq("league_id", leagueId),
+    true,
+  );
+  // Overlap the legacy season's public view with the config check. Config always decides scoring.
+  const standingsRead = !loadStandings ? [] : competition.slug === legacySeasonSlug
+    ? readTable()
+    : leagueConfig.then(config => config?.template_key === "standard_league" ? [] : readTable());
+  const [standardConfig, standings, finishedMatches, scheduledMatches, snapshots, teams, sponsors] = await Promise.all([
+    leagueConfig,
+    standingsRead,
     runSupabaseQuery(
       "competition_finished_matches",
       supabase
@@ -273,6 +245,7 @@ export async function loadCompetitionDetailData(competition: Row): Promise<Publi
         .eq("league_id", leagueId)
         .in("status", ["finished", "completed"])
         .order("match_date", { ascending: false }),
+      true,
     ),
     runSupabaseQuery(
       "competition_scheduled_matches",
@@ -282,6 +255,7 @@ export async function loadCompetitionDetailData(competition: Row): Promise<Publi
         .eq("league_id", leagueId)
         .eq("status", "scheduled")
         .order("match_date", { ascending: true }),
+      true,
     ),
     loadStandings
       ? runSupabaseQuery(
@@ -294,29 +268,10 @@ export async function loadCompetitionDetailData(competition: Row): Promise<Publi
             .limit(100),
         )
       : Promise.resolve([] as Row[]),
-    loadPublicCompetitionParticipants(supabase, leagueId),
-    runSupabaseQuery(
-      "competition_sponsors",
-      supabase.from("sponsors").select(sponsorColumns).order("sort_order", { ascending: true, nullsFirst: false }),
-    ),
-    isCup
-      ? runSupabaseQuery(
-          "competition_groups",
-          supabase.from("competition_groups").select(groupColumns).eq("competition_id", leagueId).order("sort_order", { ascending: true }),
-        )
-      : Promise.resolve([] as Row[]),
-    isCup
-      ? runSupabaseQuery(
-          "competition_group_teams",
-          supabase
-            .from("competition_teams")
-            .select(competitionTeamGroupColumns)
-            .eq("competition_id", leagueId)
-            .eq("is_active", true)
-            .order("display_order", { ascending: true }),
-        )
-      : Promise.resolve([] as Row[]),
+    loadPublicCompetitionParticipants(supabase, leagueId, true),
+    sponsorRead,
   ]);
+  const isStandardLeague = standardConfig?.template_key === "standard_league";
   const matchTeamLookup = await loadMatchTeamLookup(supabase, [...finishedMatches, ...scheduledMatches], teams);
   const standardMatches = [...finishedMatches, ...scheduledMatches].map((match) => ({
     ...match,
@@ -330,8 +285,6 @@ export async function loadCompetitionDetailData(competition: Row): Promise<Publi
 
   return {
     competition,
-    cupGroups,
-    cupGroupTeams: withGroupTeamData(cupGroupRows, teams),
     matches: withMatchTeams(standardMatches.filter((match) => ["finished", "completed"].includes(text(match, ["status"], ""))), matchTeamLookup),
     scheduledMatches: withMatchTeams(standardMatches.filter((match) => match.status === "scheduled"), matchTeamLookup),
     snapshots,

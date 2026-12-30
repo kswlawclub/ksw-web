@@ -125,11 +125,14 @@ async function readChronicleParticipants(admin: NonNullable<ReturnType<typeof ge
   }
 }
 
-export async function loadChronicleGroups(): Promise<ChronicleGroup[]> {
+export async function loadChronicleGroups(published?: Row[]): Promise<ChronicleGroup[]> {
   const admin = getSupabaseAdmin();
   if (!admin) return [];
 
-  const competitionsResult = await admin
+  // Reuse this request's public list, retaining the independent fallback for a failed or capped list.
+  const competitionsResult = published?.length && published.length < 1000
+    ? { data: published, error: null }
+    : await admin
     .from("leagues")
     .select("id, name, season, slug, short_description, description, cover_image_url, start_date, end_date, location, display_order, competition_type, season_status, is_published, created_at")
     .eq("is_published", true)
@@ -237,7 +240,7 @@ export async function loadChronicleGroups(): Promise<ChronicleGroup[]> {
       });
     }
 
-    const cupV2 = await loadPublicCupV2Data(competition, cupConfigs.get(competitionId));
+    const cupV2 = await loadPublicCupV2Data(competition, cupConfigs.get(competitionId), teamNames);
     if (cupV2?.templateKey === "ksw_standard") {
       return mapChronicleViewModel({
         ...metadata,

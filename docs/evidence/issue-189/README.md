@@ -1,8 +1,8 @@
-# Competition readiness · Tier B candidate
+# Competition readiness · Tier B Production READY
 
 [Approved scope](https://github.com/kswlawclub/ksw-web/issues/189) · [Ranking audit](../issue-184/RULES.md) · [Wider #87 record](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-8203577653)
 
-Base `2d0524b408a00a578a29c76cfb5caa40db97f547` with the [#188 release handoff](../issue-186-v1-3-1/README.md#production-verification) from `44b770b`. On 30 Dec 2026 [Owner UAT PASS for #184](https://github.com/kswlawclub/ksw-web/issues/184#issuecomment-8203568838) and [#186](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8203570414) closed the previous Studio work. The accepted LINE summary remains unchanged. This candidate has separate review, release and acceptance gates.
+Base `2d0524b408a00a578a29c76cfb5caa40db97f547` with the [#188 release handoff](../issue-186-v1-3-1/README.md#production-verification) from `44b770b`. On 30 Dec 2026 [Owner UAT PASS for #184](https://github.com/kswlawclub/ksw-web/issues/184#issuecomment-8203568838) and [#186](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8203570414) closed the previous Studio work. The accepted LINE summary remains unchanged. See [Production verification](#production-verification) for the release and pending Owner UAT.
 
 ## Read-only competition preflight
 
@@ -53,4 +53,28 @@ For local reproduction use a clean checkout without hosted environment files. Ru
 
 ## Release boundary
 
-Separate Owner Release GO required. Before release recheck the exact candidate, main and read-only competition state. Stop for impact review if approval, bound or played dependencies or other material drift appear. Never reset results or seeds. After authorization verify one Git deployment, source SHA, READY and scoped smoke. Do not enter live results or decisions. Application recovery is to `2d0524b` after checking for intervening decisions. Preserve every snapshot and result. No SQL or schema work.
+The [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/190#issuecomment-8204372529) covered the reviewed application tree on the recorded base only. No authority to enter results, rule on ties, approve entrants, or change the database, access rules or sessions. Keep [#189](https://github.com/kswlawclub/ksw-web/issues/189) open for Owner UAT. The wider #87 readiness work stays separate.
+
+## Production verification
+
+[Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/190#issuecomment-8204290469) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/190#issuecomment-8204372529) · [Main merge](https://github.com/kswlawclub/ksw-web/commit/3ef7cd216a0d7472f055c46c8791fe14be6cb8a5) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/190#issuecomment-8204599011)
+
+On 30 Dec 2026 the [preflight](#read-only-competition-preflight) was repeated before merge and after smoke. Both checks returned the same draw, group quotas and fixtures. All eight R16 source pairs agreed with their bracket nodes. Qualification was pending, with zero scores, snapshot entries, bound nodes or knockout matches. No tournament data changed.
+
+PR #190 merged at 00:18:17 UTC as `3ef7cd216a0d7472f055c46c8791fe14be6cb8a5`. Verified the parent order, base `2d0524b408a00a578a29c76cfb5caa40db97f547` and reviewed head `1ef6bf4195741dd8c6577912095d827de851daab`. The entire Git tree matched the reviewed head. The [candidate results](#local-verification) stand for that tree. GitHub returned no candidate statuses or workflow runs. Vercel reported success on main.
+
+One Git Production deployment from the merge SHA reached READY at 00:19:11 UTC. The [primary and fallback domains](https://github.com/kswlawclub/ksw-web/issues/39#issuecomment-8054917593) both resolved to that deployment. The following HTTP checks passed **7/7 per domain, 14/14 overall** by 00:20:03 UTC.
+
+| Surface | Requests per domain | Observed |
+| --- | ---: | --- |
+| [General edition](https://kswlawyersclub.com/competitions/lawyers-cup-28-general) | 2 | GET and HEAD returned 200. GET included 36 teams, eight unstarted groups, 36 unapproved rows, 64 group fixtures and 16 unbound knockout slots. All 80 results were empty. The eight R16 pairings matched |
+| [Studio](https://kswlawyersclub.com/lineup-builder) as guest | 3 | GET, HEAD and RSC prefetch returned 307 to the same-origin `/member?step=tactical` |
+| Tactical member entry | 2 | GET and HEAD returned 200. GET contained the access notice and email form |
+
+The ten Studio and entry responses used private, no-store caching and contained no protected board or preference markers.
+
+**Runtime observation.** All four public detail requests logged `42501` on the generic group query in [the detail loader](../../../src/lib/competition-data.ts). The same error occurred on the same route at 23:54 UTC on 29 Dec under `2d0524b`. That loader was unchanged. The [organizer projection](../../../src/lib/public-competition-center.ts) returned the full draw on both domains. The permission error remained unresolved at release. [Performance V1.1](../issue-84-v1-1/README.md) records the subsequent investigation. No grants were changed.
+
+**Acceptance.** The designated Chrome profile could not be verified. No signed-in or physical-device PASS, OTP request or form submission. [Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/189#issuecomment-8204832498) on 30 Dec 2026 closed #189 on `3ef7cd2` after the [release record](https://github.com/kswlawclub/ksw-web/commit/0d7b579fbe4364f3b513af7c971d2cd2d5c600cd) at `0d7b579`. This acceptance adds no independent signed-in smoke or live scores test. Use synthetic fixtures for tie handling. The organizer still needs to clarify multi-team ties.
+
+**Recovery.** First check for intervening results, rulings, approved snapshots and bound or played dependencies. Stop for impact review if present. Restoring the application to `2d0524b` would also restore the previous ranking behavior. Preserve all competition data and the #181 reader and table. No database rollback.

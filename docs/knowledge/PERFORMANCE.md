@@ -1,6 +1,18 @@
 # Navigation performance (#84)
 
-**Owner decision:** [Stop further performance work for now](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-7648847817); retain `29b73c1` on iad1. No formal Owner UAT pass claimed, and no site-wide speedup claim. No further experiments.
+## Performance V1.1
+
+**[Performance V1.1 · #84](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-8205219142) · Tier B candidate · 30 Dec 2026.** [Measurements, read paths and release gates](../evidence/issue-84-v1-1/README.md). Production remains `3ef7cd2`. The designated browser profile could not be verified. No authenticated Production PASS.
+
+The current scope supersedes the earlier pause for this delivery only. Automated browser measurements on isolated production builds showed median link times of 784 → 591 ms for Home, 803 → 598 ms for Chronicle, 792 → 595 ms for General and 612 → 429 ms for a Standard league. General direct reads fell from 16 to 5. The canonical baseline had 42 successful document reads. A live comparison awaits release.
+
+The public role lacks SELECT on `competition_groups` and `competition_league_configs`. Remove the redundant generic group call. Use a narrow published-league projection on the server. Keep trusted organizer results and legacy group paths separate. A failed authoritative detail read shows an unavailable message. Preserve dynamic reads, existing access, analytics and sponsors. Keep iad1 and the existing plan. No shared cache or permission changes.
+
+[Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/189#issuecomment-8204832498) on `3ef7cd2` closed #189. #184 and #186 remain closed. The [release record](https://github.com/kswlawclub/ksw-web/commit/0d7b579fbe4364f3b513af7c971d2cd2d5c600cd) at `0d7b579` travels with this candidate. #87 remains the wider readiness record. Require review of the exact candidate and separate Owner Release GO. Verify both former denials after deployment.
+
+## Historical decision on #86
+
+**Owner decision at the time.** [Stop further performance work for now](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-7648847817); retain `29b73c1` on iad1. No formal Owner UAT pass claimed, and no site-wide speedup claim. No further experiments.
 
 **Status: released; Owner UAT pending.** Hosted evidence below is separate from the historical isolated mobile-build comparison.
 

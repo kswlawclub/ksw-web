@@ -19,6 +19,7 @@ type SupabaseClient = NonNullable<ReturnType<typeof getSupabase>>;
 
 type LoadOptions = {
   includeInactiveParticipants?: boolean;
+  required?: boolean;
 };
 
 type SupabaseReadError = {
@@ -108,6 +109,7 @@ export async function loadCompetitionParticipants(
       .eq("competition_id", competitionId);
 
     if (junctionResult.error) {
+      if (options.required) throw junctionResult.error;
       logSupabaseReadError("loadCompetitionParticipants junction query failed", junctionResult.error, {
         competitionId,
       });
@@ -125,6 +127,7 @@ export async function loadCompetitionParticipants(
           .in("id", activeTeamIds);
 
         if (teamsResult.error) {
+          if (options.required) throw teamsResult.error;
           logSupabaseReadError("loadCompetitionParticipants junction team query failed", teamsResult.error, {
             competitionId,
             teamCount: activeTeamIds.length,
@@ -139,6 +142,7 @@ export async function loadCompetitionParticipants(
               const team = teamsById.get(text(row, "team_id"));
 
               if (!team) {
+                if (options.required) throw new Error("Missing participant");
                 console.error("loadCompetitionParticipants junction team missing", {
                   competitionId,
                   teamId: text(row, "team_id"),
@@ -156,13 +160,14 @@ export async function loadCompetitionParticipants(
     logSupabaseReadError("loadCompetitionParticipants junction query failed", error, {
       competitionId,
     });
+    if (options.required) throw error;
   }
 
   return participants.sort(byDisplayOrderAndName);
 }
 
 // Public detail needs only active participants. Keep the separate-reader fallback for a missing embed.
-export async function loadPublicCompetitionParticipants(supabase: SupabaseClient, competitionId: string) {
+export async function loadPublicCompetitionParticipants(supabase: SupabaseClient, competitionId: string, required = false) {
   try {
     const result = await supabase.from("competition_teams")
       .select(`team_id, is_active, display_order, teams(${teamSelect})`)
@@ -171,11 +176,11 @@ export async function loadPublicCompetitionParticipants(supabase: SupabaseClient
       return ((result.data ?? []) as unknown as Row[]).flatMap(row => {
         if (!booleanValue(row, "is_active", true)) return [];
         const team = row.teams as Row | null;
-        if (!team || team.id !== row.team_id) return [];
-        const participant = fromTeamRow(team, row);
+        const participant = team && team.id === row.team_id ? fromTeamRow(team, row) : undefined;
+        if (required && !participant) throw new Error("Retry incomplete relationship");
         return participant ? [participant] : [];
       }).sort(byDisplayOrderAndName);
     }
   } catch { /* Retry the original reads on transport errors. */ }
-  return loadCompetitionParticipants(supabase, competitionId);
+  return loadCompetitionParticipants(supabase, competitionId, { required });
 }

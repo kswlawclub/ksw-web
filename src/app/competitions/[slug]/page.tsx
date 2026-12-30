@@ -1,3 +1,4 @@
+import { loadPublishedDetail } from "@/lib/public-competition-detail";
 import { getCopy } from "@/i18n/public-server";
 import type { Metadata } from "next";
 import { cache } from "react";
@@ -6,12 +7,9 @@ import { AnalyticsPageView } from "@/components/analytics-page-view";
 import { CompetitionDetailPage } from "@/components/competition-detail-page";
 import {
   loadCompetitionBySlug,
-  loadCompetitionDetailData,
   text,
 } from "@/lib/competition-data";
 import { competitionShareUrl, shareOrigin } from "@/lib/competition-share";
-import { loadPublicCupV2Data } from "@/lib/public-cup-v2-loader";
-import { loadPublicCompetitionGroupData } from "@/lib/public-competition-group-loader";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -76,11 +74,7 @@ export default async function CompetitionPage({ params }: PageProps) {
     notFound();
   }
 
-  const [data, publicCupV2, publicCupGroupData] = await Promise.all([
-    loadCompetitionDetailData(competition),
-    loadPublicCupV2Data(competition),
-    loadPublicCompetitionGroupData(competition),
-  ]);
+  const data = await loadPublishedDetail(competition);
 
-  return <><AnalyticsPageView competitionId={text(competition, ["id"], "")} eventTypes={["page_view", "competition_view"]} /><CompetitionDetailPage data={{ ...data, publicCupGroupData, publicCupV2 }} /></>;
+  return <><AnalyticsPageView competitionId={text(competition, ["id"], "")} eventTypes={["page_view", "competition_view"]} /><CompetitionDetailPage data={data} /></>;
 }

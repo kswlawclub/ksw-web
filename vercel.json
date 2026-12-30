@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/performance-v1-1-84": false,
       "codex/competition-readiness-189": false,
       "codex/studio-simple-186": false,
       "codex/studio-rules-186": false,

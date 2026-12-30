@@ -40,26 +40,11 @@ import {
 } from "@/lib/competition-format";
 import type { PublicCupV2Data } from "@/lib/public-cup-v2-types";
 import { derivePublicCouncilCupPresentationState, type PublicCouncilCupPresentation } from "@/lib/public-council-cup-presentation";
-import type { PublicCompetitionGroupData } from "@/lib/public-competition-group-loader";
+import type { PublishedDetail } from "@/lib/public-competition-detail";
 import {
   buildPublicCupArchive,
 } from "@/lib/public-cup-v2-chronicle";
 import { sortCompletedParticipantTeams } from "@/lib/completed-participating-team-order";
-
-type CompetitionDetailData = {
-  competition: Row;
-  cupGroups?: Row[];
-  cupGroupTeams?: Row[];
-  matches: Row[];
-  scheduledMatches: Row[];
-  snapshots: Row[];
-  sponsors: Row[];
-  publicCupV2?: PublicCupV2Data | null;
-  publicCupGroupData?: PublicCompetitionGroupData;
-  standardLeague?: { championAt: string | null; championTeamId: string | null; totalGoals: number } | null;
-  standings: Row[];
-  teams: Row[];
-};
 
 function formatDate(value: unknown, locale: string) {
   if (typeof value !== "string" || !value) return "";
@@ -922,7 +907,7 @@ function CompletedChampionSummary({
   cupV2: PublicCupV2Data | null;
   matches: Row[];
   standardChampion: Row | undefined;
-  standardLeague: CompetitionDetailData["standardLeague"];
+  standardLeague: PublishedDetail["standardLeague"];
   standings: Row[];
   teams: Row[];
 }) {
@@ -1207,9 +1192,12 @@ function CompletedParticipatingTeams({ championTeamId = null, cupV2, standings, 
   );
 }
 
-export function CompetitionDetailPage({ data }: { data: CompetitionDetailData }) {
+export function CompetitionDetailPage({ data }: { data: PublishedDetail | null }) {
   const tr = use(getCopy());
-  const { competition, cupGroups = [], cupGroupTeams = [], matches, scheduledMatches, snapshots, sponsors, publicCupV2 = null, publicCupGroupData, standardLeague = null, standings, teams } = data;
+  if (!data) {
+    return <main className="mx-auto max-w-7xl px-4 py-16" role="alert">{tr("โหลดข้อมูลการแข่งขันไม่ได้ กรุณาลองใหม่")}</main>;
+  }
+  const { competition, currentOrganizer, matches, scheduledMatches, snapshots, sponsors, publicCupV2 = null, publicCupGroupData, standardLeague = null, standings, teams } = data;
   const competitionType = normalizeCompetitionType(text(competition, ["competition_type"], ""));
   const seasonStatus = text(competition, ["season_status"], "active").toLowerCase();
   const isLeague = isLeagueCompetition(competitionType);
@@ -1247,13 +1235,13 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
   const councilV2 = publicCupV2?.templateKey === "council_two_division" ? publicCupV2 : null;
   const councilPresentation = councilV2 ? derivePublicCouncilCupPresentationState({ data: councilV2, seasonStatus }) : null;
   const cupV2 = kswStandardV2 ?? councilV2;
-  const organizer = kswStandardV2?.organizer;
+  const organizer = currentOrganizer?.state ?? kswStandardV2?.organizer;
   const organizerStandings = organizer && officialStandings(organizer);
   const center = organizer && organizerStandings && isCup && competition.is_published === true &&
     organizer.id === competition.id && (organizer.completed
       ? seasonStatus === "completed"
       : ["upcoming", "active", "in_progress"].includes(seasonStatus)) ? {
-    data: projectCenter(organizer, kswStandardV2.teams, tr, organizerStandings),
+    data: projectCenter(organizer, currentOrganizer?.badges ?? kswStandardV2?.teams ?? [], tr, organizerStandings),
     title: text(competition, ["name"]),
     range: dateRange(competition, tr.locale),
     venue: text(competition, ["location"]),
@@ -1279,8 +1267,8 @@ export function CompetitionDetailPage({ data }: { data: CompetitionDetailData })
   const legacyScheduledMatches = cupV2 ? scheduledMatches.filter((match) => !knockoutMatchIds.has(text(match, ["id"]))) : scheduledMatches;
   const legacyFixtures = [...legacyScheduledMatches, ...legacyMatches];
   const groupDataReady = publicCupGroupData?.status === "ready";
-  const canonicalCupGroups = groupDataReady ? publicCupGroupData.groups : cupGroups;
-  const canonicalCupGroupTeams = groupDataReady ? publicCupGroupData.participants : cupGroupTeams;
+  const canonicalCupGroups = publicCupGroupData?.groups ?? [];
+  const canonicalCupGroupTeams = publicCupGroupData?.participants ?? [];
   const canonicalCupGroupMatches = groupDataReady ? publicCupGroupData.matches : matches.filter((match) => text(match, ["competition_stage"], "").toLowerCase() === "group" || Boolean(text(match, ["group_id"], "")));
   // Organizer slots have a unique match link, including the placement fixture outside the title tree.
   const organizerResults = organizer?.slots.flatMap((slot) => slot.match && played(slot) ? [slot.match] : []);

@@ -1,6 +1,6 @@
 # General Lawyers Cup 28 · read-only review
 
-**The ranking audit did not pass.** [Issue #189](../issue-189/README.md) carries a scoped candidate. The observations below describe the pre-correction engine at `2d0524b`. [Issue #184](https://github.com/kswlawclub/ksw-web/issues/184) records the Owner-supplied review of the LCFC announcement of 15 Dec 2569, clauses 2.7, 2.8, 3.6 and 4.1–4.3. This comparison uses that rule summary. The original circular was not independently obtained. No rankings, policy, official choices, schedules, snapshots, tournament settings or results were changed.
+**Historical ranking audit · NOT PASS at `2d0524b`.** [PR #190 released the #189 correction](../issue-189/README.md#production-verification) for this edition. [Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/189#issuecomment-8204832498) closed #189. The observations below describe the pre-correction engine at `2d0524b`. [Issue #184](https://github.com/kswlawclub/ksw-web/issues/184) records the Owner-supplied review of the LCFC announcement of 15 Dec 2569, clauses 2.7, 2.8, 3.6 and 4.1–4.3. This comparison uses that rule summary. The original circular was not independently obtained. No rankings, policy, official choices, schedules, snapshots, tournament settings or results were changed.
 
 ## Published edition
 
