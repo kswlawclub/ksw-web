@@ -1,10 +1,10 @@
+import { loadPublishedDetail } from "@/lib/public-competition-detail";
 import { getCopy } from "@/i18n/public-server";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { CompetitionDetailPage } from "@/components/competition-detail-page";
 import {
   legacySeasonSlug,
-  loadCompetitionDetailData,
   loadLegacySeasonCompetition,
   text,
 } from "@/lib/competition-data";
@@ -36,7 +36,7 @@ export default async function LegacySeasonArchivePage({ params }: { params: Prom
     permanentRedirect(`/competitions/${canonicalSlug}`);
   }
 
-  const data = await loadCompetitionDetailData(competition);
+  const data = await loadPublishedDetail(competition);
 
   return <CompetitionDetailPage data={data} />;
 }

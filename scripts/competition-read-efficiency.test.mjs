@@ -51,3 +51,50 @@ test("unavailable relationship uses the original participant reads and gives the
   assert.deepEqual(await f.run(),await fixture().run());
   assert.deepEqual(f.lookups,[["home","away"]]);
 });
+
+test("published legacy season keeps its public table, absent config differs from a denied read", async t => {
+  const calls = [];
+  const slug = "thai-lawyers-league-season-6";
+  let fail = false;
+  const season = { id:"season", competition_type:"league", slug, is_published:true };
+  const client = { from(table) {
+    calls.push(table);
+    assert(["sponsors","league_standings_view","league_standings_snapshots","matches"].includes(table));
+    return {
+      select(){ return this; }, eq(){ return this; }, in(){ return this; }, order(){ return this; }, limit(){ return this; },
+      then(ok, bad) { return Promise.resolve({
+        data:table==="league_standings_view" ? [{team_name:"Historical",points:42}] : [], error:null,
+      }).then(ok,bad); },
+    };
+  } };
+  const admin = { from(table) {
+    assert.equal(table,"competition_league_configs");
+    calls.push(table);
+    return {
+      select(fields){ assert(!fields.includes("*")); return this; },
+      eq(column,id){ assert.deepEqual([column,id],["competition_id","season"]); return this; },
+      async maybeSingle(){ return {data:null,error:fail ? {code:"42501"} : null}; },
+    };
+  } };
+  const dependencies = {
+    "server-only":{}, "@/lib/supabase":{getSupabase:()=>client},
+    "@/lib/supabase-admin":{getSupabaseAdmin:()=>admin},
+    "@/lib/competition-participants":{loadPublicCompetitionParticipants:async()=>[]},
+    "@/lib/competition-format":format, "@/lib/league-template/standings":{},
+    "@/lib/cup-group-standings":{}, "@/lib/public-competition-group-loader":{}, "@/lib/public-cup-v2-loader":{},
+  };
+  const data = load("src/lib/competition-data.ts",dependencies);
+  const {loadPublishedDetail:read} = load("src/lib/public-competition-detail.ts",{
+    ...dependencies,"@/lib/competition-data":data,
+  });
+  assert.equal(await read({...season,is_published:false}),null);
+  assert.equal(await read({...season,id:""}),null);
+  assert.deepEqual(calls,[]);
+  for (const event of [season,{...season,slug:null}]) {
+    assert.deepEqual((await read(event)).standings,[{team_name:"Historical",points:42}]);
+  }
+  assert.equal(calls.filter(table=>table==="competition_league_configs").length,2);
+  t.mock.method(console,"error",()=>{});
+  fail=true;
+  assert.equal(await read(season),null);
+});

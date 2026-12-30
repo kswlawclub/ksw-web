@@ -545,10 +545,8 @@ function ChronicleSection({ groups }: { groups: ChronicleGroup[] }) {
 
 export default async function CompetitionsPage() {
   const tr = await getCopy();
-  const [publishedCompetitions, chronicleGroups] = await Promise.all([
-    loadPublishedCompetitions(),
-    loadChronicleGroups(),
-  ]);
+  const publishedCompetitions = await loadPublishedCompetitions();
+  const chronicleGroups = await loadChronicleGroups(publishedCompetitions);
   const competitions = sortCompetitions(publishedCompetitions);
   const currentOrFeatured = competitions.filter((competition) => {
     const status = text(competition, ["season_status"], "active");

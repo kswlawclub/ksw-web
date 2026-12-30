@@ -1,6 +1,16 @@
 # Current handoff
 
-**[Competition readiness · #189](https://github.com/kswlawclub/ksw-web/issues/189) · Tier B Production READY · 30 Dec 2026 · Owner UAT pending.**
+**[Performance V1.1 · #84](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-8205219142) · Tier B candidate · 30 Dec 2026.** [Measurements, read paths and release gates](../evidence/issue-84-v1-1/README.md).
+
+The Owner resumed #84 only for public read reliability and performance on the existing stack. Both rejected anonymous reads were traced to missing SELECT on restricted tables. Remove the redundant group query and scope league rules to a verified published row on the server. Reuse current organizer data, badges and archive names within the request. Keep current reads dynamic. No grant, database, region, spending, session or ranking changes.
+
+Median link to content on matched synthetic builds improved from 784 to 591 ms on Home, 803 to 598 ms on Chronicle, 792 to 595 ms on General and 612 to 429 ms on a configured league. Direct General reads fell from 16 to 5. Production remains `3ef7cd2`. The designated browser profile could not be verified. No authenticated Production PASS.
+
+[Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/189#issuecomment-8204832498) on `3ef7cd2` closed #189. #184 and #186 remain closed. The [release record](https://github.com/kswlawclub/ksw-web/commit/0d7b579fbe4364f3b513af7c971d2cd2d5c600cd) at `0d7b579` travels with this candidate. #87 remains the wider readiness record.
+
+**Next step** is independent review of the exact draft head followed by separate Owner Release GO. Use the [performance record](PERFORMANCE.md#performance-v11) and the SHA on the linked #84 review. No merge or deployment yet. Recheck the published draw before release and stop for impact review on any result, approval, binding or drift. After authorization, verify one Git deployment, both domains, runtime errors, fresh public results, guest guards and comparable live timings. Owner UAT remains separate.
+
+**[Competition readiness · #189](https://github.com/kswlawclub/ksw-web/issues/189) · Tier B Production READY · 30 Dec 2026 · Owner UAT passed and issue closed.**
 
 [Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/190#issuecomment-8204290469) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/190#issuecomment-8204372529) · [Main merge](https://github.com/kswlawclub/ksw-web/commit/3ef7cd216a0d7472f055c46c8791fe14be6cb8a5) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/190#issuecomment-8204599011)
 
@@ -8,11 +18,11 @@ PR #190 merged reviewed `1ef6bf4` on `2d0524b` as `3ef7cd2` with identical conte
 
 The [read-only checks](../evidence/issue-189/README.md#read-only-competition-preflight) before merge and after smoke matched. All eight R16 pairs remain intact. No scores, approval, snapshot entries or bound knockout games. No live writes. Keep three-way and larger ties with the organizer until clarified. Never use live scores or approvals to test the policy. [System index](SYSTEM_INDEX.md#competition-readiness) · [Operator notes](STANDARD_CUP.md#lawyers-cup-28-general).
 
-**Next step** is Owner UAT on [Studio](https://kswlawyersclub.com/lineup-builder) and the [published draw](https://kswlawyersclub.com/competitions/lawyers-cup-28-general). Check one-click pick and replace, League colors and counts, editable year retention, Cup 2570 and Undo. Use the [synthetic cases](../evidence/issue-189/README.md#general-edition-ranking) for ranking decisions. Keep #189 open for acceptance and #87 separate for wider readiness. Carry these notes with the next normal delivery without a separate deployment.
+[Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/189#issuecomment-8204832498) covers Studio and the published draw. It adds no independent authenticated smoke or live results test. The #84 candidate above addresses the deferred read error. Keep multi-team decisions with the organizer.
 
 ### Latest Production acceptance
 
-**Tactical Studio V1.3.1 · 30 Dec 2026.** [Owner UAT PASS for #184](https://github.com/kswlawclub/ksw-web/issues/184#issuecomment-8203568838) and [#186](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8203570414). Both issues closed on Production `2d0524b`. This is Owner acceptance. No new authenticated smoke was claimed. Preserve the accepted LINE report. The separate [#87 ranking follow-up](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-8203577653) is covered by [PR #190](https://github.com/kswlawclub/ksw-web/pull/190) with Owner UAT pending.
+**Tactical Studio V1.3.1 · 30 Dec 2026.** [Owner UAT PASS for #184](https://github.com/kswlawclub/ksw-web/issues/184#issuecomment-8203568838) and [#186](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8203570414). Both issues closed on Production `2d0524b`. This is Owner acceptance. No new authenticated smoke was claimed. Preserve the accepted LINE report. The separate [#87 ranking follow-up](https://github.com/kswlawclub/ksw-web/issues/87#issuecomment-8203577653) is covered by [PR #190](https://github.com/kswlawclub/ksw-web/pull/190) with Owner acceptance recorded above.
 
 **[Tactical Studio V1.3.1 · #186](https://github.com/kswlawclub/ksw-web/issues/186#issuecomment-8184545488) · Tier B Production READY · 29 Dec 2026 · Owner UAT passed on 30 Dec 2026.**
 

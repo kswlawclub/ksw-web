@@ -5,9 +5,10 @@ the inspected baseline and the current issue for runtime validation requirements
 
 | Area | Start here |
 | --- | --- |
+| Performance V1.1 · #84 candidate | [Current status](PERFORMANCE.md#performance-v11), [before and after](../evidence/issue-84-v1-1/README.md), [published detail](../../src/lib/public-competition-detail.ts) |
 | Public home and competitions | [Home share preview](#home-share-preview-v10), [Public Competition Center V1.0](PUBLIC_COMPETITION_CENTER.md), [Home](../../src/app/page.tsx), [competition archive](../../src/app/competitions/page.tsx), [competition detail](../../src/app/competitions/%5Bslug%5D/page.tsx) |
 | Competition administration | [Cup Workspace V1.2 Production and recovery](COMPETITION_ADMIN.md#cup-workspace-release-and-recovery), [Admin Center V1.1 Production and recovery](COMPETITION_ADMIN.md#production-release-and-recovery), [Admin competitions](../../src/app/admin/competitions/page.tsx), [competition workspace](../../src/app/admin/competitions/%5Bid%5D/page.tsx) |
-| Standard Cup V1.1 (Production, organizer mode inactive) | [Operation, evidence and recovery](STANDARD_CUP.md) |
+| Standard Cup V1.1 (Production, General draw locked) | [Operation, evidence and recovery](STANDARD_CUP.md) |
 | Temporary email intake (Production ON, Owner-controlled window) | [Share preview](MEMBER_HUB.md#email-registration-share-preview) · [Operation and recovery](MEMBER_HUB.md#temporary-email-intake) · [Review evidence and controls](../evidence/issue-156/README.md) · [Existing enrollment](MEMBER_ACCESS.md) |
 | Member Hub (Production ON, device checks deferred) | [Activity Center V1.2.1 release and recovery](MEMBER_HUB.md#activity-center-v121-production-on), [Architecture and entry](MEMBER_HUB.md), [Tier C checks and rollback](../evidence/issue-154/README.md), [Member Access](MEMBER_ACCESS.md), [Recovery](MEMBER_ACCESS_RECOVERY.md), [Navigation](NAVIGATION.md) |
 | Members and team | [Independent lineup preference · #181 Production](ADMIN_CENTER.md#lineup-inclusion-and-member-sessions) · [Verification and recovery](../evidence/issue-181/README.md) · [Register filters](ADMIN_CENTER.md#register-filters), [Birth-year review and recovery](ADMIN_CENTER.md#member-birth-year-compatibility), [Admin Members](../../src/app/admin/members/page.tsx), [public team](../../src/app/team/page.tsx), [member tests](../../scripts/member-management.test.mjs) |
@@ -23,7 +24,7 @@ authorized task verifies them.
 
 ## Competition readiness
 
-**[Competition readiness · #189](https://github.com/kswlawclub/ksw-web/issues/189) · Tier B Production READY · 30 Dec 2026.** [PR #190](https://github.com/kswlawclub/ksw-web/pull/190) released `3ef7cd2`. [Production checks, runtime observation and recovery](../evidence/issue-189/README.md#production-verification). Owner UAT pending.
+**[Competition readiness · #189](https://github.com/kswlawclub/ksw-web/issues/189) · Tier B Production READY · 30 Dec 2026.** [PR #190](https://github.com/kswlawclub/ksw-web/pull/190) released `3ef7cd2`. [Production checks, runtime observation and recovery](../evidence/issue-189/README.md#production-verification). [Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/189#issuecomment-8204832498) and #189 closed.
 
 - [Studio profiles](../../src/app/lineup-builder/studio-rules.ts) and the [shared summary](../../src/app/lineup-builder/cup-planner.tsx) add League colors without extra selection steps. The [client](../../src/app/lineup-builder/lineup-builder-client.tsx) keeps the editable year independent of the Cup setting.
 - [General ranking](../../src/lib/cup-group-standings.ts) and [qualification](../../src/lib/cup-qualification.ts) keep unresolved seeds unassigned. The [organizer state reader](../../src/lib/standard-cup-server.ts) and [published loader](../../src/lib/public-cup-v2-loader.ts) identify the stored competition. [Approval and corrections](../../src/lib/standard-cup-operations.ts) guard the official snapshot. See the [operator notes](STANDARD_CUP.md#lawyers-cup-28-general).

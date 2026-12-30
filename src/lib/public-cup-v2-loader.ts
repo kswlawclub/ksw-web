@@ -26,13 +26,14 @@ function logReadFailure(source: string, competitionId: string, error: { code?: s
 
 export const publicCupConfigColumns = "competition_id, entrant_count, bracket_capacity, status, template_key, qualification_status, organizer_revision";
 
-async function publishedCup(competition: Row, knownConfig?: Row | null) {
+// Only a successful read can identify a legacy Cup (null). Undefined means unavailable.
+export async function publishedCup(competition: Row, knownConfig?: Row | null) {
   const competitionId = text(competition, "id");
   const competitionType = text(competition, "competition_type");
-  if (!competitionId || competitionType !== "cup" || !isPublished(competition)) return null;
+  if (!competitionId || competitionType !== "cup" || !isPublished(competition)) return undefined;
 
   const supabase = getSupabaseAdmin();
-  if (!supabase) return null;
+  if (!supabase) return undefined;
 
   const configResult = knownConfig !== undefined && (!knownConfig || knownConfig.competition_id === competitionId)
     ? { data: knownConfig, error: null }
@@ -41,9 +42,9 @@ async function publishedCup(competition: Row, knownConfig?: Row | null) {
     .select(publicCupConfigColumns)
     .eq("competition_id", competitionId)
     .maybeSingle();
-  if (configResult.error) {
+  if (configResult.error || (configResult.data && configResult.data.competition_id !== competitionId)) {
     logReadFailure("competition_knockout_configs", competitionId, configResult.error);
-    return null;
+    return undefined;
   }
 
   const templateKey = detectPublicCupV2Template({
@@ -59,11 +60,13 @@ async function publishedCup(competition: Row, knownConfig?: Row | null) {
 
 type PublishedCup = NonNullable<Awaited<ReturnType<typeof publishedCup>>>;
 
-async function readOrganizer({ supabase, competitionId, competitionSlug, scheduled }: PublishedCup) {
+async function readOrganizer({ supabase, competitionId, competitionSlug, scheduled, config }: PublishedCup) {
   if (!scheduled) return null;
   const { data, error } = await supabase.rpc("standard_cup_state", { p_id: competitionId });
   const state = data as PublicCupV2Data["organizer"];
-  if (error || state?.id !== competitionId || !state.revision || !state.slots?.length) {
+  if (error || state?.id !== competitionId || !state.revision || state.revision !== config.organizer_revision ||
+      !Array.isArray(state.slots) || !state.slots.length || !Array.isArray(state.snapshot) ||
+      !Array.isArray(state.groups) || !state.groups.length || !Array.isArray(state.teams) || !state.teams.length) {
     logReadFailure("organizer slots", competitionId, error);
     return null;
   }
@@ -86,17 +89,42 @@ async function readCupTeams({ supabase, competitionId, scheduled }: PublishedCup
 // Home needs the registered draw and its fixtures, not the bracket/partition graph.
 export async function loadHomeOrganizer(competition: Row) {
   const cup = await publishedCup(competition);
-  if (!cup?.scheduled) return null;
-  const state = await readOrganizer(cup);
-  if (!state) return null;
-  if (state.completed) return { state, badges: [] };
-  const rows = await readCupTeams(cup, state.teams.map(t => t.team_id));
-  return { state, badges: (rows ?? []).map(publicCupTeam) };
+  return cup?.scheduled ? readOrganizerSummary(cup) : null;
 }
 
-export async function loadPublicCupV2Data(competition: Row, knownConfig?: Row | null): Promise<PublicCupV2Data | null> {
+// Read badges in parallel with the current draw. Only the RPC determines membership and scores.
+export async function readOrganizerSummary(cup: PublishedCup) {
+  if (!cup.scheduled) return null;
+  const [state, joined] = await Promise.all([
+    readOrganizer(cup),
+    cup.supabase.from("competition_teams")
+      .select("team_id, teams(id, name, short_name, logo_url, is_ksw)")
+      .eq("competition_id", cup.competitionId).eq("is_active", true),
+  ]);
+  if (!state) return null;
+  if (state.completed) return { state, badges: [] };
+  const byId = new Map<string, Row>();
+  if (!joined.error) {
+    for (const row of (joined.data ?? []) as unknown as Row[]) {
+      const team = (Array.isArray(row.teams) ? row.teams[0] : row.teams) as Row | null;
+      if (team && team.id === row.team_id) byId.set(text(team, "id"), team);
+    }
+  }
+  const ids = state.teams.map(t => t.team_id);
+  const missing = ids.filter(id => !byId.has(id));
+  for (const team of await readCupTeams(cup, missing) ?? []) byId.set(text(team, "id"), team);
+  return { state, badges: ids.flatMap(id => {
+    const team = byId.get(id);
+    return team ? [publicCupTeam(team)] : [];
+  }) };
+}
+
+export async function loadPublicCupV2Data(competition: Row, knownConfig?: Row | null, archiveNames?: ReadonlyMap<string, string>): Promise<PublicCupV2Data | null> {
   const cup = await publishedCup(competition, knownConfig);
-  if (!cup) return null;
+  return cup ? readCupGraph(cup, archiveNames) : null;
+}
+
+export async function readCupGraph(cup: PublishedCup, archiveNames?: ReadonlyMap<string, string>): Promise<PublicCupV2Data | null> {
   const { supabase, competitionId, templateKey, scheduled, config } = cup;
   const [nodesResult, partitionsResult, groupsResult, participantsResult, organizer] = await Promise.all([
     supabase
@@ -159,7 +187,11 @@ export async function loadPublicCupV2Data(competition: Row, knownConfig?: Row | 
     teamIds.add(text(match, "winner_team_id"));
   });
   const resolvedTeamIds = Array.from(teamIds).filter(Boolean);
-  const teams = await readCupTeams(cup, resolvedTeamIds);
+  // Chronicle only displays names. Keep the full lookup for historical opponents
+  // outside its active roster, and for detail pages which also render badges.
+  const teams = archiveNames && resolvedTeamIds.every(id => archiveNames.get(id))
+    ? resolvedTeamIds.map(id => ({ id, name: archiveNames.get(id) }))
+    : await readCupTeams(cup, resolvedTeamIds);
   if (!teams) return null;
 
   const projected = mapPublicCupV2Data({

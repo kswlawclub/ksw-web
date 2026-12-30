@@ -28,9 +28,10 @@ const tables = {
   competition_groups:[],
 };
 
-async function render({ embed = "ok", failTable } = {}) {
-  const plain = [], names = [];
+async function render({ embed = "ok", failTable, published } = {}) {
+  const plain = [], names = [], reads = [];
   const client = { from(table) {
+    reads.push(table);
     let rows=tables[table], columns;
     const filters={};
     return {
@@ -61,8 +62,20 @@ async function render({ embed = "ok", failTable } = {}) {
     "@/lib/standard-cup-operations":{},
     "@/lib/league-template/standings":standings, "@/lib/public-cup-v2-loader":cup,
   });
-  return {groups:await loader.loadChronicleGroups(), plain, names};
+  return {groups:await loader.loadChronicleGroups(published), plain, names, reads};
 }
+
+test("public list and names are reused without adding hidden or unfinished entries", async () => {
+  const {groups} = await render();
+  const current = {...leagues[0],id:"current",season_status:"active"};
+  const reused = await render({published:[...leagues,current]});
+  assert.deepEqual(reused.groups,groups);
+  assert(!reused.reads.includes("leagues"));
+  assert(!reused.reads.includes("teams"));
+  const recovered = await render({published:[]});
+  assert.deepEqual(recovered.groups,groups);
+  assert(recovered.reads.includes("leagues"));
+});
 
 test("healthy embed serves both completed archives with no recovery queries", async () => {
   const { groups, plain, names } = await render();

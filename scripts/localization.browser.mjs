@@ -33,7 +33,7 @@ const overview = process.argv.includes("--club-overview") ? await import("./club
 const management = adminColors || process.argv.includes("--admin-center") ? await import("./admin-center.browser.mjs") : null;
 const fixture = "http://127.0.0.1:49517", password = randomUUID();
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: fixture, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"fixture-only",
-  SUPABASE_SERVICE_ROLE_KEY:process.argv.includes("--public-center") ? "fixture-server-only" : "fixture-only", KSW_MEMBER_ACCESS_ENABLED:"true", KSW_ADMIN_PASSWORD:password, KSW_ADMIN_SESSION_SECRET:randomUUID(), NEXT_TELEMETRY_DISABLED:"1" });
+  SUPABASE_SERVICE_ROLE_KEY:perf || process.argv.includes("--public-center") ? "fixture-server-only" : "fixture-only", KSW_MEMBER_ACCESS_ENABLED:"true", KSW_ADMIN_PASSWORD:password, KSW_ADMIN_SESSION_SECRET:randomUUID(), NEXT_TELEMETRY_DISABLED:"1" });
 const localOrigins = new Set([fixture]), fetchOriginal = globalThis.fetch;
 globalThis.fetch = (input, init) => {
   assert(localOrigins.has(new URL(input instanceof Request ? input.url : input).origin), "Non-fixture request");
@@ -51,7 +51,7 @@ const financeRegister = process.argv.includes("--finance-register") ? await impo
 const db=createServer(async (req,res)=>{
   const u=new URL(req.url,fixture), table=u.pathname.split("/").at(-1);
   res.setHeader("Content-Type","application/json");
-  if (table==="club_lineup_preferences" && req.method==="GET") {
+  if (!perf && table==="club_lineup_preferences" && req.method==="GET") {
     res.setHeader("Content-Range","*/0");
     return res.end("[]");
   }
@@ -64,6 +64,7 @@ const db=createServer(async (req,res)=>{
   if (sponsorAdmin && await sponsorAdmin.handleFixture({req,res,u,table})) return;
   if (overview && overview.handleFixture({req,res,u,table})) return;
   if (management && await management.handleFixture({ req, res, u, table, leagues })) return;
+  if (perf && await perf.cupRequest(req,res,table)) return;
   if (perf?.shouldFail(table)) {res.statusCode=503;return res.end(JSON.stringify({message:"Fixture unavailable"}));}
   if (perf && req.method==="POST" && table==="analytics_events") {
     let body="";for await (const chunk of req) body+=chunk;
@@ -84,7 +85,10 @@ const db=createServer(async (req,res)=>{
     rows=leagues.filter(r=>["id","slug","name","season","competition_type"].every(k=>!u.searchParams.has(k)||u.searchParams.get(k)==="eq."+r[k]));
   }
   if (review) rows = knockoutFixture(table, u, leagues[5].id) ?? rows;
-  if (perf) rows = await perf.projectRows(table, u, leagues, rows);
+  if (perf) {
+    rows = await perf.projectRows(table, u, leagues, rows);
+    res.setHeader("Content-Range","*/"+rows.length);
+  }
   res.end(JSON.stringify(req.headers.accept?.includes("vnd.pgrst.object") ? rows[0]??null : rows));
 });
 let app,server,browser;
