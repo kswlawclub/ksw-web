@@ -4,11 +4,11 @@
 
 ## Lawyers Cup 28 General
 
-**[Competition readiness · #189](https://github.com/kswlawclub/ksw-web/issues/189) · Tier B review candidate · 30 Dec 2026.** This [published edition](https://kswlawyersclub.com/competitions/lawyers-cup-28-general) has a locked organizer schedule. Keep the existing 36 active teams, eight groups, two seeds per group and [R16 pairings](../evidence/issue-189/README.md#read-only-competition-preflight). The earlier draft-only record above is historical.
+**[Competition readiness · #189](https://github.com/kswlawclub/ksw-web/issues/189) · Tier B Production READY · 30 Dec 2026.** This [published edition](https://kswlawyersclub.com/competitions/lawyers-cup-28-general) has a locked organizer schedule. Keep the existing 36 active teams, eight groups, two seeds per group and [R16 pairings](../evidence/issue-189/README.md#read-only-competition-preflight). The earlier draft-only record above is historical.
 
-The candidate uses the stored slug for this edition alone. A complete group needs one scored meeting for every pair. Points are 3/1/0. Two tied teams use their direct result and then overall GD. If still tied, wait for the organizer's draw of lots. Three or more tied teams await a ruling on that subset. Goals scored, wins and display order cannot resolve a seed. Unresolved positions show a dash. A match in progress or a missing meeting cannot produce official qualification.
+The application uses the stored slug for this edition alone. A complete group needs one scored meeting for every pair. Points are 3/1/0. Two tied teams use their direct result and then overall GD. If still tied, wait for the organizer's draw of lots. Three or more tied teams await a ruling on that subset. Goals scored, wins and display order cannot resolve a seed. Unresolved positions show a dash. A match in progress or a missing meeting cannot produce official qualification.
 
-For affected places record the actual organizer outcome, choose distinct teams from the tied subset and provide the reason before confirming. The snapshot governs the public qualifiers and knockout bindings. A correction after approval requires simultaneous review and reapproval. Never reset played fixtures. [Local verification and release boundary](../evidence/issue-189/README.md#local-verification). No live decision is authorized by #189.
+For affected places record the actual organizer outcome, choose distinct teams from the tied subset and provide the reason before confirming. The snapshot governs the public qualifiers and knockout bindings. A correction after approval requires simultaneous review and reapproval. Never reset played fixtures. [Production checks and recovery](../evidence/issue-189/README.md#production-verification). The unchanged generic group query logged a permission error on both releases. The public organizer view returned the complete draw. No live decision is authorized by #189.
 
 ## Operator contract
 

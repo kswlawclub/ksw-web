@@ -23,7 +23,7 @@ authorized task verifies them.
 
 ## Competition readiness
 
-**[Competition readiness · #189](https://github.com/kswlawclub/ksw-web/issues/189) · Tier B review candidate · 30 Dec 2026.** [Preflight, tests and recovery](../evidence/issue-189/README.md).
+**[Competition readiness · #189](https://github.com/kswlawclub/ksw-web/issues/189) · Tier B Production READY · 30 Dec 2026.** [PR #190](https://github.com/kswlawclub/ksw-web/pull/190) released `3ef7cd2`. [Production checks, runtime observation and recovery](../evidence/issue-189/README.md#production-verification). Owner UAT pending.
 
 - [Studio profiles](../../src/app/lineup-builder/studio-rules.ts) and the [shared summary](../../src/app/lineup-builder/cup-planner.tsx) add League colors without extra selection steps. The [client](../../src/app/lineup-builder/lineup-builder-client.tsx) keeps the editable year independent of the Cup setting.
 - [General ranking](../../src/lib/cup-group-standings.ts) and [qualification](../../src/lib/cup-qualification.ts) keep unresolved seeds unassigned. The [organizer state reader](../../src/lib/standard-cup-server.ts) and [published loader](../../src/lib/public-cup-v2-loader.ts) identify the stored competition. [Approval and corrections](../../src/lib/standard-cup-operations.ts) guard the official snapshot. See the [operator notes](STANDARD_CUP.md#lawyers-cup-28-general).
