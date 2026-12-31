@@ -10,6 +10,7 @@ const rows=["Atlas","Maple","Cedar","River"].map((nickname,i)=>({
   contact_email:i?null:contact,jersey_name:i?null:jersey,photo_url:null,created_at:"2026-01-01",updated_at:null
 }));
 const first=rows[0],writes=[];
+let registryReads=0;
 export async function fixture(req,res,url,table){
   const send=v=>{res.end(JSON.stringify(v));return true;};
   if(["club_access_current","club_access_tactical"].includes(table)){
@@ -19,15 +20,20 @@ export async function fixture(req,res,url,table){
   }
   const q=url.searchParams, columns=q.get("select")||"", id=q.get("id")?.slice(3);
   if(table==="club_access_admin_list"){
+    registryReads++;
     assert.equal(columns,"member_id,email,status");assert.equal(q.get("limit"),"2");
     return send(q.get("member_id")==="eq."+first.id?[{member_id:first.id,email:login,status:"eligible"}]:[]);
   }
   if(table!=="club_members")return false;
   if(req.method==="GET"){
-    if(/contact_email|jersey_name/.test(columns)){assert(id);assert.equal(columns,"contact_email,jersey_name");}
+    const batch=q.get("id")?.startsWith("in.(")?q.get("id").slice(4,-1).split(","):null;
+    if(batch){
+      assert.equal(columns,"id,updated_at,jersey_name,contact_email");
+      assert.deepEqual(new Set(batch),new Set(rows.filter(r=>r.is_active).map(r=>r.id)));
+    }else if(/contact_email|jersey_name/.test(columns)){assert(id);assert.equal(columns,"contact_email,jersey_name");}
     assert(!columns.includes("*") && columns.length);
     const selected=columns.split(",rating:")[0].split(",").map(c=>c.trim());
-    const result=rows.filter(r=>(!id||r.id===id)&&(!q.has("is_active")||r.is_active)&&(!q.has("lineup_enabled")||r.lineup_enabled))
+    const result=rows.filter(r=>(batch?batch.includes(r.id):!id||r.id===id)&&(!q.has("is_active")||r.is_active)&&(!q.has("lineup_enabled")||r.lineup_enabled))
       .map(r=>Object.fromEntries(selected.filter(c=>c in r).map(c=>[c,r[c]])));
     res.setHeader("Content-Range", "*/"+result.length);
     return send(req.headers.accept?.includes("vnd.pgrst.object")?result[0]:result);
@@ -110,10 +116,16 @@ export async function verify({p,ctx,base,password,visit,choose,capture}){
   await p.locator(".mr-profile[open]").waitFor();await p.keyboard.press("Escape");await dialog.waitFor({state:"detached"});assert.equal(first.jersey_name,null);assert.equal(first.contact_email,null);
   first.contact_email=contact;first.jersey_name=jersey;
   await visit(path+"/registration","en",path);await row.waitFor();
-  await p.locator(".mr-export-open").click();
-  await p.getByRole("button",{name:"Select All",exact:true}).click();
-  const download=p.waitForEvent("download");await p.getByRole("button",{name:"CSV for Excel",exact:true}).click();
-  const stream=await (await download).createReadStream();let csv="";for await(const chunk of stream)csv+=chunk;
-  assert.match(csv,/Atlas/);noCanaries(csv);
+  const before=registryReads;
+  for(const all of [false,true]){
+    await p.locator(".mr-export-open").click();
+    if(all)await p.getByRole("button",{name:"Select all (includes contact email)",exact:true}).click();
+    const download=p.waitForEvent("download");await p.getByRole("button",{name:"CSV for Excel",exact:true}).click();
+    const stream=await (await download).createReadStream();let csv="";for await(const chunk of stream)csv+=chunk;
+    assert.match(csv,/Atlas/);
+    if(all)assert(csv.includes(contact)&&csv.includes(jersey)&&!csv.includes(login));
+    else noCanaries(csv);
+    assert.equal(registryReads,before);
+  }
   console.log("PASS private HTML/RSC/API and all-column CSV; TH/EN x four widths; chip contrast; real keyboard/paste/save/reload/clear");
 }

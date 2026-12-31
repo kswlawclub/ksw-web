@@ -62,9 +62,17 @@ The [approved compact profile](https://github.com/kswlawclub/ksw-web/issues/102#
 
 Tested application `27f28d2`: [eight synthetic before/after images and input results](../evidence/issue-102/v114/README.md). At 390 x 844 and 1440 x 900 the populated card needed no internal scroll in either language. Draft review only; carries #110 at `709bb03`. No merge, deployment or database changes.
 
+## Member register V1.3.1 export candidate
+
+[Issue #200](https://github.com/kswlawclub/ksw-web/issues/200) · Tier B. The [existing export dialog](../../src/app/admin/members/export-dialog.tsx) offers 23 columns and four column presets. Standard register keeps the original eight. Kit order selects three, competition entry five and team selection four. Choose individual fields or all columns without changing filters or status scope. The checkbox order is the file order. The selected reference year uses the Bangkok B.E. year by default, supports five years either side and appears in the header. Inactive members are ineligible for the current lineup. The added date is the Bangkok creation date of the record.
+
+Only explicit selection requests stored jersey name or contact email. No preset includes contact email. The [export action](../../src/app/admin/members/export-actions.ts) checks authorization, requested fields, IDs, timestamps and resolved preference revisions. A dash represents an absent saved value. Failed verification requires reloading the register. Keep downloads private and import identifiers and phone numbers as text in Excel. [Synthetic evidence and recovery](../evidence/issue-200/README.md). Independent review and Owner Release GO are pending.
+
 ## Member register V1.3
 
-[Production verification](../evidence/issue-196/README.md#production-verification) · [Register and local evidence](../evidence/issue-196/README.md). Use /admin/members for both profile work and Excel-compatible CSV. Email and Access stays separate. Old registration bookmarks require Admin and redirect here. Choose the current tab or both statuses, then the standard eight or a subset of 18 columns. The count covers all matching pages in the current order. A fresh authorized list and complete lineup resolution are required at download. Reload and review the scope if records change. Do not bypass #181 when its source is unavailable. Actual photo, missing fallback and Excel opening remain Owner UAT checks after release.
+**[#196 Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/196#issuecomment-8248895144) · 31 Dec 2026.** The Owner accepted the register on `9423cd8` and closed #196. Actual session UAT remains separate under #197.
+
+[Production verification](../evidence/issue-196/README.md#production-verification) · [Register and local evidence](../evidence/issue-196/README.md). Use /admin/members for both profile work and Excel-compatible CSV. Email and Access stays separate. Old registration bookmarks require Admin and redirect here. Choose the current tab or both statuses, then the standard eight or a subset of 18 columns. The count covers all matching pages in the current order. A fresh authorized list and complete lineup resolution are required at download. Reload and review the scope if records change. Do not bypass #181 when its source is unavailable. The production smoke covered guests. No independent signed-in or desktop Excel verification was recorded.
 
 ## Lineup inclusion and member sessions
 

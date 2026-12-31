@@ -64,7 +64,7 @@ Guest smoke passed 24/24. The designated browser profile could not be verified. 
 | Team | HTTP 200 with public roster content |
 | Club Finance and Lineup Builder | Two HTTP 307 redirects to the respective member entry points |
 
-Keep [#196](https://github.com/kswlawclub/ksw-web/issues/196) open for the Owner to check the protected register, actual portraits and fallback, filtered downloads across pages and desktop Excel. Keep [#197](https://github.com/kswlawclub/ksw-web/issues/197) open for fresh password sign-in, an old login tab on the same host, real sleep/resume and logout. Time asleep counts. No further release under this GO. The signed-in redirect, real data, duration and physical device checks cannot be inferred from guest responses or synthetic tests.
+[#196 Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/196#issuecomment-8248895144) on `9423cd8` closed the original register work. The subsequent [export enhancement](../issue-200/README.md) is separate. No independent Excel file or private screenshot is included. Keep [#197](https://github.com/kswlawclub/ksw-web/issues/197) open for fresh password sign-in, an old login tab on the same host, real sleep/resume and logout. Time asleep counts. No further release under this GO. The signed-in redirect, real data, duration and physical device checks cannot be inferred from guest responses or synthetic tests.
 
 ## Recovery
 
