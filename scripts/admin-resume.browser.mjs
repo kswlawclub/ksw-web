@@ -24,12 +24,13 @@ globalThis.fetch = (resource, init) => {
 };
 const now = Date.now;
 const expiry = ADMIN_SESSION_MAX_AGE * 1000;
-assert.equal(expiry, 8 * 3600000);
+assert.equal(expiry, 604800000);
 const issued = now();
 let expired;
 try {
   Date.now = () => issued;
   const session = await createAdminSessionValue();
+  assert.equal(Number(session.split(".")[0]), issued + expiry);
   for (const [elapsed, expected] of [[0,true],[expiry-1,true],[expiry,false],[expiry+1,false]]) {
     Date.now = () => issued + elapsed;
     assert.equal(await isValidAdminSessionValue(session), expected);
@@ -90,20 +91,37 @@ try {
       assert.equal(path,valid?members:login);
     }
   };
-  for (const value of [null,"malformed",expired]) {
+  const validSample = await createAdminSessionValue();
+  const modified = validSample.slice(0,-1) + (validSample.endsWith("a") ? "b" : "a");
+  for (const value of [null,"malformed",modified,expired]) {
     if(value) await ctx.addCookies([{name:ADMIN_SESSION_COOKIE,value,url:base,secure:true,httpOnly:true}]);
     await guard(false);
   }
   await ctx.clearCookies();
-  console.log("PASS absent, malformed, expired on document/RSC/prefetch");
+  console.log("PASS absent, malformed, tampered, expired on document/RSC/prefetch");
   const a = await ctx.newPage(), b = await ctx.newPage();
   await a.goto(base+members);
   await b.goto(base+members);
   for(const page of [a,b]) await page.locator('input[type="password"]').waitFor();
   await a.bringToFront();
   await a.locator("input").fill(password);
+  const loginStart = Date.now();
+  const submitted = a.waitForResponse(r=>r.request().method()==="POST" && r.url()===base+login);
   await a.locator("main form button").click();
   await a.waitForURL(base+"/admin");
+  const headers = await (await submitted).headerValues("set-cookie");
+  const issuedCookie = headers.find(line => line.startsWith(ADMIN_SESSION_COOKIE+"="));
+  assert(issuedCookie);
+  const attributes = issuedCookie.split(";").slice(1).map(s=>s.trim().toLowerCase());
+  for (const attr of ["max-age=604800","httponly","secure","samesite=lax","path=/"]) assert(attributes.includes(attr));
+  assert(!attributes.some(s=>s.startsWith("domain=")));
+  const current = async () => (await ctx.cookies()).find(c=>c.name===ADMIN_SESSION_COOKIE && c.domain===new URL(base).hostname);
+  const initial = await current();
+  assert(initial);
+  const deadline = Number(initial.value.split(".")[0]);
+  assert(deadline >= loginStart + expiry && deadline <= Date.now() + expiry);
+  assert(Math.abs(initial.expires * 1000 - deadline) < 5000);
+  console.log("PASS seven-day signed deadline and host-only production cookie attributes");
   await guard(true);
   await guard(false,other);
   await a.locator('aside a[href="/admin/members"]').click();
@@ -111,6 +129,7 @@ try {
   assert(reads>0);
   const resume = page => page.evaluate(()=>{
     window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true}));
+    document.dispatchEvent(new Event("visibilitychange"));
     window.dispatchEvent(new Event("focus"));
   });
   await resume(a);
@@ -130,9 +149,13 @@ try {
   console.log("valid session with stale password prompt on resumed sibling",stale);
   if(stale) await b.reload();
   await b.waitForURL(base+"/admin");
+  const resumed = await current();
+  assert(resumed.value === initial.value && resumed.expires === initial.expires);
+  console.log("PASS stale login recovery without renewal");
   await a.bringToFront();
   await a.locator(".mc-tools form button").click();
   await a.waitForURL(base+login);
+  assert(!await current());
   await guard(false);
   await b.reload();
   await b.waitForURL(base+login);

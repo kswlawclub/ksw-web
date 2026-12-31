@@ -67,6 +67,9 @@ export async function verify({p,ctx,base,visit,password,capture,choose}){
   await p.locator("input[type=password]").fill(password);
   await p.locator("main form button").click();
   await p.waitForURL(base+"/admin");
+  const adminCookie=async()=>(await ctx.cookies()).find(c=>c.name===ADMIN_SESSION_COOKIE && c.domain===new URL(base).hostname);
+  const signedIn=await adminCookie();
+  assert(signedIn);
   await visit(legacy,"th",path);
   await list.first().waitFor();
   assert.equal(await p.locator("main h1").count(),1);
@@ -127,6 +130,8 @@ export async function verify({p,ctx,base,visit,password,capture,choose}){
     const before=reads;
     const [item]=await Promise.all([p.waitForEvent("download"),download.click()]);
     assert.equal(reads,before+1);
+    const saved=await adminCookie();
+    assert(saved.value===signedIn.value && saved.expires===signedIn.expires,"Export must not renew the session");
     assert.match(item.suggestedFilename(),/ksw-members-registration-\d{4}-\d\d-\d\d\.csv/);
     const stream=await item.createReadStream(),chunks=[];
     for await(const chunk of stream)chunks.push(chunk);

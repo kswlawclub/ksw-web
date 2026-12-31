@@ -1,14 +1,14 @@
 # KSW Performance V1.1
 
-[Performance V1.1 · #84](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-8205219142) · Tier B candidate · 30 Dec 2026 · [Production baseline](https://github.com/kswlawclub/ksw-web/commit/3ef7cd216a0d7472f055c46c8791fe14be6cb8a5) · [Performance notes](../../knowledge/PERFORMANCE.md)
+[Performance V1.1 · #84](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-8205219142) · Tier B Production READY · 30 Dec 2026 · [Production baseline](https://github.com/kswlawclub/ksw-web/commit/3ef7cd216a0d7472f055c46c8791fe14be6cb8a5) · [Performance notes](../../knowledge/PERFORMANCE.md)
 
-**Review decision pending.** The four target links reached content 183–205 ms sooner on the same isolated mobile setup. The General detail now uses five reads on direct entry. The two rejected public queries are absent on the corrected paths. Hosted measurements below cover the existing release only. Keep the current region and spend. No deployment or live change.
+**[Production verification](#production-verification) · Owner UAT pending.** The initial evidence below records the pre-release investigation and local tests. The release section compares hosted timings, confirms the public draw and records a slower Season 6 result on new connections.
 
 ## What failed
 
 - On the existing production revision, all six sampled General requests logged SQLSTATE `42501` against `competition_groups`. All six Season 6 requests also logged `42501` against `competition_league_configs`. Read-only catalog checks confirmed schema usage but neither table SELECT nor any column SELECT for `anon` on those two tables. Missing SELECT suffices to explain the failures before row filtering. The public standings view, snapshots, participants and teams have a different read path. No policy change was attempted.
 - The generic detail reader used the public client and converted errors to empty results. An organizer draw could still render because the separate server reader validated its published Cup and called `standard_cup_state`. For the published league the private lookup failed before loading the public table. An independent read confirmed there was no Standard configuration for that season. A denial on a configured league could otherwise silently select the wrong scoring path.
-- The isolated baseline returned HTTP 403 with code `42501` for the anonymous groups read on all nine General loads. The baseline still reached the center. Zero such requests occurred on the candidate. The separate strict failure test rejects both anonymous reads, checks the actual request sequence and also denies each authoritative source in turn. Intentional errors in that test are expected. Hosted confirmation requires a release.
+- The isolated baseline returned HTTP 403 with code `42501` for the anonymous groups read on all nine General loads. The baseline still reached the center. Zero such requests occurred on the candidate. The separate strict failure test rejects both anonymous reads, checks the actual request sequence and also denies each authoritative source in turn. Intentional errors in that test are expected. See the [release log checks](#runtime-checks) for hosted confirmation.
 
 ## Read paths
 
@@ -96,4 +96,75 @@ Browser resource timing totals at the same cutoff include cached entries and bac
 - Browser failure and freshness checks passed for denied reads, recovery, revision mismatch, TH/EN/ZH, missing badges, legacy and Council, score changes, unpublish/republish, member visibility, gallery recovery, four anonymous boundaries and analytics delivery. The two builds produced 90 measured samples each. App typecheck, build, scoped lint, JSON and whitespace checks passed. All 35 pre-existing repository TypeScript diagnostics matched byte for byte.
 - Read-only checks before development and before candidate matched the [accepted draw](../issue-189/README.md#read-only-competition-preflight). Revision 1, 36 teams, groups A–D of five and E–H of four, two qualifiers each, 64 scheduled group fixtures, 16 knockout slots, no results, approval, snapshot entries or bound seeds. The eight R16 pairings remained E1–F2, G1–H2, H1–G2, F1–E2, A1–B2, C1–D2, B1–A2, D1–C2.
 - Reproduce in an isolated checkout with the same instrumentation on both builds and only loopback fixture keys. Run `scripts/localization.browser.mjs --performance` with Node type stripping and a temporary `KSW_PERF_OUTPUT`, then `--performance-freshness`. Run `scripts/standard-cup.test.mjs` with both `KSW_CUP_BROWSER=1` and `KSW_CUP_GENERAL=1`, and `scripts/competition-center.test.mjs --public-center` with the local test cluster. Keep raw outputs private.
-- Require separate review of the exact head and Owner Release GO. Recheck the draw immediately before release. Stop for impact review if results, approval, bindings or drift appear. After authorization, verify a single Git deployment, READY, SHA and both domains. Repeat comparable canonical measurements, inspect both former denials in runtime logs, verify public data freshness, guest boundaries and read-only integrity. Use the designated profile for authenticated smoke. Owner UAT remains separate. If recovery is required, assess any intervening competition changes before restoring the prior application. It would reintroduce the known rejected reads. Preserve all data and the #181 preference reader and table.
+
+## Production verification
+
+[Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/191#issuecomment-8205908608) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/191#issuecomment-8206013566) · [Main merge](https://github.com/kswlawclub/ksw-web/commit/0df830442c86b71ad341feb39fcc01deed69bbe2) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/191#issuecomment-8206193376)
+
+The [reviewed candidate](https://github.com/kswlawclub/ksw-web/commit/6f2b558a842599050209fb021cf06ba432d65884) merged on `3ef7cd2` as `0df830442c86b71ad341feb39fcc01deed69bbe2` with both parents and an identical application tree verified. The #190 release record at `0d7b579` and the [#189 acceptance](https://github.com/kswlawclub/ksw-web/issues/189#issuecomment-8204832498) reached main. One normal Git deployment reached READY on 30 Dec 2026 at 01:27:14 UTC. Its main SHA and both aliases matched [canonical](https://kswlawyersclub.com) and [alternate](https://ksw-web-rho.vercel.app) Production.
+
+### Runtime checks
+
+No recurrence of either observed `42501` during the checks. The prior deployment supplied a positive control on the same logging surface. Searches of the new deployment from READY through 01:31:20 UTC found no `42501`, either restricted table name or error/fatal output. A separate project error summary also returned no runtime errors in the checked window. The aggregate Supabase evidence confirms the underlying requests reached the service. These counts include all matching traffic in each window and may include other activity.
+
+| Observation on 30 Dec UTC | Before, 00:51–01:01 | After, 01:27:15–01:30:10 |
+| --- | ---: | ---: |
+| PostgreSQL permission errors on groups | 6 | 0 |
+| PostgreSQL permission errors on league config | 6 | 0 |
+| Direct group endpoint requests across roles | 18 | 0 |
+| Successful league config HTTP 200 / total | 6 / 12 | 22 / 22 |
+| Successful organizer RPC HTTP 200 / total | 12 / 12 | 23 / 23 |
+
+The baseline Vercel search independently found six denials on each affected route. The rollout left grants and RLS intact. Only General and Season 6 were available as published competition details. Legacy Cup, Council and completed organizer coverage remains synthetic.
+
+**Smoke passed on both domains, 18 / 18 checks.** Home linked to General. Chronicle linked to both competitions. Dynamic public responses were no-store with no stale cache hit. General retained its canonical URL, share image, sponsor presentation and pending draw. Season 6 retained its canonical URL, standings and scored history. The first check looked for the friendly-match section. The corrected `match-history` check for completed leagues passed on both domains. The legacy season redirected permanently to the canonical league path. Studio, Hub, Finance and Admin returned the expected guest redirects with no protected content. The designated Chrome profile could not be verified. Signed-in smoke, live link timings, field LCP and device UAT remain unverified.
+
+**Competition integrity.** Read-only snapshots immediately before merge and after smoke matched. Revision 1, 36 teams, eight groups with two places each, 64 scheduled group games, 16 knockout slots, no results, approvals, snapshot entries or bindings. All eight [R16 pairings](../issue-189/README.md#read-only-competition-preflight) matched in storage and in both fresh public responses. Both pages exposed 80 unplayed fixtures and 16 unbound slots. No score, decision or write was used to test freshness.
+
+### Hosted before and after
+
+Used the same [canonical probe](../../../scripts/performance-production.mjs), location, route order and gzip request settings. Three sequential pairs per page on each revision. All 84 responses were HTTP 200. All 42 second requests used the existing socket. The release sample ran 01:27:25–01:28:38 UTC. New and reused refer to the HTTPS connection. Server cold starts were not measured. These are anonymous document timings. The [local comparison](#matched-local-comparison) measures browser navigation separately.
+
+**Time to first byte.** Median [min–max] in milliseconds, `3ef7cd2` → `0df8304`. Negative changes mean faster responses.
+
+| Page | New connection | Change | Reused socket | Change |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 1852 [1449–2258] → 2021 [1192–4266] | +169 (+9.1%) | 1766 [1487–1774] → 1805 [1729–1945] | +39 (+2.2%) |
+| Team | 1084 [664–1172] → 687 [675–1402] | -397 (-36.6%) | 988 [612–1029] → 980 [560–1027] | -8 (-0.8%) |
+| Gallery | 646 [642–671] → 1166 [641–1172] | +520 (+80.5%) | 534 [521–590] → 555 [543–1027] | +21 (+3.9%) |
+| Partners | 655 [639–682] → 691 [659–1105] | +36 (+5.5%) | 546 [520–548] → 592 [588–1009] | +46 (+8.4%) |
+| Chronicle | 1780 [1354–1821] → 1499 [1357–2025] | -281 (-15.8%) | 1706 [1204–1724] → 1257 [1237–1964] | -449 (-26.3%) |
+| General | 2355 [1711–3244] → 1729 [1652–2058] | -626 (-26.6%) | 1794 [1757–2318] → 1487 [1127–1524] | -307 (-17.1%) |
+| Season 6 | 1837 [1432–1962] → 2193 [2173–2397] | +356 (+19.4%) | 1793 [1777–1803] → 1610 [1572–1628] | -183 (-10.2%) |
+
+**Full document.** Elapsed milliseconds to the end of the response and compressed body bytes. Ranges are omitted when all three observations agree.
+
+| Page | New total | Reused total | New bytes | Reused bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 2074 [1453–2484] → 2028 [1423–4515] | 1984 [1710–1999] → 2034 [1964–2163] | 10497 → 10494 | 10497 → 10494 |
+| Team | 1314 [897–1428] → 943 [901–1631] | 1000 [616–1259] → 1214 [783–1217] | 12326 [12306–12337] → 12382 [12309–12453] | 12441 [12304–12445] → 12321 [12300–12469] |
+| Gallery | 650 [644–674] → 1167 [642–1174] | 535 [524–592] → 556 [546–1029] | 6623 → 6621 | 6623 → 6621 |
+| Partners | 686 [657–923] → 694 [661–1327] | 550 [524–775] → 596 [589–1230] | 8098 → 8097 | 8098 → 8097 |
+| Chronicle | 1780 [1357–2037] → 1504 [1360–2026] | 1710 [1207–1725] → 1260 [1240–1967] | 7966 → 7965 | 7966 → 7965 |
+| General | 2598 [1947–3469] → 1941 [1892–2296] | 2036 [1983–2578] → 1495 [1380–1750] | 14780 [14767–14846] → 14780 [14779–14846] | 14787 [14780–14845] → 14780 [14779–14845] |
+| Season 6 | 2264 [1858–2410] → 2651 [2628–2670] | 2221 [2218–2243] → 2058 [2047–2067] | 25306 [25290–25306] → 25289 [25263–25289] | 25290 [25290–25306] → 25305 [25288–25305] |
+
+### Variability and remaining risk
+
+Two additional sequential pairs on the five mixed or variable pages ran 01:29:41–01:30:09 UTC. All 20 responses were HTTP 200 with ten verified reuses. These checks remain separate from the three-pair comparison above.
+
+| Page | Extra new TTFB | Extra reused TTFB | All five new | All five reused |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 1650, 1610 | 1102, 1566 | 1650 [1192–4266] | 1729 [1102–1945] |
+| Team | 664, 671 | 568, 581 | 675 [664–1402] | 581 [560–1027] |
+| Gallery | 686, 648 | 542, 560 | 686 [641–1172] | 555 [542–1027] |
+| Partners | 661, 644 | 540, 1080 | 661 [644–1105] | 592 [540–1080] |
+| Season 6 | 1657, 2130 | 1590, 1623 | 2173 [1657–2397] | 1610 [1572–1628] |
+
+- General and Chronicle improved on both new and reused connections. The public draw and league history remained intact.
+- **Season 6 is a material concern on new connections.** Four of five new samples exceeded the baseline maximum of 1962 ms. All five reused timings were below the previous minimum of 1777 ms. In the two additional new samples, connection establishment took 88 ms each while TTFB varied by 473 ms. This small sample cannot establish the cause. The live legacy season differs from the configured league used locally.
+- Gallery and Home showed large early variation. Their later new samples were 686 / 648 and 1650 / 1610 ms. Partners remained variable with a slower reused median. Team's first three reused responses took longer to finish despite similar median first byte. No site-wide gain is claimed.
+
+### Acceptance and recovery
+
+Keep #84 open for Owner UAT, particularly first entry to Season 6 and real navigation. Keep #87 separate. Stop additional optimization pending new authority. No spend, infrastructure, region, schema, grants, Auth, session, ranking, Finance, LINE or Activity changes. If recovery is authorized, first inspect live results and bindings for intervening changes. Restoring the prior application would restore both rejected queries. Preserve the competition, official snapshots and #181 reader and table. No database rollback. Carry this record with the next authorized delivery without a documentation deployment.

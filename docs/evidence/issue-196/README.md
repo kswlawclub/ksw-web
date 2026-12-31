@@ -1,6 +1,6 @@
 # Member Admin V1.3 · one register
 
-[Issue #196](https://github.com/kswlawclub/ksw-web/issues/196) · Tier B · 31 Dec 2026. Production and upstream matched `0df8304` at intake. This record describes an isolated candidate. Keep #197 independent.
+[Issue #196](https://github.com/kswlawclub/ksw-web/issues/196) · Tier B · 31 Dec 2026. Production and upstream matched `0df8304` at intake. The original register scope was reviewed separately. The later combined GO below governs this release.
 
 | Local synthetic data | Desktop | Mobile |
 | --- | --- | --- |
@@ -32,6 +32,22 @@ Use a clean checkout without environment files and the loopback build settings i
 - [Download test](../../../scripts/member-export.browser.mjs) reads real browser downloads. From page two it found all 23 active rows. Inactive returned 3, both 26. Combined search/type/role and shirt order returned the two expected names. Resolved lineup returned one. Rating failure allowed export. Changed preview, failed read, incomplete preference resolution and expired credentials produced no file. The private-field check also verifies the all-column result.
 - Browser checks used emulation and synthetic HTTP data. No signed-in Production, real-device, live storage or Excel desktop acceptance claim.
 
+## Combined verification
+
+[Member Admin #196](https://github.com/kswlawclub/ksw-web/issues/196) · [Admin session #197](https://github.com/kswlawclub/ksw-web/issues/197) · [Integration PR #199](https://github.com/kswlawclub/ksw-web/pull/199) · [Resume PR #198](https://github.com/kswlawclub/ksw-web/pull/198) · [Owner combined Release GO](https://github.com/kswlawclub/ksw-web/issues/197#issuecomment-8247498291).
+
+The two starting heads were [#198](https://github.com/kswlawclub/ksw-web/commit/34b88a11fa6b3ebf853ef3e542644b267cda5d60) and [#199](https://github.com/kswlawclub/ksw-web/commit/690f728fd879fce7108508c8dda361737a124ec7) on [main](https://github.com/kswlawclub/ksw-web/commit/0df830442c86b71ad341feb39fcc01deed69bbe2). The integration retains both histories. The only additional runtime edit is the [shared lifetime](../../../src/lib/admin-auth.ts). Earlier component reviews do not establish PASS for the combined seven-day policy.
+
+| Check | Result on the isolated combined build |
+| --- | --- |
+| [Issuer, guards and compatibility](../../../scripts/admin-session-policy.test.mjs) | Only successful password entry issued a cookie. The signed deadline and Max-Age both used 604800 seconds. A session passed at seven days minus 1 ms and failed at seven days and 1 ms later. An eight-hour fixture retained its earlier deadline. Missing, malformed, modified and expired values were denied. Logout cleared the host cookie. An independently retained synthetic token still validated before expiry. |
+| [Admin browser](../../../scripts/admin-resume.browser.mjs) | Secure, HttpOnly, SameSite Lax, host-only and path / checked on a production-mode loopback build. Verified documents, RSC, prefetch, second-host denial, history, stale sibling recovery, simulated resume, offline failure, logout and refusal of an expired action before a member read. The original cookie and expiry remained unchanged on resume. |
+| [Register browser](../../../scripts/member-export.browser.mjs) | Protected old URL, canonical register, history, present/broken/missing portraits, eight defaults, 18 choices, all matching pages, active 23, inactive 3 and combined 26. Verified scoped order, #181 readback, rating outage, denied stale/failed/expired export and unchanged session after downloads. |
+| Regression | 113 Node checks passed, including 86 original checks, four policy tests and 23 additional member and lineup tests. All nine register browser suites above and the Admin resume suite passed. Inputs, stored images, cookies and sessions were synthetic. |
+| Tooling | Production build, application typecheck, changed-file lint and diff checks passed against the baseline. Full typecheck retained the same 35 diagnostics. Full ESLint retained one team-logo effect error and five image warnings. The login logo warning moved with the new effect. |
+
+The original URL-filtered loopback test did not find the Secure cookie on HTTP. The final checks inspect the disposable browser jar by exact synthetic host and name and independently validate the response attributes and second-host denial. The application flags are unchanged.
+
 ## Release and recovery
 
-Independent Tier B review of the exact head and separate Owner Release GO precede merge. After authorization verify one normal Git deployment and READY/source SHA, guest redirects for both URLs and public Team smoke. Owner UAT should verify actual member portraits, selected columns and the downloaded file in Excel. Keep #84 paused. If needed, revert this scoped application diff through review. No schema or data rollback. Keep #181 resolution intact.
+Use only #199 to merge the independently reviewed integrated SHA once under the combined GO. Check READY, source, tree, both domains, public Team, logged-out status and guest protection on canonical and legacy routes. Actual signed-in resume after sleep, live portraits and opening the CSV in desktop Excel remain separate Owner UAT. Keep both issues open. For recovery use a reviewed application revert, retain #181, and follow the [signed deadline and logout limits](../../knowledge/ADMIN_CENTER.md#admin-login-on-resume). No schema, live data or secret changes. #84 stays deferred.
