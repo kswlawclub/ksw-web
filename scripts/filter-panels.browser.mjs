@@ -18,6 +18,7 @@ export async function fixture(req, res, url, table) {
   assert.equal(req.method, "GET");
   reads++;
   if (table === "teams") return teamFixture(req, res, url, table);
+  if(table==="club_members")res.setHeader("Content-Range","*/"+members.length);
   res.end(JSON.stringify(table === "club_members" ? members : []));
   return true;
 }
@@ -204,7 +205,7 @@ export async function verify({ p, ctx, base, password, visit, choose, capture })
       if (roster) {
         const previous = await panel.elementHandle();
         await pressControl(p.locator(".mr-links a").first());
-        await p.waitForURL(base + "/admin/members/registration");
+        await p.waitForURL(base + "/admin/members/access");
         await panel.waitFor({ state: "detached" });
         assert(await previous.evaluate(n => {
           n.open = true;

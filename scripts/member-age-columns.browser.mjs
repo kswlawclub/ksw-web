@@ -17,11 +17,11 @@ export async function verify({p,base,password,visit,choose,capture}) {
   const compact=example.locator(".mr-compact"), headings=compact.locator("dt [aria-hidden]");
   for(const lang of ["th","en"]) {
     if(lang==="en")await choose("en");
-    const th=lang==="th", now=th?"ปจบ.":"Now", year=th?2569:2026;
+    const th=lang==="th", now=th?"อายุเต็ม":"Attained", year=th?2569:2026;
     await p.clock.setSystemTime(new Date("2026-04-20T05:00:00Z"));
     await p.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
     await search.fill("Sample Roster 38");await example.waitFor();
-    assert.deepEqual(await headings.allTextContents(),[now,String(year).slice(-2),String(year+1).slice(-2)]);
+    assert.deepEqual(await headings.allTextContents(),[now,String(year),String(year+1)]);
     assert.deepEqual(await compact.locator("dd").allTextContents(),th?["31 ปี 2 ด.","31 ปี","32 ปี"]:["31 yr 2 mo","31 yr","32 yr"]);
     const labels=await compact.locator("dt .sr-only").allTextContents();
     assert.equal(labels[0],th?"อายุที่นับตามวันเกิด":"Age by birth date");
@@ -76,10 +76,10 @@ export async function verify({p,base,password,visit,choose,capture}) {
 
     await p.clock.setSystemTime(new Date("2026-12-31T16:59:50Z"));
     await p.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
-    assert.deepEqual(await headings.allTextContents(),[now,String(year).slice(-2),String(year+1).slice(-2)]);
+    assert.deepEqual(await headings.allTextContents(),[now,String(year),String(year+1)]);
     await p.clock.fastForward(11000);
-    await headings.nth(2).filter({hasText:String(year+2).slice(-2)}).waitFor();
-    assert.deepEqual(await headings.allTextContents(),[now,String(year+1).slice(-2),String(year+2).slice(-2)]);
+    await headings.nth(2).filter({hasText:String(year+2)}).waitFor();
+    assert.deepEqual(await headings.allTextContents(),[now,String(year+1),String(year+2)]);
     assert.deepEqual((await compact.locator("dd").allTextContents()).slice(1),th?["32 ปี","33 ปี"]:["32 yr","33 yr"]);
   }
 }

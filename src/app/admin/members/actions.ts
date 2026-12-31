@@ -44,7 +44,7 @@ function getAdminClient() {
 }
 
 function revalidateMemberViews() {
-  for (const path of ["/admin/members", "/admin/members/registration", "/team", "/lineup-builder"]) {
+  for (const path of ["/admin/members", "/team", "/lineup-builder"]) {
     revalidatePath(path);
   }
 }
@@ -88,19 +88,26 @@ export async function listMembers(): Promise<ListResult> {
     return { ok: false, error };
   }
 
-  const result = await supabase
-    .from("club_members")
-    .select(
-      "id, first_name, last_name, nickname, birth_day, birth_month, birth_year_be, shirt_number, lawyer_license_no, phone, photo_url, membership_type, club_role, is_active, lineup_enabled, created_at, updated_at",
-    )
-    .order("created_at", { ascending: false });
-
-  if (result.error) {
-    console.error("admin club members list failed", result.error);
-    return { ok: false, error: result.error.message };
-  }
-
-  return { ok: true, members: (result.data ?? []) as ClubMember[] };
+  // UI pagination and export both need the complete, same ordered set.
+  // PostgREST may return fewer rows than requested even on a successful read.
+  const members: ClubMember[] = [];
+  let total: number | null = null;
+  do {
+    const { data, count, error } = await supabase
+      .from("club_members")
+      .select(
+        "id, first_name, last_name, nickname, birth_day, birth_month, birth_year_be, shirt_number, lawyer_license_no, phone, photo_url, membership_type, club_role, is_active, lineup_enabled, created_at, updated_at",
+        { count: "exact" },
+      )
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(members.length, members.length + 999);
+    if (error || !data || count === null || (total !== null && count !== total)) return { ok: false };
+    total = count;
+    members.push(...data as ClubMember[]);
+    if (members.length > total || (!data.length && members.length < total)) return { ok: false };
+  } while (members.length < total);
+  return { ok: true, members };
 }
 
 export async function createMember(payload: MemberPayload): Promise<ActionResult> {

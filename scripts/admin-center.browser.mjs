@@ -28,6 +28,7 @@ export async function handleFixture({req,res,u,table,leagues}) {
   if (req.method === "OPTIONS") {res.end(); return true;}
   if (table === "admin_competition_register") return registerRows(res,u,leagues);
   if (table === "club_members" && req.method === "GET") {
+    res.setHeader("Content-Range","*/1");
     res.end(JSON.stringify([{id:"00000000-0000-4000-8000-000000000088",nickname:"ทดสอบ",is_active:true,membership_type:"ordinary",club_role:"member",lineup_enabled:false}]));
     return true;
   }
@@ -123,14 +124,14 @@ export async function checkAdminCenter({p,ctx,base,password,leagues,visit,choose
       assert.equal(await p.locator(".mc-drawer").isVisible(),false);
       await p.goBack();await rows.first().waitFor();await p.goForward();await p.reload();assert.equal(await p.locator(".mc-top").count(),1);}
   }
-  for(const path of ["/admin/teams","/admin/members","/admin/members/access","/admin/members/registration","/admin/gallery","/admin/sponsors","/admin/analytics","/admin/system/competition-test","/admin/finance",...leagues.slice(0,2).map(l=>"/admin/competitions/"+l.id)]){
+  for(const path of ["/admin/teams","/admin/members","/admin/members/access","/admin/gallery","/admin/sponsors","/admin/analytics","/admin/system/competition-test","/admin/finance",...leagues.slice(0,2).map(l=>"/admin/competitions/"+l.id)]){
     await visit(path,"th");assert.equal(await p.locator(".mc-side:visible").count(),1,path);
     assert.equal(await p.locator("footer").count(),0,path);
     if(path==="/admin/gallery"){await actualThai(ctx,p,".mc-heading h1");await capture("desktop-gallery");}
-    if(path==="/admin/members/registration") await actualThai(ctx,p,"main th");
+    if(path==="/admin/members") await actualThai(ctx,p,"main h1");
   }
   await width(320);
-  for(const path of ["/admin","/admin/teams","/admin/members","/admin/members/access","/admin/members/registration","/admin/gallery","/admin/sponsors","/admin/analytics","/admin/finance", "/admin/competitions/"+leagues[1].id]) {
+  for(const path of ["/admin","/admin/teams","/admin/members","/admin/members/access","/admin/gallery","/admin/sponsors","/admin/analytics","/admin/finance", "/admin/competitions/"+leagues[1].id]) {
     await visit(path,"th");await fits(".mc-menu,.mc-tools > a,.mc-tools form button");
   }
   await visit("/admin/matches","th","/admin/competitions");

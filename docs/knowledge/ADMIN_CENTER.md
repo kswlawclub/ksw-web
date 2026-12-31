@@ -46,6 +46,10 @@ The [approved compact profile](https://github.com/kswlawclub/ksw-web/issues/102#
 
 Tested application `27f28d2`: [eight synthetic before/after images and input results](../evidence/issue-102/v114/README.md). At 390 x 844 and 1440 x 900 the populated card needed no internal scroll in either language. Draft review only; carries #110 at `709bb03`. No merge, deployment or database changes.
 
+## Member register V1.3
+
+[Candidate #196 and local evidence](../evidence/issue-196/README.md). Use /admin/members for both profile work and Excel-compatible CSV. Email and Access stays separate. Old registration bookmarks require Admin and redirect here. Choose the current tab or both statuses, then the standard eight or a subset of 18 columns. The count covers all matching pages in the current order. A fresh authorized list and complete lineup resolution are required at download. Reload and review the scope if records change. Do not bypass #181 when its source is unavailable. Actual photo, missing fallback and Excel opening remain Owner UAT checks after release.
+
 ## Lineup inclusion and member sessions
 
 **Member Register V1.2 · [#181](https://github.com/kswlawclub/ksw-web/issues/181) · [Tier C Production READY](https://github.com/kswlawclub/ksw-web/pull/183#issuecomment-8171264356) · [Owner UAT PASS · #181 closed](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8171622808).** On `e131c05`, the old editor saved lineup changes on the member row and invalidated earlier sessions. [Original finding](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157232422) · [Design](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157560768) · [Development GO](https://github.com/kswlawclub/ksw-web/issues/181#issuecomment-8157650285) · [Migration, checks and recovery](../evidence/issue-181/README.md).

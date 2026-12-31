@@ -10,6 +10,8 @@ Median link to content on matched synthetic builds improved from 784 to 591 ms o
 
 **Next step** is independent review of the exact draft head followed by separate Owner Release GO. Use the [performance record](PERFORMANCE.md#performance-v11) and the SHA on the linked #84 review. No merge or deployment yet. Recheck the published draw before release and stop for impact review on any result, approval, binding or drift. After authorization, verify one Git deployment, both domains, runtime errors, fresh public results, guest guards and comparable live timings. Owner UAT remains separate.
 
+**[Member Admin V1.3 · #196](https://github.com/kswlawclub/ksw-web/issues/196) · Tier B · 31 Dec 2026.** [Register, screenshots and release evidence](../evidence/issue-196/README.md). Current candidate on `0df8304`. The old bookmark redirects, export checks a fresh authorized set, and missing photos fall back locally. All nine synthetic browser suites and 86 Node checks passed. Independent exact-head review and Owner Release GO remain pending before merge. Then verify READY/source, both guest routes and separate Owner UAT with real photos and Excel. #197 stays separate. #84 stays paused.
+
 **[Competition readiness · #189](https://github.com/kswlawclub/ksw-web/issues/189) · Tier B Production READY · 30 Dec 2026 · Owner UAT passed and issue closed.**
 
 [Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/190#issuecomment-8204290469) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/190#issuecomment-8204372529) · [Main merge](https://github.com/kswlawclub/ksw-web/commit/3ef7cd216a0d7472f055c46c8791fe14be6cb8a5) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/190#issuecomment-8204599011)
