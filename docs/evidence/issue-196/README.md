@@ -48,6 +48,24 @@ The two starting heads were [#198](https://github.com/kswlawclub/ksw-web/commit/
 
 The original URL-filtered loopback test did not find the Secure cookie on HTTP. The final checks inspect the disposable browser jar by exact synthetic host and name and independently validate the response attributes and second-host denial. The application flags are unchanged.
 
-## Release and recovery
+## Production verification
 
-Use only #199 to merge the independently reviewed integrated SHA once under the combined GO. Check READY, source, tree, both domains, public Team, logged-out status and guest protection on canonical and legacy routes. Actual signed-in resume after sleep, live portraits and opening the CSV in desktop Excel remain separate Owner UAT. Keep both issues open. For recovery use a reviewed application revert, retain #181, and follow the [signed deadline and logout limits](../../knowledge/ADMIN_CENTER.md#admin-login-on-resume). No schema, live data or secret changes. #84 stays deferred.
+[Independent Tier C PASS](https://github.com/kswlawclub/ksw-web/pull/199#issuecomment-8247833602) · [Owner combined Release GO](https://github.com/kswlawclub/ksw-web/issues/197#issuecomment-8247498291) · [main merge](https://github.com/kswlawclub/ksw-web/commit/9423cd8436a5590376f3098dad40bde6490abe90) · [Production verification](https://github.com/kswlawclub/ksw-web/pull/199#issuecomment-8247944311).
+
+Candidate [`caf6d5ca8e9ae046f8680410e281c7587cefebaf`](https://github.com/kswlawclub/ksw-web/commit/caf6d5ca8e9ae046f8680410e281c7587cefebaf) · tree `5afe42de17776373174a376984d8af2dd19c2a25` · base `0df830442c86b71ad341feb39fcc01deed69bbe2`. PR #199 merged `caf6d5c` on `0df8304` as `9423cd8`. Both parents and the identical reviewed tree were verified. GitHub records #198 through the preserved integration at `38e77a6`. Only #199 went to main. One Git Production deployment reached READY at 07:41:11 UTC on both intended domains. The Vercel check succeeded. Both [primary](https://kswlawyersclub.com/admin/members) and [fallback](https://ksw-web-rho.vercel.app/admin/members) resolved to the same READY deployment with source `9423cd8436a5590376f3098dad40bde6490abe90`.
+
+Guest smoke passed 24/24. The designated browser profile could not be verified. Signed-in Production behavior remains unverified. No live member edits or exports. Twelve guest GETs per domain completed by 07:44:18 UTC. No Admin cookie was issued. The deployment log query returned no error or fatal entries during this observation window.
+
+| Check per domain | Observed result |
+| --- | --- |
+| Admin, Members, old registration, Access and Admin Finance | Five HTTP 307 redirects to same-host login |
+| Members RSC and legacy prefetch | Two HTTP 307 redirects to same-host login |
+| Login and session | HTTP 200 password form and HTTP 200 private no-store status without Admin, member, Finance, Tactical or Hub access |
+| Team | HTTP 200 with public roster content |
+| Club Finance and Lineup Builder | Two HTTP 307 redirects to the respective member entry points |
+
+Keep [#196](https://github.com/kswlawclub/ksw-web/issues/196) open for the Owner to check the protected register, actual portraits and fallback, filtered downloads across pages and desktop Excel. Keep [#197](https://github.com/kswlawclub/ksw-web/issues/197) open for fresh password sign-in, an old login tab on the same host, real sleep/resume and logout. Time asleep counts. No further release under this GO. The signed-in redirect, real data, duration and physical device checks cannot be inferred from guest responses or synthetic tests.
+
+## Recovery
+
+Use a reviewed application rollback to `0df8304`, retain #181 and follow the [signed deadline and logout limits](../../knowledge/ADMIN_CENTER.md#admin-login-on-resume). Reverting the issuance constant alone does not invalidate seven-day tokens. There are no schema, data, permission, secret or hosting changes to undo. #84 stays deferred.
