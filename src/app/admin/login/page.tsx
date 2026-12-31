@@ -2,7 +2,7 @@
 
 import { useCopy } from "@/i18n/admin-client";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { loginAdmin } from "../actions";
 
 export default function AdminLoginPage() {
@@ -10,6 +10,44 @@ export default function AdminLoginPage() {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+
+  // A restored login document does not necessarily pass through Proxy again.
+  // Only a fresh affirmative server response can retire the stale prompt.
+  useEffect(() => {
+    let pending: AbortController | undefined;
+    async function checkSession() {
+      pending?.abort();
+      if (document.hidden) return;
+      const request = new AbortController();
+      pending = request;
+      try {
+        const response = await fetch("/api/admin/session", {
+          cache: "no-store",
+          credentials: "same-origin",
+          redirect: "error",
+          signal: request.signal,
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data?.authenticated === true && !request.signal.aborted && !document.hidden &&
+            window.location.pathname === "/admin/login") {
+          window.location.replace("/admin");
+        }
+      } catch {
+        // Remain on the usable login form when offline or interrupted.
+      }
+    }
+    void checkSession();
+    window.addEventListener("focus", checkSession);
+    window.addEventListener("pageshow", checkSession);
+    document.addEventListener("visibilitychange", checkSession);
+    return () => {
+      pending?.abort();
+      window.removeEventListener("focus", checkSession);
+      window.removeEventListener("pageshow", checkSession);
+      document.removeEventListener("visibilitychange", checkSession);
+    };
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

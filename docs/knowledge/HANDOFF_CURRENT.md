@@ -1,5 +1,7 @@
 # Current handoff
 
+**[Admin login on resume · #197](https://github.com/kswlawclub/ksw-web/issues/197) · Tier C · 31 Dec 2026.** [Local evidence and recovery](ADMIN_CENTER.md#admin-login-on-resume). The Owner reported returning to a sleeping tab. A login tab can keep asking for a password after a same-host sign-in elsewhere. Only this case was reproduced. A valid protected tab stayed signed in. The candidate rechecks on the login screen alone. Absolute expiry stays at eight hours. Production remains `0df8304`. #84 stays paused. Independent exact-head review, separate Owner Release GO and later signed-in Owner UAT are pending. Keep #196 independent.
+
 **[Performance V1.1 · #84](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-8205219142) · Tier B candidate · 30 Dec 2026.** [Measurements, read paths and release gates](../evidence/issue-84-v1-1/README.md).
 
 The Owner resumed #84 only for public read reliability and performance on the existing stack. Both rejected anonymous reads were traced to missing SELECT on restricted tables. Remove the redundant group query and scope league rules to a verified published row on the server. Reuse current organizer data, badges and archive names within the request. Keep current reads dynamic. No grant, database, region, spending, session or ranking changes.
