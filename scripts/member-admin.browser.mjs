@@ -24,7 +24,7 @@ export async function fixture(req,res,u,table) {
   if(table!=="club_members")return false;
   const id=u.searchParams.get("id")?.slice(3), row=rows.find(m=>m.id===id);
   if(req.method==="GET"){
-    if(!id)reads++;
+    if(!id){reads++;res.setHeader("Content-Range","*/"+rows.length);}
     res.end(JSON.stringify(id?(req.headers.accept?.includes("vnd.pgrst.object")?row:[row]):rows));return true;
   }
   let raw="";for await(const part of req)raw+=part;
@@ -48,7 +48,9 @@ export async function verify({p,ctx,base,password,visit,choose,capture}){
   await visit(path,"th");await list.first().waitFor();
   assert.equal(await list.count(),20);assert.equal(await dialog.count(),0);
   assert.match(await tabs.first().innerText(),/121/);assert.match(await tabs.last().innerText(),/6/);
-  for(const href of ["registration","access"])await p.locator('.mr-links a[href="/admin/members/'+href+'"]').waitFor();
+  await p.locator('.mr-links a[href="/admin/members/access"]').waitFor();
+  await p.locator(".mr-export-open").waitFor();
+  assert.equal(await p.locator('a[href="/admin/members/registration"]').count(),0);
   for(const lang of ["th","en"]){
     if(lang==="en")await choose("en");
     for(const width of [320,390,1280,1440]){

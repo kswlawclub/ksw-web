@@ -1,5 +1,5 @@
 export const ADMIN_SESSION_COOKIE = "ksw-admin-session";
-export const ADMIN_SESSION_MAX_AGE = 8 * 60 * 60;
+export const ADMIN_SESSION_MAX_AGE = 7 * 24 * 60 * 60;
 
 function adminSessionSecret() {
   return process.env.KSW_ADMIN_SESSION_SECRET ?? "";

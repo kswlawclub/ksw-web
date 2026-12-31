@@ -21,7 +21,8 @@ const freshness = process.argv.includes("--performance-freshness");
 const perf = freshness || process.argv.includes("--performance") ? await import("./performance-fixture.mjs") : null;
 
 const adminColors = process.argv.includes("--admin-colors");
-const memberAdmin = process.argv.includes("--member-birth-year") ? await import("./member-birth-year.browser.mjs") :
+const memberAdmin = process.argv.includes("--member-export") ? await import("./member-export.browser.mjs") :
+  process.argv.includes("--member-birth-year") ? await import("./member-birth-year.browser.mjs") :
   process.argv.includes("--member-profile-card") ? await import("./member-profile-card.browser.mjs") :
   process.argv.includes("--member-age-columns") ? await import("./member-age-columns.browser.mjs") :
   process.argv.includes("--member-profile-scroll") ? await import("./member-profile-scroll.browser.mjs") : process.argv.includes("--member-admin-uat") ? await import("./member-admin-uat.browser.mjs") : process.argv.includes("--member-admin") ? await import("./member-admin.browser.mjs") : null;
@@ -51,6 +52,7 @@ const financeRegister = process.argv.includes("--finance-register") ? await impo
 const db=createServer(async (req,res)=>{
   const u=new URL(req.url,fixture), table=u.pathname.split("/").at(-1);
   res.setHeader("Content-Type","application/json");
+  if (memberAdmin?.preferences && table==="club_lineup_preferences") return memberAdmin.preferences(req,res);
   if (!perf && table==="club_lineup_preferences" && req.method==="GET") {
     res.setHeader("Content-Range","*/0");
     return res.end("[]");
@@ -200,7 +202,7 @@ try{
   await visit("/admin","en");
   for(const [lang,width] of [["en",1440],["th",390]]){
     await p.setViewportSize({width,height:width===1440?900:844});await choose(lang);
-    for(const path of ["/admin","/admin/teams","/admin/members","/admin/members/access","/admin/members/registration","/admin/gallery","/admin/sponsors","/admin/analytics","/admin/system/competition-test","/admin/competitions",...leagues.map(l=>"/admin/competitions/"+l.id),"/admin/finance"]){
+    for(const path of ["/admin","/admin/teams","/admin/members","/admin/members/access","/admin/gallery","/admin/sponsors","/admin/analytics","/admin/system/competition-test","/admin/competitions",...leagues.map(l=>"/admin/competitions/"+l.id),"/admin/finance"]){
       const main=await visit(path,lang);await audit(main,path,lang);await checkAdminChoices();
       if(lang==="en" && path.startsWith("/admin/competitions/"))assert.doesNotMatch(await main.innerText(),/[ก-ฮ]/,"Untranslated fixture workspace: "+path);
       if(path==="/admin/members/access"){

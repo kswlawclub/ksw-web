@@ -20,7 +20,7 @@ export async function fixture(req,res,u,table) {
   if(req.method==="GET"){
     if(privateRead){assert(id);assert.equal(columns,"contact_email,jersey_name");if(hold)await hold;if(brokenDetail){res.statusCode=503;return send({message:"Fixture unavailable"});}}
     const data=rows.filter(r=>!id||r.id===id).map(r=>Object.fromEntries(columns.split(",").map(s=>s.trim()).filter(k=>k in r).map(k=>[k,r[k]])));
-    return send(single?data[0]:data);
+    res.setHeader("Content-Range","*/"+data.length);return send(single?data[0]:data);
   }
   assert.equal(req.method,"PATCH");assert.equal(id,main.id);
   let raw="";for await(const chunk of req)raw+=chunk;Object.assign(main,JSON.parse(raw));
@@ -70,7 +70,7 @@ async function checkCard({p,dialog,body,cdp,w,h,box,range,origin,lang}) {
   assert.equal(await body.locator(".mr-profile-shirt dd").textContent(),"#18");
   const img=body.locator(".mr-avatar img");assert.equal(await img.evaluate(i=>i.src),new URL(photo,p.url()).href);
   assert(await img.evaluate(i=>i.complete&&i.naturalWidth>0&&i.clientWidth>=44&&i.clientWidth<=48));
-  assert.deepEqual(await ages.locator("dt [aria-hidden]").allTextContents(),th?["ปจบ.","69","70"]:["Now","26","27"]);
+  assert.deepEqual(await ages.locator("dt [aria-hidden]").allTextContents(),th?["อายุเต็ม","2569","2570"]:["Attained","2026","2027"]);
   assert.deepEqual(await ages.locator("dd").allTextContents(),th?["31 ปี 2 ด. 17 วัน","31 ปี","32 ปี"]:["31 yr 2 mo 17 d","31 yr","32 yr"]);
   assert.deepEqual(await ages.locator("div[title]").evaluateAll(es=>es.slice(1).map(e=>e.title.match(/\d{4}/)[0])),th?["2569","2570"]:["2026","2027"]);
   const metrics=await ages.locator(":scope > div").evaluateAll(es=>es.map(e=>{

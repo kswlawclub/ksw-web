@@ -2,13 +2,23 @@
 
 ## Performance V1.1
 
-**[Performance V1.1 · #84](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-8205219142) · Tier B candidate · 30 Dec 2026.** [Measurements, read paths and release gates](../evidence/issue-84-v1-1/README.md). Production remains `3ef7cd2`. The designated browser profile could not be verified. No authenticated Production PASS.
+**[Performance V1.1 · #84](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-8205219142) · Tier B Production READY · 30 Dec 2026 · Owner UAT pending.**
 
-The current scope supersedes the earlier pause for this delivery only. Automated browser measurements on isolated production builds showed median link times of 784 → 591 ms for Home, 803 → 598 ms for Chronicle, 792 → 595 ms for General and 612 → 429 ms for a Standard league. General direct reads fell from 16 to 5. The canonical baseline had 42 successful document reads. A live comparison awaits release.
+[Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/191#issuecomment-8205908608) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/191#issuecomment-8206013566) · [Main merge](https://github.com/kswlawclub/ksw-web/commit/0df830442c86b71ad341feb39fcc01deed69bbe2) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/191#issuecomment-8206193376)
 
-The public role lacks SELECT on `competition_groups` and `competition_league_configs`. Remove the redundant generic group call. Use a narrow published-league projection on the server. Keep trusted organizer results and legacy group paths separate. A failed authoritative detail read shows an unavailable message. Preserve dynamic reads, existing access, analytics and sponsors. Keep iad1 and the existing plan. No shared cache or permission changes.
+[PR #191](https://github.com/kswlawclub/ksw-web/pull/191) merged reviewed `6f2b558` on `3ef7cd2` as `0df8304` with an identical tree. One normal Git deployment reached READY at 01:27:14 UTC on both intended domains. [Hosted timings, runtime checks and recovery](../evidence/issue-84-v1-1/README.md#production-verification).
 
-[Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/189#issuecomment-8204832498) on `3ef7cd2` closed #189. #184 and #186 remain closed. The [release record](https://github.com/kswlawclub/ksw-web/commit/0d7b579fbe4364f3b513af7c971d2cd2d5c600cd) at `0d7b579` travels with this candidate. #87 remains the wider readiness record. Require review of the exact candidate and separate Owner Release GO. Verify both former denials after deployment.
+Both former `42501` denials were absent during verification. Before release, six General and six Season 6 requests failed on restricted reads. After release, project logs showed 23 successful organizer requests, 22 successful league config reads and no direct group endpoint requests. Public and guest checks passed 18/18. Both read-only checks and both public draws agreed on 36 teams, eight groups, 64 scheduled games, 16 unbound slots and all R16 pairs. No results, approval, snapshot entries or bindings.
+
+Canonical median document TTFB improved for General from 2355 to 1729 ms on new connections and 1794 to 1487 ms on reused sockets. Chronicle improved from 1780 to 1499 ms and 1706 to 1257 ms respectively. **Season 6 needs Owner assessment.** New connections slowed from 1837 to 2193 ms in the matched sample. Four of five release observations exceeded the baseline maximum. Reused sockets improved from 1793 to 1610 ms. Home and Gallery varied. The cause of the Season 6 difference is unresolved.
+
+[All seven pages and ranges](../evidence/issue-84-v1-1/README.md#hosted-before-and-after) cover three sequential pairs per page per release. The [two extra pairs](../evidence/issue-84-v1-1/README.md#variability-and-remaining-risk) on five pages are reported separately. These HTTP results measure document delivery. The [isolated browser results](../evidence/issue-84-v1-1/README.md#matched-local-comparison) measure link navigation on synthetic data.
+
+The public role still lacks SELECT on `competition_groups` and `competition_league_configs`. The application removed the redundant anonymous group request and uses a narrow server-side rule projection for a verified published league. It retains dynamic reads, sponsor presentation, analytics and a translated unavailable state for failed authoritative details. No shared cache, permission, region or plan change.
+
+[Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/189#issuecomment-8204832498) closed #189 on `3ef7cd2`. The [release record](https://github.com/kswlawclub/ksw-web/commit/0d7b579fbe4364f3b513af7c971d2cd2d5c600cd) at `0d7b579` reached main with #191. #184 and #186 remain closed. #87 remains separate.
+
+**Next step** is Owner UAT on the live site, including first entry to [Season 6](https://kswlawyersclub.com/competitions/thai-lawyers-league-season-6). Keep #84 open. The designated Chrome profile could not be verified. Signed-in smoke and live browser navigation measurements remain pending. No further work without new authority. Preserve competition data, the #189 rules, #181 reader and table, access, Finance, LINE and Activity. No added spend or separate documentation deployment.
 
 ## Historical decision on #86
 

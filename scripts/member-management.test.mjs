@@ -156,7 +156,13 @@ function actionHarness(seed = [staged], options = {}) {
       let target;
       const query = {
         select(columns) { calls.push(["select", columns]); return query; },
-        order(column, order) { calls.push(["order", column, order]); return Promise.resolve({ data: structuredClone(rows), error: null }); },
+        order(column, order) { calls.push(["order", column, order]); return query; },
+        range(from,to) {
+          const size=options.limit??(to-from+1);
+          const count=options.drift && from ? rows.length+1 : rows.length;
+          calls.push(["range",from,to]);
+          return Promise.resolve({ data:structuredClone(rows.slice(from,from+size)), count, error:null });
+        },
         insert(payload) { calls.push(["insert", payload]); rows.push({ ...payload, id: "test-created-id" }); return Promise.resolve({ error: null }); },
         update(payload) { patch = payload; calls.push(["update", payload]); return query; },
         eq(column, value) { assert.equal(column, "id"); target = value; return query; },
@@ -191,7 +197,7 @@ function adminPresentationHarness(seed) {
     react: { ...React, useCallback: fn=>fn,
       useState(initial) {
         const index = cursor++;
-        if (!Object.hasOwn(states, index)) states[index] = index === 0 ? false : Array.isArray(initial) ? structuredClone(seed) : initial;
+        if (!Object.hasOwn(states, index)) states[index] = index === 0 ? false : Array.isArray(initial) ? structuredClone(seed) : typeof initial === "function" ? initial() : initial;
         return [states[index], (value) => { states[index] = typeof value === "function" ? value(states[index]) : value; }];
       },
       useEffect() {}, useMemo: (derive) => derive(), useRef: (current) => ({ current }),
@@ -204,7 +210,7 @@ function adminPresentationHarness(seed) {
     "./lineup-switch": {LineupSwitch:()=>null},
     "@/lib/filter-panel": filterPanel,
     "./member-presentation": {MemberChip:()=>null,MemberAges:()=>null}, "./members.css": {}, "./member-editor": {}, "./member-register": register,
-    "./member-profile": {MemberAvatar: () => null},
+    "./member-profile": {MemberAvatar: () => null}, "./export-dialog": { ExportDialog: () => null },
     "@/components/admin-page-heading": {AdminPageHeading: ({children})=>React.createElement("header",null,children)},
     "./rating-actions": { listMemberFootballRatings: async () => ({ ok: true, ratings: {} }) },
     "@/components/admin-member-rating-modal": { AdminMemberRatingModal: () => null },
@@ -273,7 +279,7 @@ test("Admin lifecycle callback reloads rows, moves records between tabs and upda
     assert.equal(members.getCurrentMemberCounts(harness.rows).total, 1);
     assert.equal(confirmations, 1);
     assert.ok(harness.refreshed.includes("/team"));
-    assert.equal(harness.calls.filter(([name]) => name === "order").length, 2);
+    assert.equal(harness.calls.filter(([name]) => name === "range").length, 2);
   } finally {
     if (previousWindow === undefined) delete globalThis.window;
     else globalThis.window = previousWindow;
@@ -315,6 +321,14 @@ test("real list action selects classification, includes inactive Staff and keeps
   assert.match(calls[0][1], /membership_type, club_role/);
   assert.deepEqual(calls[1], ["order", "created_at", { ascending: false }]);
   assert.equal(calls.some(([name]) => name === "update" || name === "insert"), false);
+});
+
+test("register combines capped reads and refuses incomplete or drifting pages",async()=>{
+  const rows=Array.from({length:5},(_,i)=>({...staged,id:String(i)}));
+  const ok=actionHarness(rows,{limit:2});
+  assert.deepEqual((await ok.actions.listMembers()).members,rows);
+  assert.deepEqual(ok.calls.filter(([op])=>op==="range").map(([,start])=>start),[0,2,4]);
+  for(const options of [{limit:0},{limit:2,drift:true}]) assert.deepEqual(await actionHarness(rows,options).actions.listMembers(),{ok:false});
 });
 
 test("lineup writes require Admin and an exact fresh readback before revalidation",async()=>{
@@ -390,7 +404,7 @@ test("real deactivate/reactivate actions preserve record, photo and independent 
     assert.equal((await harness.actions.setMemberActive(id, true)).ok, true);
     assert.deepEqual(harness.rows, [original]);
     assert.deepEqual(harness.calls.filter(([name]) => name === "update").map(([, patch]) => patch), [{ is_active: false }, { is_active: true }]);
-    assert.deepEqual(new Set(harness.refreshed), new Set(["/admin/members", "/admin/members/registration", "/team", "/lineup-builder"]));
+    assert.deepEqual(new Set(harness.refreshed), new Set(["/admin/members", "/team", "/lineup-builder"]));
   }
 });
 
@@ -425,25 +439,24 @@ test("UI defaults and edit mappings preserve separate type/role/active/lineup va
   assert.match(source, /useState<MemberStatusTab>\("active"\)/);
   assert.doesNotMatch(source, /activeStatus|สถานะสมาชิก|members\.length\} members/);
   assert.match(source, /getMemberListView\(members,statusTab,filters\)/);
-  assert.match(source, /compareMembers\(a,b,sortBy\)/);
+  assert.match(source, /compareMembers\(a,b,sortBy,asOf\)/);
   assert.match(source, /existing\?\.is_active && !form\.isActive && !window\.confirm/);
   assert.match(source, /member\.is_active && !window\.confirm/);
   assert.match(source, /if \(mutationInFlight\.current \|\| lineupControl\.pending \|\| unavailable\) return/);
 });
 
-test("Admin, Registration/CSV and Lineup use shared names; CSV keeps original default fields", () => {
-  for (const path of [adminPath, registrationPath, "src/app/lineup-builder/lineup-builder-client.tsx"]) {
+test("Admin, CSV and Lineup share names and the guarded bookmark has no old table", () => {
+  for (const path of [adminPath, "src/app/admin/members/register-export.ts", "src/app/lineup-builder/lineup-builder-client.tsx"]) {
     const source = read(path);
     assert.match(source, /getMemberDisplayName/);
     assert.doesNotMatch(source, /function (?:publicMemberName|formatPublicLawyerName)/);
   }
   const registration = read(registrationPath);
-  assert.match(registration, /activeOnly \? member\.is_active : true/);
-  assert.match(registration, /value: \(member\) => member\.membership_type/);
-  assert.match(registration, /value: \(member\) => member\.club_role/);
-  assert.match(registration, /key: "publicDisplay".*getMemberDisplayName\(member\)/);
-  const defaults = registration.match(/const defaultExportColumns: ExportColumnKey\[\] = \[([\s\S]*?)\];/)[1];
-  assert.deepEqual([...defaults.matchAll(/"(\w+)"/g)].map((match) => match[1]), ["number", "fullName", "lawyerLicenseNo", "birthDate", "displayAge", "shirtNo", "nickname", "phone"]);
+  assert.match(registration, /await requireAdminSession\(\);\s+redirect\("\/admin\/members"\)/);
+  assert.doesNotMatch(registration, /listMembers|<table|useState|exportCsv/);
+  for(const file of [adminPath,actionsPath,"src/components/admin-modules.ts"]) {
+    assert(!read(file).includes("/admin/members/registration"));
+  }
 });
 
 test("Lineup only adds the already-public membership_type column; eligibility stays active && lineup", () => {
@@ -492,4 +505,37 @@ test("real Admin creates, updates, preserves omitted private fields and clears e
   assert(!(await h.actions.updateMember(id,{...staged,jersey_name:"X".repeat(41)})).ok);
   assert((await h.actions.updateMember(id,{...staged,contact_email:"",jersey_name:null})).ok);
   assert.equal(h.rows.find(r=>r.id===id).jersey_name,null);assert.equal(h.rows.find(r=>r.id===id).contact_email,null);
+});
+
+const csv = loadModule("src/app/admin/members/register-export.ts", {
+  "@/lib/club-members": members, "./member-register": register,
+});
+test("Excel CSV keeps the eight preset fields and all 18 choices, BOM, CRLF and quoted Thai",()=>{
+  const {registerCsv,columns,standard}=csv;
+  const day=new Date("2026-12-31T16:59:59.999Z");
+  assert.deepEqual(standard,["number","fullName","lawyerLicenseNo","birthDate","displayAge","shirtNo","nickname","phone"]);
+  assert.equal(new Set(columns.map(([k])=>k)).size,18);
+  const row={...staged,nickname:'ฟ้า, "สวย"\nทดสอบ',birth_day:2,birth_month:1,birth_year_be:2540,shirt_number:0};
+  const render=(selected,now=day)=>registerCsv([row],selected,now,k=>k);
+  assert.match(render(standard),/^\uFEFF"No\.","Full Name","Lawyer License No\.","Birth Date \(B\.E\.\)","mr.annual","Shirt No\.","Nickname","Phone"\r\n/);
+  assert(render(standard).includes('"02/01/2540","29","-","ฟ้า, ""สวย""\nทดสอบ"'));
+  assert(render(["exactAge","displayAge"],new Date("2026-12-31T17:00:00Z")).endsWith('"29","30"'));
+  assert.equal(register.registerDay(day),"2026-12-31");
+  assert.equal(register.registerDay(new Date(+day+1)),"2027-01-01");
+  assert.equal(register.matchesRosterSearch({...row,first_name:null,last_name:null},"0","ฟ้า"),false);
+  assert.equal(register.birthFields({...row,birth_day:31,birth_month:2},day).attained,null);
+  assert.equal(register.birthFields({...row,birth_year_be:2570},day).annual,null);
+  const partial=register.birthFields({...row,birth_day:null},day);
+  assert.deepEqual([partial.month,partial.day,partial.annual,partial.attained],[1,null,29,null]);
+  assert.throws(()=>render([]));
+  const fields=columns.map(([key])=>key);
+  const all=registerCsv([{...row,jersey_name:"HIDDEN",contact_email:"PRIVATE"}],fields,day,k=>k);
+  assert.doesNotMatch(all,/HIDDEN|PRIVATE/);
+  assert(all.includes('"Inactive","extraordinary","staff"'));
+});
+test("spreadsheet expressions, separators, line breaks and leading controls stay in one text cell",()=>{
+  for(const value of ["=1+1","+1","-1","@test","  =2","\ttext","\rabc","\n12","\u200b=3","  ＋2",'=CONCAT("a","b")']) {
+    const rendered=csv.registerCsv([{...staged,nickname:value}],["nickname"],new Date(),k=>k);
+    assert.equal(rendered,'\uFEFF"Nickname"\r\n"'+String.fromCharCode(39)+value.replaceAll('"','""')+'"');
+  }
 });

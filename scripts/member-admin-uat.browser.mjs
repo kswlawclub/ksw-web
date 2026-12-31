@@ -109,9 +109,10 @@ export async function verify({p,ctx,base,password,visit,choose,capture}){
   await group("contact_email").click();await label("contact_email").fill("");await dialog.getByRole("button",{name:"Save",exact:true}).click();
   await p.locator(".mr-profile[open]").waitFor();await p.keyboard.press("Escape");await dialog.waitFor({state:"detached"});assert.equal(first.jersey_name,null);assert.equal(first.contact_email,null);
   first.contact_email=contact;first.jersey_name=jersey;
-  await visit(path+"/registration","en");await p.getByRole("cell",{name:/Atlas/}).first().waitFor();
+  await visit(path+"/registration","en",path);await row.waitFor();
+  await p.locator(".mr-export-open").click();
   await p.getByRole("button",{name:"Select All",exact:true}).click();
-  const download=p.waitForEvent("download");await p.getByRole("button",{name:"Export Excel",exact:true}).click();
+  const download=p.waitForEvent("download");await p.getByRole("button",{name:"CSV for Excel",exact:true}).click();
   const stream=await (await download).createReadStream();let csv="";for await(const chunk of stream)csv+=chunk;
   assert.match(csv,/Atlas/);noCanaries(csv);
   console.log("PASS private HTML/RSC/API and all-column CSV; TH/EN x four widths; chip contrast; real keyboard/paste/save/reload/clear");

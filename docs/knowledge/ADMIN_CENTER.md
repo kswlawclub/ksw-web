@@ -2,6 +2,20 @@
 
 Released for [#88](https://github.com/kswlawclub/ksw-web/issues/88): the management shell via #89 and the read-only overview via #91. [Owner acceptance](https://github.com/kswlawclub/ksw-web/issues/88#issuecomment-7651155570) supersedes the release-time UAT request. There was no independent reconciliation of hosted aggregates or authenticated mobile rendering.
 
+## Admin login on resume
+
+[Owner combined Release GO](https://github.com/kswlawclub/ksw-web/issues/197#issuecomment-8247498291) for [#197](https://github.com/kswlawclub/ksw-web/issues/197) and [#196](https://github.com/kswlawclub/ksw-web/issues/196) · Tier C. The [original review](https://github.com/kswlawclub/ksw-web/pull/198#issuecomment-8247428665) covered the eight-hour candidate only. Use the [combined evidence](../evidence/issue-196/README.md#combined-verification) for the revised decision.
+
+**Lifetime.** Each successful new password sign-in uses [one lifetime](../../src/lib/admin-auth.ts) of seven days (604800 seconds) for both the signed deadline and [cookie Max-Age](../../src/lib/admin-server-auth.ts). Time asleep counts. The deadline is absolute. Activity, export and resume never renew it. Already-issued eight-hour tokens retain their signed expiry. There is no automatic extension on deployment.
+
+**Observed failure.** A restored login document could keep asking for a password after another tab signed in on the same host. On the earlier build the no-store status endpoint already confirmed authentication. A normal reload removed the prompt. A valid protected tab did not reproduce an unexpected logout. These isolated observations cannot establish the cause of every real wake-up prompt.
+
+**Recovery of a stale tab.** The [login screen](../../src/app/admin/login/page.tsx) checks the existing same-origin session endpoint at mount, pageshow, visibility change and focus. Only a fresh affirmative response while visible can replace the login page with a protected Admin request. Obsolete checks are cancelled. Offline and negative results leave the form usable. No global keepalive or new sign-in mechanism. [Proxy](../../src/proxy.ts) guards requests including RSC and prefetch. Server actions separately require a valid session. Browser history can retain a rendered page until the next request.
+
+**Exposure and logout.** A shared Admin password and signed bearer cookie remain in use. A longer deadline also increases the exposure of an unattended browser or a copied valid cookie, including access already available to Admin. Use trusted devices and log out when finished. The cookie is host-only, HttpOnly, Secure in Production, SameSite Lax, path /. The two Production hosts have separate cookie jars. [Logout](../../src/app/admin/actions.ts) clears the current host cookie for this browser, including sibling tabs on their next request. There is no per-device revocation. Other devices and copied tokens can remain valid to their signed deadline.
+
+**Rollback.** A reviewed application revert can restore the previous issuance constant or login page. The unchanged validator honors the signed deadline, so reverting the constant alone does not revoke seven-day tokens already issued. Do not rotate secrets without separate authority. No data rollback. If a prompt recurs, record only elapsed time, host continuity, tab state, other-tab sign-in/logout and whether reload restores access. Keep credentials, cookies and private screenshots out of reports.
+
 ## Analytics V1.1
 
 **Production READY · 28 Dec 2026.** [Tier A review PASS](https://github.com/kswlawclub/ksw-web/pull/182#issuecomment-8156887790) · [Production evidence](https://github.com/kswlawclub/ksw-web/pull/182#issuecomment-8156945917). PR #182 released `fbe5e0a` as `e131c05` with identical files. Both hosts passed guest Admin checks. Signed-in Owner UAT is pending. Application-only recovery point is `9d826b2`.
@@ -45,6 +59,10 @@ Authenticated hosted appearance was not established by the release-time guest sm
 The [approved compact profile](https://github.com/kswlawclub/ksw-web/issues/102#issuecomment-7675008162) changes only the read-only dialog. Desktop uses a 432px content-height card at the right; on short displays only the body scrolls. It uses the member's current saved image (or the existing icon), a single identity row, three precise age metrics, eight details in pairs, separately labeled roster/lineup states and the same Rating/Edit actions. List and editor retain their existing presentation and data paths.
 
 Tested application `27f28d2`: [eight synthetic before/after images and input results](../evidence/issue-102/v114/README.md). At 390 x 844 and 1440 x 900 the populated card needed no internal scroll in either language. Draft review only; carries #110 at `709bb03`. No merge, deployment or database changes.
+
+## Member register V1.3
+
+[Register and local evidence](../evidence/issue-196/README.md). Use /admin/members for both profile work and Excel-compatible CSV. Email and Access stays separate. Old registration bookmarks require Admin and redirect here. Choose the current tab or both statuses, then the standard eight or a subset of 18 columns. The count covers all matching pages in the current order. A fresh authorized list and complete lineup resolution are required at download. Reload and review the scope if records change. Do not bypass #181 when its source is unavailable. Actual photo, missing fallback and Excel opening remain Owner UAT checks after release.
 
 ## Lineup inclusion and member sessions
 

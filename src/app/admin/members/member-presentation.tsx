@@ -49,9 +49,9 @@ export function MemberAges({year,month,day,asOf,compact=false,precision=compact?
   return <dl className={"mr-age-pair"+(compact?" mr-compact":"")}>
     <AgeMetric label={tr("mr.birthdayAge")} short={compact?tr("mr.nowShort"):undefined}
       value={birthday?tr(precision==="months"?"mr.ym":compact?"mr.shortYmd":"mr.ymd",birthday):"–"}/>
-    <AgeMetric label={compact?yearLabel(currentLabelYear):tr("mr.yearAge")} short={compact?String(currentLabelYear).slice(-2):undefined}
+    <AgeMetric label={compact?yearLabel(currentLabelYear):tr("mr.yearAge")} short={compact?String(currentLabelYear):undefined}
       value={annual!==null?tr("mr.years",{years:annual}):"–"}/>
-    <AgeMetric label={yearLabel(nextLabelYear)} short={compact?String(nextLabelYear).slice(-2):undefined}
+    <AgeMetric label={yearLabel(nextLabelYear)} short={compact?String(nextLabelYear):undefined}
       value={nextAnnual!==null?tr("mr.years",{years:nextAnnual}):"–"}/>
   </dl>;
 }

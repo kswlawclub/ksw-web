@@ -11,10 +11,6 @@ export const sortOptions: { label: string; value: SortOption }[] = [
   { label: "Recently Added", value: "recent" },
 ];
 
-function currentBuddhistYear() {
-  return new Date().getFullYear() + 543;
-}
-
 type DateInput = number | string | null;
 const bangkok = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Bangkok", calendar: "gregory", day: "numeric", month: "numeric", year: "numeric",
@@ -27,8 +23,18 @@ export function untilBangkokMidnight(now:Date) {
   return day-((now.getTime()+7*3600000)%day);
 }
 
+export function bangkokDate(now: Date) {
+  const {year,month,day} = Object.fromEntries(bangkok.formatToParts(now).map(p => [p.type, Number(p.value)]));
+  return {year, month, day};
+}
+
+export function registerDay(now: Date) {
+  const {year,month,day} = bangkokDate(now);
+  return [year,month,day].map(n=>String(n).padStart(2,"0")).join("-");
+}
+
 export function memberAges(yearBE:DateInput, month:DateInput, day:DateInput, now = new Date()) {
-  const parts = Object.fromEntries(bangkok.formatToParts(now).map(p => [p.type, Number(p.value)]));
+  const parts = bangkokDate(now);
   const y = Number(yearBE) - 543, m = Number(month), d = Number(day);
   const annual = Number.isInteger(y) && y >= 2400-543 && y <= parts.year ? parts.year-y : null;
   const annualAges = {annual, nextAnnual:annual===null?null:annual+1, nextYear:parts.year+1};
@@ -44,45 +50,53 @@ export function memberAges(yearBE:DateInput, month:DateInput, day:DateInput, now
   return {...annualAges,birthday:{years:Math.floor(months/12),months:months%12,days:(today-anchor(months))/86400000}};
 }
 
+export function assignedNumber(value: number | null) {
+  return value && Number.isInteger(value) && value > 0 ? value : null;
+}
+
 export function shirtNumberDisplay(value: number | null) {
-  return value ? `#${value}` : "-";
+  const number = assignedNumber(value);
+  return number ? `#${number}` : "-";
 }
 
 export function fullName(member: Pick<ClubMember, "first_name" | "last_name">) {
   return [member.first_name, member.last_name].filter(Boolean).join(" ") || "-";
 }
 
-function validBirthYear(value: number | null) {
-  return Boolean(value && !Number.isNaN(value) && value >= 2400 && value <= currentBuddhistYear());
+export function birthFields(member: ClubMember, now: Date) {
+  const {birth_year_be:year, birth_month:month, birth_day:day} = member;
+  const {annual,birthday} = memberAges(year, month, day, now);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const date = birthday && month && day ? [pad(day),pad(month),year].join("/") : annual === null ? null : year;
+  return {
+    date,
+    year: annual === null ? null : year,
+    // Retain a valid partial field for its own CSV column without inventing a date.
+    month: birthday || (day == null && month && Number.isInteger(month) && month >= 1 && month <= 12) ? month : null,
+    day: birthday || (month == null && day && Number.isInteger(day) && day >= 1 && day <= 31) ? day : null,
+    annual, attained: birthday?.years ?? null,
+  };
 }
 
-function compareBirthDate(a: ClubMember, b: ClubMember, direction: "asc" | "desc") {
-  const aHasYear = validBirthYear(a.birth_year_be);
-  const bHasYear = validBirthYear(b.birth_year_be);
-
-  if (!aHasYear && !bHasYear) return 0;
-  if (!aHasYear) return 1;
-  if (!bHasYear) return -1;
-
-  const aMonth = a.birth_month ?? (direction === "asc" ? 99 : -1);
-  const bMonth = b.birth_month ?? (direction === "asc" ? 99 : -1);
-  const aDay = a.birth_day ?? (direction === "asc" ? 99 : -1);
-  const bDay = b.birth_day ?? (direction === "asc" ? 99 : -1);
-
-  if (direction === "asc") {
-    return a.birth_year_be! - b.birth_year_be! || aMonth - bMonth || aDay - bDay;
+function compareBirthDate(a: ClubMember, b: ClubMember, direction: "asc" | "desc", now: Date) {
+  const left = birthFields(a, now), right = birthFields(b, now);
+  for (const field of ["year","month","day"] as const) {
+    const x = left[field], y = right[field];
+    if (x === y) continue;
+    if (x === null) return 1;
+    if (y === null) return -1;
+    return direction === "asc" ? x - y : y - x;
   }
-
-  return b.birth_year_be! - a.birth_year_be! || bMonth - aMonth || bDay - aDay;
+  return 0;
 }
 
-export function compareMembers(a: ClubMember, b: ClubMember, sortBy: SortOption) {
+export function compareMembers(a: ClubMember, b: ClubMember, sortBy: SortOption, now = new Date()) {
   if (sortBy === "youngest") {
-    return compareBirthDate(a, b, "desc") || fullName(a).localeCompare(fullName(b));
+    return compareBirthDate(a, b, "desc", now) || fullName(a).localeCompare(fullName(b));
   }
 
   if (sortBy === "oldest" || sortBy === "birthDate") {
-    return compareBirthDate(a, b, "asc") || fullName(a).localeCompare(fullName(b));
+    return compareBirthDate(a, b, "asc", now) || fullName(a).localeCompare(fullName(b));
   }
 
   if (sortBy === "nickname") {
@@ -91,8 +105,8 @@ export function compareMembers(a: ClubMember, b: ClubMember, sortBy: SortOption)
 
   if (sortBy === "shirtNo") {
     // Zero and null both display as unassigned in the register.
-    const left = a.shirt_number || Number.MAX_SAFE_INTEGER;
-    const right = b.shirt_number || Number.MAX_SAFE_INTEGER;
+    const left = assignedNumber(a.shirt_number) ?? Number.MAX_SAFE_INTEGER;
+    const right = assignedNumber(b.shirt_number) ?? Number.MAX_SAFE_INTEGER;
 
     return left - right || fullName(a).localeCompare(fullName(b));
   }
@@ -104,7 +118,7 @@ export function compareMembers(a: ClubMember, b: ClubMember, sortBy: SortOption)
 export function matchesRosterSearch(member: Pick<ClubMember, "first_name"|"last_name"|"nickname"|"shirt_number">, query: string, publicName: string) {
   const needle = query.trim().toLocaleLowerCase().replace(/\s+/g, " ");
   if (!needle) return true;
-  return [fullName(member), member.nickname, publicName, member.shirt_number?.toString(), shirtNumberDisplay(member.shirt_number)]
+  return [fullName(member), member.nickname, publicName, assignedNumber(member.shirt_number) ? shirtNumberDisplay(member.shirt_number) : null]
     .some(value => value?.toLocaleLowerCase().replace(/\s+/g, " ").includes(needle));
 }
 

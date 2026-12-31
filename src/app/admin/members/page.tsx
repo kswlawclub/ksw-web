@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { BookOpen, ChartNoAxesColumn, ChevronLeft, ChevronRight, KeyRound, Eye, Plus, RotateCcw, Search, SlidersHorizontal, UserCheck, UserMinus } from "lucide-react";
+import { Download, ChartNoAxesColumn, ChevronLeft, ChevronRight, KeyRound, Eye, Plus, RotateCcw, Search, SlidersHorizontal, UserCheck, UserMinus } from "lucide-react";
 import { filterPanelRef } from "@/lib/filter-panel";
 import { AdminPageHeading } from "@/components/admin-page-heading";
 import { AdminMemberRatingModal } from "@/components/admin-member-rating-modal";
@@ -17,9 +17,10 @@ import { compareMembers, fullName, matchesRosterSearch, memberPage, shirtNumberD
 import { MemberEditor } from "./member-editor";
 import { MemberAvatar, MemberProfile, type ProfilePosition } from "./member-profile";
 import { MemberAges, MemberChip } from "./member-presentation";
+import { ExportDialog } from "./export-dialog";
 import "./members.css";
 
-type Surface = ({kind:"profile"|"rating"; row:RegisterMember} | {kind:"editor";row:RegisterMember|null}) & {resume?:ProfilePosition};
+type Surface = ({kind:"export";row:null} | {kind:"profile"|"rating"; row:RegisterMember} | {kind:"editor";row:RegisterMember|null}) & {resume?:ProfilePosition};
 const allFilters: MemberFilters = {membershipType:"all",clubRole:"all"};
 
 export default function AdminMembersPage() {
@@ -32,6 +33,7 @@ export default function AdminMembersPage() {
   const [filters,setFilters]=useState(allFilters), [lineup,setLineup]=useState("all"), [query,setQuery]=useState("");
   const [sortBy,setSortBy]=useState<SortOption>("youngest"), [requested,setPage]=useState(1);
   const [surface,setSurface]=useState<Surface|null>(null), [notice,setNotice]=useState(""), [error,setError]=useState("");
+  const [ratingLoading,setRatingLoading]=useState(true);
   const [asOf,setAsOf]=useState(()=>new Date());
   useEffect(()=>{
     let timer:ReturnType<typeof setTimeout>;
@@ -71,13 +73,14 @@ export default function AdminMembersPage() {
       if(!current()) return;
       if(!result.ok) throw Error();
       const rows=result.members??[];
-      setMembers(rows);setLoadError(false);
+      setMembers(rows);setLoadError(false);setLoading(false);setRatingLoading(true);setRatings({});setRatingError("");
       try {
         const ratingResult=await listMemberFootballRatings(rows.map(m=>m.id));
         if(!current()) return;
         setRatings(ratingResult.ok?ratingResult.ratings:{});
         setRatingError(ratingResult.ok?"":ratingResult.error);
       } catch {if(current()) setRatingError("โหลด Rating ไม่สำเร็จ กรุณาลองใหม่");}
+      if(current()) setRatingLoading(false);
       return rows;
     }).catch(()=>{if(current()) setLoadError(true);})
       .finally(()=>{if(current()) setLoading(false);});
@@ -89,8 +92,15 @@ export default function AdminMembersPage() {
   },[read]);
 
   const listView=useMemo(()=>getMemberListView(members,statusTab,filters),[members,statusTab,filters]);
-  const sorted=useMemo(()=>listView.rows.filter(m=>(lineup==="all" || m.lineup_enabled===(lineup==="yes"))
-    && matchesRosterSearch(m,query,getMemberDisplayName(m))).sort((a,b)=>compareMembers(a,b,sortBy)),[listView,lineup,query,sortBy]);
+  // The same projection supplies the register, dialog counts and fresh download.
+  const selectRows=useCallback((source:RegisterMember[], both:boolean)=>{
+    const rows=both
+      ? source.filter(m=>matchesMemberFilters(m,filters))
+      : getMemberListView(source,statusTab,filters).rows;
+    return rows.filter(m=>(lineup==="all" || m.lineup_enabled===(lineup==="yes"))
+      && matchesRosterSearch(m,query,getMemberDisplayName(m))).sort((a,b)=>compareMembers(a,b,sortBy,asOf));
+  },[statusTab,filters,lineup,query,sortBy,asOf]);
+  const sorted=useMemo(()=>selectRows(members,false),[members,selectRows]);
   const page=memberPage(sorted,requested);
   if(requested!==page.page) setPage(page.page);
   const filtered=Boolean(query.trim()||lineup!=="all"||filters.membershipType!=="all"||filters.clubRole!=="all");
@@ -98,7 +108,7 @@ export default function AdminMembersPage() {
   function reset(){setQuery("");setLineup("all");setFilters(allFilters);setSortBy("youngest");setPage(1);}
   function open(next:Surface,trigger:HTMLElement){setLineupError("");registerScroll.current=window.scrollY;opener.current=trigger;setNotice("");setError("");setSurface(next);}
   function close(){setSurface(null);requestAnimationFrame(()=>{(opener.current?.isConnected?opener.current:add.current)?.focus({preventScroll:true});window.scrollTo({top:registerScroll.current,behavior:"instant"});});}
-  async function refresh(){lock.current=true;setBusy(true);try{return await read();}finally{lock.current=false;setBusy(false);}}
+  async function refresh(){setError("");lock.current=true;setBusy(true);try{return await read();}finally{lock.current=false;setBusy(false);}}
   function back(){
     setLineupError("");
     if(loadError){close();return;}
@@ -166,15 +176,24 @@ export default function AdminMembersPage() {
     }
   }
   const lineupControl={pending:lineupPending,disabled:busy || loadError,change:changeLineup};
-  const columns=["mc.members","mr.class","mr.age","Shirt No.",statusTab==="active"?"mr.pool":"mr.status","Actions"];
+  const columns=["mc.members","mr.class","mr.age","mr.shirt",statusTab==="active"?"mr.pool":"mr.status","Actions"];
   return <main className="mc-page mr-page" ref={register} data-member-popup={surface ? "" : undefined}>
-    <AdminPageHeading title={tr("mc.members")}><button className="mc-primary" ref={add} disabled={busy||loading} onClick={e=>open({kind:"editor",row:null},e.currentTarget)}><Plus size={18}/>{tr("Add Member")}</button></AdminPageHeading>
-    <nav className="mr-links" aria-label={tr("mc.members")}><Link href="/admin/members/registration"><BookOpen size={17}/>{tr("mr.registration")}</Link><Link href="/admin/members/access"><KeyRound size={17}/>{tr("mr.access")}</Link></nav>
+    <AdminPageHeading title={tr("mr.title")}>
+      <nav className="mr-links" aria-label={tr("mr.access")}><Link href="/admin/members/access"><KeyRound size={16}/>{tr("mr.access")}</Link></nav>
+      <div className="mr-heading-actions">
+        <button className="mr-export-open" disabled={busy||loading||loadError||!members.length}
+          onClick={e=>open({kind:"export",row:null},e.currentTarget)}><Download size={17}/>{tr("mr.export")}</button>
+        <button className="mc-primary" ref={add} disabled={busy||loading||loadError}
+          onClick={e=>open({kind:"editor",row:null},e.currentTarget)}><Plus size={18}/>{tr("Add Member")}</button>
+      </div>
+    </AdminPageHeading>
     {notice&&<p role="status" className="mr-notice">{tr(notice)}</p>}{error&&<p role="alert" className="mr-error">{tr(error)}</p>}
     {lineupError && !surface && <p role="alert" className="mr-error">{tr(lineupError)}</p>}
+    <div className="mr-section-nav">
     <div role="tablist" aria-label={tr("สถานะรายชื่อ KSW")} className="mr-tabs">{memberStatusTabs.map((t,i)=><button key={t.value} role="tab" id={"member-tab-"+t.value} aria-controls="member-list-panel" aria-selected={t.value===statusTab} tabIndex={t.value===statusTab?0:-1} onClick={()=>tab(t.value)}
       onKeyDown={e=>{const ix=e.key==="Home"?0:e.key==="End"?1:["ArrowRight","ArrowLeft"].includes(e.key)?1-i:null;if(ix===null)return;e.preventDefault();const next=memberStatusTabs[ix].value;tab(next);document.getElementById("member-tab-"+next)?.focus();}}>
       {tr(t.label)} <b>{loading||loadError?"–":listView.counts[t.value]}</b></button>)}</div>
+    </div>
     <section role="tabpanel" id="member-list-panel" aria-labelledby={"member-tab-"+statusTab}>
       <div className="mr-tools"><label className="mr-search"><Search size={18}/><input type="search" aria-label={tr("mr.search")} placeholder={tr("mr.search")} value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label>
         <details className="mr-filters" ref={filterPanelRef}><summary><SlidersHorizontal size={17}/>{tr("mr.filters")}{(lineup!=="all"||filters.membershipType!=="all"||filters.clubRole!=="all"||sortBy!=="youngest")&&<span> •</span>}</summary>
@@ -199,12 +218,15 @@ export default function AdminMembersPage() {
               : <MemberChip tone="inactive"/>}</div>
             <div className="mr-actions">
               <button title={tr("mr.view")} aria-label={tr("mr.view")} disabled={busy} onClick={e=>open({kind:"profile",row:member},e.currentTarget)}><Eye size={16}/><span>{tr("mr.view")}</span></button>
-              <button title={tr("mr.rating")} aria-label={tr("mr.rating")} disabled={busy||!!ratingError} onClick={e=>open({kind:"rating",row:member},e.currentTarget)}><ChartNoAxesColumn size={17}/><span>{tr("mr.rating")}</span></button>
+              <button title={tr("mr.rating")} aria-label={tr("mr.rating")} disabled={busy||ratingLoading||!!ratingError} onClick={e=>open({kind:"rating",row:member},e.currentTarget)}><ChartNoAxesColumn size={17}/><span>{tr("mr.rating")}</span></button>
               <button title={tr(member.is_active?"Deactivate":"Reactivate")} aria-label={tr(member.is_active?"Deactivate":"Reactivate")} disabled={busy} onClick={()=>void changeMemberStatus(member)}>{member.is_active?<UserMinus size={17}/>:<UserCheck size={17}/>}</button>
             </div></li>)}</ul>
           <nav className="mr-pager" aria-label={tr("mr.pages")}><span>{tr("mr.range",{start:page.start,end:page.end,total:sorted.length})}</span><button disabled={page.page<=1} aria-label={tr("mr.prev")} onClick={()=>setPage(page.page-1)}><ChevronLeft/></button><b>{page.page} / {page.pages}</b><button disabled={page.page>=page.pages} aria-label={tr("mr.next")} onClick={()=>setPage(page.page+1)}><ChevronRight/></button></nav></>:<p className="mr-empty">{tr(statusTab==="active"?"ไม่พบสมาชิกปัจจุบันตามตัวกรองที่เลือก":"ไม่พบรายชื่อที่ไม่ใช้งานตามตัวกรองที่เลือก")}</p>}</>}
     </section>
-    {surface?.kind==="profile"&&<MemberProfile asOf={asOf} member={surface.row} onClose={close} resume={surface.resume} notice={notice} onEdit={resume=>{setNotice("");setSurface({kind:"editor",row:surface.row,resume});}} ratingDisabled={!!ratingError} onRating={resume=>setSurface({kind:"rating",row:surface.row,resume})}/>}
+    {surface?.kind==="export"&&<ExportDialog tab={memberStatusTabs.find(t=>t.value===statusTab)!.label}
+      asOf={asOf} rows={sorted} allRows={selectRows(members,true)} selectRows={selectRows} onClose={close}
+      onInvalid={()=>{close();setLoadError(true);setError("mr.exportInvalid");}}/>}
+    {surface?.kind==="profile"&&<MemberProfile asOf={asOf} member={surface.row} onClose={close} resume={surface.resume} notice={notice} onEdit={resume=>{setNotice("");setSurface({kind:"editor",row:surface.row,resume});}} ratingDisabled={ratingLoading||!!ratingError} onRating={resume=>setSurface({kind:"rating",row:surface.row,resume})}/>}
     {surface?.kind==="editor"&&<MemberEditor asOf={asOf} lineupControl={lineupControl} lineupError={lineupError} member={surface.row} onClose={back} onSaved={saved} onRemoved={()=>setMembers(rows=>rows.map(m=>m.id===surface.row?.id?{...m,photo_url:null}:m))}/>}
     {surface?.kind==="rating"&&<AdminMemberRatingModal member={surface.row} initialRating={ratings[surface.row.id]??null} onClose={back} onSaved={rating=>setRatings(r=>{const next={...r};if(rating) next[surface.row.id]=rating;else delete next[surface.row.id];return next;})}/>}
   </main>;

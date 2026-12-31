@@ -15,6 +15,7 @@ export async function fixture(req, res, url, table) {
   const id = url.searchParams.get("id")?.slice(3);
   const row = rows.find(m => m.id === id);
   if (req.method === "GET") {
+    res.setHeader("Content-Range","*/"+(id?1:rows.length));
     res.end(JSON.stringify(id ? row : rows));
     return true;
   }

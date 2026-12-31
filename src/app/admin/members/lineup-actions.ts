@@ -10,8 +10,7 @@ import { listMembers } from "./actions";
 export type RegisterMember = ClubMember & { lineup_revision: string | null };
 
 export async function listRegisterMembers() {
-  // listMembers checks the Admin session before any read. Registration/CSV
-  // continues to use that original reader without a dependency on Studio.
+  // Both the register and each export require a fresh authorized, resolved list.
   const result = await listMembers();
   if (!result.ok || !result.members) return { ok: false } as const;
   const members = await resolveLineup(result.members);
