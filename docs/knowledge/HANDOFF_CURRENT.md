@@ -1,14 +1,26 @@
 # Current handoff
 
-**Member Admin V1.3 and Admin sessions · 31 Dec 2026 · Tier C integration candidate.**
+**Member Admin V1.3.1 · [Issue #200](https://github.com/kswlawclub/ksw-web/issues/200) · Tier B candidate · 31 Dec 2026.**
 
-[Member Admin #196](https://github.com/kswlawclub/ksw-web/issues/196) · [Admin session #197](https://github.com/kswlawclub/ksw-web/issues/197) · [Integration PR #199](https://github.com/kswlawclub/ksw-web/pull/199) · [Resume PR #198](https://github.com/kswlawclub/ksw-web/pull/198) · [Owner combined Release GO](https://github.com/kswlawclub/ksw-web/issues/197#issuecomment-8247498291). Preserve both reviewed histories on `0df8304`. Use only #199 for one merge to main and one Git Production deployment. The new decision supersedes the earlier eight-hour constraint and separate releases. Require an independent Tier C PASS on the final SHA and tree. Keep both issues open for Owner UAT.
+The [V1.3 release record](https://github.com/kswlawclub/ksw-web/commit/064a341afa158e631fd36422463a3d6d8444addd) at `064a341` is carried from `handoff/admin-members-196-197` on `9423cd8`. [#196 Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/196#issuecomment-8248895144) closed the original register issue. The Owner's acceptance is separate from independent Excel inspection. #197 remains open for actual session UAT. #84 stays deferred.
 
-The canonical register is [Admin members](../../src/app/admin/members/page.tsx). The old registration URL is guarded and redirects to it. Export uses the same current authorized list, #181 resolution and filters. See [screenshots, CSV checks and combined verification](../evidence/issue-196/README.md#combined-verification).
+[Member Admin V1.3.1](ADMIN_CENTER.md#member-register-v131-export-candidate) extends only the accepted export dialog. Keep the default eight fields, all 18 existing definitions and current register scope. Five optional columns bring the total to 23. Four presets set columns only. No preset selects contact email. The export reads only requested private fields after preview validation. No schema, authorization, session, #181 or hosting changes.
 
-The [Admin session](ADMIN_CENTER.md#admin-login-on-resume) now lasts seven days from each successful new password login. Earlier eight-hour deadlines remain in effect. No activity extension. A stale password tab rechecks only the existing same-origin server status. The previous eight-hour review alone cannot release this candidate.
+**Verification.** 118/118 tests and five isolated browser suites passed. Build and app typecheck passed. Lint and type diagnostics match main. [Synthetic evidence and recovery](../evidence/issue-200/README.md). No live downloads, real member writes or desktop Excel verification.
 
-Local tests passed 113/113 with ten isolated browser suites. Build and app types passed. Baseline diagnostics are unchanged. Next verify exact refs, Vercel check and independent review, then READY, merged source and both domains. Guest smoke and signed-in Owner checks are separate. No real member writes, authenticated testing on unverified profiles, changes to secrets, schema or hosting, or additional feature work. The [#84 Production checkpoint](https://github.com/kswlawclub/ksw-web/commit/483482d41c702b6ffb88dc49974ce757e55202c0) is carried forward as history. #84 remains deferred.
+**Next action.** Review the exact PR head for Tier B, including the expanded bulk export, data minimization, stale reads and denial paths. Await separate Owner Release GO. The previous combined GO is exhausted. No merge or Production deployment for this development task.
+
+**Member Admin V1.3 and Admin sessions · 31 Dec 2026 · Tier C Production READY · release-time record.**
+
+[Independent Tier C PASS](https://github.com/kswlawclub/ksw-web/pull/199#issuecomment-8247833602) · [Owner combined Release GO](https://github.com/kswlawclub/ksw-web/issues/197#issuecomment-8247498291) · [main merge](https://github.com/kswlawclub/ksw-web/commit/9423cd8436a5590376f3098dad40bde6490abe90) · [Production verification](https://github.com/kswlawclub/ksw-web/pull/199#issuecomment-8247944311).
+
+PR #199 merged `caf6d5c` on `0df8304` as `9423cd8`. Both parents and the identical reviewed tree were verified. GitHub records #198 through the preserved integration at `38e77a6`. Only #199 went to main. One Git Production deployment reached READY at 07:41:11 UTC on both intended domains. Guest smoke passed 24/24. The designated browser profile could not be verified. Signed-in Production behavior remains unverified. No live member edits or exports. [Verification and recovery](../evidence/issue-196/README.md#production-verification).
+
+The [single register](ADMIN_CENTER.md#member-register-v13) covers portraits and Excel-compatible CSV with a fresh authorized #181 read. The [seven-day Admin deadline](ADMIN_CENTER.md#admin-login-on-resume) applies only to new successful password logins. Sessions issued for eight hours expire as signed. Neither activity, resume nor export renews a session. Logout is local to this browser and host. An application rollback alone cannot revoke unexpired seven-day tokens.
+
+**Next action for the Owner.** [#196 Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/196#issuecomment-8248895144) subsequently closed #196. Keep [#197](https://github.com/kswlawclub/ksw-web/issues/197) open for fresh password sign-in, an old login tab on the same host, real sleep/resume and logout. Time asleep counts. No further release under this GO.
+
+The previous [#84 checkpoint](https://github.com/kswlawclub/ksw-web/commit/483482d41c702b6ffb88dc49974ce757e55202c0) reached main as documentation only. #84 stays deferred. Carry this record with the next authorized delivery.
 
 **[Performance V1.1 · #84](https://github.com/kswlawclub/ksw-web/issues/84#issuecomment-8205219142) · Tier B Production READY · 30 Dec 2026 · Owner UAT pending.**
 

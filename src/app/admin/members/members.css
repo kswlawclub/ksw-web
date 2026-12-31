@@ -190,8 +190,17 @@ html:has(.mr-page[data-member-popup]){overflow:hidden;overscroll-behavior:none;s
 .mr-scope strong{margin-inline-start:auto}
 .mr-export p{font-size:.82rem;color:var(--mr-muted)}
 .mr-choices label{border-top:1px solid #e4ebed}
-.mr-presets{display:flex;gap:.8rem;flex-wrap:wrap}
-.mr-presets button{font-weight:600;font-size:.84rem;color:var(--mr-teal)}
+.mr-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin-top:.45rem}
+.mr-presets button,.mr-bulk button{font-weight:600;font-size:.84rem;color:var(--mr-teal);min-height:44px}
+.mr-presets button{border:1px solid var(--mr-line);border-radius:6px;padding:.25rem;line-height:1.35}
+.mr-presets button[aria-pressed=true]{color:white;background:var(--mr-teal);border-color:var(--mr-teal)}
+.mr-reference{justify-content:space-between;margin-top:.5rem}
+.mr-export .mr-reference select{width:6rem}
+.mr-bulk{display:flex;justify-content:space-between;gap:.65rem}
+.mr-bulk button:first-child{text-align:start}
+.mr-bulk button:last-child{flex:none}
+.mr-export .mr-contact-note{font-size:.78rem;line-height:1.4;color:#844411;margin-bottom:.4rem}
+.mr-export footer strong{display:block;color:var(--mr-teal)}
 .mr-export footer>div{justify-content:space-between}
 .mr-export footer{background:#f6f9fa;padding-block-start:.6rem}
 .mr-export footer button{font-size:.86rem;padding-inline:.6rem}

@@ -509,12 +509,13 @@ test("real Admin creates, updates, preserves omitted private fields and clears e
 
 const csv = loadModule("src/app/admin/members/register-export.ts", {
   "@/lib/club-members": members, "./member-register": register,
+  "@/app/lineup-builder/tactical-age": await import("../src/app/lineup-builder/tactical-age.ts"),
 });
-test("Excel CSV keeps the eight preset fields and all 18 choices, BOM, CRLF and quoted Thai",()=>{
+test("Excel CSV keeps the standard eight and original 18 fields, BOM, CRLF and quoted Thai",()=>{
   const {registerCsv,columns,standard}=csv;
   const day=new Date("2026-12-31T16:59:59.999Z");
   assert.deepEqual(standard,["number","fullName","lawyerLicenseNo","birthDate","displayAge","shirtNo","nickname","phone"]);
-  assert.equal(new Set(columns.map(([k])=>k)).size,18);
+  assert.equal(new Set(columns.map(([k])=>k)).size,23);
   const row={...staged,nickname:'ฟ้า, "สวย"\nทดสอบ',birth_day:2,birth_month:1,birth_year_be:2540,shirt_number:0};
   const render=(selected,now=day)=>registerCsv([row],selected,now,k=>k);
   assert.match(render(standard),/^\uFEFF"No\.","Full Name","Lawyer License No\.","Birth Date \(B\.E\.\)","mr.annual","Shirt No\.","Nickname","Phone"\r\n/);
@@ -528,7 +529,9 @@ test("Excel CSV keeps the eight preset fields and all 18 choices, BOM, CRLF and 
   const partial=register.birthFields({...row,birth_day:null},day);
   assert.deepEqual([partial.month,partial.day,partial.annual,partial.attained],[1,null,29,null]);
   assert.throws(()=>render([]));
-  const fields=columns.map(([key])=>key);
+  const fields=columns.slice(0,18).map(([key])=>key);
+  assert.deepEqual(fields,["number","fullName","firstName","lastName","lawyerLicenseNo","birthDate","birthDay",
+    "birthMonth","birthYearBe","exactAge","displayAge","shirtNo","nickname","publicDisplay","phone","status","membershipType","clubRole"]);
   const all=registerCsv([{...row,jersey_name:"HIDDEN",contact_email:"PRIVATE"}],fields,day,k=>k);
   assert.doesNotMatch(all,/HIDDEN|PRIVATE/);
   assert(all.includes('"Inactive","extraordinary","staff"'));
