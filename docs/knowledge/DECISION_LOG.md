@@ -1,12 +1,16 @@
 # Decision log
 
-**Member Admin V1.3.1 · [Issue #200](https://github.com/kswlawclub/ksw-web/issues/200) · Tier B candidate · 31 Dec 2026.**
+**Member Admin V1.3.1 · [Issue #200](https://github.com/kswlawclub/ksw-web/issues/200) · Tier B Production READY · 31 Dec 2026 · Owner UAT pending.**
 
-The [V1.3 release record](https://github.com/kswlawclub/ksw-web/commit/064a341afa158e631fd36422463a3d6d8444addd) at `064a341` is carried from `handoff/admin-members-196-197` on `9423cd8`. [#196 Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/196#issuecomment-8248895144) closed the original register issue. The Owner's acceptance is separate from independent Excel inspection. #197 remains open for actual session UAT. #84 stays deferred.
+[PR #201](https://github.com/kswlawclub/ksw-web/pull/201) · [Independent Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/201#issuecomment-8249332698) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/201#issuecomment-8249355867) · [Main merge](https://github.com/kswlawclub/ksw-web/commit/1415fb82d427c83b3cb88ede019e8db4094be6b2) · [Production report](https://github.com/kswlawclub/ksw-web/pull/201#issuecomment-8249545693).
 
-The Owner expanded the initial jersey-name request to five optional columns and four presets. Keep the existing checkbox order as the CSV order, even when a preset is selected. Reuse the Tactical Studio year range and calendar-age validation without changing the register date or lineup settings. Keep inactive status distinct from active lineup choices. [Member Admin V1.3.1](ADMIN_CENTER.md#member-register-v131-export-candidate).
+PR #201 merged reviewed `b4e4124` into `9423cd8` as `1415fb8`. Both parents and the identical tree were verified. One normal Git Production deployment reached READY at 09:01:40 UTC on both KSW domains. [Guest smoke](../evidence/issue-200/README.md#production-verification) passed 24/24.
 
-Reading contact email or jersey name in bulk increases disclosure risk. Limit the additional protected read to the explicit fields and matching IDs. Validate versions and exact results before returning any values. Recheck the independent #181 preference after the batches. Do not load private values in the list or join access data. Keep the private-data notice on contact selection. [Synthetic evidence and recovery](../evidence/issue-200/README.md). Independent Tier B review and separate release authorization remain pending.
+The [V1.3 release record](https://github.com/kswlawclub/ksw-web/commit/064a341afa158e631fd36422463a3d6d8444addd) at `064a341` and [#196 Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/196#issuecomment-8248895144) reached main with this release. #196 is closed. #197 remains open for actual session UAT. #84 stays deferred.
+
+The Owner expanded the initial jersey-name request to five optional columns and four presets. Keep the existing checkbox order as the CSV order, even when a preset is selected. Reuse the Tactical Studio year range and calendar-age validation without changing the register date or lineup settings. Keep inactive status distinct from active lineup choices. [Member Admin V1.3.1](ADMIN_CENTER.md#member-register-v131-export).
+
+Reading contact email or jersey name in bulk increases disclosure risk. Limit the additional protected read to the explicit fields and matching IDs. Validate versions and exact results before returning any values. Recheck the independent #181 preference after the batches. Do not load private values in the list or join access data. Keep the private-data notice on contact selection. [Synthetic evidence and recovery](../evidence/issue-200/README.md). The designated browser profile could not be verified. Signed-in exports and desktop Excel remain unverified. A reviewed application revert to `9423cd8` would restore the previous choices. No database, session or permission rollback is needed. Downloaded files cannot be recalled. Keep #200 open for real export acceptance. The Release GO was used for this one deployment.
 
 **Member Admin V1.3 and Admin sessions · 31 Dec 2026 · Tier C Production READY · release-time record.**
 

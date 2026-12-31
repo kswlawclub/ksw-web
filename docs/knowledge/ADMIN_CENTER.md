@@ -62,11 +62,13 @@ The [approved compact profile](https://github.com/kswlawclub/ksw-web/issues/102#
 
 Tested application `27f28d2`: [eight synthetic before/after images and input results](../evidence/issue-102/v114/README.md). At 390 x 844 and 1440 x 900 the populated card needed no internal scroll in either language. Draft review only; carries #110 at `709bb03`. No merge, deployment or database changes.
 
-## Member register V1.3.1 export candidate
+## Member register V1.3.1 export
+
+**Production READY · 31 Dec 2026.** [PR #201](https://github.com/kswlawclub/ksw-web/pull/201) · [Independent Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/201#issuecomment-8249332698) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/201#issuecomment-8249355867) · [Main merge](https://github.com/kswlawclub/ksw-web/commit/1415fb82d427c83b3cb88ede019e8db4094be6b2) · [Production report](https://github.com/kswlawclub/ksw-web/pull/201#issuecomment-8249545693). The reviewed export shipped as `1415fb8`. [Guest smoke](../evidence/issue-200/README.md#production-verification) passed 24/24.
 
 [Issue #200](https://github.com/kswlawclub/ksw-web/issues/200) · Tier B. The [existing export dialog](../../src/app/admin/members/export-dialog.tsx) offers 23 columns and four column presets. Standard register keeps the original eight. Kit order selects three, competition entry five and team selection four. Choose individual fields or all columns without changing filters or status scope. The checkbox order is the file order. The selected reference year uses the Bangkok B.E. year by default, supports five years either side and appears in the header. Inactive members are ineligible for the current lineup. The added date is the Bangkok creation date of the record.
 
-Only explicit selection requests stored jersey name or contact email. No preset includes contact email. The [export action](../../src/app/admin/members/export-actions.ts) checks authorization, requested fields, IDs, timestamps and resolved preference revisions. A dash represents an absent saved value. Failed verification requires reloading the register. Keep downloads private and import identifiers and phone numbers as text in Excel. [Synthetic evidence and recovery](../evidence/issue-200/README.md). Independent review and Owner Release GO are pending.
+Only explicit selection requests stored jersey name or contact email. No preset includes contact email. The [export action](../../src/app/admin/members/export-actions.ts) checks authorization, requested fields, IDs, timestamps and resolved preference revisions. A dash represents an absent saved value. Failed verification requires reloading the register. Keep downloads private and import identifiers and phone numbers as text in Excel. [Synthetic evidence and recovery](../evidence/issue-200/README.md). The designated browser profile could not be verified. Signed-in exports and desktop Excel remain unverified. Keep #200 open for Owner acceptance of actual exported values and the four presets.
 
 ## Member register V1.3
 

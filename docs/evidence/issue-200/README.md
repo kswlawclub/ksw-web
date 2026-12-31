@@ -1,6 +1,6 @@
 # Member Admin V1.3.1 · export verification
 
-[Issue #200](https://github.com/kswlawclub/ksw-web/issues/200) · Tier B · 31 Dec 2026. The candidate starts at main `9423cd8` with the [V1.3 release record](https://github.com/kswlawclub/ksw-web/commit/064a341afa158e631fd36422463a3d6d8444addd) and [#196 Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/196#issuecomment-8248895144). The earlier Release GO is exhausted.
+[Issue #200](https://github.com/kswlawclub/ksw-web/issues/200) · Tier B · 31 Dec 2026. The reviewed candidate started at main `9423cd8` with the [V1.3 release record](https://github.com/kswlawclub/ksw-web/commit/064a341afa158e631fd36422463a3d6d8444addd) and [#196 Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/196#issuecomment-8248895144). [Production verification](#production-verification) records the separate #201 GO and remaining Owner checks.
 
 [Standard selection at 1440 px](export-1440.webp) · [Team selection at 390 px](team-390.webp) · [All columns and email notice at 390 px](all-390.webp). These local screenshots use synthetic rows and a club crest. No Owner screenshot, live data or downloaded CSV is included.
 
@@ -34,4 +34,25 @@ The [Tactical Studio functions](../../../src/app/lineup-builder/tactical-age.ts)
 | Five isolated browser suites | [Export](../../../scripts/member-export.browser.mjs), [private data boundaries](../../../scripts/member-admin-uat.browser.mjs), existing member admin, age columns and filter panels. Checked actual file contents, 23 active rows from page two, three inactive and 26 combined, filters and order, exact private projections, current and legacy guards, keyboard focus, bounded scrolling and compact layouts. Thai and English, 320 to 1440 px. Stale, truncated, unavailable and expired requests produced no file. |
 | Build and static checks | Production build with loopback fixtures, app typecheck, scoped ESLint and whitespace passed. Full typecheck matched all 35 baseline diagnostics. Full ESLint matched the existing team-logo error and five image warnings. |
 
-Independent Tier B review must cover the new bulk export of saved contact and jersey values, authorization and data minimization on the exact PR head. Separate explicit release authority is required. No Production release, live member operation, desktop Excel inspection or physical-device acceptance is claimed. #197 remains open for real session UAT and #84 stays deferred.
+## Production verification
+
+[PR #201](https://github.com/kswlawclub/ksw-web/pull/201) · [Independent Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/201#issuecomment-8249332698) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/201#issuecomment-8249355867) · [Main merge](https://github.com/kswlawclub/ksw-web/commit/1415fb82d427c83b3cb88ede019e8db4094be6b2) · [Production report](https://github.com/kswlawclub/ksw-web/pull/201#issuecomment-8249545693).
+
+[Candidate `b4e41241ae34618265b3b38f098729596f08b26e`](https://github.com/kswlawclub/ksw-web/commit/b4e41241ae34618265b3b38f098729596f08b26e) on `9423cd8436a5590376f3098dad40bde6490abe90` merged once as `1415fb82d427c83b3cb88ede019e8db4094be6b2`. Both parents match. The merge tree `112d37394ff1bf0d9dafc94fac26f1783be3888e` is identical to the independently reviewed tree.
+
+One normal Git Production deployment reached READY at 09:01:40 UTC on 31 Dec 2026. GitHub's Vercel status passed. Direct lookups for [kswlawyersclub.com](https://kswlawyersclub.com/admin/members) and [ksw-web-rho.vercel.app](https://ksw-web-rho.vercel.app/admin/members) matched the same Production deployment and full merge SHA.
+
+**Guest smoke passed 24/24.** Twelve GET requests per domain completed by 09:02:07 UTC.
+
+| Guest checks on each domain | Count | Result |
+| --- | ---: | --- |
+| Canonical and legacy register, each as a document, RSC and prefetch | 6 | HTTP 307 to same-host Admin login |
+| Admin and member access | 2 | HTTP 307 to same-host Admin login |
+| Admin login and session status | 2 | HTTP 200 password form and private no-store guest status without authenticated access |
+| Public Team and Lineup Builder | 2 | HTTP 200 roster and HTTP 307 to member sign-in for Tactical Studio |
+
+No guest response set an Admin cookie, returned a CSV or attachment, or contained serialized contact_email or jersey_name keys. The Production log query for this deployment reported no error or fatal entries during the observation window.
+
+**Owner UAT pending.** The designated browser profile could not be verified. Signed-in exports and desktop Excel remain unverified. No live member data was changed or downloaded for testing. The 118 tests and five browser suites above used synthetic data before release. Keep [#200](https://github.com/kswlawclub/ksw-web/issues/200) open for signed-in Owner UAT. Compare the four presets, scoped results, saved jersey names, explicitly selected contact emails and reference ages against known records. Verify Thai headers, selected B.E. year, dates and leading zeros in desktop Excel. Import identifiers and phones as text. Keep downloaded files private. Never post real exports, contact values or member screenshots.
+
+A reviewed application revert to `9423cd8` would restore the previous choices. No database, session or permission rollback is needed. Downloaded files cannot be recalled. The [V1.3 release record](https://github.com/kswlawclub/ksw-web/commit/064a341afa158e631fd36422463a3d6d8444addd) at `064a341` and [#196 Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/196#issuecomment-8248895144) reached main with this release. #196 is closed. #197 remains open for actual session UAT. #84 stays deferred.

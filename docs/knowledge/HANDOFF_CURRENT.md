@@ -1,14 +1,18 @@
 # Current handoff
 
-**Member Admin V1.3.1 · [Issue #200](https://github.com/kswlawclub/ksw-web/issues/200) · Tier B candidate · 31 Dec 2026.**
+**Member Admin V1.3.1 · [Issue #200](https://github.com/kswlawclub/ksw-web/issues/200) · Tier B Production READY · 31 Dec 2026 · Owner UAT pending.**
 
-The [V1.3 release record](https://github.com/kswlawclub/ksw-web/commit/064a341afa158e631fd36422463a3d6d8444addd) at `064a341` is carried from `handoff/admin-members-196-197` on `9423cd8`. [#196 Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/196#issuecomment-8248895144) closed the original register issue. The Owner's acceptance is separate from independent Excel inspection. #197 remains open for actual session UAT. #84 stays deferred.
+[PR #201](https://github.com/kswlawclub/ksw-web/pull/201) · [Independent Tier B PASS](https://github.com/kswlawclub/ksw-web/pull/201#issuecomment-8249332698) · [Owner Release GO](https://github.com/kswlawclub/ksw-web/pull/201#issuecomment-8249355867) · [Main merge](https://github.com/kswlawclub/ksw-web/commit/1415fb82d427c83b3cb88ede019e8db4094be6b2) · [Production report](https://github.com/kswlawclub/ksw-web/pull/201#issuecomment-8249545693).
 
-[Member Admin V1.3.1](ADMIN_CENTER.md#member-register-v131-export-candidate) extends only the accepted export dialog. Keep the default eight fields, all 18 existing definitions and current register scope. Five optional columns bring the total to 23. Four presets set columns only. No preset selects contact email. The export reads only requested private fields after preview validation. No schema, authorization, session, #181 or hosting changes.
+PR #201 merged reviewed `b4e4124` into `9423cd8` as `1415fb8`. Both parents and the identical tree were verified. One normal Git Production deployment reached READY at 09:01:40 UTC on both KSW domains. [Guest smoke](../evidence/issue-200/README.md#production-verification) passed 24/24.
 
-**Verification.** 118/118 tests and five isolated browser suites passed. Build and app typecheck passed. Lint and type diagnostics match main. [Synthetic evidence and recovery](../evidence/issue-200/README.md). No live downloads, real member writes or desktop Excel verification.
+The [V1.3 release record](https://github.com/kswlawclub/ksw-web/commit/064a341afa158e631fd36422463a3d6d8444addd) at `064a341` and [#196 Owner UAT PASS](https://github.com/kswlawclub/ksw-web/issues/196#issuecomment-8248895144) reached main with this release. #196 is closed. #197 remains open for actual session UAT. #84 stays deferred.
 
-**Next action.** Review the exact PR head for Tier B, including the expanded bulk export, data minimization, stale reads and denial paths. Await separate Owner Release GO. The previous combined GO is exhausted. No merge or Production deployment for this development task.
+[Member Admin V1.3.1](ADMIN_CENTER.md#member-register-v131-export) extends only the accepted export dialog. Keep the default eight fields, all 18 existing definitions and current register scope. Five optional columns bring the total to 23. Four presets set columns only. No preset selects contact email. The export reads only requested private fields after preview validation. No schema, authorization, session, #181 or hosting changes.
+
+**Pre-release verification.** 118/118 tests and five isolated browser suites passed. Build and app typecheck passed. Lint and type diagnostics match main. [Synthetic evidence and recovery](../evidence/issue-200/README.md). The designated browser profile could not be verified. Signed-in exports and desktop Excel remain unverified. No live member edits or test exports.
+
+**Next action for the Owner.** Keep [#200](https://github.com/kswlawclub/ksw-web/issues/200) open for signed-in Owner UAT. Compare the four presets, scoped results, saved jersey names, explicitly selected contact emails and reference ages against known records. Verify Thai headers, selected B.E. year, dates and leading zeros in desktop Excel. Import identifiers and phones as text. Keep downloaded files private. Never post real exports, contact values or member screenshots. Carry the post-release record with the next authorized application delivery. No further deployment under this GO.
 
 **Member Admin V1.3 and Admin sessions · 31 Dec 2026 · Tier C Production READY · release-time record.**
 
